@@ -1,0 +1,195 @@
+SCHOLARHELM JA - DESIGN POLISH, VERSION 2: ELEGANT, PROFESSIONAL, NOT AI-LOOKING
+
+Paste this whole message into the same Claude chat that built ScholarHelm JA.
+
+----------------------------------------------------------------
+0. WHAT I WANT
+----------------------------------------------------------------
+The app works, but the look still feels like Claude or an AI made it. I want it to feel like it was designed by a professional who has spent 50 years building serious software for banks and governments: calm, elegant, easy, trustworthy. A principal, a bus driver, a parent and a Ministry officer should each open it and think, "This is a real product."
+
+This replaces the earlier design-polish prompt. If you already started that one, keep the work and apply these additions.
+
+I looked at the "ScholarHelm Launch Status" page you made for me (the single HTML page with the yellow "705" tile and the route line). It is a status report, not the app, but it shows habits I do not want: a big heavy headline, bright yellow number tiles, a web font, pill badges and a confusing graphic. Section 1 below lists each one. Check the APP for the same habits.
+
+This is a design and wording pass only. Do NOT break any function, any security rule, or any test. Do NOT add heavy libraries or web fonts. Keep the Preact build small, keep the system font stack I approved, and keep it free of cost. Re-run every test at the end and show me the results.
+
+If you are unsure about anything, say so. Do not claim something looks good until you have checked it against the checklist in section 13. Anything I must supply stays as [Owner to fill in: ...].
+
+----------------------------------------------------------------
+1. WHAT I ALREADY SAW ON YOUR "SCHOLARHELM LAUNCH STATUS" PAGE
+----------------------------------------------------------------
+Fix these where they appear in the app, and restyle the status page to match too:
+1. Font: it loads Manrope from Google Fonts. Remove web fonts. Use the phone's own system font stack that I approved. (The Google Fonts request also sends each visitor's address to Google.)
+2. Headline: "ScholarHelm JA is built and ready to go online as a demo" is font-weight 800, up to 48 px, in three lines. Use weight 600 and the page-title size in section 5.
+3. Number tiles: three big cards with 34 px, weight 800 numbers (705, 7 / 7, 0 / 7), 10 px rounded corners, and the "705" tile filled bright yellow #ffd84a. Remove the yellow slab. Show figures as plain tabular numbers in a simple ruled table or quiet row, not big coloured tiles.
+4. Palette: white ground, near-black #101418, slate greys #5a6470 and #8a94a0, green #0b7a3b, orange #c2410c, yellow #ffd84a. Replace with the tokens in section 4 (ink navy #0F2A43, warm paper #FAF8F3, green #1F6B45, gold #C9A227 for rules only).
+5. Dark mode: it turns on automatically (color-scheme: light dark). Make dark mode optional and off by default, or remove it if it is not needed.
+6. Route graphic: a thick 6 px track, 30 px dots with 5 px rings, an orange square gate dot numbered 7, and a striped barrier drawn with a repeating gradient. The step numbers run check mark, 1, 7, 3, 4, which is out of order. Replace it with a plain numbered list (1 to 5) with a short status word each (Done, Next, Blocked, Later), hairlines between rows, and no decorative graphics or gradients.
+7. Pill badges: "Done", "You, next", "Gate", "Pilot", "Later" with border-radius 99 px. Use 6 px corners, or plain coloured text with a small icon.
+8. Black numbered circles on "Your next five steps". Use plain numbers in the text colour.
+9. Developer detail shown to me: branch claude/kind-pasteur-r8y0c3, commit 9b19caf, "node scripts/check-deployment.mjs", "pgTAP", "Preact vs React". Keep these in the documents, not on pages I read. Write the owner-facing page in plain words.
+10. Overstated readiness: the headline says "ready to go online as a demo", but your own list says "Not tested: anything on a hosted project" and "Not done: independent security review". Say: "Built and tested on the local copy. Not yet put online or reviewed by an independent security expert."
+11. Phone layout: the three figure tiles wrap unevenly (two on one row, one alone). Make rows even, and keep table text at least 14 px on phones (it drops to 13 px under 600 px).
+12. Contrast: the waiting-step grey #8a94a0 on white is 3.08:1, and in dark mode the soft text #6f7a86 on #101418 is 4.23:1. Both are below 4.5:1 for small text. Recheck every pair.
+
+Please also explain in one or two plain sentences what "Driver phone secret stored on the phone" means, and how it is protected.
+
+----------------------------------------------------------------
+2. STEP TWO - HONEST DESIGN AUDIT OF THE APP (then wait for my "go")
+----------------------------------------------------------------
+First, answer section 1 for the app: which of those 12 problems appear in the app itself, on which screens.
+Then:
+A. List every screen for every role (student, parent, teacher, school admin or principal, bus driver, Ministry viewer), including sign-in, onboarding, empty states, error states, settings and printable documents.
+B. For each screen, say honestly what looks generic or AI-made today. Check for at least these tells:
+- everything in big rounded cards, or rounded corners above 8 px
+- gradient backgrounds, glowing blobs, glass effects
+- emoji or sparkle icons used as decoration
+- hero text such as "Welcome back!", "Let's get started!" or any marketing slogan inside the app
+- large soft shadows
+- the default purple, indigo or blue Tailwind palette
+- centred marketing-style layouts on working screens
+- filler statistics or numbers that mean nothing
+- inconsistent spacing, mixed icon sizes or stroke weights, mixed button styles
+- all-caps buttons, exclamation marks, cute wording
+- big illustrations on empty states
+C. List the colours, fonts and spacing values that are actually in the code now.
+D. Finish with the 10 biggest visual problems, ranked. Then stop and wait for my "go".
+
+----------------------------------------------------------------
+3. DESIGN PRINCIPLES
+----------------------------------------------------------------
+Restrained, institutional, quiet. Think of a good bank statement, a passport office form, a well-run hospital app. Information first, decoration last. Dense but calm: show the useful facts with generous but disciplined spacing, never empty whitespace for show. Every element must earn its place. If the Ministry or a school has official brand colours, they override the palette below: [Owner to fill in: official crest, logo and exact brand colours, if any]. Until then, use these.
+
+----------------------------------------------------------------
+4. COLOUR TOKENS (define once as CSS variables, use only these)
+----------------------------------------------------------------
+Ink and paper
+- --ink-900: #0F2A43  (deep ink navy: headings, top bar, primary text on light)
+- --ink-700: #1B3A5C  (navy: secondary surfaces, selected states)
+- --text: #14202E  (body text)
+- --text-2: #4A5565  (secondary text)
+- --text-3: #5F6B7A  (hints, captions; do not go lighter)
+- --paper: #FAF8F3  (warm off-white page background)
+- --surface: #FFFFFF  (cards, tables, forms)
+- --surface-2: #F1EEE6  (table headers, quiet panels)
+- --line: #D9D4C7  (1 px hairline borders)
+- --line-strong: #B9B2A1  (input borders, dividers that must be seen)
+Accents (use sparingly)
+- --green-700: #1F6B45  (the single primary action colour: main buttons, links, active tab; muted Jamaican green)
+- --green-050: #E6F1EA  (tint for selected rows and subtle highlights)
+- --gold-500: #C9A227  (highlights ONLY: a 2 px rule under a page title, the crest accent, a "released" mark. Never for text, never as a button fill.)
+Meaning
+- --success: #1E7A46 on #E6F4EC
+- --warning: #7A4F00 on #FFF4D6
+- --error: #B3261E on #FDECEA
+- --info: #1B3A5C on #E8EEF5
+Rules: never use colour alone to carry meaning, always pair it with an icon and a word. Check every text and background pair by calculation and show me the contrast ratio table. Body text must reach at least 4.5:1, large text and interface borders at least 3:1. If any token fails, adjust it and tell me. No purple, no indigo, no gradients, anywhere. Dark mode is optional: add it only if it costs almost nothing and passes the same contrast checks.
+
+----------------------------------------------------------------
+5. TYPOGRAPHY
+----------------------------------------------------------------
+- Keep the system font stack I approved. Do not add web fonts.
+- Type scale (px / line height): 12/16 caption, 14/20 secondary, 16/24 body (minimum for body text), 18/26 lead, 20/28 section title, 24/32 page title, 32/40 only for a single key figure.
+- Weights: 400 body, 600 headings and labels. No 800 or 900.
+- Sentence case everywhere. No all-caps buttons or headings. No exclamation marks in the interface.
+- Use tabular (fixed-width) numbers for grades, attendance, money and times so columns line up (font-variant-numeric: tabular-nums), and right-align numbers in tables.
+- Page title with a 2 px gold rule beneath it, short, nothing else decorative.
+
+----------------------------------------------------------------
+6. SPACING, SHAPE AND DEPTH
+----------------------------------------------------------------
+- 8-point grid: spacing values 4, 8, 16, 24, 32, 48 only. Page margins 16 on phones, 24 or 32 on larger screens.
+- Corner radius 6 px for inputs and buttons, 8 px for cards and dialogs. Nothing larger, except fully round avatars and status dots.
+- Hairline 1 px borders in --line instead of shadows. At most one very light shadow (for dialogs and the bottom nav), never on ordinary cards.
+- Cards only where they group real content. Do not put a card inside a card. Prefer simple sections separated by hairlines.
+- Max content width of about 960 px on large screens, left aligned, not centred marketing layouts.
+
+----------------------------------------------------------------
+7. ICONS, IMAGES AND WORDS
+----------------------------------------------------------------
+- Lucide icons only, one size set (20 px in lists, 24 px in navigation) and one stroke width (1.75). Always with a text label on navigation and important actions.
+- No emoji. No sparkle or magic-wand icons. No illustrations, mascots or stock photos. The only graphic element is the school crest slot: [Owner to fill in: crest or logo file].
+- Microcopy rules: short, specific, human, calm. Use verbs that describe the task.
+  Good: "Mark register", "Release marks", "Start route", "Send notice", "Save changes", "No homework due today."
+  Bad: "Let's get started!", "Awesome!", "Oops!", "Welcome back!", "Supercharge your classroom".
+- Greeting: at most a plain line such as "Good morning, Mrs Brown" with the date in Jamaican format, "Tuesday 8 December 2026". All dates in the app use DD Month YYYY. Times use 12-hour format with am or pm. Money as J$12,500.00.
+- Empty states: one short plain sentence and, where useful, the one action to take. Example: "No students are marked absent today." or "No notices yet. Notices from the school will appear here." Wording must be simple, respectful and natural for Jamaican families, with no slang and no jargon.
+- Error messages say what happened and what to do next: "We could not save this. Check your connection and try again." Never blame the user, never show codes.
+
+----------------------------------------------------------------
+8. MOTION
+----------------------------------------------------------------
+- 150 to 200 ms, ease-out, for fades, small slides and focus changes. Nothing bounces, nothing loops, nothing animates on page load for show.
+- Skeleton loaders for lists and tables instead of spinners.
+- Respect prefers-reduced-motion: switch all non-essential motion off.
+
+----------------------------------------------------------------
+9. COMPONENTS (build once, reuse everywhere)
+----------------------------------------------------------------
+- Buttons: primary (green-700, white text), secondary (white with line-strong border), danger (error colour, used only for destructive actions with a confirm step), text button. Height 48 px minimum. One primary button per screen.
+- Touch targets at least 48 by 48 px with 8 px between them. Drivers' main actions at least 64 px high.
+- Forms: label above every field, never placeholder-only labels. Help text under the field. Inline validation on leaving a field, with the error beside the field in words and an icon. Required fields marked with the word "Required" or an asterisk explained. Correct keyboard type for phone, number and email. A visible, strong focus ring (2 px --ink-700 with 2 px offset).
+- Tables: sticky header, --surface-2 header row, hairline row dividers, numbers right-aligned and tabular, row height of at least 48 px, sensible sorting, and on phones turn rows into compact stacked lists with no horizontal scrolling.
+- Badges for status (Present, Late, Absent, Released, Draft) with icon, word and a tint from the meaning colours.
+- Dialogs: short title, plain sentence, two buttons, with the safe choice on the left.
+- Toasts: quiet, bottom of the screen, readable by screen readers, auto-dismiss after at least 6 seconds.
+
+----------------------------------------------------------------
+10. NAVIGATION AND PER-ROLE HOME SCREENS
+----------------------------------------------------------------
+- Phones: one consistent bottom navigation, at most 5 tabs per role, icon plus label, the current tab clearly marked (green-700 text, 2 px top rule). Larger screens: a quiet left side menu with the same items in the same order. Back always works. Any key task is reachable within 3 taps.
+- Top bar: school name or crest on the left, the person's name and a plain "Sign out" in a menu on the right. No notification gimmicks.
+- Design each home screen around the one job that role does most, shown first, above the fold:
+  - Teacher: today's classes in time order, each with a clear "Mark register" action; below, anything needing attention (unreleased marks, messages).
+  - Bus driver: one large "Start route" or "End route" button, then the boarding list with big check-in and drop-off buttons, a delay button, and a clearly separate emergency SOS button that needs a deliberate press. High contrast, minimal text, one-handed use.
+  - Parent: each child as a compact status row at a glance: today's attendance, bus status, newest released mark, newest notice. No charts for decoration.
+  - Student: today's timetable and homework due, in that order, and nothing else on the first screen.
+  - School admin or principal: today's attendance summary, open alerts and items waiting for approval, with the numbers as plain tabular figures, not decorative charts.
+  - Ministry viewer: aggregate tables and simple charts only, with an obvious "Aggregate data only, no personal information" line. Use charts only where a trend matters, drawn with plain lines and the palette above.
+- No filler statistics. Only show a number if a real user would act on it.
+
+----------------------------------------------------------------
+11. OFFICIAL DOCUMENTS
+----------------------------------------------------------------
+Make the printable term report card, attendance letter and notices feel like official school documents:
+- A4 print stylesheet, black on white, crest slot at the top left, school name, term and year, student name and class, a reference number in a consistent format such as SH-2027-T1-000123, issue date in DD Month YYYY, a signature and stamp area, and a footer with the page number.
+- Grades in a clean ruled table with tabular numbers, the school's grading key printed on the report, and "Released on" date. Do not invent a grading scale: [Owner to fill in: pilot school grading scale].
+- Fake demo data only, clearly marked DEMO, until the "Before real data" gate in BEFORE-REAL-DATA.md is passed.
+
+----------------------------------------------------------------
+12. ACCESSIBILITY, PERFORMANCE, SAFETY
+----------------------------------------------------------------
+- WCAG 2.2 AA: contrast, focus visible, targets at least 48 px, labels for screen readers, no information by colour alone, text can be enlarged to 200 percent without breaking the layout, offer a larger text setting.
+- Works on cheap Android phones on slow connections. No new heavy libraries, no web fonts, no large images. Report the bundle size before and after, and the Lighthouse scores before and after. They must not get worse.
+- No change to any security rule, permission, Supabase policy, server function or test. Do not touch the offline encrypted cache logic except for styling. If a design change needs a code change, tell me first and explain why.
+
+----------------------------------------------------------------
+13. SELF-REVIEW CHECKLIST (run it on every screen and show me the result)
+----------------------------------------------------------------
+[ ] Uses only the colour tokens, no gradients, no purple or indigo
+[ ] No emoji, sparkle icons, illustrations or decorative stats
+[ ] Radius 6 or 8 px, hairline borders, no heavy shadows
+[ ] 8-point spacing only
+[ ] One type scale, sentence case, tabular numbers for figures
+[ ] Lucide icons at one size and stroke, always with labels in navigation
+[ ] Labels above fields, inline errors in plain words
+[ ] Empty, loading and error states written and designed
+[ ] Dates as DD Month YYYY, money as J$
+[ ] 48 px touch targets, 5 tabs or fewer, 3 taps to a key task
+[ ] Motion 150 to 200 ms and off with reduced motion
+[ ] Contrast checked by calculation
+[ ] No hero or marketing text on working screens
+[ ] Works at 360 px width and prints correctly on A4
+
+----------------------------------------------------------------
+14. HOW TO DELIVER
+----------------------------------------------------------------
+Stage 1: the design audit (sections 1 and 2). Wait for my "go".
+Stage 2: the design tokens file (colours, type, spacing, radius), the contrast table, and the shared components. Show me them before applying them across the app. Wait for my "go".
+Stage 3: apply the design to one role at a time: driver, teacher, parent, student, admin, Ministry viewer. For each screen give a short BEFORE and AFTER description (and screenshots or a text mock if you can produce them), plus the complete changed files with nothing truncated or summarised.
+Stage 4: report card and documents, then the self-review checklist for every screen, then re-run ALL unit, end-to-end and security tests and show me the results, the bundle size and the Lighthouse scores.
+End every stage with: what changed, what is still open, and what I need to decide. Do not stop at a partial result and do not say "the rest is similar".
+
+Also, at the end of Stage 1 and again at the end of Stage 4: give me ONE self-contained HTML file of the app itself, with the styling built in and working with the fake demo data, that opens in any browser without a sign-in. Include the sign-in screen and each role's home screen, and let me switch between roles on that file. Tell me the file name. I will send it to be checked.
+
+Start now with Stage 1, the design audit only.

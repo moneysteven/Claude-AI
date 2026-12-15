@@ -1,0 +1,248 @@
+SCHOLARHELM JA - AUDIT, SECURE AND REBUILD FOR LAUNCH (2027)
+
+Paste this whole message into the Claude chat that built the app "ScholarHelm JA Student". Work in the stages listed at the bottom, and wait for my "go" after each stage.
+
+----------------------------------------------------------------
+0. WHO I AM AND WHAT I NEED
+----------------------------------------------------------------
+I am Steven Lewis, CEO of Steven Scale Solutions, a sole trader in Jamaica. (Do not call the business "Limited" or "Ltd" anywhere.) ScholarHelm JA is a school app for Jamaican schools. I want the Ministry of Education and Youth to love it and want to roll it out in schools in 2027.
+
+The current demo was vibe coded. It has bugs, it looks AI-made, and if it went live, hackers could read people's information and anyone could change anything. I want you to act as a senior full-stack engineer, security engineer and product designer. First audit your own code honestly. Then rebuild it as a real, launch-ready product.
+
+Make no mistake: do not guess, do not skip anything, do not shorten files, and do not tell me something is secure unless you have tested it. If you are unsure about something, say so plainly. If something cannot be done in this chat, say so and tell me what is needed.
+
+----------------------------------------------------------------
+1. HARD RULES
+----------------------------------------------------------------
+1. NO REAL DATA YET. Use only clearly fake demo data: invented names, fake Jamaican-style phone numbers (for example 876-555-0101), fake school "Demo High School". Never real students, parents, teachers or schools. Real data is allowed only after the "Before real data" gate in section 12 is fully passed, including an attorney's review.
+2. FREE TOOLS ONLY. Nothing that costs money. Use Supabase free tier (Auth, Postgres with Row Level Security, Realtime, Storage, Edge Functions), React + Vite + TypeScript, Tailwind CSS, Lucide icons, a PWA, and free hosting (Netlify, Cloudflare Pages or Vercel free plan). Do not use Higgsfield or any paid AI, SMS or WhatsApp service. If a feature really needs a paid service (for example bulk SMS or online card payments), build the screen and the code hook, switch it off, and mark it [Owner to fill in: provider and budget].
+3. NO SECRETS IN THE BROWSER. Only the Supabase URL and the publishable (anon) key may appear in client code. Never the service_role key, never API secrets. Do not ask me to paste a secret into this chat. If you need me to create a free account or project, tell me the exact steps and buttons and I will do it.
+4. HONESTY ABOUT THE ARTIFACT. A Claude artifact runs only in the browser and cannot be made truly secure by itself. Tell me clearly that the artifact will stay a clickable demo, and that the real app must be a proper project with a backend. Then build that real project as downloadable files.
+5. Do not invent facts about Jamaican law, the Ministry, or school policy. Where you are not sure, write [Owner to fill in: ...] or "attorney to confirm".
+
+----------------------------------------------------------------
+2. STAGE 1 - AUDIT YOUR OWN CURRENT CODE (do this first, before changing anything)
+----------------------------------------------------------------
+Read the full code in this chat and give me a written audit with these headings:
+A. Every screen, tab, button and form that exists today, grouped by role.
+B. Every role that exists today and how each one signs in (including any demo passwords or hard-coded logins).
+C. Where data is stored (local storage, memory, files) and which of it is sample data.
+D. Every bug, broken button, dead link, layout problem and unfinished part.
+E. Every security hole, each with a severity (Critical, High, Medium, Low), how someone could abuse it, and how you will fix it. Check at least: hard-coded passwords or keys, no real login, roles checked only in the browser, anyone able to edit or delete other people's records, data in local storage, no input validation, cross-site scripting, no rate limits, no audit trail, no logout or timeout, unprotected file uploads.
+F. Every placeholder, fake feature and "lorem ipsum" or invented number.
+G. Design problems that make it look AI-made (generic gradients, emoji clutter, vague hero text, inconsistent buttons, no empty or error states).
+H. Features that are missing compared with section 7 below.
+Finish the audit with a short summary: the top 10 problems and the plan to fix them. Then stop and wait for my "go".
+
+----------------------------------------------------------------
+3. ARCHITECTURE
+----------------------------------------------------------------
+Propose and then use this architecture (tell me if you think something better exists and is also free):
+- React + Vite + TypeScript + Tailwind, installable PWA, one codebase that works on cheap Android phones, with a responsive web view for staff and admins.
+- Supabase: Auth, Postgres, Row Level Security (RLS) on EVERY table, Storage, Realtime, Edge Functions for server-side logic.
+- Multi-school (multi-tenant) from day one: every row carries a school_id and RLS enforces it, so one school can never see another school's data.
+- All writes go through server-side functions (Postgres functions or Edge Functions) that check the caller's role and ownership and validate input. The browser must never write directly to sensitive tables.
+- Deliver: an architecture diagram in text, the database schema as SQL migration files, a role and permission matrix (a table of role versus table versus read, create, update, delete), and a list of every server function.
+
+----------------------------------------------------------------
+4. ROLES (each gets its own simple home screen)
+----------------------------------------------------------------
+1. Student
+2. Parent or guardian
+3. Teacher
+4. School admin or principal (and vice principal)
+5. Bus driver
+6. Ministry or regional read-only analytics view: AGGREGATE data only (counts, percentages, trends by school, parish and region). It must never expose any name, phone number, address or individual record, and small groups (fewer than 10 students) must be hidden to prevent identifying individuals.
+Optional, only if kept simple: guidance counsellor (confidential notes) and school nurse. Tell me if you recommend keeping them inside the teacher or admin roles instead.
+
+----------------------------------------------------------------
+5. SECURITY REQUIREMENTS
+----------------------------------------------------------------
+Authentication
+- Real sign-in for every role. Student accounts are created by the school (bulk CSV import by the admin), never by self sign-up. Parents are invited by the school and linked only to their own verified children.
+- Parents and students: phone or email one-time code, or password with a strength check. Staff, admins and drivers: password plus multi-factor authentication (authenticator app, which is free). MFA is required for admin and principal accounts.
+- Lockout after repeated failures, safe password reset, session timeout (shorter for admin and for screens with sensitive data), "log out everywhere", and a list of signed-in devices.
+- Remove all hard-coded demo logins from the production build. Demo logins exist only in a separate demo seed with fake data.
+
+Access control (enforced by RLS in the database, not just hidden in the interface)
+- Parents see only their own linked children.
+- Teachers see only students in classes assigned to them.
+- Drivers see only their own route roster, with minimal data: first name, pickup stop, and a parent contact for emergencies only. No grades, no health data, no home addresses beyond the stop.
+- Students see only themselves.
+- School admins see only their own school.
+- Ministry users see only aggregates.
+- Nobody can edit someone else's data. Grades, attendance and fees can be changed only by authorised roles, and every change keeps the old value.
+
+Data protection and integrity
+- An append-only audit log of every create, change, delete, export and sign-in (who, what, when, from which device). Users cannot edit or delete the log.
+- Soft delete with a 30-day recovery window instead of hard delete.
+- Input validation on the client and again on the server. Use parameterised queries only. Escape all output to prevent cross-site scripting. Add rate limits on sign-in, one-time codes, messages and uploads.
+- Secure file storage: private buckets, signed short-lived links, file type and size limits, no public file lists.
+- Encryption in transit (HTTPS only, security headers, Content Security Policy) and at rest. Extra protection for confidential notes.
+- Daily backups: use what the free tier allows, plus a documented manual export routine with a restore test. Tell me honestly what the free tier does not cover.
+- No analytics trackers, no ads, no selling or sharing of data.
+
+OWASP Top 10 checklist: go through all ten categories (broken access control, cryptographic failures, injection, insecure design, security misconfiguration, vulnerable components, authentication failures, integrity failures, logging and monitoring failures, request forgery and server-side request issues). For each, write what the risk is, what you did, and how it was tested. Also run a dependency vulnerability check and list the results.
+
+Proof by tests: write an automated test suite that proves cross-role access FAILS. At minimum: a parent cannot read another parent's child; a teacher cannot read a class that is not theirs; a student cannot edit grades or attendance; a driver cannot see grades or addresses; a Ministry user cannot read any individual record; one school cannot read another school's data; a signed-out user can read nothing; a tampered request is rejected by the server. Show me the test results.
+
+----------------------------------------------------------------
+6. JAMAICAN DATA PROTECTION ACT 2020 (design to it, attorney to confirm)
+----------------------------------------------------------------
+Jamaica's Data Protection Act, 2020 applies to personal data, and this app holds children's data, which needs extra care. Build in these features, described generally, and do NOT quote section or clause numbers:
+- A clear privacy notice in plain English, shown before first use.
+- Consent from a parent or guardian for a child's data, recorded with date and version, and withdrawable.
+- Only collect what is needed (data minimisation), and a retention setting per data type with automatic clean-up.
+- Parents and guardians can ask to see, correct or request deletion of a child's data (a request form and an admin workflow with deadlines).
+- A named data protection officer contact for each school and for Steven Scale Solutions: [Owner to fill in: data protection officer name and contact].
+- A data breach procedure: detect, contain, record, and notify the Information Commissioner and affected people within the time the Act requires. Write the procedure as a template for the attorney to confirm: [Owner to fill in: exact notification deadline confirmed by attorney].
+- Registration with the Information Commissioner if required: [Owner to fill in: attorney to confirm whether registration is needed].
+- A data processing agreement between Steven Scale Solutions and each school.
+- Data location: tell me where the Supabase free-tier data is hosted and flag it as a question for the attorney (cross-border storage of children's data).
+All of this is a draft for an attorney to review. Do not claim the app is "compliant" or "certified". Say "designed to support compliance, pending attorney review".
+
+----------------------------------------------------------------
+7. FEATURES (build each one simple, fast and Jamaican)
+----------------------------------------------------------------
+Attendance
+- Fast class register: the teacher sees the class list and taps only the absent or late students. Done in under 15 seconds.
+- Late and absent alerts to parents. Free options only: in-app notification, web push, and a ready-made WhatsApp click-to-chat link (wa.me) that the school can send in one tap. Bulk SMS is switched off by default and marked [Owner to fill in: SMS provider and monthly budget].
+- Absence notes from parents (photo or text), approved by the teacher.
+- Attendance percentage per student, with a configurable alert level for students at risk of poor attendance: [Owner to fill in: school or Ministry attendance threshold].
+
+Grades and reports
+- Aligned to the Jamaican system: grades 1 to 13 (primary, lower and upper secondary), PEP for primary, CSEC and CAPE for upper levels, and school-based assessment (SBA) tracking. Do not invent official grading scales. Make the scale configurable and mark [Owner to fill in: grading scales used by the pilot school].
+- Three terms: September to December, January to April, April to July (dates configurable per year).
+- Term report cards as clean, printable PDFs with the school's name and crest placeholder.
+
+Learning
+- Timetable per student and per teacher.
+- Homework and assignments: teachers post, students view and mark done, with due dates.
+- School notices and a calendar with read receipts.
+
+Messaging (safe by design)
+- Parent and teacher messaging only, within school hours set by the school, with admin moderation and a visible record.
+- NO private direct messages between students and adults. Students can read notices and send nothing free-form.
+- A report button on every message.
+
+School bus
+- Parent view: live route progress, next stop, estimated arrival, and "my child boarded" and "my child dropped off" confirmations.
+- Driver app: very large buttons, high contrast, works one-handed. Start route, mark stop reached, check each child on and off, report delay, and an emergency SOS button that alerts the school admin and the parent contacts of children on the bus.
+- Location sharing only while a route is active, only the bus location (never a child's phone), and automatic stop at the end of the route. Use Supabase Realtime and the phone's location feature, with a battery-friendly update interval. Tell me honestly how accurate this can be on the free tier.
+- Delay alerts to parents.
+
+Fees and money
+- Record fees and payments (what is owed, what was paid, receipt number, who recorded it). No online payment yet: build the structure so a payment provider can be added later, marked [Owner to fill in: payment provider, if any].
+- Optional lunch and canteen balance, switched off by default.
+
+Student welfare
+- Incident and behaviour log (teacher enters, admin reviews, parent sees only what the school chooses to share).
+- Guidance counsellor confidential notes: visible only to the counsellor and, if school policy allows, the principal. Every open is logged. Never shown to parents or students, and never included in exports.
+
+Emergency broadcast
+- One-tap emergency broadcast for school admins (for example hurricane closures, early dismissal, lockdown) to all parents, staff and drivers, with a prepared template and a record of who has seen it.
+
+Platform qualities
+- Offline mode for weak signal: register, driver check-ins and reading of timetables and notices work offline and sync when the signal returns, with safe conflict handling (never silently overwrite someone else's change).
+- Low data use: small images, no autoplay, caching, and a "lite mode".
+- Works smoothly on cheap Android phones (assume about 2 GB of RAM and a slow connection).
+- Accessibility to WCAG 2.2 AA: contrast, large text option, screen-reader labels, keyboard use, tap targets of at least 44 by 44 pixels, and never colour as the only signal.
+- English with simple, short wording. No jargon.
+- Onboarding for each role: a short first-run guide (three to five steps) and a help page.
+
+----------------------------------------------------------------
+8. DESIGN SYSTEM (must look like a real, trustworthy government-grade product, not AI-made)
+----------------------------------------------------------------
+- KEEP the app's existing brand colours and name if it already has them. List them in your audit. If it has none, use navy as the main colour, with Jamaican green and gold used sparingly as accents, white and light grey backgrounds, and red or amber only for warnings.
+- One type family only (for example Inter or Source Sans 3), with a fixed size scale and a readable body size of at least 16 px.
+- 8-point spacing system. Consistent corner radius and shadows.
+- Real icons from Lucide, always with a text label for important actions. No emoji in the interface.
+- No gradients, glass effects, glowing blobs or "AI hero" slogans. No vague marketing text. Say what things do, in plain words.
+- One consistent set of components: buttons (primary, secondary, danger), inputs, tables, cards, dialogs, tabs, alerts, badges. Write them once and reuse them.
+- Every screen has a designed empty state, an error state with a clear next step, and a skeleton loader. No spinner-only screens.
+- Navigation: bottom tab bar on mobile with at most 5 tabs per role, a side menu on desktop. Every key task is reachable within 3 taps. The current location is always clear. Back always works.
+- Each role has a home screen showing "Today" first: students see timetable and homework, parents see their children and any alerts, teachers see their classes and the register, drivers see the route and big buttons, admins see attendance and alerts.
+- Dark mode is optional. High contrast and large text are required.
+- Show me a design guide (colours with hex codes, type scale, spacing, components) before building screens.
+
+----------------------------------------------------------------
+9. QUALITY AND TESTING
+----------------------------------------------------------------
+- Fix every bug from the audit. Show a before and after list.
+- Unit tests for logic (attendance percentages, grade calculations, term dates, permission checks).
+- End-to-end tests for each role's main journey: student checks homework, parent sees child's attendance and bus, teacher takes the register and posts homework, driver runs a route and uses SOS, admin sends an emergency broadcast, Ministry user sees aggregates only.
+- Security tests from section 5.
+- Performance budgets: first screen usable in under 3 seconds on a slow 3G connection, main bundle as small as you can make it (state your target and measured size), each key screen interactive in under 2 seconds on a mid-range phone, and Lighthouse scores above 90 for performance, accessibility and best practices.
+- Show me the test and Lighthouse results honestly. If something fails, say so.
+
+----------------------------------------------------------------
+10. DEMO MODE
+----------------------------------------------------------------
+Provide a separate seed script that loads fake demo data for one fake school: about 40 fake students, 6 teachers, 3 buses, parents and one admin. Give me one demo login per role (student, parent, teacher, driver, admin, Ministry viewer), clearly labelled DEMO, with a visible "Demo data - not real" banner. These logins must not exist in a production setup.
+
+----------------------------------------------------------------
+11. LAUNCH CHECKLIST AND PHASED ROLLOUT (2027)
+----------------------------------------------------------------
+Give me a checklist I can tick, covering:
+- Pilot: one willing school, and a clear success measure (attendance accuracy, time saved, parent satisfaction). [Owner to fill in: pilot school name and principal contact].
+- Training materials: a one-page quick guide per role, a short video script, and an admin guide.
+- Support: a support contact and a response-time promise. [Owner to fill in: support phone, email and hours].
+- Legal: privacy policy, terms of use, data processing agreement, parental consent form, and an attorney review of everything. [Owner to fill in: attorney name].
+- Security: independent penetration test or review before real data. [Owner to fill in: who will do this and budget, if any].
+- Operations: backup and restore test, incident response plan, uptime monitoring using a free tool, and a rollback plan.
+- Ministry engagement: a one-page briefing for the Ministry of Education and Youth. [Owner to fill in: Ministry contact].
+Proposed rollout, which you should refine:
+- Now to early 2027: audit, rebuild, security tests, demo only with fake data.
+- Early 2027: attorney review, legal documents, security review, "Before real data" gate.
+- Pilot term in 2027 at one school with real data only if the gate has passed.
+- Following term: improve from feedback, then add a few more schools.
+- Later in 2027: regional and Ministry view, wider rollout.
+Do not promise any date to anyone. These are planning targets only.
+
+----------------------------------------------------------------
+12. BEFORE REAL DATA GATE (the app must refuse to go live until all are true)
+----------------------------------------------------------------
+Create a file called BEFORE-REAL-DATA.md with this checklist, all unticked:
+[ ] Attorney has reviewed the privacy notice, consent forms, terms and data processing agreement.
+[ ] Attorney has confirmed Data Protection Act requirements, including registration, the data protection officer, breach notification and where the data may be stored.
+[ ] Security review done and all Critical and High issues fixed.
+[ ] Cross-role access tests pass.
+[ ] Backups and restore tested.
+[ ] Demo logins removed from production.
+[ ] Pilot school has signed the agreement and parents have given consent.
+Add a production switch so the app shows a "demo only" banner until the owner turns on live mode. Never turn it on by yourself.
+
+----------------------------------------------------------------
+13. HOW TO DELIVER (output rules)
+----------------------------------------------------------------
+Work in these stages and wait for my "go" after each:
+Stage 1: The audit (section 2).
+Stage 2: Architecture, schema, role and permission matrix, and the design guide (sections 3, 4, 8).
+Stage 3: Database, RLS policies, server functions and the security test suite (sections 5, 6). Show the tests passing.
+Stage 4: App shell, sign-in, onboarding, navigation, and each role's home screen.
+Stage 5: Features, one group at a time: attendance and grades; homework, timetable and notices; messaging; bus and driver app; fees, welfare and emergency broadcast; Ministry view.
+Stage 6: Offline mode, low data mode, accessibility, performance and end-to-end tests.
+Stage 7: Demo seed, README, launch checklist and rollout plan.
+
+Rules for every stage:
+- Give COMPLETE files with nothing truncated, summarised or replaced with "rest of code here". If a file is too long, split it into numbered parts and keep going until it is all sent. Give each file's full path and name.
+- Explain in one or two plain sentences what each file is for.
+- Tell me exact steps and button names for anything I must do myself (for example creating the free Supabase project or deploying), because I am not a database expert.
+- Include a README with: what the app is, how to run it, how to deploy it free, the demo logins, the architecture, the security design, known limits, and the BEFORE-REAL-DATA gate.
+- At the end of each stage, give me a short "what works, what does not, what I need to decide" note.
+- If anything in your answer is a guess, label it GUESS.
+
+----------------------------------------------------------------
+14. ITEMS I (STEVEN) STILL NEED TO PROVIDE
+----------------------------------------------------------------
+Do not make these up. Leave them as [Owner to fill in: ...] and list them at the end of every stage:
+- Pilot school and contact
+- Attorney name and review dates
+- Data protection officer name and contact
+- Grading scales and attendance threshold used by the pilot school
+- SMS and payment providers, if any, and budget
+- Support contact details
+- Ministry contact
+- Logo, crest and exact brand colours (if the current ones should change)
+
+Start now with Stage 1, the audit only. Do not change or rebuild anything yet.

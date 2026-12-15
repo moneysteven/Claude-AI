@@ -1,0 +1,154 @@
+# ScholarHelm JA: decisions
+
+One list of every decision made by the owner, or made for him by Claude where he had not decided. Each one says the default in use, who decided, when, and how to change it.
+
+- **Who:** "Owner" means the owner said it. "Claude default" means Claude chose it because nothing was decided; the owner can change it any time. "GUESS" means a number or wording nobody has checked yet.
+- **Dates** are Jamaica time. 14 December is the day the owner set the four-role, calm-look direction.
+- **How to change:** for most items, tell Claude in chat. Where a setting lives in the app or a file, it says where.
+- The word-for-word requests behind these are in [`SPEC.md`](SPEC.md). Older detailed write-ups: [`stage-6/OWNER-DECISIONS.md`](stage-6/OWNER-DECISIONS.md), [`stage-6/OWNER-ANSWERS.md`](stage-6/OWNER-ANSWERS.md), [`design/V11-OWNER-PROMPT.md`](design/V11-OWNER-PROMPT.md), [`design/V12-MAKEOVER.md`](design/V12-MAKEOVER.md).
+
+## A. Standing rules
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 1 | Business name | "Steven Scale Solutions", a sole trader. Never "Limited" or "Ltd". | Owner, launch prompt (5 Dec), repeated in v10 | Tell Claude. |
+| 2 | Tagline | "A smarter school journey for Jamaica" and "Powered by Steven Scale Solutions". No "SynFurnTech" and no "S Automation"; the helper is just "Assistant". | Owner, 14 Dec | Tell Claude. The real app's text is on the sign-in screen (`app/src/auth/SignIn.tsx`); the demo's comes from `scripts/build-polished-demo.py`. |
+| 3 | Spending | Free tools only, unless the owner approves a spend. Higgsfield: Plus plan, 981 credits, **nothing spent**. | Owner, launch prompt and every later prompt; 14 Dec asks to spend little Higgsfield credit | Owner names what to buy and a credit or money limit, in chat. |
+| 4 | Hosting with Hostinger | Not now. | Owner, 14 Dec | Owner says when. |
+| 5 | Demo data | Fake people only, with the "Demo data - not real" label on every screen. Real data only after the "Before real data" checklist and the attorney's review. | Owner, launch prompt | Only by finishing `BEFORE-REAL-DATA.md` and `docs/stage-7/LAUNCH-CHECKLIST.md`. |
+| 6 | Facts | Never invent facts about law, the Ministry, schools or statistics. Never say the Ministry or any official uses, approves or recommends the app. Unknowns are marked "[Owner to fill in]" or "GUESS". | Owner, v5, v7, v8, v10 | Not to be changed. |
+| 7 | Real schools | Real school names appear only in the school directory (name, parish, type, place). Demo people belong only to invented schools: Demo High School, Demo Primary School, Demo Westmoreland High. | Owner, v10 (10 Dec) | Only with written permission from a real school. |
+| 8 | Formats | Dates like "Monday 14 December 2026"; times like "7:44 am", Jamaica time; money like "J$1,500"; British spelling (colour, programme, enrol). | Owner, 8 Dec (dates in Jamaica time) and v10 | Tell Claude. |
+| 9 | Privacy wording | "Designed to support the Data Protection Act 2020, pending attorney review". Never "compliant". | Owner, v10 | After the attorney's review. |
+| 10 | Secrets | No secret in the browser, the code or the chat. Only the Supabase address and the public key are in the app. Keys go in server settings. | Owner, launch prompt | Not to be changed. |
+| 11 | Fee wording | Never "Auxiliary" fee. The demo fee is "School fee 2026-2027 (DEMO)". | Owner, 9 Dec | Tell Claude. |
+| 12 | Lunch | Removed everywhere (sections, alerts, stats). The lunch break on the timetable stays. | Owner, 11 Dec (recorded in `design/DEMO-FILE-NOTES.md`) | Tell Claude. |
+| 13 | Honesty | Never show a feature as working before it works. Report test results exactly. | Owner, every prompt | Not to be changed. |
+
+## B. Roles and signing in
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 14 | Roles | Four only: parent, student, teacher, school admin. Gate security, bus driver, Ministry Reports and separate Dean and Guidance logins are gone. | Owner, 14 Dec | Tell Claude. |
+| 15 | Dean and guidance | Kept as extra powers on a teacher's account, not separate logins. They see the whole school's early warning. | Claude default, 14 Dec | Tell Claude. |
+| 16 | Students | High-school students only (grades 7 to 13). Primary children have no account; their parent sees everything. | Owner, v5 and 14 Dec | Tell Claude. |
+| 17 | Parents with children at two schools | One parent account covers all their children, at any school. | Owner, 14 Dec | - |
+| 18 | First screen | Only "Who are you?". Google, Apple and email choices come after. | Owner, 9 Dec | Tell Claude. |
+| 19 | Apple sign-in | Hidden. It needs a paid Apple Developer account. | Claude default, 8 Dec | Owner says yes and pays; then the switch `VITE_APPLE_SIGN_IN=on`. |
+| 20 | Google sign-in | Hidden until the owner makes a free Google sign-in key and adds it in Supabase. | Claude default, 8 Dec | Owner makes the key; then `VITE_GOOGLE_SIGN_IN=on`. |
+| 21 | Authenticator code | Required for admins and teachers at every sign-in. | Owner, 7 Dec | Tell Claude. |
+| 22 | Sign-out after no use | Admins 15 minutes, teachers 30 minutes, students 24 hours, families 7 days. | Owner, 7 Dec | Tell Claude; set by the server per school. |
+| 23 | "Shared computer, don't save" | A tick box on both sign-in tabs, including students (lab computers). | Owner, 7 Dec | Tell Claude. |
+| 24 | Saved copies on the phone | Encrypted, wiped on sign-out, cleared after 7 days for everyone. Attorney to confirm. | Owner, 7 Dec | Tell Claude. |
+| 25 | Our own rate limits | 120 changes a minute per person, tighter for some actions. GUESS. | Claude default, 7 Dec | Change after the pilot. |
+| 26 | Supabase plan | Free plan for the pilot. A paid plan is needed before going beyond the pilot schools. | Owner, 7 Dec | Owner sets a budget. |
+| 27 | Dependabot alerts | Settings file added. The owner must switch the alerts on in GitHub. | Owner, 7 Dec | Steps in `stage-6/OWNER-ANSWERS.md`, section 5. |
+| 28 | Build | The smaller Preact build. | Owner, 7 Dec | Tell Claude. |
+| 29 | Font | The phone's own font. No web fonts. | Owner, 7 Dec | Tell Claude. |
+
+## C. Academics
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 30 | Releasing marks | Marks stay hidden until the teacher taps "Release marks". The release is logged. | Owner, 7 Dec | Tell Claude. |
+| 31 | How marks show | Percentage and letter, for example "85% · A". Each school's admin sets its own scale. | Owner, 7 Dec | School admin: More, School settings, Grading scale. |
+| 32 | Standard grading scale | A from 80%, B from 70%, C from 60%, D from 50%, U below. GUESS. (The v10 report says the demo file uses a different A+ to F- default; not sure which the owner prefers.) | Claude default, 7 Dec | School admin, or tell Claude. |
+| 33 | Incident types | A list the school admin edits. Now: Behaviour, Lateness, Bullying, Injury, Health, Uniform, Other. | Owner (editable list), 7 Dec; the seven words are a Claude default | School admin: More, School settings, Incident types. |
+| 34 | Merit reasons | Six: Excellent work, Big effort, Helping others, Good conduct, Leadership, Most improved. 1, 2 or 3 points. Teachers give points; the admin sees totals by class. | Drafted by Claude, approved by owner, 14 Dec | Tell Claude. |
+| 35 | Early warning: who sees it | School admin: the whole school. Teachers: their form class (or the classes they teach). Parents and students: no. | Owner (admin), 14 Dec; the rest Claude default | Tell Claude. |
+| 36 | Early warning: attendance | Under 90% this term. Present and late count as attending; excused days are left out. | Claude default, 14 Dec | Tell Claude. |
+| 37 | "Marks down" | A drop of 5 percentage points or more between a student's two latest released marks in the same subject. A student is listed when this happens in 2 or more subjects. | Owner asked Claude to pick "what is best", 14 Dec; Claude chose 5 points | Tell Claude. |
+| 38 | SBA stages | 4 stages by default: Plan and topic, Collect information, First draft, Final copy. A teacher can rename, remove, or add up to 8. | Claude default, 14 Dec | Teacher, per SBA. |
+| 39 | What to study | A test date, 1 to 12 topics, an optional note. Parents get one in-app alert. No email or text. | Claude default, 14 Dec | Tell Claude. |
+| 40 | "This term" | The term that contains today; in a holiday, the term that ended last. | Claude default, 14 Dec | Tell Claude. |
+| 41 | Term dates 2026-27 | 7 Sep to 18 Dec, 4 Jan to 31 Mar, 12 Apr to 2 Jul. GUESS, not checked against the Ministry calendar. | Claude default, 10 Dec | Owner gives the real dates. |
+| 42 | Absence notes | Typed reason only. Photos off for every school. A school admin can switch photos on only after the attorney's sign-off is recorded. | Owner, 7 Dec | Steps in `stage-6/OWNER-ANSWERS.md`, section 9. |
+| 43 | Class position | Hidden ("Class position 4 of 32" is not shown). | Claude default, 8 Dec | Owner says yes or no. |
+| 44 | Offline games (Brain Break) | In the demo file only, not in the real app. | Claude default (owner asked for them on 2 Nov, for the old demo) | Owner says if the real app needs them. |
+
+## D. Fees
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 45 | Online payments | Off. Payments are recorded at the office ("Pay at the bursary"). | Owner, 7 Dec | Owner picks a provider and budget. |
+| 46 | Voiding a payment | School admin only, with a written reason, logged, and the principal is told. | Owner, 7 Dec | Tell Claude. |
+| 47 | Receipts | Numbered in order per school (for example DHS-000016). Amounts kept exactly, in cents. | Claude default, 10 Dec | Tell Claude. |
+
+## E. Bus and map
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 48 | Bus tab | Map only until buses have GPS trackers. No driver role. The tab opens the map of Jamaica on the user's parish, with their school and other schools, and says: "Live bus tracking will appear here once your school's buses have GPS trackers." | Owner, 14 Dec | Owner chooses a tracker and budget. |
+| 49 | Bus is optional | Most students will not use it. | Owner, 12 and 14 Dec | - |
+| 50 | Map pictures | Free OpenStreetMap for the pilot, within its usage rules. A provider is needed before many schools use it. | Owner, 7 Dec | One line in `app/src/lib/tiles.ts`, after the owner picks a provider. |
+
+## F. Look and feel
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 51 | Colours | Neutral: white or true black, greys, thin lines. Colour only for status: green done or present, orange due soon or late, red overdue or absent. No gradients, no rainbow tiles. | Owner, 14 Dec | Tell Claude. |
+| 52 | Accent | One green accent for main actions. | Claude default, 14 Dec (V12.1) | Tell Claude. |
+| 53 | Dark mode | On. It follows the phone's setting. | Owner asked for it, 14 Dec; "follows the phone" is a Claude default | Tell Claude if a switch in the app is wanted. |
+| 54 | Emoji | None on the screens; thin line icons instead. | Claude default from the owner's "old-fashioned emoji", 14 Dec | Tell Claude. |
+| 55 | Timetable | A Monday to Friday strip, then that day's lessons as rows, the current lesson marked "Now". A plain week grid is still there. | Claude default from owner's feedback, 14 Dec | Tell Claude. |
+| 56 | Layout | Titles, greetings, empty screens and sign-in centred. Lists left-aligned so they are easy to read. | Claude's reading of "center everything", 14 Dec | Tell Claude. |
+| 57 | Motion | Short and calm, no bouncing lists. Reduce Motion on the phone is respected. | Claude default, 14 Dec | Tell Claude. |
+| 58 | Logo | The current artwork is kept. Only a 384 px copy exists. | Owner, v10 | Owner sends a sharper file (at least 1024 px). |
+
+## G. Messages, alerts and outside services
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 59 | Text messages (SMS) | Off. | Owner, 7 Dec | Owner picks a provider and budget. |
+| 60 | Alerts | In-app alerts. WhatsApp share links that open the staff member's own WhatsApp. Lock-screen alerts built but off. | Owner, 7 Dec | Lock-screen set-up steps in `stage-6/OWNER-ANSWERS.md`, section 13. |
+| 61 | Lock-screen wording | "You have a new alert" only, no names. Attorney to confirm. | Claude default, 7 Dec | After the attorney. |
+| 62 | Email | No email service. The free built-in sender is for sign-in only. | Claude default, 9 Dec | Owner picks a provider. |
+| 63 | AI help | Off in the real app until an AI provider and budget are chosen and the attorney agrees to student data going to it. (The owner asked for fully AI support on 1 Nov, with questions it cannot answer sent to info@stevenscalesolutions.com.) | Claude default, 8 Dec | Owner picks a provider and budget; attorney agrees. |
+| 64 | Consent wording | Kept as written, marked "Attorney to confirm". | Owner, 7 Dec | After the attorney. |
+| 65 | Data-request reply deadline | Left blank: "Attorney to confirm. [Owner to fill in]". No guessed number. | Owner, 7 Dec | After the attorney. |
+| 66 | Hosting (when it is time) | The free guide is for Cloudflare Pages. | Claude default, 8 Dec (`stage-7/DEPLOY.md`) | Owner chooses; Hostinger is "not now". |
+| 67 | Backups | Weekly while there is only demo data; daily once there is real data. GUESS. | Claude default, 8 Dec | Owner decides. |
+
+## H. Replaced decisions (kept for the record)
+
+| # | Old decision | Replaced by |
+|---|---|---|
+| 68 | Gate security role with a visitor log (owner, 1 Nov; v7 and v8 plans, 9 Dec) | Removed, owner, 14 Dec. |
+| 69 | Bus driver role; live bus map for parents every 20 seconds; drivers' code once per phone for 30 days; drivers never signed out on route (owner, 7 Dec) | No driver, map only, owner, 14 Dec. |
+| 70 | Ministry view (launch prompt) | Removed from sign-in, 14 Dec (four roles only). Some Ministry screens are still in the code; not sure if they will be deleted. |
+| 71 | Six design choices: #8C8675 field borders, no dark mode, crest placeholder, quiet blue demo strip, 72 px driver buttons, no slogan (owner, 8 Dec) | Design v2 stopped the same day; dark mode added 14 Dec; tagline added 14 Dec. |
+| 72 | "Keep my design": pastel blue and lilac, glass, drag-able glass tab bar (owner, v3 to v10, 8 to 10 Dec) | Neutral, calm look, owner, 14 Dec. |
+| 73 | Emoji drawn by each phone (owner, 9 Dec) | No emoji on screens, 14 Dec. |
+| 74 | Bus zone alert ("Set my zone", kept only on the phone) | On hold with live tracking, 14 Dec. Not sure if the code is still there. |
+
+## Open questions (only the owner can answer)
+
+Each has a suggested default that Claude will use until the owner answers.
+
+1. **Higgsfield:** may Claude spend credits, and how many at most, and on what (pictures for the sign-in screen, an app preview video)? Suggested default: spend nothing until you name a limit.
+2. **Look:** the owner said it "still looks like shit" after V12. Which two or three apps should it look most like? Suggested default: Apple's own apps for layout, X for colours, as in `design/V12-MAKEOVER.md`.
+3. **GPS trackers on buses:** which device or service, and what budget? Suggested default: map only, no live bus.
+4. **Pilot school:** which school, and who is the contact? Suggested default: none named; demo schools only.
+5. **Grading scale** of each pilot school. Suggested default: A 80, B 70, C 60, D 50, U below.
+6. **Incident types:** confirm the seven with the pilot school. Suggested default: keep the seven.
+7. **Term dates and public holidays 2026-27** from the Ministry calendar. Suggested default: the GUESS dates in item 41.
+8. **Grade ranges** for all-age, prep and infant schools, and the CSEC and CAPE years. Suggested default: all-age 1 to 9, prep 1 to 6, infant K1 to K3, CSEC grades 10 to 11, CAPE 12 to 13 (GUESS).
+9. **Parish and school picker in the real app:** should the real app ask parish, then Primary or High school, then the school, like the demo? Suggested default: yes, at first sign-in.
+10. **Offline games:** put Brain Break in the real app? Suggested default: later, after the pilot.
+11. **Class position:** show "Class position 4 of 32" to families? Suggested default: no.
+12. **Sharper logo file** (at least 1024 px). Suggested default: keep the 384 px copy.
+13. **Apple sign-in** (paid Apple account): yes or no? Suggested default: no for the pilot.
+14. **Google sign-in** (free): will you create the key? Suggested default: off until you do.
+15. **Text messages:** provider and budget, if ever. Suggested default: off.
+16. **Online payments:** provider and budget. Suggested default: off, record payments only.
+17. **Email service** for invitations and password resets. Suggested default: none until the pilot needs it.
+18. **AI help:** provider and budget, and the attorney's view. Suggested default: off; show info@stevenscalesolutions.com as the contact.
+19. **Map provider** before many schools use the map. Suggested default: OpenStreetMap for the pilot.
+20. **Paid Supabase plan budget** for after the pilot. Suggested default: free plan during the pilot.
+21. **Data protection officer:** name and contact. Suggested default: "[Owner to fill in]" stays on the Privacy screen.
+22. **Who helps staff who lose their authenticator phone?** Suggested default: the school admin, with Steven Scale Solutions as back-up.
+23. **Languages:** English only, or Jamaican Patois as well? Suggested default: English only.
+24. **Excused absences:** should they count as school days? Suggested default: no (as now).
+25. **Backups:** how often, and how many copies to keep. Suggested default: weekly now, daily with real data, keep 4.
+26. **Attorney items:** consent wording, the data-request deadline, absence photos, lock-screen wording, staff using WhatsApp, encrypted saved copies. Suggested default: all stay off or blank until the attorney replies.
+27. **Hosting:** when, and with whom (Hostinger later, or the free Cloudflare guide)? Suggested default: no hosting until you say.

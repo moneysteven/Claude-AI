@@ -1,0 +1,622 @@
+# ScholarHelm JA: what the owner asked for
+
+Every request the owner has made, word for word, oldest first. Under each one: how I read it, in plain words, and its status.
+
+- **Dates and times** are Jamaica time (UTC-5). Git commits are in UTC, so a commit can show the next day.
+- **Status words:** done, partly, not done, not sure, or superseded (replaced by a later request, with its date).
+- **Long prompt files** the owner uploaded are copied word for word into [`docs/owner-prompts/`](owner-prompts/). They are linked here with a short summary, not pasted in.
+- **Earlier write-ups of owner prompts:** [`design/V11-OWNER-PROMPT.md`](design/V11-OWNER-PROMPT.md) (14 December brief) and [`design/V12-MAKEOVER.md`](design/V12-MAKEOVER.md) (14 December makeover).
+- **Decisions** made by or for the owner are in [`OWNER-DECISIONS.md`](OWNER-DECISIONS.md).
+- Source of the chat messages: the owner's messages in this project's chat (56 messages, 1 November to 14 December 2026).
+
+## The big change of 14 December
+
+On 14 December the owner reset the app's direction. Only four roles: parents, students, teachers and school admins. Gate security and the bus driver were removed. The bus is a map only until buses have GPS trackers. The look became neutral and calm instead of the pastel blue and lilac glass. Earlier requests that clash with this are marked "superseded by 14 December".
+
+## Requests
+
+### 1. Sunday 1 November 2026, 1:43 pm: New logo and name, and a walk-through video
+
+> This is the logo and the new name of the app. so everywhere on the app that needs to be updated with these update as well as rename the name of this chat environment with the updated name. then create a video for me showing me from top to bottom of everything we have added to this app with a voice over explaining how it works
+
+**How I read it:** The owner sent a new logo and the new name, ScholarHelm JA. Put both everywhere in the app. Rename the chat to the new name. Then make a video that goes through every feature, top to bottom, with a voice explaining how it works.
+
+**Status:** Done for the name and logo: the app is called ScholarHelm JA everywhere, and the logo files are in `../scholarhelm-handover/brand/`. The video was made (see the next requests). Renaming the chat itself: not sure, there is no record of it in the repository.
+
+### 2. Sunday 1 November 2026, 3:39 pm: Video will not go full screen
+
+> it is not letting me see the video on full screen
+
+**How I read it:** The video could not be watched full screen. Fix it.
+
+**Status:** Not sure. There is no written record of the fix. The final videos are in `../school-connect/videos/` (commit d7c0f7b, 2 November).
+
+### 3. Sunday 1 November 2026, 3:47 pm: Video on a Mac
+
+> @"/root/.claude/uploads/9faba9c7-53ab-50a7-85ee-40ea80cbfa3c/77cd0741-video.MOV" This is how it is showing on my Mac. Fix it please
+
+**How I read it:** The owner attached a screen recording showing how the video looks on a Mac, and asked for it to be fixed.
+
+**Status:** Not sure, for the same reason as above.
+
+### 4. Sunday 1 November 2026, 5:30 pm: Remake the video; gate security; AI support; offline; bus
+
+> I am going to tell you a few things to change on the app and video, then you remake the videos for me.
+> First start the video with Hello Mr Garfield James. when remaking the video, take your time, you’re moving too fast. This is the video I will be presenting to the principal, moving too fast can cause misunderstanding, so instead of rushing the screen to catchup with the voice, let the voice takes it time and do everything that is going on on the screen. Keep the video align with the screen and show all the features that each person that access the app has
+>
+> On the app Remove QR code scanning gate sign in poster from early pickup. That would eliminate visitor’s manipulation the system. Instead, I’m thinking to have the front gate security have their own 
+> Section on the app and they would have a section where they would chose what identification the visitor is using whether it is their ID of drivers license to get verified and base on what verification they have the security would write down person name from the ID or Drivers license as well as their TRN# or ID number that is showing then the time and whatever else the security does they’ll put it in the system then press log on the phone then the admin would have a section for that where they access front gate security section to see what is going on if needed.
+>
+> For the support, let it be fully AI, if they have a question that the AI cannot answer, direct them to put in their email and send an email to info@stevenscalesolutions.com
+>
+> I am not seeing how this works offline then sync when connection comes on the phone. And not seeing the bus options. Com on let’s goo. I want everything
+
+**How I read it:**
+
+Several things in one message.
+1. Remake the video for the principal, Mr Garfield James. Start with "Hello Mr Garfield James". Go slowly, keep the voice in step with the screen, and show every feature for every kind of user.
+2. Take the QR "gate sign-in poster" out of early pickup, so visitors cannot misuse it.
+3. Give front gate security their own section. The guard picks the ID type (ID card or driver's licence), writes the name, the TRN or ID number and the time, and taps "Log". The admin can look at the gate log.
+4. Support should be fully AI. If the AI cannot answer, the person types their email and the question goes to info@stevenscalesolutions.com.
+5. Show how the app works offline and syncs when the signal comes back.
+6. Show the bus options. "I want everything."
+
+**Status:**
+
+Partly, and parts are superseded.
+- Video: a new presentation video was committed on 2 November (d7c0f7b, `../school-connect/videos/`). The old demo has a "Prepared for Mr. Garfield James" tour page. I cannot watch the video, so I cannot confirm the pacing.
+- QR poster: not sure. A note of 10 December says "the QR code in the app is the front-gate poster", so it may still have been in the demo then.
+- Gate security: built in the old demo (visitor log with ID type, name, TRN or ID number). **Superseded by 14 December**: gate security was removed.
+- AI support: the old demo has an AI help chat that saves the question and offers an email link to info@stevenscalesolutions.com (no email is sent by itself). The real app has no AI yet: it stays off until an AI provider and budget are chosen and the attorney agrees (`docs/design/POLISH-V3-STAGE-4-5.md`).
+- Offline and sync: simulated in the old demo; real in the real app (Stage 6: saved copies and offline opening).
+- Bus: built in the old demo and the real app. **Changed on 14 December**: the bus is a map only until buses have GPS trackers.
+
+### 5. Sunday 1 November 2026, 7:53 pm: Video will not download
+
+> It is not letting me download the video
+
+**How I read it:** The video could not be downloaded. Make it downloadable.
+
+**Status:** Not sure. Two copies (HD and small) are in `../school-connect/videos/`. I found no note on whether the download problem was fixed.
+
+### 6. Monday 2 November 2026, 7:54 pm: Offline games for students
+
+> For the students, add a section that they could get on without internet and play a educational game like a puzzle or word matching, or anything of the sort. This will allow them if they have no internet and they are board they could just turn to it for entertainment
+
+**How I read it:** Give students a section that works with no internet: an educational game such as a puzzle or word matching, for when they are bored and offline.
+
+**Status:** Done in the demo file only: "Brain Break" with Word Match, Sliding Puzzle, Quick Maths and Word Scramble. Not built in the real app (`app/`).
+
+### 7. Saturday 5 December 2026, 7:43 pm: Full handover for another developer
+
+> Give me a complete handover of the ScholarHelm JA app so another developer can review and rebuild it. Do not shorten anything.
+>
+> 1. The FULL source code of the artifact, every file, with nothing left out or summarised. If it is too long, split it into numbered parts and keep going until it is all sent.
+> 2. A list of every user role (student, parent, teacher/staff, bus driver, admin, any others) and how each one logs in, including any demo usernames or passwords.
+> 3. For each role, every screen, tab, button and form, and what each one does.
+> 4. Every feature: attendance, grades, timetable, messages, bus tracking, fees/payments, notices, and anything else.
+> 5. Where data is stored (local storage, memory, a database or an API), and which data is real and which is sample data.
+> 6. Colours (hex codes), fonts, logo and app name.
+> 7. Every known bug, unfinished part and placeholder.
+
+**How I read it:** Write a complete handover so another developer can check and rebuild the app: all the source code, every role and how it signs in, every screen and button, every feature, where data is kept, colours and fonts, and every known bug. Nothing shortened.
+
+**Status:** Done: `../scholarhelm-handover/` (commit 92c5138).
+
+### 8. Saturday 5 December 2026, 7:44 pm: Launch-ready prompt (audit, secure and rebuild for 2027)
+
+*Uploaded file; no chat message found for it.*
+
+**How I read it:** The owner's long prompt: audit the old demo honestly, then rebuild it as a real, secure product on free tools (Supabase free tier, a web app you can install, free hosting), in 7 stages, waiting for "go" after each. Fake data only. No secrets in the browser. Sole trader: never "Limited" or "Ltd". Full text: [`owner-prompts/claude-launch-ready-prompt.txt`](owner-prompts/claude-launch-ready-prompt.txt). The file was uploaded on 5 December (Jamaica time) and sent again as `claude-launch-ready-prompt1.txt` on 7 December; the two are exactly the same.
+
+**Status:** Done: all 7 stages (`README.md`, `docs/stage-2/` to `docs/stage-7/`). Some roles in it (bus driver, Ministry view) were removed on 14 December.
+
+### 9. Monday 7 December 2026, 7:42 am: The launch-ready prompt, sent in chat
+
+> @"/root/.claude/uploads/9faba9c7-53ab-50a7-85ee-40ea80cbfa3c/4d0b529b-claude-launch-ready-prompt1.txt"
+
+**How I read it:** Start the work in the launch-ready prompt above.
+
+**Status:** Done. See the section above.
+
+### 10. Monday 7 December 2026, 10:00 am: My decisions (round 1)
+
+> My decisions:
+> 1. Keep the phone's own font. Low data on cheap phones matters more than Inter.
+> 2. Keep saved copies for every role, but encrypt them, wipe them on sign-out, and auto-clear staff copies after 7 days. Add a "Shared computer, don't save" option on the staff login. Mark this "attorney to confirm".
+> 3. Yes, marks wait until the teacher taps "Release marks". Students and parents only see released marks, and the release is recorded in the audit log.
+> 4. Yes, give parents a live bus map, but only for their own child's bus, only while it's on route, and showing no other students' details. Keep it on the free tier and update every 15-30 seconds.
+> 5. No photos for now. Absence notes are a typed reason only, with no health files, until the attorney reviews it. Build it switched off so I can turn it on later.
+> 6. Show the percentage plus a letter grade, and let each school's admin set its own grading scale in Settings. [Owner to fill in: grading scale per school]
+> 7. Make incident types an editable list that the school admin controls. Show me your current list and I'll confirm it with the pilot school.
+> 8. Yes, voiding payments stays admin-only. It needs a written reason, gets logged in the audit log, and the principal is notified.
+> 9. List every open Stage 4 decision here in one numbered list so I can answer them all at once.
+
+**How I read it:** Nine answers to Claude's open questions: keep the phone's font; encrypt saved copies and wipe them on sign-out; marks wait for "Release marks"; a live bus map for parents (own child's bus only); typed absence notes only, photos off; percentage plus letter grade with each school's scale; an editable incident list; voiding payments admin only; list every open decision.
+
+**Status:** Done: `docs/stage-6/OWNER-DECISIONS.md` (commit 394e398). The live bus map is **superseded by 14 December** (map only until GPS trackers).
+
+### 11. Monday 7 December 2026, 10:57 am: Answers to the open list (round 2)
+
+> Answers to the open list:
+> 1. Make the authenticator code required for admins and teachers. For drivers, require it once per phone and remember that phone for 30 days, so it never slows them down at the bus.
+> 2. Keep admin 15 minutes, teachers 30 minutes and families 7 days. Students get 24 hours. Drivers get 30 minutes, but never sign them out while a route is active.
+> 3. Keep your consent wording for now and mark it "Attorney to confirm".
+> 4. Accept the free plan's protection for the pilot and add our own rate limits in the server functions. Mark a paid Supabase plan as "needed before rollout beyond the pilot schools".
+> 5. Yes, switch on Dependabot alerts.
+> 6. Leave the data-request deadline marked "Attorney to confirm. [Owner to fill in]". Don't guess a number.
+> 7. Yes, keep families at 7 days. Put the "Shared computer, don't save" box on the student login too, because students use school lab computers.
+> 8. Use free OpenStreetMap tiles for the pilot, staying within their usage policy. [Owner to fill in: provider and budget before scale-up]
+> 9. Yes, school by school. It's off by default, and only the school admin can switch it on after the attorney signs off.
+> 10. Use a default percentage plus letter scale until each pilot school sends its own. [Owner to fill in]
+> 11. Keep the incident list editable by the school admin. I'll confirm the final list with the pilot school.
+> 12. Yes, keep the smaller Preact build, as long as every test still passes and nothing looks or works differently.
+> 13. SMS stays switched off for now. Use in-app alerts, web push and WhatsApp links. [Owner to fill in]
+> 14. Online payments stay switched off for now. Record payments only. [Owner to fill in]
+>
+> Apply all of these, re-run every test, then show me what changed and anything still open.
+
+**How I read it:** Fourteen answers: authenticator codes required for admins and teachers (drivers once per phone); sign-out times; consent wording kept for the attorney; our own rate limits and a paid Supabase plan before wider rollout; Dependabot on; data-request deadline left blank; families 7 days and "Shared computer" on the student sign-in; free OpenStreetMap maps for the pilot; absence photos school by school after the attorney; a default grading scale; incident list editable; keep Preact; SMS off; online payments off. Then re-run every test.
+
+**Status:** Done: `docs/stage-6/OWNER-ANSWERS.md` (commits dbed5f6, 536c878). The driver items are **superseded by 14 December** (no driver role).
+
+### 12. Tuesday 8 December 2026, 10:20 am: Design polish prompt v2
+
+> @"/root/.claude/uploads/9faba9c7-53ab-50a7-85ee-40ea80cbfa3c/6d973c15-claude-design-polish-prompt-v2.txt" go
+
+**How I read it:** Make the app look calm, elegant and professional, not AI-made. No web fonts, no heavy headlines or bright tiles. Design and wording only; no function, security or test may break. Full text: [`owner-prompts/claude-design-polish-prompt-v2.txt`](owner-prompts/claude-design-polish-prompt-v2.txt).
+
+**Status:** Done for Stages 1 to 3 on 8 December (`docs/design/DESIGN-AUDIT-STAGE-1.md`, `DESIGN-STAGE-2.md`, `DESIGN-STAGE-3.md`). **Superseded by 8 December** (the owner stopped it and asked for the original look back).
+
+### 13. Tuesday 8 December 2026, 11:43 am: Approve six design decisions and Stage 3
+
+> "Approved. Keep all six decisions: #8C8675 field borders, no dark mode, the crest placeholder, the quiet blue demo strip, 72px driver buttons, and removing the slogan. Go ahead with Stage 3, one role at a time, starting with the driver. Include both date fixes, and make every date show in Jamaica time in DD Month YYYY format. Don't change any security, permissions or test logic. At the end of Stage 3, give me one self-contained HTML demo file with invented data only, showing the sign-in and every role's home screen."
+
+**How I read it:** Approve six design choices (#8C8675 field borders, no dark mode, the crest placeholder, the quiet blue demo strip, 72 px driver buttons, remove the slogan). Do Stage 3 one role at a time, driver first. Fix both date problems and show every date in Jamaica time as "DD Month YYYY". Do not touch security. At the end, one HTML demo file.
+
+**Status:** Stage 3 was done, then **superseded by 8 December** (the restore below). The date fixes were kept. "No dark mode" was reversed on 14 December.
+
+### 14. Tuesday 8 December 2026, 12:29 pm: Stop the redesign and restore the original look
+
+> Stop the redesign. Restore the app's look exactly as it was at commit 9b19caf, before the design v2 work: same layout, colours, screens and navigation. Keep only the two date fixes and any security or bug fixes, and don't change any other code. Then give me one self-contained HTML demo with invented data showing the sign-in and every role's home screen, so I can confirm it's my original app back.
+
+**How I read it:** Undo design v2. Put the app back exactly as it was at commit 9b19caf. Keep only the two date fixes and any security or bug fixes. Then send one HTML demo with invented data so the owner can confirm it is his app.
+
+**Status:** Done: commit 5f4e917, `docs/design/RESTORED-ORIGINAL-DESIGN.md`, demo `docs/design/ScholarHelm-app-restored.html`. The look was later changed again at the owner's request on 14 December.
+
+### 15. Tuesday 8 December 2026, 12:36 pm: "i want back this"
+
+> i want back this
+
+**How I read it:** The owner wants back the look he is pointing at, most likely his original single-file demo (soft blue and lilac background). I cannot see what he attached, so this is my best reading.
+
+**Status:** Done: commit 56f72c7 brought the original demo's look into the real app. Later replaced by the 14 December look.
+
+### 16. Tuesday 8 December 2026, 1:34 pm: Polish my design, do not redesign (v3)
+
+> @"/root/.claude/uploads/9faba9c7-53ab-50a7-85ee-40ea80cbfa3c/924a6a52-claude-polish-keep-design-prompt-v3.txt"
+
+(The message was only the attached file.)
+
+**How I read it:** Keep the original look (pastel blue and lilac, the logo, iOS-style cards, the floating tab bar, the sign-in screen) and only refine it: spacing, sizes, shades, wording. Make every button work. Full text: [`owner-prompts/claude-polish-keep-design-prompt-v3.txt`](owner-prompts/claude-polish-keep-design-prompt-v3.txt).
+
+**Status:** Done: Stages 1 to 5 on 8 December (`docs/design/POLISH-V3-*.md`, polished demo file 0b6566c). The look is **superseded by 14 December** (neutral, calm look).
+
+### 17. Tuesday 8 December 2026, 3:44 pm: Apple-grade finish (v4)
+
+*Uploaded file; no chat message found for it.*
+
+**How I read it:** Same app, same layout, but make it feel as if Apple made it: real depth, see-through glass, charts you can touch, smooth motion. Nothing may move. Full text: [`owner-prompts/claude-apple-finish-prompt-v4.txt`](owner-prompts/claude-apple-finish-prompt-v4.txt). I found no chat message for this file; the date is when it was uploaded.
+
+**Status:** Stage 0 done (`docs/design/V4-STAGE-0-BEFORE-RECORD.md`). Glass, motion and the week timetable were built on 9 December (commits 33c7196, a4c979d; `docs/design/OWNER-REQUESTS-9-DEC.md`). **Superseded** by the v10 prompt ("replaces v4 to v9") and by the 14 December calm look.
+
+### 18. Wednesday 9 December 2026, 6:36 pm: Emoji should match the phone
+
+> i need you to replace every emoji on this app with the device the user is using so if its a iphone they see and have ios emoji and if its samsung they have the samsung emojis
+
+**How I read it:** Show emoji in the style of the person's own phone: iPhone users see Apple emoji, Samsung users see Samsung emoji.
+
+**Status:** Done in the demo file (commit 605f408: emoji as plain text, drawn by each phone). **Superseded by 14 December**: the owner called the emoji old-fashioned, and V12 removed emoji from the screens in favour of line icons.
+
+### 19. Wednesday 9 December 2026, 7:21 pm: Premium look; remove the round photo
+
+> The whole UI of this needs to change and be upgraded to a premium look, because when I click the find my purse, it just shows up as a 1990 format with just blank white background and the names and all of that. I need it to be smooth as the iOS 27. So change the UI and everything, make it smooth. And where there's this in the top left corner where it says demo high school, like remove that the circular photo. We don't need that.
+
+**How I read it:** The whole look should be upgraded to premium and be as smooth as iOS. When he opens a list (he wrote "find my purse", which I think is voice typing, possibly "find my bus" or a school finder; not sure), it looks plain and old. Also remove the round photo beside "Demo High School" in the top left corner.
+
+**Status:** Done in the demo file: smooth glass picker sheets and no photo beside the school name (commit 0337638), plus glass and motion (33c7196, a4c979d). The glass look is **superseded by 14 December**.
+
+### 20. Wednesday 9 December 2026, 7:29 pm: School types, sign-in and parent progress (v5)
+
+*Uploaded file; no chat message found for it.*
+
+**How I read it:** Primary schools: no student logins, parents and teachers talk and parents see progress. High schools: students sign in. Add school types, link codes, messaging and events. Full text: [`owner-prompts/claude-school-types-prompt-v5.txt`](owner-prompts/claude-school-types-prompt-v5.txt). No chat message found; the date is the upload time.
+
+**Status:** Partly. Stage 0 plan written (`docs/design/V5-STAGE-0-PLAN.md`). Primary-school mode built in the demo and the real app (8f9690d, 288bf2a). School types and grade ranges are in the database (817fcaf). The gate and driver parts are **superseded by 14 December**. Stages 2 to 6 of v5 were not done as written.
+
+### 21. Wednesday 9 December 2026, 7:35 pm: Glass tab bar and glass controls (v6)
+
+*Uploaded file; no chat message found for it.*
+
+**How I read it:** A floating glass tab bar with a droplet that follows the finger, and the same glass on bars, buttons and sheets. Be honest about what each browser can really do. Full text: [`owner-prompts/claude-liquid-glass-prompt-v6.txt`](owner-prompts/claude-liquid-glass-prompt-v6.txt). No chat message found; the date is the upload time.
+
+**Status:** Stage 0 plan written (`docs/design/V6-STAGE-0-GLASS-PLAN.md`); glass and the drag-able tab bar were built (33c7196, a4c979d). **Superseded by 14 December** (calm look, no glass rule in V12; not sure how much glass code is still in the files).
+
+### 22. Wednesday 9 December 2026, 7:55 pm: First screen: only "Who are you?"
+
+> Okay. When you just go into the app for the first time, the only part that should be there is who are you. There shouldn't be a sign in or continue with app with Google or whatever. After you select who you are, then it should take you to the continue with Google, Apple, or with email and all of that.
+
+**How I read it:** The first time someone opens the app they should only see "Who are you?". The Google, Apple and email sign-in choices come after they pick who they are.
+
+**Status:** Done in the demo file and the real app (commit 56ec1c2).
+
+### 23. Wednesday 9 December 2026, 8:01 pm: Digital gate security (v7)
+
+*Uploaded file; no chat message found for it.*
+
+**How I read it:** A digital gate log for guards: booked visitors with QR passes, walk-ins, early pickup, the on-campus list, emergency mode, offline sync. Photos off until the attorney agrees. Full text: [`owner-prompts/claude-gate-security-prompt-v7.txt`](owner-prompts/claude-gate-security-prompt-v7.txt). No chat message found; the date is the upload time.
+
+**Status:** Stage 0 plan only (`docs/design/V7-STAGE-0-GATE-PLAN.md`, commit 56ec1c2). **Superseded by 14 December**: gate security removed.
+
+### 24. Wednesday 9 December 2026, 8:20 pm: Private gate devices (v8)
+
+> @"/root/.claude/uploads/9faba9c7-53ab-50a7-85ee-40ea80cbfa3c/4857ea9d-claude-gate-device-privacy-prompt-v8.txt"
+
+**How I read it:** Guards must not use their own phones. Use school-owned, locked-down devices with a device key, screen privacy, a watermark, an encrypted cache and remote wipe. Be honest about what is a real block and what is only a deterrent. Full text: [`owner-prompts/claude-gate-device-privacy-prompt-v8.txt`](owner-prompts/claude-gate-device-privacy-prompt-v8.txt).
+
+**Status:** Stage 0 plan only (`docs/design/V8-STAGE-0-GATE-DEVICES-PLAN.md`, commit bb2b6ee). **Superseded by 14 December**: gate security removed.
+
+### 25. Wednesday 9 December 2026, 8:40 pm: Parish step turns into the school step
+
+> instead of after you find your parish, when you are about to find your school, don't let it be a separate one. Just let it convert over to it, right? There should be a section that says primary, and there should be a section that says high school. Okay, you're going to click um you're going to click the high school one, because, well, students, yes, you're gonna have a section, one says primary and one says high school. So high school, as we click high school, find their school, and primary school as well, click and find their school.
+
+**How I read it:** After picking a parish, the school finder should not open as a separate screen; the same screen should turn into it. It should have two sections, "Primary" and "High school". Tap one, then find the school.
+
+**Status:** Done in the demo file (commit a97a8fb). Not built in the real app as far as I can see: the real app has no parish and school picker on first run.
+
+### 26. Wednesday 9 December 2026, 9:07 pm: The app follows the parish and school picked
+
+> allowed. So once they select the parish and the school that they go to, the app just adjusts to that which they have selected, meaning everything that shows is pertaining to the school, even the bus. So when you click on the bus, it shows the parish that they're in and the school where it is and the bus.
+
+**How I read it:** Once someone picks their parish and school, everything in the app is about that school, including the bus: the Bus screen shows their parish, their school and the bus.
+
+**Status:** Done in the demo file (commits 091696a, 00f7c7b). In the real app, the Bus tab opens on the user's own school's parish (V12, commit e957b4a). Partly in the real app.
+
+### 27. Thursday 10 December 2026, 2:41 pm: The master prompt (v10)
+
+> @"/root/.claude/uploads/9faba9c7-53ab-50a7-85ee-40ea80cbfa3c/9ca5eca1-claude-master-prompt-v10.txt"
+
+**How I read it:** One prompt that replaces v4 to v9. Keep the owner's design but make it premium; fix every functional, security and data problem; build what government officials need to see; work in 6 stages. Key rules: never invent facts or endorsements; real school names only in the directory; dates, times and money in set formats; "designed to support the Data Protection Act 2020, pending attorney review". Full text: [`owner-prompts/claude-master-prompt-v10.txt`](owner-prompts/claude-master-prompt-v10.txt).
+
+**Status:** Stage 1 (critical fixes) done on 10 December (`docs/design/V10-STAGE-1-REPORT.md`). Stages 2 to 6 were not started. Its "keep my design" rule and its role list are **superseded by 14 December**. Its other rules (facts, real schools, formats, wording) still stand.
+
+### 28. Thursday 10 December 2026, 9:01 pm: Comment on the teacher home: the "Today" section
+
+A comment the owner left on the published demo (teacher home, the "Today" section, `#today-strip`):
+
+> this entire section on needs to be upgraded and more modern and easy to use
+
+**How I read it:** A comment left on the demo, on the teacher's "Today" strip ("Good evening, Mr. Campbell", "Act now", "11B register not taken"). The owner wants that section modern and easy to use.
+
+**Status:** Done on 11 December (commit 4d39341, `docs/design/DEMO-FILE-NOTES.md`, "owner comments on the teacher home"). The home was redone again in V12 on 14 December.
+
+### 29. Saturday 12 December 2026, 6:12 pm: Breakdown of the app, and ideas wanted
+
+> Okay, so let me give you a breakdown of the app that I'm building as far as schools, right? So basically you would have for the teachers where they can mark the register digitally. You know, they can put out what is due like SBAs, homework, all of that. So for the students, now students can track like their timetables digitally. They can see where the bus is. So if they are taking the bus, they can see where it is so they can get it so they can get to school on time. But that's optional. Parents, they can see everything that goes on. They can see if their child is late for a class, absent, what. They can see what they have to do like any homework, SBAs, anything like that. And they can see their report digitally. They can see what they have improved in and what they are falling behind in so they can prepare on it or, you know, catch it before it gets too late. And all of that. Admin, you know, admin will do what admin will do. So I don't know. Based on what you hear, you can, I don't know, draft what I'm talking about and maybe maybe you can give me some more features or anything else that I can do to help improve because I really want to, want to make this app launch next year
+
+**How I read it:** What the app is for: teachers mark the register on a phone and post homework and SBAs; students see their timetable and, if they take it, where the bus is; parents see everything (late, absent, homework, SBAs, the report) and what their child is improving in or falling behind in; admin runs the school. Claude should write this up and suggest more features. The goal is to launch next year (2027).
+
+**Status:** Done as a write-up in chat (not in the repository, so I cannot check the exact suggestions). Merit points, early warning and SBA stages followed (commit 036961a).
+
+### 30. Saturday 12 December 2026, 6:18 pm: Add all the features
+
+> i want you to add all the featurs i want to the app
+
+**How I read it:** Build every feature the owner wants (from the breakdown above and Claude's suggestions).
+
+**Status:** Partly. The four academic features (SBA stages, What to study, merit points, early warning) are built in the demo and the real app (`docs/design/V11-REAL-APP-ACADEMICS.md`). I cannot see the full list Claude suggested in chat, so I am not sure every suggestion was built.
+
+### 31. Monday 14 December 2026, 11:11 am: The V11 brief: four roles, academics first, neutral look
+
+> Okay, listen, I want you to give yourself a prompt based on what I am saying and make sure you do it exactly how I want. Now, what I need. So, what this app basically is, it's an app that helps to track academic records and help to make work easier. For example, we can eliminate the traditional bookmarking register where we can simply do it via a mobile device. Everything that happens for a student, it goes to the respectable parent, right? So if the parent has two kids and the kids go to two different school, it should still work. They should still be able to connect, right? um the teachers, they can send let's say homework within the app. They can let them know what they should study upon. They can track who where they have been in their SB and all of that. I want this app so it can be easy. I want this app to be easily used by both parents, teachers, school admins. um you can eliminate the gate security. um Wait, no. Yes, you can eliminate the gate security for now. Okay? And you should only have parents, student, teachers, school admin, because you can eliminate the bus driver. What I need for the bus feature is that I already implemented a map of Jamaica and the roads and every school that is in Jamaica. So once a student selects the parish that they live in and the school that they attend to, once their account is set up, once they go on the bus, where the bus is on the tab at the bottom, it should automatically go to the parish that they are so that they can see which bus is en route where they are. That is for the students who are taking bus. Most won't take bus, but it's a good feature. But most of all, I need the academics part of this whole app to be immaculate. Okay. Another thing, the color gradient. I need the color gradient to be more more neutral. Like, let it not look AI, because right now this looks AI. Like, too much color is going on. I need you to take inspiration like from X, from those good looking apps that are already out there and is making millions. I want you to take inspiration from them so that this can have a more natural human like feel to it. I need you to center everything, make everything more generic, make it just feel alive, make the site feel make the app, sorry, make the app feel alive and everything. So I need you to do all of that. Make sure everything is functional, make sure you add everything that a app needs. And it is supposed to say a smarter school journey for Jamaica, powered by Steven Scale Solutions. That's it. No Sinfertech, none of that. So let's just just do over what I said. Make everything clean, precise, and make it the best app ever created.
+
+**How I read it:** The app tracks academic records and replaces the paper register. Everything about a student reaches the parent, even a parent with children at two schools. Teachers send homework and what to study, and track SBAs. Only four roles: parents, students, teachers, school admin; no gate security and no bus driver. Bus: the map of Jamaica with its roads and schools is already in the app; the Bus tab opens on the student's parish so they can see buses near them. Academics must be immaculate. Colours more neutral, not AI-looking, like X and other big apps. Centre things, make it feel alive. Tagline: "A smarter school journey for Jamaica", "Powered by Steven Scale Solutions". No "SynFurnTech".
+
+**Status:** Done: written up as `docs/design/V11-OWNER-PROMPT.md`; demo (1343513) and real app (2b8b5ab, 0f2449a). The look was taken further in V12 (next request).
+
+### 32. Monday 14 December 2026, 12:52 pm: Dark mode, bus map only, and a complete makeover
+
+> Okay, so yes, I would like you to add dark mode as well. Um, for the bus driver thingy, it would have to be a GPS on the bus. Okay, but for now, we don't have that. So just have the map, then I guess, with all the roads and all the schools in Jamaica. I have listed it, it's in your database. You can use the 6 reasons teachers can pick from. Um, yes, I want school admin to see early warnings and all of that. And for number 3, you can put what is best, with the school system. And another thing, the app, it just, to be honest, I'm not impressed. Like the app itself, like I don't know how much more I'm supposed to say, but like the app is just not it. Like it's not it's not how I imagined it to be. Like it's still it's still AI looking, like it's just not it. Like I wish that the app could have been more, you know, I don't even know what to say. Like it's just not it. Like everything about it just seems so unrealistic. Like the even the way that the timetable is set up, everything on it is just not it. Like I am completely disappointed, and I have remodeled this app around 16 times, and it's still the same thing I'm getting. But like, why can't you just look on the web? Look around, look on every popular apps, and just use their examples. Like the design on this is very AI, it is very wacky. Like it's just too much. Everything is clustered. Everything is just clumped up together. Like it is just not it. Like this needs a whole makeover. This app is absolute trash. Like all of this, it needs a complete makeover. The emojis on it are some old fashioned emoji. Like this app needs to be modernized. Like why can't you just modernize it to its full potential? Like use your brain cells, use the internet, use everything that you know about apps. Like just modernize this entire app and make it feel free and calm. Like this is not it. This needs a complete makeover. I don't know what more to tell you, but I need this done today. I need all of this. I just need all of this to be done. Makeover, everything. Like this app is a complete disappointment.
+
+**How I read it:** Add dark mode. The bus needs a GPS tracker on the bus, which they do not have yet, so for now show only the map with all roads and schools. Use the 6 merit reasons Claude drafted. The school admin should see early warnings. For "number 3" (how big a drop counts as "marks down"), pick what suits the school system. Then the main point: the owner is very disappointed. The app still looks AI-made, cluttered and unrealistic, the timetable is wrong, the emoji are old-fashioned. Look at popular apps and use their examples. Make it modern, free and calm. Today.
+
+**Status:** Done as V12 (`docs/design/V12-MAKEOVER.md`; demo 600770e and ae55e40, real app e957b4a): dark mode, map-only bus, the six merit reasons, whole-school early warning for the admin, "marks down" = 5 percentage points or more. The makeover is **partly** done: on the same evening the owner said it "still looks like shit" (request of 14 December, 3:18 pm).
+
+### 33. Monday 14 December 2026, 2:59 pm: Use the "10K websites" guide to modernise the app
+
+> @"/root/.claude/uploads/9faba9c7-53ab-50a7-85ee-40ea80cbfa3c/7a73015f-10k-websites-skill.zip" add these features to the app but intigrate it not exactly what is on the file my goal is to modernize the app
+
+**How I read it:** The owner attached a zip file, `10k-websites-skill.zip`. It is a guide for building cinematic, scroll-driven websites: one AI-made hero video that plays as you scroll, captions, then normal sections, using Higgsfield for images and video and Hostinger for hosting. The owner does not want it copied; he wants its ideas worked into the app to modernise it. The zip was not copied into the repository.
+
+**Status:** Not sure. Demo V12.1 (commit ae55e40, 9 minutes after this message) added one green accent, rounded display titles, monospaced times and sections that rise in; I cannot tell how much came from the guide. The video, Higgsfield and Hostinger parts were not used.
+
+### 34. Monday 14 December 2026, 3:16 pm: What did you understand?
+
+> What did you understand that I wanted from the prompt that I just gave to you?
+
+**How I read it:** A question: tell the owner what Claude understood from his last prompt.
+
+**Status:** Answered in chat only. Nothing to build.
+
+### 35. Monday 14 December 2026, 3:18 pm: Higgsfield cost; leave out Hostinger
+
+> Okay. It still looks like shit. So tell how much it would cost from higgsfield to give me something more eye catching instead of that simple looking website. And leave out the hostinger for now it's not time for that as yet
+
+**How I read it:** The app still looks bad. Tell the owner how much Higgsfield would cost to make something more eye-catching than a simple-looking site. Do not set up Hostinger hosting yet.
+
+**Status:** Not sure what was answered in chat. No Higgsfield credits have been spent: the owner is on the Plus plan with 981 credits. Hostinger: not used.
+
+### 36. Monday 14 December 2026, 3:26 pm: Modernise the app with a prompt from a previous app (pasted template)
+
+> I got a prompt from a. Previous app for you to modernize this app without spending soo much higgsfield credit
+
+Pasted straight after (Monday 14 December 2026, 3:26 pm), word for word:
+
+````text
+<pasted_content id="3dd3">
+document:
+You are modernizing **[APP NAME]**: [one line on what it does]. Its users are [who: for example small business
+owners on phones, or office staff on computers]. The code is in [repository and folder]. Work on the branch
+[branch name], and commit and push after every finished step. I am the owner and I'm not a programmer, so talk to
+me in plain words.
+
+Use multi-agent workflows for the big pieces of work. Token cost is not a concern: I want the most complete,
+correct and secure result.
+
+## 1. Understand first, and write it down
+
+- Read the whole app before changing anything:
+  - what screens it has;
+  - what really works and what is only a demo;
+  - what data it keeps;
+  - where any keys or passwords are.
+- Save every request I make word for word in `docs/SPEC.md`, one dated section per request. Under each one, write
+  how you read it.
+- Keep `docs/OWNER-DECISIONS.md`: every decision you make for me, the default you chose, and how to change it.
+  Don't stop to ask about things that have a sensible default. Ask only what only I can answer, at the end of your
+  message.
+- Write the plan before building:
+  - **ARCHITECTURE.md:** how the app is put together.
+  - **UI.md:** every screen, on phone and on computer.
+  - **PERMISSIONS.md:** who can see and do what.
+  - **THREAT-MODEL.md:** how someone could attack it, and how each attack is stopped.
+  - **API.md:** if there is a server.
+  - **PHASES.md:** the build in numbered steps. For each step:
+    - what it covers;
+    - acceptance tests with exact names;
+    - the help pages it needs;
+    - a short demo script for me.
+- Have a separate reviewer check the plan against my requests and the security rules below. Fix what it finds
+  before building anything.
+
+## 2. How to work
+
+- For each step, run a workflow in this order:
+  1. **Builders, one after another.** Each part must pass every test before the next part starts.
+  2. **Two or three independent attackers, at the same time.** Each tries to break it from a different side:
+     - security;
+     - reaching another person's or another business's data;
+     - "does it do what the owner asked, and is it easy to use".
+  3. **One fixer** that gets every finding in full, never cut short. For each finding it:
+     - reproduces it first;
+     - fixes it at the root;
+     - adds a test that fails before the fix and passes after it.
+  4. **An independent release check:** all tests, a completeness table against my requests, a secret scan,
+     screenshots.
+- Before designing anything that touches an outside service, research it on the web and follow its official
+  documentation. That includes payments, email, accounting, AI, maps and app stores. Say clearly what you could not
+  verify.
+- When a workflow finishes, check its work yourself before telling me it's done:
+  - run the tests;
+  - make sure nothing is left running;
+  - syntax-check the changed files;
+  - scan for secrets;
+  - look at the screenshots.
+
+  Then commit and push.
+- If a usage limit stops the work, save and push everything first. Later, resume from where it stopped instead of
+  starting over.
+- Keep what already works. Modernize the app; don't rewrite it for the sake of it.
+
+## 3. Design standard
+
+- **Phone first, then computer.**
+  - Sizes: 375 to 390 px wide for phones, 1440 px for computers.
+  - No sideways scrolling.
+  - Every button at least 44 px; text in boxes at least 16 px.
+  - Text contrast at least 4.5:1, checked automatically.
+  - Visible keyboard focus. Everything works with only a keyboard.
+  - Screen-reader labels everywhere.
+  - Respect "reduce motion".
+- **One design system:**
+  - colours, type, spacing and corner rounding defined as tokens;
+  - a Day theme and a Night theme;
+  - the brand colours: [brand colours and fonts].
+  - If people can pick their own colours, text must stay readable on any colour they pick, automatically.
+- **Plain words everywhere, with no jargon.** [Wording rules: words never to use, phrases that must stay exactly as
+  written.]
+- **Fast:**
+  - measure how long each screen takes to open, and keep it quick;
+  - load screens only when needed;
+  - work offline where that makes sense (an installable web app with a service worker).
+- **Languages: [list of languages].**
+  - Every visible word goes through one translate function.
+  - A tool collects all the text, and a check fails if any language is missing a line.
+  - Right-to-left languages like Arabic must lay out correctly.
+- **Personal:**
+  - [country, currency and time zone handling];
+  - where several businesses share the app, each business sees its own name, logo and accent colour. The accent
+    colour is picked from the logo and adjusted so text stays readable.
+- **Sign-in that suits the device:** a 6-digit PIN plus Face ID or fingerprint for phone users, and a typed
+  password for people who mainly use a computer.
+
+## 4. Security standard: make it as hard as possible to break in
+
+- **No secret ever** in the app, the code repository, logs or chat. Keys live only on the server, in environment
+  variables. If you need a key from me, use the secure credential form. Never ask me to paste one into chat.
+- **The server decides everything:** who is signed in, what they may see, and every price and fee. Never trust the
+  browser.
+- **Several businesses or teams:** keep each one's data separate in the database itself, with row-level security.
+  Test that one can never read or change another's data.
+- **Passwords:**
+  - at least 15 characters;
+  - not a common password, and not the person's or business's name;
+  - a Show/Hide button and a Caps Lock warning.
+- **PINs:** 6 digits, and refuse easy ones like 123456.
+- **Storing them:** keep only a slow hash, never the secret itself: Argon2id or scrypt on a server, or
+  PBKDF2-SHA-256 with 600,000 rounds in a browser.
+- **Wrong tries and resets:** slow down repeated wrong tries. Reset with a code sent by email. Offer two-step
+  sign-in with an authenticator app.
+- **Web protections:**
+  - a strict Content Security Policy with nonces, and Trusted Types;
+  - CSRF checks, secure cookies, rate limits and size limits;
+  - uploads checked: images re-encoded, PDFs with active content refused;
+  - spreadsheet formula injection blocked;
+  - a fresh code before downloads and settings changes;
+  - a security log nobody can edit;
+  - an alert when someone opens an unusual number of records.
+- **Payments:** prices and fees are worked out on the server. Nothing unlocks until the payment provider's signed
+  message confirms the payment. Each payment is processed only once.
+- **Code packages:** as few outside packages as possible, with exact versions pinned.
+- **Before anything is called done:** independent attackers try to break it, what they find gets fixed, and it is
+  tested again.
+
+## 5. Honesty
+
+- Never show a feature as working before it works. Label previews and demos, and say which step brings each planned
+  feature.
+- Report results exactly: test counts, what failed, what was skipped, and what you couldn't check and why. Never
+  skip, weaken or delete a test to make the results pass.
+- Keep a short checklist of what needs my own accounts before going live, such as hosting, a web address, an email
+  service, a payment provider, an AI key and app store accounts.
+
+## 6. Testing and checks
+
+- **An automated check script (Playwright)** that opens every screen at phone and computer size, in Day and Night,
+  and right to left. It checks:
+  - no console errors and no sideways scrolling;
+  - button sizes, text size and contrast;
+  - how long screens take to open;
+  - the main user journeys, start to finish.
+- **Unit, API and database tests** with the exact names in PHASES.md, run on [runtime versions]. At least 90% of
+  the core server code must be covered by tests.
+- **Every round:** translation completeness, a secret scan, and a syntax check on every changed file.
+
+## 7. How to report to me
+
+- Keep messages short and in plain words:
+  - what's done;
+  - what I can look at;
+  - what's next;
+  - questions, each with your suggested default, at the end.
+- Send screenshots of every new screen on phone and computer, and update the preview link after each finished
+  round. [End every message with: Preview: <link>]
+- Keep a dated `docs/CHANGES-<date>.md` for each round.
+
+## The app to modernize
+
+- **What it is and who uses it:** [describe]
+- **What's wrong or old about it today:** [describe]
+- **What I want it to become:** [describe]
+- **Features that must stay:** [list]
+- **Countries, currencies and languages:** [list]
+- **Money rules, such as fees, commissions or minimum prices, that must never change:** [list]
+- **Brand (name, colours, logo, tone of voice):** [describe]
+- **Anything you must never do:** [list]
+
+Start by reading the app and writing the plan (section 1). Then show me the plan in plain words, with your
+questions, before you build anything.
+</pasted_content id="3dd3">
+````
+
+**How I read it:**
+
+The owner pasted a general "modernise an app" prompt from an earlier app, and wants it used here without spending much Higgsfield credit. It asks for: read the whole app first; keep this `SPEC.md` and `OWNER-DECISIONS.md`; write plan files (architecture, every screen, permissions, threat model, server, build steps with named tests); work with builders, attackers, a fixer and a release check; phone-first design with tokens and Day and Night themes; strict security; honesty; automated screen checks; short plain reports.
+
+Its blanks, filled from what we know:
+- **[APP NAME]:** ScholarHelm JA.
+- **[one line on what it does]:** a school app for Jamaica that replaces the paper register and keeps every student's academic record in one place, so parents always know how their child is doing.
+- **[who uses it]:** Jamaican parents, high-school students, teachers and school admins, mostly on phones (often cheap Android phones on low data).
+- **[repository and folder]:** github.com/moneysteven/Claude-AI, folder `scholarhelm` (real app in `app/`, database in `supabase/`, demo file `docs/design/ScholarHelm-JA-demo.html`).
+- **[branch name]:** `claude/kind-pasteur-r8y0c3`.
+- **[brand colours and fonts]:** neutral (white or true black, greys, hairline lines), one green accent for main actions, status colours only (green, orange, red); the phone's own font, no web fonts.
+- **[wording rules]:** "A smarter school journey for Jamaica" and "Powered by Steven Scale Solutions" exactly; never "Limited" or "Ltd"; never "compliant"; never "Auxiliary"; plain British spelling. See `OWNER-DECISIONS.md`.
+- **[list of languages]:** English. Not sure if Jamaican Patois or any other language is wanted (open question).
+- **[country, currency and time zone]:** Jamaica; J$ (for example "J$1,500"); Jamaica time (UTC-5), dates like "Monday 14 December 2026", times like "7:44 am".
+- **[Preview link line]:** the published demo link, once there is one.
+- **[runtime versions]:** whatever the repository already uses (not checked for this file).
+- **What it is and who uses it:** as above.
+- **What is wrong today:** the owner says it "still looks like shit": AI-looking, cluttered, not realistic, plain.
+- **What it should become:** eye-catching, modern and calm, not AI-looking, like popular apps; academics immaculate.
+- **Features that must stay:** register, homework, what to study, SBA stages, marks and report card (released marks only), merit points, early warning, timetable, messages, notices, fees recorded at the office, the map of Jamaica with every road and school, dark mode, offline use.
+- **Money rules:** no online payments yet; payments are recorded only; receipts numbered in order per school.
+- **Brand:** ScholarHelm JA, the existing logo, by Steven Scale Solutions.
+- **Never do:** spend money without the owner's approval (Higgsfield included); use real people's data; put a secret in the browser; claim Ministry endorsement; invent facts; bring back gate security or the bus driver.
+
+The template says "Token cost is not a concern", but the owner's own words are to modernise "without spending soo much higgsfield credit". I read that as: work hard on the code, but spend little or no Higgsfield credit.
+
+**Status:** In progress. This `docs/SPEC.md` and `docs/OWNER-DECISIONS.md` are the first things the template asks for (15 December). The plan files it asks for (UI.md, PERMISSIONS.md, THREAT-MODEL.md, API.md, PHASES.md) are not written yet as far as I know. `docs/stage-2/ARCHITECTURE.md` and `docs/stage-2/ROLES-AND-PERMISSIONS.md` exist from Stage 2 but describe six roles, so they are out of date.
+
+## Short messages (approvals and nudges)
+
+These ask for nothing new. Listed so nothing is lost.
+
+- 1 Nov: "send the app link when done" (the old demo: send the app link when finished)
+- 7 Dec: "go" (start Stage 1 of the launch-ready prompt)
+- 7 Dec: "go" (next stage)
+- 7 Dec: "go" (next stage)
+- 7 Dec: "continue" (keep going)
+- 7 Dec: "ok continue" (carry on after the round 2 answers)
+- 8 Dec: "Try again" (retry after an error)
+- 8 Dec: "send html" (send the demo as an HTML file)
+- 8 Dec: "file" (send it as a file)
+- 8 Dec: "go" (start design v2 Stage 2)
+- 8 Dec: "let me see the app now" (show the app)
+- 8 Dec: "go" (start polish v3 work)
+- 8 Dec: "go" (next stage)
+- 8 Dec: "continue" (keep going)
+- 8 Dec: "go" (next stage)
+- 8 Dec: "go" (next stage)
+- 8 Dec: "go" (next stage)
+- 8 Dec: "just complete everything" (finish every remaining v3 stage)
+- 9 Dec: "send link when done" (send the link when done)
+- 10 Dec: "send html" (send the demo as an HTML file)
+- 14 Dec: "let me see the app now" (show the app)
+- 14 Dec: "go" (approve V11 (build the four-role app))
+- 14 Dec: "Something went wrong while you were working. Please continue from where you left off." (resume after an error)
+- 14 Dec: "I hit my usage limit while you were working, but it has reset now. Please continue from where you left off." (resume after the usage limit)
+
+## Owner requests I found in the docs but not in the chat
+
+These are written up in the repository as the owner's requests, but I could not find his exact words in the chat messages. They may have come by voice, in an artifact comment, or in a part of the chat I do not have. So they are not word for word.
+
+- **9 December, recorded in [`design/OWNER-REQUESTS-9-DEC.md`](design/OWNER-REQUESTS-9-DEC.md):** animation everywhere; glass; a tab bar you can drag; a week timetable; simpler marks; the bus "is simple, to see where the bus is so you know when to walk out of your house" (quoted there); remove the auxiliary fee; Face ID and fingerprint sign-in. Done on 9 to 10 December; the look parts are superseded by 14 December.
+- **Remove the "Auxiliary" fee wording:** the V10 report says the fee was renamed "as you asked earlier". Done (0002a55). Still a rule.
+- **Remove Lunch everywhere** (11 December, in [`design/DEMO-FILE-NOTES.md`](design/DEMO-FILE-NOTES.md)): done in the demo (4d39341). The lunch break on the timetable stays.
+
+## Owner prompt files
+
+| File | Uploaded (Jamaica time) | What it is |
+|---|---|---|
+| [`claude-launch-ready-prompt.txt`](owner-prompts/claude-launch-ready-prompt.txt) | 5 Dec | Audit, secure and rebuild for a 2027 launch, in 7 stages. Free tools only, fake data only, no secrets in the browser. `claude-launch-ready-prompt1.txt` (7 Dec) is exactly the same file. |
+| [`claude-design-polish-prompt-v2.txt`](owner-prompts/claude-design-polish-prompt-v2.txt) | 8 Dec | Design polish v2: calm and professional, not AI-looking. Stopped the same day. |
+| [`claude-polish-keep-design-prompt-v3.txt`](owner-prompts/claude-polish-keep-design-prompt-v3.txt) | 8 Dec | Restore the original look and only refine it. |
+| [`claude-apple-finish-prompt-v4.txt`](owner-prompts/claude-apple-finish-prompt-v4.txt) | 8 Dec | Apple-grade finish: depth, glass, touch charts, motion, no layout changes. |
+| [`claude-school-types-prompt-v5.txt`](owner-prompts/claude-school-types-prompt-v5.txt) | 9 Dec | School types: primary (no student logins, parent progress) and high school (student logins); link codes, messaging, events. |
+| [`claude-liquid-glass-prompt-v6.txt`](owner-prompts/claude-liquid-glass-prompt-v6.txt) | 9 Dec | Glass tab bar with a droplet under the finger, and glass controls. |
+| [`claude-gate-security-prompt-v7.txt`](owner-prompts/claude-gate-security-prompt-v7.txt) | 9 Dec | Digital gate security: QR passes, walk-ins, early pickup, emergency mode. Superseded. |
+| [`claude-gate-device-privacy-prompt-v8.txt`](owner-prompts/claude-gate-device-privacy-prompt-v8.txt) | 9 Dec | School-owned, locked-down gate devices. Superseded. |
+| [`claude-master-prompt-v10.txt`](owner-prompts/claude-master-prompt-v10.txt) | 10 Dec | Master prompt replacing v4 to v9: premium polish, every fix, features for officials, 6 stages. About 80 KB. |
+| `10k-websites-skill.zip` (not copied) | 14 Dec | A guide for building cinematic scroll-driven websites with an AI hero video (Higgsfield) and Hostinger hosting. Used only as ideas. |
+
+I found no "v1" or "v9" prompt file.

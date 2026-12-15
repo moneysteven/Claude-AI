@@ -1,0 +1,203 @@
+SCHOLARHELM JA - SCHOOL TYPES, SIGN-IN AND PARENT PROGRESS (ADD-ON) - VERSION 5
+
+Paste this whole message into the same Claude chat that built ScholarHelm JA. It adds new features. It works together with the Apple-finish prompt (v4), and does not replace it.
+
+================================================================
+0. HARD RULES (read first)
+================================================================
+1. KEEP MY DESIGN. Do not change my existing look, layout, screens, tabs, logo, colours or sign-in style (the pastel blue and lilac background, the blue accent, the rounded iOS-style cards, the floating tab bar, the "Sign In" screen with Apple, Google, Email and phone). New screens must use the SAME components and styling as the existing ones, and must reuse existing screens wherever possible. If something existing would have to move, be removed or be reordered, stop and ask me with a before and after.
+2. FAKE DATA ONLY. No real student data until the attorney review is finished and the BEFORE-REAL-DATA gate is passed.
+3. FREE TOOLS ONLY. Supabase free tier, the PWA, and free hosting. No paid services, no Higgsfield, no heavy libraries, no web fonts. SMS stays OFF until I choose a provider.
+4. NEVER INVENT FACTS about any school, the Ministry, Jamaican law, grading scales or school policy. Where I have not decided, use a clearly labelled default (write GUESS) or write [Owner to fill in: ...], and make it a setting the admin can change.
+5. Keep every security rule, policy and test from the earlier stages. Do not weaken any. Every rule is enforced on the server (Supabase Row Level Security and server functions), not just hidden in the screen.
+6. Work in stages and wait for my "go" after each. Give COMPLETE files with nothing cut or summarised.
+
+================================================================
+1. WHAT I WANT, IN PLAIN WORDS
+================================================================
+Schools are different, so the app must behave differently for each type:
+- PRIMARY schools: the children do not bring phones to school. So the app is mainly for teachers and parents to communicate. Parents see how their child is doing: how they are performing in each subject, where they are slipping ("losing"), where they have improved, plus homework, assignments and projects, and more. Primary students do NOT sign in.
+- HIGH SCHOOLS: students are older and have their own sign-in. They see their own timetable, homework, grades, attendance, bus, notices and events.
+- The school ADMIN can change anything that needs changing within their own school, and post updates and events.
+I cannot remember every detail, so please understand what I am trying to say, and fill in the sensible, standard pieces a real school system needs. Show me everything you add in Stage 0 so I can approve it. Mark every default you choose as GUESS.
+
+================================================================
+2. SCHOOL TYPE SETTING
+================================================================
+Each school has a "School type" setting, chosen by the school admin when the school is first set up (onboarding), and changeable later by the admin only. Every change is written to the audit log.
+Types: Primary, All-age, Prep, High school (also called Secondary), Infant.
+Grade ranges:
+- Primary: Grade 1 to Grade 6.
+- High school: Grade 7 to Grade 13, with the CSEC and CAPE years marked. [Owner to fill in: which grades are CSEC years and which are CAPE years, as used by the pilot school]
+- All-age: mixes both. Student logins are enabled ONLY for grades 7 and up. [Owner to fill in: grade range of an all-age school, for example whether it ends at Grade 9]
+- Prep and Infant: treated like Primary (no student logins). [Owner to fill in: grade ranges for Infant and Prep schools]
+The setting decides which screens, features and logins are available. The type is enforced on the server: a student account for a Primary grade must be impossible to create. Even an admin can't create one. All-age schools check each student's grade.
+
+================================================================
+3. WHO CAN SEE AND DO WHAT (the matrices for me to approve in Stage 0)
+================================================================
+Draw these as tables in Stage 0, for each school type, filling every cell. "Y" means yes, "N" means no, "S" means a setting the admin controls (state the default). Use these starting points, and correct them if you see a gap:
+
+PRIMARY (and Infant, Prep)
+- Parent: Y own linked children only. Progress, subjects, homework, assignments and projects, attendance, report cards, notices, events, messages with the child's teachers, bus.
+- Student: NO LOGIN. No student accounts exist.
+- Class teacher: Y own class. Register, marks, comments, homework and projects, messages with parents, announcements.
+- Subject teacher: Y only the classes and subjects assigned.
+- Dean and Guidance: Y only students referred or in their scope. Confidential notes stay confidential.
+- Principal and Admin: Y whole school. Everything below in section 8.
+- Driver: Y own route roster, minimal data.
+- Gate: Y visitor log and early pickup checks.
+
+HIGH SCHOOL (Grade 7 to 13)
+- Parent: Y own linked children. Same as primary, with behaviour visibility set by school.
+- Student: Y own record only. Timetable, homework and assignments with file submission, grades once released, attendance, bus, notices and events, own report cards. No messages to other students (OFF by default, admin setting).
+- Subject teacher: Y assigned classes and subjects. Form teacher: Y own form class as well.
+- Dean and Guidance: Y as above.
+- Principal and Admin: Y whole school.
+- Driver and Gate: as above.
+
+ALL-AGE: each student follows their grade. Grades below 7 follow Primary rules. Grades 7 and up follow High school rules.
+
+Also give me a second table of FEATURES by school type (attendance, progress view, homework, projects, messaging, events, fees, bus, behaviour, report cards, SBA tracking, CSEC and CAPE tracking, exam countdown), with Y, N or S for each.
+
+================================================================
+4. SIGN-IN (school-issued accounts)
+================================================================
+Students (high school and all-age grades 7 and up only):
+- No personal email or phone number is needed or collected for students.
+- Accounts are issued by the school. The admin bulk-creates them from the class list (a CSV upload, with a template file, a preview, and clear row-by-row error messages before anything is created).
+- A student signs in with their school ID (a format like MHS-24-0153: school code, year, number. This is an example only. [Owner to fill in: the school ID format each school uses]) plus a password.
+- First sign-in: the school gives the student a one-time code (printed list or card). The student enters the school ID and the code, then sets their own password. Codes are single use and expire. [Owner to fill in: how long a one-time code lasts]
+- Password rules: a minimum length, a strength meter, and a check against very common passwords. No password is ever shown on screen after it is set.
+- Optional: sign-in with a school email, only if the school provides student school emails, and only when the admin switches it on.
+- Teachers and admins can reset a student's password from their dashboard. This creates a new one-time code and logs who did it. The student must set a new password at next sign-in.
+- Lockout after repeated wrong tries, and alert to the admin on repeated lockouts. A session timeout suited to students. [Owner to fill in: session length for students]
+- REMOVE the shared student PIN 1234 and every other hard-coded PIN or password from the code (including Admin, Staff, Driver and Gate PINs). Each person has their own account. Keep demo logins only on a clearly marked "Demo accounts" sheet for the demo file, not in the real build.
+- Optional, OFF by default: QR sign-in cards for Primary classes, for use only on a school-owned shared tablet in the class. Primary students still have no personal accounts. The QR card opens a class-level, read-only or teacher-supervised activity, never a personal account of a child with private data. If you think this cannot be done safely, say so and leave it out.
+
+Parents:
+- A parent signs in with their own phone number or email (a one-time code or password, as the app already does).
+- To see a child, the parent links to each child using a code issued by the school. The admin or class teacher generates a link code for each child, prints it or sends it, and can revoke it. Link codes are single use, expire, and are rate limited so they can't be guessed. [Owner to fill in: how long a link code lasts]
+- One parent can have several children, including at different schools. Each link is checked separately. A parent sees only linked children, never anyone else's.
+- If a code is wrong or expired, show a short, plain message. Don't reveal whether a child exists.
+- The school can unlink a parent at any time (custody or safeguarding situations). Show these as an admin function with a reason, and write them to the audit log. [Owner to fill in: who may decide on unlinking, and the school's guardian verification steps, with attorney input]
+
+Staff: individual accounts created by the admin, with two-step verification as already built.
+
+================================================================
+5. PARENT PROGRESS VIEW (use the existing Grades and Home screens, extended)
+================================================================
+For each linked child, and for all school types, show:
+- Per subject: the current average, and a trend arrow compared with last term (up, down or steady), with the change in points.
+- "Needs attention" subjects: a subject is flagged when the average is below the school-set threshold, OR it has dropped by more than X points since last term. The admin sets both numbers. Defaults: threshold [Owner to fill in: attention threshold, GUESS 50 percent]; X [Owner to fill in: drop in points, GUESS 5].
+- "Most improved": the subject or subjects with the biggest rise since last term.
+- Teacher comments for each subject, and a short note when a teacher has written nothing yet.
+- Attendance and lateness: percentage this term, absences and lates, with the existing look.
+- Behaviour notes: visible to parents only if the school allows it. [Owner to fill in: whether parents can see behaviour notes, GUESS default is OFF; the school may switch it on]. Never show confidential counsellor notes to a parent or student.
+- Homework, assignments and projects: title, subject, teacher, due date, status (Not started, Submitted, Late, Graded), and the grade or feedback once graded.
+- Upcoming tests and exams, and the exam countdown that already exists.
+- Report cards for the current and past terms, with term-by-term history (Term 1 September to December, Term 2 January to April, Term 3 April to July, as already used).
+- Use the v4 Apple-style charts for trends: smooth line or bars per subject, attendance ring, scrub to see each term's value, with a "View as table" alternative. Same data, same screens, no new look.
+- Marks only show once the teacher has released them. Released marks are logged.
+- Grading scale: configurable per school, letter and percentage. [Owner to fill in: grading scale per school]. Use a clearly marked default scale until each school supplies its own.
+
+================================================================
+6. PRIMARY HOMEWORK, ASSIGNMENT AND PROJECT FLOW
+================================================================
+1. The teacher posts homework (or an assignment or project) to a class, with a title, subject, instructions, due date and optional attachments (file type and size limits, private storage).
+2. The parent sees it on their child's Home and School screens and gets a notification (within quiet hours, see section 7).
+3. The parent can mark it "Done" or "Help needed" (with a short note to the teacher).
+4. Photo upload of the child's finished work: OFF by default and controlled per school. It stays OFF until the attorney has approved photos of children's work. [Owner to fill in: whether homework photos are allowed, attorney to confirm]. When it is ON, photos go to private storage with short-lived links, only the class teacher and the parent can see them, and they are deleted after a set time. [Owner to fill in: how long photos are kept]
+5. The teacher marks or reviews it and sets the status (Submitted, Late, Graded), adds a grade and feedback, and the parent is notified.
+6. Overdue and "help needed" items show in the teacher's existing "Today" list.
+Projects (longer pieces of work) can have stages with their own dates. Use the same screens with a "Projects" filter. Do not add a new tab.
+
+================================================================
+7. TEACHER AND PARENT MESSAGING
+================================================================
+- One-to-one messages between a parent and their child's teacher, and class announcements from the teacher to the parents of one class.
+- Teachers never see a parent's personal phone number or email, and parents never see a teacher's. Messages go through the app. (Notifications go out without showing the other person's contact details.)
+- Read receipts ("Delivered" and "Read") on one-to-one messages.
+- School-set quiet hours: no push notifications between a start and end time, with messages waiting until the end. Urgent school alerts (closure, emergency) can break quiet hours, and only an admin can send those. [Owner to fill in: quiet hours, GUESS 8:00 pm to 6:00 am]. Also optional "school hours only" replies for teachers, which is an admin setting. [Owner to fill in: whether teachers are expected to reply only in school hours]
+- Messages can't be edited or deleted by users. They stay as a true record. Every message is logged for safeguarding, visible to the safeguarding lead and admin under the school's policy only. [Owner to fill in: who may read message logs, with attorney input]
+- A report or flag button on every message, which goes to the admin.
+- No translation feature is needed.
+- Parents can message only their own child's current teachers. Students cannot message parents or teachers. In high school, student messaging to teachers is an admin setting that is OFF by default. [Owner to fill in: whether high school students may message teachers]. Student to student messaging does not exist (or, if you include it as an admin setting, it is OFF by default and cannot be switched on without an admin confirming a warning).
+
+================================================================
+8. ADMIN CONTROL PANEL (extend the existing Admin screens: Overview, People, Transport, Notices, Billing)
+================================================================
+Keep the existing five tabs. Put these under the existing screens, and use the "tools" or settings lists already in the app. Do not add a sixth tab. The admin can manage, for their own school only:
+- School profile and crest, and the school type (section 2)
+- Terms and holidays (with the three Jamaican terms as defaults, editable)
+- Classes and streams, and the subjects taught in each
+- Staff accounts and roles (class teacher, subject teacher, dean, guidance, principal, gate), switch off on leaving, time-limited cover access
+- Bulk student import from CSV (section 4), and single add or edit
+- Parent link codes: generate, print, revoke, see which are used
+- Grading scale per school, and the attention threshold and drop X (section 5)
+- Events calendar, with RSVP and permission slips (section 9)
+- Notices with audience targeting: whole school, one grade, one class, or parents only, and an Urgent option that can break quiet hours
+- Feature toggles per school (behaviour visibility, homework photos, student messaging, QR cards, fees, bus, lunch). Defaults are the safe choice, mostly OFF.
+- Bus routes and drivers (the existing Transport screen)
+- An audit log of every change (who, what, when, from which device), which nobody can edit or delete
+- A data export of the school's own data, with a record of who exported it
+The admin can change any necessary thing in their school, but cannot read or change another school's data, and the audit log records everything.
+
+================================================================
+9. EVENTS
+================================================================
+- The admin and authorised staff (for example a teacher for their own class trip) can create events: title, date and time in Jamaica time, place, audience (whole school, a grade, a class), and an optional permission slip or RSVP.
+- Parents get a notification and can add the event to their phone calendar. Dates show like "Tuesday 8 December 2026".
+- Permission slips: parent taps Yes or No, the teacher sees the count and who has not answered. Responses are logged.
+- Reuse the existing Calendar screens.
+
+================================================================
+10. NOTIFICATIONS
+================================================================
+- Push notifications through the PWA, plus email. SMS stays OFF until a provider is chosen. [Owner to fill in: SMS provider and monthly budget]
+- Respect quiet hours (section 7). No notification shows a child's grades or private details on the lock screen. Use a generic text such as "New update from the school", unless the school and attorney allow more. [Owner to fill in: lock-screen wording, attorney to confirm]
+- Each parent can choose which kinds of notifications they get.
+
+================================================================
+11. HIGH SCHOOL STUDENT VIEW
+================================================================
+For grades 7 and up, a student sees only their own record, using the existing Student screens (Home, Bus, Timetable, Grades, School):
+- Timetable and today's classes
+- Homework and assignments, with FILE SUBMISSION (private storage, type and size limits, scanned for obvious problems, only the teacher and the student can see it), due dates and status
+- Grades once the teacher has released them, with the same trends and charts
+- Attendance, bus, notices and events
+- Exam countdown and SBA tracking for CSEC and CAPE years
+They cannot see any other student, any other class's data, or anything marked confidential. They cannot message other students.
+
+================================================================
+12. SECURITY AND TESTS
+================================================================
+Every rule below must be enforced by Supabase Row Level Security and server functions, never only by hiding things in the screen.
+- A parent can only read their own linked children, and only for as long as the link is active.
+- A teacher can only read the classes and subjects assigned to them.
+- A student can only read their own record, and cannot see any other student.
+- A Primary-grade student account cannot exist. Creating one fails on the server, even for an admin, including through the CSV import.
+- A school admin can only touch their own school. Another school's admin gets nothing.
+- All writes go through server functions that check role, ownership and input.
+- Parent link codes are random, single use, expire, and rate limited. Brute-force attempts are logged and blocked.
+- No hard-coded PINs or passwords anywhere.
+- File uploads: private storage, signed short-lived links, type and size limits, and no public list of files.
+- Messages are append only. Notifications show no private data. Audit log can't be edited.
+- Write automated tests for every role and every rule above, and for the school types: parent cannot read another child; student cannot see another student; a student cannot change a grade; a teacher cannot read another teacher's class; a primary student account cannot be created; an all-age school allows student logins only for grade 7 and up; the CSV import rejects bad rows; a revoked link code stops working; messages cannot be edited; one school cannot see another school. Show me the real results.
+- Run the OWASP Top 10 check again on the new parts and tell me what you found.
+- Data Protection Act 2020: keep the privacy notice, parent consent, data requests and breach steps in line with the new features, described generally, without quoting clause numbers, and marked for the attorney to confirm. Do not say the app is "compliant".
+
+================================================================
+13. STAGES (wait for my "go" after each)
+================================================================
+Stage 0: PLAN AND MATRIX. Do not build yet. Give me: your understanding in 10 lines, the role-by-school-type matrix and the feature-by-school-type table (section 3), the list of screens you will reuse and the few new ones (with which existing tab each lives under), every default you chose marked GUESS, and a list of questions for me. Confirm in writing that no existing layout, tab or screen will move. Wait for my "go".
+Stage 1: DATA MODEL, RLS AND TESTS. The tables, school types, student and parent accounts, link codes, messaging and events tables, RLS policies, server functions, and the security tests. Show me the passing test results. Wait for "go".
+Stage 2: ADMIN PANEL. Section 8, using the existing admin screens, including the CSV import with preview, link codes, school type, toggles, and the audit log. Wait for "go".
+Stage 3: PARENT PROGRESS AND HOMEWORK. Sections 5 and 6, with the v4 Apple-style charts. Wait for "go".
+Stage 4: MESSAGING AND EVENTS. Sections 7, 9 and 10. Wait for "go".
+Stage 5: HIGH SCHOOL STUDENT FLOWS. Section 11, and the student sign-in from section 4. Wait for "go".
+Stage 6: QA AND DEMO. Run ALL tests (unit, end-to-end, accessibility, security, cross-role access), a contrast check, Lighthouse and bundle size before and after (nothing may get worse), and a reduced-motion check. Then give me ONE self-contained HTML demo file with invented data only, containing BOTH a demo primary school (parents and teachers, no student login) and a demo high school (with student login), with a "Demo accounts" sheet, where I can open every screen of every role. Tell me the file name.
+
+Rules for every stage: do not change my design. Do not invent facts. No real student data. End each stage with: what changed, what is still open, and what I need to decide. Mark everything I have not decided as [Owner to fill in: ...].
+
+Start now with Stage 0 only.

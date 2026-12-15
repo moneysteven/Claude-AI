@@ -1,0 +1,190 @@
+SCHOLARHELM JA - DIGITAL GATE SECURITY (ADD-ON) - VERSION 7
+
+Paste this whole message into the same Claude chat that built ScholarHelm JA. It goes after the Apple-finish prompt (v4), the school-types prompt (v5) and the glass prompt (v6).
+
+================================================================
+0. HARD RULES (read first)
+================================================================
+1. KEEP MY DESIGN. The app already has a Gate Security role with two tabs, "Gate" and "Log". Keep those two tabs, their names, their order and the app's look. EXTEND the existing screens and reuse the existing components (and the v4 and v6 glass styles). Do not add a new tab to the bar, do not change the layout of any existing screen, and do not change the logo, colours or sign-in style. If something existing would have to move or be removed, stop and ask me first with a before and after.
+2. FREE TOOLS ONLY. Supabase free tier, the PWA, free hosting, and a small free QR decoder. No paid services, no Higgsfield, no heavy libraries, no web fonts. SMS and the WhatsApp business API stay OFF until I choose providers.
+3. FAKE DEMO DATA ONLY. No real people, no real students, no real visitor data until the attorney review is finished and the BEFORE-REAL-DATA gate is passed.
+4. PHOTOS OFF AT LAUNCH. Photos of visitors and photos of their ID stay OFF until the attorney approves. This is a setting per school, default OFF.
+5. NEVER INVENT FACTS about Jamaican law, school policy or police and Ministry procedure. Where I have not decided, write [Owner to fill in: ...] or a clearly labelled GUESS default that the admin can change.
+6. Keep every security rule, policy and test from earlier stages, and enforce every new rule on the SERVER (Supabase Row Level Security and server functions), not just in the screen. Work in stages. Wait for my "go" after each. Give complete files with nothing cut or summarised.
+
+================================================================
+1. WHAT I WANT, IN PLAIN WORDS
+================================================================
+Today, a gate guard writes down visitors' names and IDs in a paper logbook. I want it digital, simple and fast for Jamaican schools:
+- The guard uses one cheap Android phone or tablet with the app. No paper logbook.
+- Expected visitors are booked ahead by a teacher or the office, and get a QR pass. The guard scans it and they are in within seconds.
+- Walk-ins are entered by the guard, and the person they are visiting approves or declines on their own phone.
+- Early pickup is requested by the parent in the app and approved by the office. The guard checks the person against the approved list.
+- Late students are scanned in with their ID card, and the parent is told.
+- Everyone is scanned out. The school always knows who is on campus, and that list becomes the emergency roll call.
+- Barred people are flagged and the guard is alerted.
+- It works offline, because gate signal is often weak.
+- The principal gets a daily log and a monthly report.
+Make it run smooth, with big buttons and as few taps as possible.
+
+================================================================
+2. THE EXISTING GATE ROLE (extend, do not replace)
+================================================================
+- Gate tab: the guard's working screen (scan, walk-in, who is expected today, who is on campus, early pickups waiting).
+- Log tab: the gate log (searchable, newest first), plus the daily log and the export.
+- Admin and office staff get the booking, approval, flag and report screens inside their EXISTING screens (the admin's Notices and People screens and the existing "Gate" admin tool, and the teacher's existing tools), not new tabs.
+- Parents get early-pickup requests inside the existing "Early pickup" tool on their existing screens.
+- The existing "Log a visitor" form, "Refuse Entry" button and "On the compound now" list stay and are improved.
+
+================================================================
+3. GUARD SIGN-IN AND DEVICE SAFETY
+================================================================
+- REMOVE the gate PIN printed on screen ("Demo: GATE-DHS-01 ... PIN 1470") and the hard-coded PIN 1470 from the code. No guard shares an account or a PIN.
+- Each guard has their own account made by the admin, with two-step verification, a short session, and automatic sign-out at the end of a shift.
+- DEVICE BINDING: a guard account only works on a device the admin has registered (a one-time device approval code, shown to the admin and entered on the device). The admin can see all registered devices and REVOKE a lost device instantly. A revoked device is signed out and its cached data is wiped the next time it connects, and its cache is encrypted so it is useless without the guard signing in.
+- Shift handover: the outgoing guard signs out, the incoming guard signs in on the same device. The on-campus list and open items carry over. The log records who was on duty.
+- Demo logins stay on the clearly marked "Demo accounts" sheet only, and not in the real build.
+
+================================================================
+4. EXPECTED VISITORS AND QR PASSES
+================================================================
+Booking
+- A teacher or the office books a visit: visitor name, phone or email, visitor type, host (the teacher or office), the reason, the date, and a time window (for example 10:00 am to 11:00 am), and the gate. Parents of enrolled children can be booked for meetings with a teacher. Dates and times show in Jamaica time.
+- Visitor types: Parent or guardian, Contractor, Delivery, Official (Ministry of Education and Youth, police and similar), Alumni, Other.
+- The visitor receives the pass by a WhatsApp share link (wa.me, free: the staff member taps a button that opens WhatsApp with the message ready, and the staff member sends it) or by email. SMS and the WhatsApp API stay OFF. [Owner to fill in: SMS and WhatsApp provider if I choose one later]
+- The pass is a page on the visitor's phone showing the QR code, the visit time window, the school name and the host's name. It needs no app download. It can be saved or screenshotted.
+
+QR pass security
+- The QR contains a SIGNED TOKEN made on the server. It holds only an opaque visit ID, the gate, the valid time window and an expiry. NO personal data (no name, no phone, no child's name) is inside the QR.
+- Sign with a public-key signature (for example ECDSA P-256 or Ed25519 through WebCrypto), with the private key kept ONLY on the server. Do NOT use a shared secret (HMAC) that has to be stored on the guard's device, because anyone who got that secret from a device could forge passes. If you think HMAC is better, explain why and ask me.
+- The guard's device caches the PUBLIC key (and a per-day key set) and the list of today's valid visits, so a pass can be verified without internet.
+- A pass is valid only inside its time window (with a small grace set by the admin, [Owner to fill in: grace minutes]) and for one visit. By default it is single-use (one entry, one exit). The admin can allow multi-entry for contractors during a set period.
+- A pass can be revoked at any time by the host or admin. The revoke reaches online devices at once and offline devices at the next sync. Be honest in the report: while a device is offline it can only check what it last downloaded.
+- Single-use across several gates while offline can't be guaranteed. Handle it this way: each device records the scan, and on sync the server detects a second use, flags it, and alerts the admin. Describe exactly what you built.
+- Rate-limit and log failed scans. Show the guard a clear result: green "Allowed" with the visitor type, host and time window, or red "Denied" with a short plain reason (expired, too early, already used, revoked, wrong gate, not valid).
+- Early or late arrival: if the visitor is outside the window, show an amber "Outside the booked time" result. The guard can ask the host to approve, or the host or office can extend the window. Everything is logged.
+- If the host is absent, the booking goes to the office (or the host's named backup) to approve.
+
+================================================================
+5. WALK-INS
+================================================================
+- The guard taps "Walk-in" on the Gate tab (the existing "Log a visitor" form, improved). Fields: full name, phone, visitor type, who they are visiting (search the staff list by name), reason. Whether the visitor must SHOW ID, and what the guard records about it, is a school setting: [Owner to fill in: whether visitors must show ID, and what is recorded, attorney to confirm]. Photos of the visitor or their ID are OFF unless the attorney approves.
+- The host (or the office) gets a push notification with Approve and Decline buttons, and can add a short note ("Send her to the library"). The guard sees the answer at once.
+- ESCALATION: if the host does not answer within N minutes, the request goes to the office, then to the principal. [Owner to fill in: escalation minutes, GUESS 5 minutes then 10 minutes]. The visitor waits at the gate meanwhile.
+- If the guard is offline, the walk-in is stored and sent when the signal returns, and the guard can still decide on the school's own rules. State clearly in the screen that the host has not yet been told.
+- On approval, the visitor gets a digital pass (shown on the guard's screen for the visitor to see, or sent if they gave a phone).
+- Refuse Entry: the guard taps Refuse, picks a reason, and it is logged.
+
+================================================================
+6. SCANNING IN THE BROWSER
+================================================================
+- Camera: use getUserMedia (rear camera) and a small free QR decoder. Use the BarcodeDetector API where the browser supports it (Android Chrome does), and fall back to a small free decoder (about the size of jsQR, under 15 KB gzipped). Bundle the decoder inside the app. Do not load it from a CDN.
+- Manual code entry: if the camera fails or the QR is damaged, the guard can type a short code printed under the QR. Give each pass and each ID card a short human code (for example 8 characters, no look-alike letters), checked the same way.
+- Big buttons (at least 56 px high), high-contrast "Sunlight mode" (a toggle that raises contrast and brightness of the scan screen), one-hand use (the main buttons at the bottom within thumb reach), and a torch button where supported.
+- Clear feedback: a short two-tone sound and a long vibration for denied, a single beep and a short vibration for allowed, a big green or red result card. Sounds and vibration are optional settings, and vibration is silent where the browser doesn't support it (iPhone Safari).
+- Scanning cannot work with the screen locked, so do not claim it does. Keep the screen awake with the Wake Lock API while the scan screen is open, where supported.
+
+================================================================
+7. STUDENT ID CARDS (late arrivals and early pickup checks)
+================================================================
+- Each student card has a QR that holds ONLY an opaque random ID (not the student number, not a name). Outside the app it is meaningless. The scan resolves the ID using the guard's cached roster, which holds only what the guard needs: first name, class, and (for early pickup) whether a pickup is approved. No grades, no addresses, no phone numbers.
+- The admin prints cards from the class list: a PDF in credit-card size, with the school crest slot, the student's name, class and a short human code, ready to print on a normal printer and cut. [Owner to fill in: school crest file]. The admin can REISSUE a card (a lost card): the old opaque ID stops working at once.
+- A scan at the gate logs the arrival time. If it is after the school's start time (a school setting, [Owner to fill in: start time and lateness cut-off]), it logs LATE automatically, updates the student's attendance record in the register, and notifies the parent (push or email, never including more than "Shanique arrived at 8:12 am (late)").
+- Primary students do not have accounts, but they can still have a card for gate use, if the school enables it. Cards never sign anyone in to the app.
+- Photos are not used. If a school wants a photo on the card, that is a separate setting that stays OFF until the attorney approves.
+
+================================================================
+8. EARLY PICKUP
+================================================================
+- The parent requests it in the existing "Early pickup" tool: child, time, who is collecting (chosen from the child's authorised adults), and the reason.
+- The office approves or declines (with a note), and the class teacher is told.
+- The guard's screen shows the approved pickups waiting, with the child's first name and class, the approved adult's name and relationship, and (only if photos are enabled and the attorney has approved) the adult's photo. The adult shows their ID, the guard confirms, taps "Release", and the system records who collected the child and when.
+- A one-time pickup code sent to the parent (shown in the app) can be asked for as a second check. [Owner to fill in: whether a one-time pickup code is required]
+- Anyone NOT on the authorised list is held. The guard taps "Not on the list", and the office is alerted at once. The child is not released.
+- Authorised-adult photos can be uploaded by the parent or the school. They stay OFF by default, are stored privately, and are subject to the attorney. [Owner to fill in: whether authorised-adult photos are allowed, attorney to confirm, and how long they are kept]
+- The parent is notified when the child is released and by whom.
+
+================================================================
+9. SIGN-OUT, ON-CAMPUS LIST AND EMERGENCY MODE
+================================================================
+- Every visitor is scanned out (the guard scans the pass again, or taps Sign Out in the list). The on-campus list shows visitors still inside, how long, and their host. Visitors still inside after the window show in amber. At the end of the day, the office sees anyone not signed out.
+- The on-campus list includes visitors, contractors and any staff or students signed in late or collected early, so the roll call is complete. Students present are taken from the existing register. [Owner to fill in: how staff arrival and departure is recorded]
+- EMERGENCY MODE: the admin or principal (and the guard, if the school allows it) can press Emergency. It has two steps (press and confirm) to prevent accidents.
+  - Lockdown alert: a push notification to all staff and drivers, and a banner in every staff screen, with clear instructions the school has set. [Owner to fill in: the school's lockdown and evacuation wording]
+  - Roll call checklist: the on-campus list becomes a checklist (visitors, staff, and students from today's register) that people tick as they are accounted for, with who is missing at the top.
+  - Mass alert to parents: a button for the admin or principal only, with a message template they can edit, sent by push and email (SMS stays OFF).
+  - All-clear: the admin sends an all-clear. Everything, including who pressed what and when, is logged.
+- Emergency mode also works offline from the cached on-campus list, and syncs afterwards.
+- Do not let anyone but the admin or principal send a mass alert to parents.
+
+================================================================
+10. FLAGGED PERSONS
+================================================================
+- The admin can flag a person who is barred from campus (for example under a court order), by name and phone, with a reason visible only to the admin and principal, and an optional end date. [Owner to fill in: who may flag a person and the documents needed, attorney to confirm]
+- When a walk-in's name or phone matches, or a pass for a flagged person is scanned, the guard gets a clear red alert: "Do not admit. Call the office." The guard does NOT see the reason. The office and principal are notified at once.
+- Matching: exact phone match, and a careful name match that shows "possible match" (not a certain match) when names are similar. The guard confirms with the office, who decides. Log every match and every decision.
+- The flag list on the guard's device is cached in a protected form, holding only what is needed to match (a salted hash of phone numbers, and normalised names). Never the reason.
+- A flagged person who is a parent of a student does not lose the child's rights. Handling them is the school's policy. [Owner to fill in: school policy for flagged parents, attorney to confirm]
+
+================================================================
+11. OFFLINE-FIRST AND SYNC
+================================================================
+- The guard device caches (encrypted) what it needs for today: today's expected visits, the public key, the cached student roster for gate use, today's approved early pickups, the flag matching data, the on-campus list.
+- Every action while offline (scan, walk-in, sign-out, release, refuse) is stored in a queue with a unique ID made on the device, so a retry never creates a duplicate. When the signal returns, the queue sends in order.
+- Conflict handling: if two devices (or a device and the office) changed the same record, the server keeps both events in the log, uses a clear rule (for example "the earliest scan-in and latest scan-out win"), and flags any real conflict to the admin. Never silently overwrite.
+- If the network drops in the middle of a sync, the sync resumes safely and doesn't double-count.
+- Show the guard a small, clear status: Online, Offline (with "n actions waiting"), Syncing. Show the age of the cached data.
+- Multiple gates: each gate has its own device and gate name. A visit can be limited to one gate or valid at any gate. The on-campus list combines all gates after sync.
+
+================================================================
+12. REPORTS AND DATA MINIMISATION
+================================================================
+- Daily log: every entry, exit, refusal, late arrival and pickup for the day, shown to the principal and sent to them at a set time. Monthly report: counts by visitor type, busiest times, refusals, late arrivals, early pickups, emergency drills, and unresolved items. Same existing look as other admin reports.
+- CSV export (admin only), with a record of who exported it and when.
+- Retention: visitor logs are kept for [Owner to fill in: retention days, GUESS 90] and then automatically deleted or anonymised by a scheduled job, and the deletion is logged. Late arrival and early pickup records follow the school's attendance retention. [Owner to fill in: attendance retention period]
+- Row Level Security: the guard sees ONLY today's expected list, the on-campus list, early pickups waiting for release, and the flag matches. The guard never sees parent records, grades, addresses, other days' logs (beyond the current shift), or any reason for a flag.
+- Visitors see a privacy notice before or at the gate (on the pass page and on the guard's walk-in screen). The text is owned by the attorney. [Owner to fill in: visitor privacy notice text, attorney to write]
+- Audit log of every change: who, what, when, from which device. Nobody can edit or delete it.
+- Do not claim the app is "compliant" with the Data Protection Act. Say "designed to support compliance, pending attorney review".
+
+================================================================
+13. NOTIFICATIONS
+================================================================
+Push notifications through the PWA, and email. SMS and the WhatsApp business API stay OFF. The WhatsApp share link (wa.me) is sent by the staff member from their own phone, and the app does not send it for them. Respect quiet hours for non-urgent notices (from the school-types prompt). Emergency alerts may break quiet hours, and only the admin or principal can send mass alerts. Notifications never contain more private detail than needed.
+
+================================================================
+14. SECURITY AND TESTS
+================================================================
+Enforced on the server, with automated tests for each role and rule. Show me the real results. At least:
+- a guard can see only today's expected list, the on-campus list and pickups waiting, and nothing else
+- a guard can't read a parent's contact details, a student's grades or address, or the reason for a flag
+- a parent can't read another child's or another parent's early pickup
+- a pass with a changed token, an expired pass, a revoked pass and a used single-use pass are all rejected
+- a QR pass contains no personal data
+- a pass for gate A is rejected at gate B when limited to gate A
+- a revoked device can't sign in and its cache is wiped on next connect
+- a student card that was reissued stops working
+- a flagged person triggers an alert and the guard can't see the reason
+- only the admin or principal can send a mass alert
+- another school's staff and devices can't touch this school's gate data
+- the offline queue does not duplicate an action when retried
+- retention deletion removes old logs
+- there are no hard-coded PINs or secrets in the client and no private signing key in the browser
+Run the OWASP Top 10 check again on the new parts and tell me what you found.
+
+================================================================
+15. STAGES (wait for my "go" after each)
+================================================================
+Stage 0: PLAN AND FLOW DIAGRAM. Do not build yet. Give me: your understanding in 10 lines; a text flow diagram for each flow (expected visitor, walk-in, early pickup, late student, sign-out, emergency, flagged person, offline sync); the list of existing screens you will extend and the few new ones, with the tab each lives under; every default you chose marked GUESS; the edge cases handled (visitor early or late, host absent, several gates, shift handover, network drop during sync); and your questions for me. Confirm in writing that no existing layout, tab or screen will move. Wait for "go".
+Stage 1: DATA MODEL, RLS AND PASS SIGNING, with tests (sections 3, 4, 7, 12, 14). Show me the passing tests. Wait for "go".
+Stage 2: THE GUARD SCAN AND WALK-IN FLOWS (sections 5, 6, 11), including the scanner, manual code, sunlight mode, sounds, device binding and offline queue. Wait for "go".
+Stage 3: VISIT BOOKING for staff and parents, QR passes and sharing, student ID card printing, and EARLY PICKUP (sections 4, 7, 8). Wait for "go".
+Stage 4: ON-CAMPUS LIST, EMERGENCY MODE, FLAGGED PERSONS AND REPORTS (sections 9, 10, 12). Wait for "go".
+Stage 5: QA AND DEMO. Run ALL tests (unit, end-to-end, accessibility, security, cross-role access), a contrast check (including sunlight mode), Lighthouse and bundle size before and after (nothing may get worse), a reduced-motion check, and checks at 375, 390 and 430 px wide plus Android Chrome, and a low-end Android test if you can. Then give me ONE self-contained HTML demo file with invented data only, where I can try scanning a demo QR with my phone camera or a pasted demo code, and see the guard, office, teacher and parent screens. It must open without signing in and include the "Demo accounts" sheet. Tell me the file name.
+
+Rules for every stage: do not change my design; do not invent facts; no real data; free tools only; label guesses GUESS. End each stage with: what changed, what is still open, and what I need to decide.
+
+OPEN ITEMS FOR ME: [Owner to fill in: retention days], [Owner to fill in: escalation minutes], [Owner to fill in: whether visitors must show ID], [Owner to fill in: lanyards or printed stickers], [Owner to fill in: late cut-off and school start time], [Owner to fill in: whether a one-time pickup code is required], [Owner to fill in: lockdown and evacuation wording], [Owner to fill in: school crest file], and the attorney items (visitor photos, ID photos, authorised-adult photos, visitor privacy notice, flagged persons, message logs).
+Badges: a digital pass on the visitor's phone is the default. A printed sticker or a numbered lanyard is optional, chosen by the school. Support both, off by default, and track lanyard numbers on the on-campus list if used.
+
+Start now with Stage 0 only.

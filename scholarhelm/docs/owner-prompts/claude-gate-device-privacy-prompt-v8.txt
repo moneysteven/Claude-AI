@@ -1,0 +1,170 @@
+SCHOLARHELM JA - PRIVATE GATE DEVICES (ADD-ON TO THE GATE SECURITY PROMPT) - VERSION 8
+
+Paste this whole message into the same Claude chat that built ScholarHelm JA, after the gate security prompt (v7). It deepens the guard sign-in and device sections of v7 and OVERRIDES v7 wherever the two differ.
+
+================================================================
+0. HARD RULES (read first)
+================================================================
+1. KEEP MY DESIGN. Keep the existing Gate Security sign-in screen's look and layout exactly: "Sign In", "to ScholarHelm JA for Gate Security", the line "Signing in as Gate Security. This phone remembers. Change role", the ID field, the PIN field, the blue "Sign In" button, the "Forgot your PIN?" link and the line "The principal creates each gate officer's account." Only the CONTENT behind these changes (section 3). Do not change any other screen's look, layout, tabs, logo or colours. If a change would move, remove or add an element, stop and ask me first with a before and after.
+2. FREE TOOLS ONLY. Do not sign up for, buy, or pay for anything. If something needs a paid account (for example an app store account), tell me exactly what, why and for which phone, and wait for my answer. Do not write a price you have not checked.
+3. FAKE DEMO DATA ONLY. No real people, students or visitors until the attorney review is finished and the BEFORE-REAL-DATA gate is passed.
+4. BE HONEST. For every protection, say whether it is a REAL BLOCK, a DETECTION only, or only a DETERRENT, on Android and on iPhone. Never say something is "secure" or "impossible to copy" unless it is true. Label guesses GUESS.
+5. NEVER INVENT FACTS about Jamaican law, school policy or product features. Where you are not sure of a library, a setting or a limit, say so, and check it in the project or the library's own documentation before relying on it. Name every library you use and tell me whether it is still maintained (last release date, open problems).
+6. Keep every security rule, policy and test from earlier stages. Enforce every new rule on the SERVER, not just in the screen. Work in stages, wait for my "go" after each, and give complete files with nothing cut or summarised.
+
+================================================================
+1. WHAT I WANT, IN PLAIN WORDS
+================================================================
+Gate guards must not use their own personal phones. School business (who is on campus, expected visitors, children being collected) must not sit on a personal phone where someone could share or broadcast it. I want something private and confidential.
+ScholarHelm is an actual app, installed on devices, not just a website. So the gate runs on a SCHOOL-OWNED device that is registered to the school, locked down to the app, shows the guard as little as possible, protects the screen as far as each phone allows, and can be switched off from the principal's dashboard at any time.
+Each guard has their own sign-in and every action is recorded under their name.
+
+================================================================
+2. FIRST: TELL ME WHAT THE PROJECT IS TODAY (do not assume)
+================================================================
+Before building anything, check the project and tell me plainly:
+- Is the real build a PWA only (a website installed from the browser), or is it already packaged as a native app (Capacitor, React Native with Expo, Flutter, or something else)?
+- Which framework and build tool does it use (for example Preact with Vite), and which version?
+- Is there already an Android or iOS project folder in the repository?
+If it is web-only, recommend the free path to native packaging and explain why. My expectation is Capacitor wrapping the existing Preact build (it keeps the same code and look and gives access to the Keystore, Keychain, secure screen flags, screenshot detection and kiosk features), but you must check and confirm that it is right for this project, and tell me about any alternative worth considering. Then explain what that means for me in plain words, and what I must install or create myself. Be explicit about anything that needs a paid account (for example an app store developer account for iPhone distribution, or a store listing fee for Android), and about the free ways to put the app on a school-owned Android device (for example installing the app file directly, or a private app through a free device-management option). Do not sign up for or pay for anything. Wait for my "go".
+
+================================================================
+3. THE GUARD SIGN-IN SCREEN (same look, new content)
+================================================================
+Keep the screen exactly as it is. Change only what the fields mean:
+- Each guard has their OWN officer ID (for example OFF-DHS-014) and their OWN PIN. Rename the first field's label from "Gate ID" to "Officer ID" (same field, same place). No guard shares an ID or a PIN.
+- The GATE ID identifies the device or gate. It comes from the device's enrolment and is shown as a small read-only line using an existing text style (for example "Front Gate · Device DHS-G1"), not typed by the guard. If you believe an extra line or field is needed, show me a before and after and ask first.
+- "Demo accounts" is shown ONLY in demo builds, controlled by a build setting. In the real build it does not exist in the code at all.
+- REMOVE any PIN printed or pre-filled on the screen, and the hard-coded PIN 1470 and every other hard-coded PIN, from the real build. The demo-only sheet can show fake demo logins in the demo build.
+- "Forgot your PIN?" stays where it is, but it does not send anything by SMS or email. It opens a short message in the existing style: "Please see the principal to reset your PIN." The principal resets it in the dashboard (section 6). No self-service reset for guards.
+- "The principal creates each gate officer's account." stays as it is.
+- A guard account works ONLY on an enrolled gate device. On any other phone, a guard sign-in is refused by the SERVER for the gate role, with a short plain message ("This account can only be used on a school gate device."), and the attempt is logged. Personal phones can't use the gate role at all.
+- PIN brute-force protection: lock the officer account after a small number of wrong tries with increasing delays, alert the principal on repeated lockouts, and never reveal whether the officer ID exists. [Owner to fill in: number of tries before lockout, GUESS 5]
+- Optional second factor for guards, as a school setting. [Owner to fill in: whether guards need a second factor, and which one (for example a one-time code shown on the principal's phone)]. If you think a second factor adds little on a locked device, say so honestly.
+- Shifts: a guard signs in at the start of their shift and signs out at handover. The log records who was on duty and for how long.
+
+================================================================
+4. DEVICE ENROLMENT (school-owned devices only)
+================================================================
+- The principal (admin) enrols each gate device from the admin dashboard, inside the existing admin "Gate" tool or settings. No new tab.
+- The dashboard shows a ONE-TIME ENROLMENT QR (and a typed code fallback) that expires in a few minutes and works once. [Owner to fill in: enrolment code lifetime, GUESS 10 minutes]
+- The device opens the app, scans the code (or types it), and receives a DEVICE CREDENTIAL. Do it properly:
+  - The device creates its own key pair inside hardware-backed storage (Android Keystore, ideally with StrongBox or the trusted execution environment; iOS Keychain or Secure Enclave), marked non-exportable. The private key never leaves the device. The server stores only the public key.
+  - Every gate sign-in and every server call proves possession of that key (the server sends a fresh challenge and the device signs it). A stolen copy of the app data or a copied token must be useless on another phone. Explain what you built.
+  - Do not use a long-lived shared secret or a bearer token as the only proof. If you must use one, make it short-lived and renewed only after the key proof.
+- The server checks the device credential on every gate request. Use a Supabase edge function to verify the challenge and then issue a short-lived token with the device ID, school and officer claims, so Row Level Security can enforce what the device and officer may see.
+- Name the device ("Front Gate tablet"), record the gate it belongs to, the Android or iOS version, the app version, and when it last connected.
+- The admin sees a device list with status (active, locked, revoked, offline too long), last seen time, and the current officer on duty.
+- A device belongs to one school. Another school's admin can't see or touch it.
+
+================================================================
+5. KIOSK LOCKDOWN (the device can only run the app)
+================================================================
+Be honest about what is free and what is practical for a Jamaican school with no IT staff. Explain each option, its limits, and the steps, and recommend the simplest safe one.
+ANDROID
+- Option 1, simplest: SCREEN PINNING (Android's built-in pinning). The principal turns it on in the device's settings and pins the app. Explain its limits honestly: a determined person may be able to unpin it, and it is not full lockdown.
+- Option 2, stronger: LOCK TASK MODE with the device set up as a dedicated device (Device Owner), where the app locks the screen to itself, the status bar and navigation buttons are hidden, and only allowed apps can run. This usually needs the device to be factory reset and provisioned at first start (for example by scanning a setup QR). Explain exactly how that works, what it requires, and whether it can be done without paid software.
+- Option 3: a free device-management route. Check which free options exist now (for example Google's own free Android management options, or free open-source device management tools) and tell me, with the date you checked, which are genuinely free, which have limits, and which are practical with no IT staff. Do not assume a product is free without checking. Do not sign up for anything.
+- If you can implement Lock Task Mode inside the app for the Device Owner case, do it, and make the screen pinning fallback work too.
+IPHONE AND IPAD
+- Use GUIDED ACCESS (built in and free): the principal sets a passcode and triple-clicks the side or Home button inside the app to lock the device to it. Give the exact steps. Explain honestly that Guided Access is a user-started setting and not a managed lock, and that a stronger "single app mode" needs device supervision and device management, which may not be practical or free. Say what you recommend for a school.
+FOR THE PRINCIPAL
+- Write a one-page, printable "Setting up your gate device" guide, in plain English, with numbered steps and screenshots described in words, for Android and for iPhone or iPad: buy or choose a school-owned device, update it, install the app, enrol it from the dashboard, lock it down, set the screen to stay on while at the gate, charging, and what to do if it is lost. Keep it to one page for each platform. Use the existing look of the app's help pages, and mark with [Owner to fill in: ...] anything the school must decide.
+HARDWARE NOTE (for the school; do not name prices)
+- A basic Android tablet or phone that the school buys and owns, a phone or tablet stand or wall mount at the gate, a charging cable and charger left connected, and a protective case. The device should be kept at the gate and signed out at the end of the day. Say plainly that weak or very old devices may not support the security checks in section 9.
+
+================================================================
+6. SCREEN PRIVACY (honest per platform)
+================================================================
+ANDROID (a real block)
+- Set FLAG_SECURE on every gate screen. This blocks screenshots, screen recording and casting or mirroring, and blanks the preview in the recent-apps switcher. Tell me which plugin or native code you used to do it, whether it is maintained, and how you tested it on a real device.
+- Honest limit: FLAG_SECURE does not stop someone photographing the screen with another phone.
+IPHONE AND IPAD (detect, not block)
+- iOS does not let an app block screenshots. Do this instead:
+  - Detect screenshots (the userDidTakeScreenshotNotification event). Log it to the audit trail with the officer's name, the device and the time, show the guard a plain notice ("A screenshot was taken and has been recorded."), and alert the principal.
+  - Detect screen recording or mirroring (UIScreen isCaptured and its change notification). While it is on, hide every sensitive item behind a cover that says "Screen sharing is on. Sensitive information is hidden."
+  - Blur or cover the app's preview in the app switcher.
+  - Tell me honestly that a screenshot is still possible on iPhone. The protection there is detection, accountability and the watermark, and not a block.
+BOTH PLATFORMS
+- A faint WATERMARK on every gate screen, tiled diagonally, showing the officer's name, the device ID and the current time. It must stay readable in a photo of the screen but not bother the guard. It must update every minute. Honest limit: a watermark is a deterrent and a way to trace a leak. It does not prevent photographing.
+- Copy, paste, select, share, print and export are disabled on the gate role (user-select off on gate content, long-press menus disabled, no share sheet, no print).
+- Notifications on the gate device never show sensitive text on the lock screen (use a generic line such as "ScholarHelm update", or none).
+- Use free, maintained plugins or a small native module. Name each plugin, say what it does, its last release date, and whether it works with the project's current version. If a plugin is unmaintained, write the small native code instead, or tell me.
+
+================================================================
+7. DATA MINIMISATION AND THE ENCRYPTED CACHE ON THE DEVICE
+================================================================
+- The gate device holds ONLY: today's expected visitors, today's approved early pickups, the on-campus list, the gate's student cards roster (opaque IDs, first name, class), and the matching data for flagged people (hashed). Show people as first name plus the first letter of the last name (for example "Shanique W."). No phone numbers, no addresses, no grades, no parent records, no reasons for flags.
+- No export, download, share, copy or print on the gate role. There is no export endpoint for the gate role on the server at all.
+- Encrypted local cache: use an encrypted database or store (for example SQLCipher through a maintained Capacitor SQLite plugin with encryption, or another encrypted store) with the key held in the Keystore or Keychain, not in the app code or storage. Name what you chose and check that it is maintained. Do not store anything sensitive in plain localStorage on the gate device.
+- Auto-lock after 2 minutes of no touch. To resume, the officer must enter their PIN again. [Owner to fill in: auto-lock minutes, if different from 2]
+- Wipe the cache at sign-out and at the end of every day (a set time, for example midnight), and on revoke. After a wipe, the device returns to the sign-in screen or the enrolment screen as appropriate.
+- Keep the screen awake while scanning, and keep brightness readable in sunlight (the v7 sunlight mode).
+
+================================================================
+8. REMOTE REVOKE, WIPE AND OFFLINE LIMIT
+================================================================
+- The principal can disable a device from the dashboard with one button and a confirmation. On the device's next connection it signs the officer out, wipes its cache, deletes its device key, and returns to the enrolment screen. The server refuses all requests from a revoked device straight away, even before the device connects.
+- A lost or stolen device: the principal revokes it, and the log records who did it and when. Because the cache is encrypted with a key held in hardware and every request needs the device key, a stolen device has very little value. Explain honestly what a thief could still do and what they could not.
+- OFFLINE LIMIT: a device that has not connected to the server for longer than a set time stops working (it locks, and shows "Please connect to the internet to continue"), and wipes its cache when the limit is passed. [Owner to fill in: maximum offline hours, GUESS 12 hours]. Do this on the device with a trusted clock check (compare against the last server time, so changing the phone's clock does not extend it). State honestly how the clock check works and its limits.
+- Offline actions already queued stay safe in the encrypted queue until the device reconnects, within the offline limit.
+
+================================================================
+9. ROOT, JAILBREAK AND TAMPER CHECKS (honest limits)
+================================================================
+- ANDROID: use the Play Integrity API (check the current free quota and requirements, and tell me) to confirm the app is genuine, running on a genuine, uncompromised device. ANDROID also: detect root and debugging as best you can, and refuse to run the gate role on an emulator in production.
+- IPHONE: use App Attest or DeviceCheck to confirm the app and the device, and detect a jailbreak as best you can.
+- If a check fails, the gate role is refused by the server, the officer sees a short plain message, and the principal is alerted.
+- Be honest: no client-side check is perfect. A determined attacker with a rooted or jailbroken device can often hide it. These checks raise the effort and stop casual tampering. They are one layer among several, and the server-side device key and officer sign-in are the main protection. Some older or low-cost devices may not pass the integrity checks. Tell me how to check a device before the school buys it.
+- Never put a server secret or signing key in the app.
+
+================================================================
+10. AUDIT LOG
+================================================================
+Record, with officer, device, time and result, in the append-only audit log (nobody can edit or delete it):
+- every sign-in, failed sign-in, lockout and sign-out
+- every device enrolment, and every revoke
+- every scan, visitor entry and exit, refusal, release and pickup check
+- every screenshot detection, screen recording detection and integrity-check failure
+- every wipe, and every time the offline limit was reached
+- every PIN reset by the principal
+The principal can read this log in the existing admin screens (the Log is visible to them), search it, and export it (with a record of who exported it).
+
+================================================================
+11. SERVER-SIDE ENFORCEMENT AND TESTS
+================================================================
+Everything above is enforced by Supabase Row Level Security and edge functions that check the device credential, not just hidden in the screen. Write automated tests and show me the real results. At least:
+- a gate sign-in from a device that is not enrolled is refused
+- a revoked device is refused straight away
+- an expired or reused enrolment code is refused
+- a request without a valid device-key proof is refused, and a copied token does not work on another device
+- a guard on an enrolled device can read only today's expected visitors, approved pickups and the on-campus list, and cannot read parent records, other days' logs, phone numbers, addresses or flag reasons
+- there is no export endpoint for the gate role
+- a PIN is locked after the set number of wrong tries
+- a guard account cannot be used on another gate role's device or another school's device
+- only the principal or admin can enrol, revoke and reset PINs
+- a device past the offline limit is refused on its next request until it signs in fresh
+- there are no hard-coded PINs, no demo accounts and no secrets in the real build (scan the code and the built files)
+- screenshot and screen-recording events are written to the audit log (test on a real device where you can)
+Re-run the OWASP Top 10 check for the new parts and tell me what you found.
+
+================================================================
+12. DATA PROTECTION NOTES
+================================================================
+Keep the privacy notice, consent and data-handling descriptions in line with these features, described generally, without quoting clause numbers, and marked for the attorney to confirm. Do not say the app is "compliant"; say "designed to support compliance, pending attorney review". [Owner to fill in: attorney to confirm logging of screenshot attempts and officer monitoring, and the staff notice about the watermark and audit log]
+
+================================================================
+13. STAGES (wait for my "go" after each)
+================================================================
+Stage 0: STACK CHECK AND PLAN. Do not build yet. Tell me what the project is today (section 2) and your recommendation for native packaging, in plain words. Give me an honest platform capability table, with one row per protection (hardware-backed device key, FLAG_SECURE or screenshot block, screenshot detection, screen-recording detection, app-switcher blur, watermark, kiosk lock, integrity check, encrypted cache, remote wipe, offline limit) and columns for Android and iPhone showing REAL BLOCK, DETECTION only, DETERRENT only, or NOT AVAILABLE, with the plugin or native code you would use and whether it is maintained. Confirm in writing that no existing layout, tab or screen will move except the content changes in section 3. List your questions for me. Wait for "go".
+Stage 1: DEVICE ENROLMENT AND SERVER CHECKS (sections 4, 8 and 11), with tests. Show me the passing results. Wait for "go".
+Stage 2: PER-OFFICER SIGN-IN, SHIFTS AND LOCKOUT (section 3), including the sign-in screen's content changes and the removal of every hard-coded PIN. Wait for "go".
+Stage 3: SCREEN PRIVACY, WATERMARK, AUTO-LOCK AND THE ENCRYPTED CACHE (sections 6 and 7), and the integrity checks (section 9). Wait for "go".
+Stage 4: KIOSK SETUP AND REMOTE REVOKE: the setup guides for the principal as printable one-pagers, the dashboard device list and the revoke button, and the audit log screens (sections 5, 8 and 10). Wait for "go".
+Stage 5: QA AND DEMO BUILD. Test on a real Android device, and on an iPhone or iPad if I can lend one (tell me exactly what to test if you can't). Run ALL tests (unit, end-to-end, accessibility, security, cross-role access), Lighthouse and bundle size before and after (nothing may get worse), and check at 375, 390 and 430 px wide. Give me a demo build with invented data, where "Demo accounts" shows only in the demo, and a short list of what is REAL on each phone and what is only simulated in the demo (for example the demo cannot show real screenshot blocking in a browser). Tell me the file names.
+
+Rules for every stage: do not change my design; do not invent facts; free tools only; no real data; label guesses GUESS. End each stage with: what changed, what is still open, and what I need to decide.
+
+OPEN ITEMS FOR ME: [Owner to fill in: maximum offline hours, GUESS 12], [Owner to fill in: auto-lock minutes, if not 2], [Owner to fill in: whether guards need a second factor], [Owner to fill in: PIN tries before lockout, GUESS 5], [Owner to fill in: enrolment code lifetime, GUESS 10 minutes], [Owner to fill in: which paid accounts, if any, I am willing to buy for iPhone distribution], and the attorney items (logging of screenshot attempts, officer monitoring, the staff notice).
+
+Start now with Stage 0 only.

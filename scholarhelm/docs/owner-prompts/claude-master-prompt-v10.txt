@@ -1,0 +1,1026 @@
+SCHOLARHELM JA: THE MASTER PROMPT (v10, 10 December 2026)
+This one prompt replaces every earlier prompt (v4 to v9). Follow only this one.
+
+I'm Mr Steven, owner of Steven Scale Solutions (a sole trader: never write "Limited" or "Ltd"). ScholarHelm JA is my school app for Jamaica. It serves parents, high-school students, teachers (with dean of discipline and guidance counsellor versions), bus drivers, school admins and gate security. Primary schools have parents, class teachers and admin only.
+
+I'm attaching the 10 December 2026 demo build: one HTML file of about 10.5 MB. The real project uses Supabase, Preact (or React) and a PWA, possibly packaged with Capacitor for Android and iPhone, on branch claude/kind-pasteur-r8y0c3. If you have the repository, make every change there and keep the demo HTML in step. In your first reply, tell me plainly which one you're working on, and whether the repository is web only or already has Android or iOS folders.
+
+What I want, in my words: the design still looks AI. I want it to feel premium, with the same iOS feel, and to work perfectly. The colour, the wording, everything. I want it so good that government officials see it and want it in every school in Jamaica, because it's easy to use, looks beautiful, and is friendly for everybody. Everything that needs to be private and confidential must be. I don't want to keep asking for this over and over, so do it completely, in the stages below.
+
+######################################################################
+PART 0. RULE NUMBER ONE: KEEP MY DESIGN. POLISH IT, NEVER REPLACE IT.
+######################################################################
+A past redesign threw away my look, and I don't want that ever again. You are REFINING my app, not designing a new one. Every screen must still be instantly recognisable as my app.
+
+DO NOT CHANGE (keep exactly):
+1. My app-icon logo artwork: the graduate, the bus, the book and "LEARN • TRACK • ACHIEVE". Don't redraw, recolour, crop, simplify or replace it. You may only show a sharper export of the same artwork if I supply one. [Owner to fill in: original high-resolution logo file]
+2. The soft pastel blue and lilac gradient background (blue top-left, lilac top-right, fading to light grey, with a warm tint bottom-right).
+3. The sign-in screen and its flow, top to bottom: the logo tile, the bold "Sign In" heading, the line "to ScholarHelm JA for …", "Signing in as … This phone remembers. Change role", the black "Continue with Apple" button, the white "Continue with Google" and white "Continue with Email" buttons, the "or" divider, the phone number field and the blue "Text Me a Code" button. Same order, same shapes, same colours.
+4. The role picker ("Who are you?") with one coloured icon tile per role and one line under each.
+5. The iOS-style rounded white cards and rounded buttons.
+6. The floating glass bottom tab bar, with its drag-to-magnify droplet.
+7. Every role's tabs, in the same order and with the same labels:
+   - Parent: Home, Bus, Calendar, Grades, School.
+   - Student: Home, Bus, Timetable, Grades, School.
+   - Teacher: Register, Timetable, Grades, Messages, Students.
+   - Dean: Discipline, Students, Messages.
+   - Guidance: Guidance, Students, Messages.
+   - Admin: Overview, People, Transport, Notices, Billing.
+   - Gate: Gate, Log.
+   - Driver: the single Bus screen.
+   - Primary parent: Home, Progress, Messages, School.
+   - Primary teacher: My Class, Register, Marks, Messages.
+   - Primary admin: Overview, Classes, Messages, Class names.
+8. The "Good morning / afternoon, [name]" greeting with the date above it (its background may change, see Part 4).
+9. The "Today" card with green, amber and red status.
+10. The blue accent, the bus map with its bottom sheet, the week-grid timetable, and the "Demo data – not real" label (it gets its own space, see Part 4).
+11. Features. Don't remove a feature to make a screen cleaner. Move it one tap away instead (see the "one tap away" rule in Part 4).
+
+HOW TO CHANGE ANYTHING:
+- If a change would move, remove, rename or reorder anything on the list above, STOP and show me a before and after, and wait for my yes.
+- If any code from an earlier redesign that replaced my look is still there, restore my look as it was at commit 9b19caf before you polish. Keep only the fixes made since.
+- Before Stage 1, take baseline screenshots of every screen for every role at 390×844 and 1280×800. After every stage, take the same screenshots and show them side by side with the baseline, so I can see the app got better without becoming a different app.
+
+######################################################################
+PART 1. HOW YOU WORK
+######################################################################
+- FREE TOOLS ONLY:
+  - Supabase free tier (Postgres, Auth, Row Level Security, Edge Functions, PostGIS);
+  - Vitest;
+  - Playwright;
+  - pgTAP or plain SQL tests;
+  - axe-core;
+  - GitHub Actions free minutes;
+  - free, maintained open-source libraries.
+- No paid services, no Higgsfield, no web fonts. Never sign up for, buy or register anything. If something needs a paid account (for example an Apple developer account), tell me what, why and the cost you checked, with the date, and wait.
+- FAKE DEMO DATA ONLY. ScholarHelm may hold no real student, parent, staff or visitor data until my attorney has reviewed the privacy notice, consent forms and data-sharing terms. Keep the "Demo data – not real" label until then.
+- NEVER INVENT FACTS. That covers Jamaican law, Ministry policy, school rules, real schools, real people, real phone numbers, statistics or endorsements. Never write that the Ministry or any official uses, approves or recommends ScholarHelm. Where I haven't decided something, write [Owner to fill in: ...]. Where you need a default to build with, label it GUESS and make it an admin setting. Keep every [Owner to fill in] already in the code.
+- REAL SCHOOLS: real school names may appear only in the school directory (name, parish, type, location). Never attach invented children, buses, drivers or staff to them. Demo people belong only to invented schools: "Demo High School", "Demo Primary School", and "Demo Westmoreland High" if you need a second parish.
+- HOUSE STYLE:
+  - Dates are written day month year: "Thursday 10 December 2026", or "10 December 2026" when it stands alone. Never month first, and never drop the year when a date stands alone.
+  - Times are written "7:44 am" and are always Jamaica time (America/Jamaica, UTC-5).
+  - Money is written "J$20,000".
+  - Use British/Jamaican spelling: colour, programme, enrol, centre, counsellor.
+- BE HONEST. For every protection or effect, say whether it's REAL, SIMULATED or NOT AVAILABLE on Android Chrome, iPhone Safari and the fallback. Never claim you tested something you didn't.
+- At the end of every stage, give me:
+  (a) what you changed, file by file;
+  (b) the tests you added and their real results;
+  (c) before and after screenshots;
+  (d) anything you couldn't do, and why;
+  (e) any new [Owner to fill in] items.
+  Give complete files, with nothing cut or summarised. Then STOP and wait for me to type "go".
+
+######################################################################
+PART 2. THE DESIGN SYSTEM (exact tokens, built from MY colours)
+######################################################################
+These values were SAMPLED from the pixels of my screenshots (my original build and the 10 December build) and from the CSS variables already in the app. They are my colours, organised. Put them in one tokens file (CSS custom properties) and use ONLY tokens in the components: no stray hex values, sizes or radii anywhere else.
+
+2.1 COLOUR ROLES (light / dark)
+Background gradient. Keep its look and positions as they are.
+- Light mode stops, all sampled:
+  - top-left blue: #CCDAF2 (my original was #BDD7F8, so either is acceptable);
+  - top-right lilac: #C4BCED (original #D8C0EF);
+  - middle and base: #F2F2F7;
+  - bottom-right warm: #F3EBE3.
+- Dark mode is DERIVED, not sampled, so show it to me for approval:
+  - top-left: #0E1A2E;
+  - top-right: #1C1631;
+  - base: #000000;
+  - bottom-right: #14110E.
+
+Surfaces:
+- bg.base: #F2F2F7 / #000000
+- surface.card (my white cards): #FFFFFF / #1C1C1E
+- surface.inset (rows inside cards, input fills): #F2F2F7 / #2C2C2E
+- separator: rgba(60,60,67,0.18) / rgba(84,84,88,0.45), drawn as a 0.5 px hairline
+
+Text:
+- label.primary: #000000 / #FFFFFF
+- label.secondary: #6A6A72 / #98989F. Contrast is 5.36:1 on white, 4.80:1 on #F2F2F7 and 5.94:1 on #1C1C1E.
+- label.onGradient: #3A3A40 / #EBEBF5. Use it for any secondary text that sits directly on the top of the gradient. #6A6A72 is only 3.0:1 on the lilac #C4BCED, which fails AA.
+- placeholder: #6A6A72 / #98989F. Placeholders must still pass 4.5:1; today they measure 4.21:1.
+
+Blue, my accent:
+- tint (icons, the selected tab glyph, chevrons, focus ring): #007AFF / #0A84FF. This is the blue of my original "Text Me a Code".
+- tint.text (text links and text buttons such as "Change role", "View", "Full timetable"): #0066D6 / #409CFF. Contrast is 5.42:1 on white and 6.01:1 on #1C1C1E.
+- fill.primary (filled buttons, including "Text Me a Code", "Sign In" and "Send Announcement"): #0066D6 with white text in both modes (5.42:1). This is the shade the 10 December build already uses. White on #007AFF is only 4.02:1, which fails AA for 17 px text. The button looks the same blue at a glance. Show me both side by side in Stage 3, and I'll confirm.
+- tint.soft (selected chips, the light-blue secondary buttons): rgba(0,122,255,0.12) / rgba(10,132,255,0.22). Text on it uses tint.text.
+
+Status. Each status has an icon colour, a text colour and a soft background, and status must NEVER rely on colour alone: always add a word or an icon shape.
+- success:
+  - icon/dot: #34C759 / #30D158;
+  - text: #1E6B32 on soft #E8F6EC (5.87:1) / #30D158 on #1C1C1E;
+  - filled button: #1F7A3A with white text (5.38:1). This is the green-ink already in my CSS. Use it for "Start School Run": the same green family, deep enough to read, instead of the 2.22:1 it measures today.
+- warning:
+  - icon/dot: #FF9500 / #FF9F0A;
+  - text: #9A3F00 on soft #FFF1E0 (6.13:1) / #FFB340 on #1C1C1E.
+- danger:
+  - icon/dot: #FF3B30 / #FF453A;
+  - text: #B3261E on soft #FDECEA (5.72:1) / #FF6961 on #1C1C1E;
+  - filled button (Emergency, Refuse Entry): #D70015 with white text (5.38:1).
+- Dots on white (orange #FF9500 is 2.2:1) don't count as the information. The words next to them carry the meaning.
+
+Secondary accent (lilac, from my Student role tile):
+- indigo: #5856D6 / #7D7AFF. White on #5856D6 is 5.65:1, and #7D7AFF on #1C1C1E is 4.94:1.
+
+Demo label:
+- text #9A3F00 on #FFF1E0 (6.13:1), replacing the 4.04:1 it measures now. Same pill shape.
+
+Role tiles on the role picker: keep each tile's colour. Fix only the white-glyph contrast to at least 3:1. The orange driver tile and the green teacher tile need a deeper shade of the same hue.
+
+Colour discipline. This is what removes the "rainbow AI" look:
+- Blue means "you can tap this".
+- Green, amber and red mean fine, watch and act now. Nothing else.
+- Row icons in lists use ONE style: a tint-coloured line icon on a tint.soft rounded square. The only exceptions are danger actions (red) and the five role colours on the role picker.
+- Avatars with initials use one neutral style: label.secondary letters on surface.inset. Only the signed-in user's avatar uses the fill.primary blue.
+- Grade badges use one neutral style. A grade only gets a status colour when it means something: below the school's attention threshold gets the warning colour, and "most improved" gets success.
+- Timetable subjects: up to 8 muted subject colours, each as a 3 px left bar on a white tile, never a full pastel fill. Text stays label.primary and is never clipped (see Part 4).
+
+2.2 TYPE
+- Font stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif.
+  - Don't bundle SF Pro. Its licence is for Apple platforms, so the system font is used on each device.
+  - Big figures (84%, J$20,000, 8/8) use ui-rounded (SF Pro Rounded on Apple, falling back to the main stack), with font-variant-numeric: tabular-nums.
+- Exact scale. Use rem, so Dynamic Type and browser text size work. Shown as size / line height / weight:
+  - Large Title: 34 / 41 / 700 (screen titles: "Grades", "Transport");
+  - Title 1: 28 / 34 / 700;
+  - Title 2: 22 / 28 / 700 (section headings: "Needs you", "Subjects");
+  - Title 3: 20 / 25 / 600;
+  - Headline: 17 / 22 / 600 (row titles, button text);
+  - Body: 17 / 22 / 400;
+  - Callout: 16 / 21 / 400;
+  - Subheadline: 15 / 20 / 400 (row subtitles);
+  - Footnote: 13 / 18 / 400 (help text under forms);
+  - Caption 1: 12 / 16 / 500 (chips, the demo label);
+  - Caption 2: 11 / 13 / 500 (tab labels only).
+  - Nothing smaller than 11. Nothing else exists. Today there are 16 different sizes; replace all of them with this scale.
+- Weight rule: one bold thing per card (its title). Don't bold whole sentences.
+- Letter-spacing: -0.4 px on Large Title and Title 1 only. The small uppercase date line keeps 0.06 em tracking.
+- Dynamic Type: test at 100%, 130% and 200% text size. Layouts must reflow (rows grow taller, labels wrap) and never clip or overlap.
+
+2.3 SPACING: an 8-point grid, with 4 as the only half step
+- Steps: 4, 8, 12, 16, 20, 24, 32, 40, 48.
+- Screen side margin 16. Card padding 16. Gap between rows inside a card 0 (hairline separators). Gap between cards 12. Gap between sections 32. Section heading to its card 8.
+- Minimum touch target 44×44 pt everywhere ("View", "Full timetable", "All homework", "Details", "Start the morning run instead" and "Replace with a new photo" are under 24 px today). Gate buttons are at least 56 pt high.
+- Bottom padding on every scrolling screen and sheet = tab bar height + safe area + 16, so nothing ever hides behind the tab bar.
+
+2.4 CORNER RADII (one scale; today there are 26 values)
+- 6: small chips and badges.
+- 10: inputs, small buttons, inset rows.
+- 14: full-width buttons, 50 pt tall, as on my sign-in screen.
+- 20: cards.
+- 28: sheets, the greeting card, large map frames.
+- capsule (999): pills, the tab bar, segmented controls, the demo label.
+- Use continuous ("squircle") corners where the browser supports the CSS corner-shape property, checked with CSS.supports. Otherwise use the normal radius. Say which browsers got which.
+
+2.5 ELEVATION AND MATERIAL (glass)
+Depth levels:
+- Level 0: flat (inset rows).
+- Level 1, cards: 0 1px 2px rgba(17,24,39,0.04), 0 4px 16px rgba(17,24,39,0.06).
+- Level 2, floating (tab bar, floating buttons, "Follow bus"): 0 8px 24px rgba(17,24,39,0.12).
+- Level 3, sheets and menus: 0 -8px 40px rgba(0,0,0,0.18).
+- In dark mode, depth comes from lighter surfaces (#1C1C1E, then #2C2C2E, then #3A3A3C) plus a 0.5 px light rim, not from shadows.
+
+Where glass goes: glass is for the NAVIGATION LAYER that floats above content, used everywhere in the app:
+- the tab bar;
+- the top bar once content scrolls under it;
+- sheets;
+- menus and popovers;
+- segmented controls;
+- toasts;
+- floating buttons;
+- the bus bottom sheet.
+Content cards stay my solid white rounded cards for legibility, as in my original. That's what makes glass look premium rather than foggy.
+
+The glass recipe:
+- Fill: white at 55–70% over my pastel background in light mode; #1C1C1E at 55–65% in dark mode.
+- backdrop-filter: blur(20–28px) saturate(170%), with -webkit-backdrop-filter for Safari.
+- Rim: 0.5 px, bright on the top and left, softer on the bottom and right, plus a faint outer hairline.
+- A soft specular sheen across the top.
+- An adaptive scrim, so labels keep at least 4.5:1 over the busiest thing behind them (the map, white cards).
+
+THE HONEST NOTE (write it in your report too). True refraction, where the content behind visibly bends, only works in Chromium browsers (Android Chrome, Edge, desktop Chrome): backdrop-filter with an SVG url() filter using feDisplacementMap. Safari and every iPhone browser do NOT support SVG filters inside backdrop-filter. So on iPhone:
+- the tab bar and segmented controls get frosted glass;
+- the droplet shows a magnified copy of the icons and labels under it (scaled 1.15–1.25×, clipped to the droplet, aria-hidden), which is a real effect that works everywhere;
+- rim light and the stretch animation complete the look.
+Use feature detection (CSS.supports plus a render test), never user-agent sniffing. Keep the SVG lens only on small elements (the droplet and small controls). Large bars use plain blur. Keep no more than 3 backdrop-filter layers visible at once. Add a Settings option, "Glass quality: Auto, Full, Simple". Auto picks Simple on low-end devices (hardwareConcurrency of 4 or less, or deviceMemory of 4 or less, or slow measured frames).
+
+Accessibility for glass:
+- Under prefers-reduced-transparency, and a Settings switch "Reduce glass", every glass surface becomes a near-opaque fill in the same colours, with the same borders.
+- The tab bar is role="tablist". Each tab has role="tab", aria-selected and aria-controls, and arrow-key support. Screen readers read the real tabs, never the magnified copy.
+- Don't use the words "Liquid Glass" or any Apple trademark in the app or in code names. Call it "Glass" (GlassTabBar and so on).
+
+2.6 ICONS: replace all 118 emoji and symbols in the interface
+- Use ONE free line-icon set with an SF Symbols-like look: Lucide (ISC licence), Phosphor (MIT) or Tabler (MIT). Pick one, tell me which and why, and bundle only the icons used, as inline SVG.
+- Settings: 1.75 px stroke at 24 px, round caps and joins; 20 px in rows, 24 px in the tab bar, 28 px on the role tiles.
+- Don't use real SF Symbols on Android or the web; their licence is for Apple platforms.
+- Every emoji in the interface goes: ✓ ×59, ⚠ ×7, 🎉 ×5, ★ ×5, 🧩, ☀, 📡, 📍, 🔥, the wellbeing faces 😄🙂😐🙁😢, and 🔧💥🩺🚨 on the SOS buttons. Each becomes a line icon.
+- For the wellbeing check, use five simple drawn faces in the same line style, with words under each ("Great", "Good", "Okay", "Low", "Very low").
+- Emoji may appear only inside messages that people type themselves.
+- Give each concept one icon, used everywhere:
+  - checklist for the register (fix the teacher "Register" tab, which uses a house icon today);
+  - bus for transport;
+  - calendar for dates;
+  - chat bubble for messages;
+  - shield for security;
+  - person.2 for parents and guardians;
+  - graduation cap for school.
+- Never reuse one icon for two meanings. Today "people" is used for IEPs, Guidance and Staff room.
+
+2.7 MOTION AND HAPTICS
+Springs, with CSS fallbacks:
+- Standard: response 0.35 s, damping 0.85, for navigation and sheets. CSS fallback: 350 ms cubic-bezier(0.32, 0.72, 0, 1), or linear() spring easing where supported.
+- Snappy: 0.25 s, damping 0.9, for toggles, chips and segmented controls.
+- Bouncy: 0.45 s, damping 0.7, ONLY for a success moment such as "Register saved" or "Pass allowed".
+- Tab bar droplet: stiffness about 400, damping about 30, mass 1. One small overshoot.
+
+Behaviour:
+- Press: scale to 0.97 in 90 ms and back with Snappy.
+- Screen change: a 200 ms cross-fade with an 8 px slide.
+- Sheets: rise with Standard. Drag down to dismiss, using the drag velocity. The backdrop dims as the sheet rises.
+- Large titles collapse into the small centred title as you scroll.
+- Numbers count up (400 ms) the first time a card appears, never on every visit.
+- Cut the 50 keyframe animations to the ones this list needs.
+- The background gradient keeps its look. Its slow drift stops under reduced motion and when the page is hidden.
+
+Haptics:
+- On native (Capacitor), use the free @capacitor/haptics plugin:
+  - light impact on tab change and toggles;
+  - success notification on save, send and allowed scan;
+  - warning on a denied scan or a validation error.
+- On Android web, use navigator.vibrate (8 ms for taps).
+- iPhone Safari has no web vibration, so it's silent there. Say so, and never throw an error.
+
+Reduced motion: no stretch, parallax, sheen movement, bounce or count-up. Use quick 150 ms fades.
+
+Performance: 60 fps on a mid-range Android with a 4× CPU slowdown in DevTools. Animate only transform and opacity. Pause everything when the page is hidden.
+
+2.8 EMPTY, LOADING, ERROR AND OFFLINE STATES (every list and every card gets all four)
+- LOADING: a skeleton shaped like the real content, with a soft shimmer (still under reduced motion). Never show a bare "–" or "0" while loading. Today the admin shows "–" and the driver shows "Next stop –".
+- EMPTY: one line icon, a one-line title and a one-line help sentence, plus one button if there's something to do. Examples:
+  - "No early pickups today." / "When a parent asks to collect a child early, it shows here."
+  - Driver before a run: "Ready when you are." / "Tap Start School Run when you set off."
+- ERROR: say what happened in plain words and what to do, with a Try Again button. For example, "We couldn't load Shanique's grades. Check your connection and try again." Never show raw error text or codes to parents.
+- OFFLINE: a slim glass banner under the top bar: "You're offline. Showing what was saved at 7:42 am." Changes made offline queue up and show "Will send when you're back online".
+- SUCCESS: a short toast with a check icon. For example, "Register saved. 2 parents will be told." Use the Bouncy spring and the success haptic.
+
+2.9 CHARTS: Apple Health and Fitness style, with depth, never flat
+Build the charts as small hand-written SVG components. No heavy chart library.
+- Rings (term average, attendance):
+  - a conic gradient along the stroke (tint, going 15% lighter at the start);
+  - rounded caps;
+  - a soft shadow at the leading end, so the ring looks layered;
+  - the track at 12% of the ring colour;
+  - the value in the middle in ui-rounded;
+  - the ring draws in 600 ms the first time it appears.
+- Bars (attendance by week, homework handed in, class averages):
+  - rounded top caps;
+  - a vertical gradient fill (100% down to 70% opacity);
+  - a 1 px lighter top highlight;
+  - the selected bar full colour, the others at 35%;
+  - tap or scrub to see the value in a floating glass callout, with a light haptic on each step.
+- Lines (subject average over the terms):
+  - a 2.5 px smooth monotone line;
+  - an area fill below it fading from 20% to 0%;
+  - dots only at real data points;
+  - a dashed line for the school's attention threshold;
+  - scrubbing shows the term and the value.
+- Axes: minimal. Three light gridlines, Footnote-size labels, no chart borders.
+- Every chart has a one-sentence summary above it, written from the real data, for example "Mathematics went up 6 points since last term." It also has a "View as table" option and a VoiceOver label that reads the summary.
+- Charts use the status colours only when they mean something. Below the threshold uses warning.
+- Never invent data to fill a chart. If there's only one term, show one point and the words "More terms will show here as they're released."
+
+######################################################################
+PART 3. VOICE AND WORDING
+######################################################################
+Who reads this app: Jamaican parents (many on a cheap Android phone, some reading in a second language or with limited time), teachers, principals and bus drivers. Write like a kind, organised school secretary who respects their time.
+
+Rules:
+1. Plain Jamaican Standard English, British spelling. Short sentences of about 15 words at most. One idea per line.
+2. Use the school words people already use: form teacher, register, SBA, CSEC, CAPE, PTA, bursar, dean of discipline, guidance counsellor, term, report card. No tech jargon. "Automation", "sync", "token", "RLS" and "session" never appear to parents.
+3. Talk to the person on the screen. Parent screens talk ABOUT the child ("Shanique hasn't handed in…"), never TO the child ("You haven't handed it in"). Student screens talk to the student.
+4. Never contradict another part of the same screen. Every headline number and status is computed from the same data as the rows under it (see Part 6, S-items).
+5. No emoji in the interface, no "Oops", no exclamation marks except for real celebration, and no filler ("Do a little every day", "Written for you in a professional tone").
+6. Get plurals right in code: "1 student", "2 students". Write "No students" rather than "0 students".
+7. Buttons say what happens, in Title Case as on my sign-in screen ("Text Me a Code", "Save Register", "Send to Parents"). Everything else is in sentence case.
+8. Subtitles under screen titles are at most one line on a 390 px phone. If the help is longer, move it to the "?" sheet.
+9. Never claim what isn't true:
+   - no "encrypted" unless it is;
+   - no "texted" when SMS is off;
+   - no "AI" for a template;
+   - no "compliant". Write "designed to support the Data Protection Act 2020, pending attorney review".
+10. Warm, but never cute. Good news gets one calm line ("All 8 children are at school today."). Bad news says what to do next.
+
+Before and after (from the real 10 December screens). Apply these, and follow the same spirit everywhere:
+
+- Parent home, banner and Today card:
+  BEFORE: "2 things need your attention" above "Today · All fine"
+  AFTER: one truthful headline from the real items, for example "2 things need you today". The Today chip shows the worst status of its rows ("Watch").
+- Parent home:
+  BEFORE: "🎉 Shanique handed in every piece of homework this week." (shown while an SBA is overdue)
+  AFTER: show only when it's true, and without emoji: "Shanique handed in all her homework this week."
+- Parent home, Keep on track:
+  BEFORE: "Due in 3 days (Sun 13 Dec). You haven't handed it in yet."
+  AFTER: "Due Monday 14 December. Not handed in yet." (and no due dates on a Sunday)
+- Parent home:
+  BEFORE: "Spreadsheet & database was due Tue 8 Dec. Talk to your teacher today."
+  AFTER: "Was due Tuesday 8 December. Ms. Grant can help Shanique catch up. Message Ms. Grant"
+- Student home:
+  BEFORE: "🎉 Your attendance this term is 98%." (next to "register not taken yet")
+  AFTER: for example "Your attendance this term: 96% (48 of 50 days)", computed from the register, or hidden until there is data.
+- Dean and guidance:
+  BEFORE: "1 students at 20+ points" / "1 students at high risk"
+  AFTER: "1 student at 20 or more points" / "1 student at high risk"
+- Teacher tools:
+  BEFORE: "Report comments: Written for you in a professional tone"
+  AFTER: "Report comments: Start from a comment bank, then make it your own"
+- Admin and teacher:
+  BEFORE: "Ask S Automation" / "S Automation: What would you like to do? Mark work, give feedback, plan lessons…"
+  AFTER: keep the feature, but call it what it does: "Ask for a figure". [Owner to fill in: the name you want for S Automation]
+- Admin Transport subtitle:
+  BEFORE: "Buses, drivers, routes and pickup zones. Changes reach drivers and parents straight…" (cut off)
+  AFTER: "Buses, drivers, routes and stops."
+- Driver subtitle:
+  BEFORE: "Pick your bus, then tap Start when you set off. The phone shares where the bus is, you…" (cut off)
+  AFTER: "Tap Start when you set off. Parents see the bus, not you."
+- Security card:
+  BEFORE: "New sign-in on this iPhone. 1:53 pm today. We've also sent this to your phone. Was this you?" (every time)
+  AFTER: shown only for a genuinely new device, once: "Signed in on a new iPhone at 1:53 pm. Was this you?" with the buttons "Yes, It Was Me" / "No, Secure My Account".
+- Admin Billing:
+  BEFORE: "Pay J$20,000 Now" (while paid up to 31 December 2026)
+  AFTER: "Paid up to 31 December 2026. Next payment J$20,000 on 1 January 2027." The Pay button shows only when something is due.
+- Admin Notices:
+  BEFORE: "Sent by WhatsApp or SMS" (while SMS is off)
+  AFTER: "Sent in the app and by email. Text messages are off for now."
+- School tab:
+  BEFORE: red "Was due Mon 7 Dec" next to green "✓ Shanique handed it in · 1:53 pm"
+  AFTER: one status only, "Handed in Monday 7 December, 6:12 pm", with the real time it was handed in.
+- Gate form labels:
+  BEFORE: "ID they showed" / "Full name (as…" (wrapping and cut off)
+  AFTER: "ID type" / "Full name" (one line each, help text underneath if needed).
+- Sign-in, student:
+  BEFORE: "Demo: St. Andrew → Demo High School, or Westmoreland → Manning's High" and "Or choose your parish…" twice
+  AFTER: remove the demo hint and show the parish label once.
+- Empty grades:
+  BEFORE: "Manning's High hasn't put grades on ScholarHelm JA yet. When Daniel's teachers enter marks, they show up here."
+  AFTER: "No grades yet. They'll show here when Daniel's teachers release them."
+
+######################################################################
+PART 4. SCREEN-BY-SCREEN PREMIUM PASS (every role)
+######################################################################
+Global rules for every screen (U1–U10). These set the direction, but you still show me before and after for every screen in Stage 4, and I confirm anything that moves or leaves a screen:
+U1. ONE JOB FIRST. Each home screen starts with the one thing that person opened the app for. Below it come at most three short sections, and everything else is "one tap away": a single "All tools" row that opens a searchable glass sheet listing every tool, grouped under plain headings. No feature is deleted.
+U2. The "New sign-in" security card appears only for a genuinely new device, once (see Part 6, S-items). It never appears in the demo's one-tap sign-in.
+U3. The "Demo data – not real" label gets its own space in the top bar, next to the school name, so it never covers a title, a segment, a card or the logo. Same pill, new colours from Part 2.
+U4. THE GREETING CARD. Keep the date line and "Good afternoon, Marcia", in the same place, size and shape (radius 28). Replace the painted mountains and sun with a quiet, time-of-day gradient made only from my palette:
+   - morning: blue #CCDAF2 into lilac #C4BCED, with BLACK text (label.primary);
+   - afternoon: #0066D6 into #5856D6, with white text;
+   - evening: a deeper blue into indigo, with white text;
+   - plus a soft light bloom in one corner.
+   Text must pass 4.5:1 at every point of the gradient. White on the light morning colours fails, which is why morning uses black. Make it 30% shorter on phones. On desktop, cap its width with the content column; it never stretches into a strip. Show it to me in Stage 4 next to the old one. If I prefer the painting, it stays.
+U5. Search stays, under the greeting, as an iOS search field (radius 10, surface.inset). The placeholder fits on one line: "Search".
+U6. The "?" help buttons: one per screen, in the top bar, opening a help sheet for that screen. Remove them from every section header.
+U7. Forms use iOS grouped rows:
+   - the label on the left at one line, with the value or field on the right;
+   - pickers show the value in label.secondary with a chevron (no floating white bubbles);
+   - switches have a visible grey track when off (#E9E9EA / #39393D) and green #34C759 when on;
+   - long labels go above the field instead of wrapping.
+U8. Lists:
+   - avatars or icons at 36 pt;
+   - a title in Headline;
+   - one subtitle line in Subheadline (label.secondary);
+   - the trailing value or status chip, then a chevron.
+   - Metadata goes on at most two lines. Never cram six facts into one "·" chain.
+U9. Times shown are real event times, never the time the page loaded. No due dates on weekends or public holidays.
+U10. The desktop width (1280) uses a centred content column of at most 720 px for phone-style screens. Admin tables may use up to 1080 px. The tab bar stays a floating capsule.
+
+SIGN-IN AND START (all roles):
+- Role picker (phone-00-start): keep it. Polish:
+  - one line per role, with no wrapping at 390 px;
+  - an equal 12 pt gap between role cards;
+  - the role tiles' glyphs at 3:1 or better;
+  - the "Demo accounts" button as a secondary capsule.
+  - If I approve the Ministry viewer (Part 5), its card goes last, in the same style.
+- Sign-in (phone-02-signin-*): exactly my layout. Polish only:
+  - consistent 12 pt gaps between the Apple, Google and Email buttons;
+  - the 50 pt button height and radius 14;
+  - the "or" divider as a hairline;
+  - the phone field with "+1 876" as a non-editable prefix.
+  - "Text Me a Code" uses fill.primary. The demo note goes in Footnote size under the buttons.
+  - Nothing is pre-filled. The gate sign-in follows Part 6, G-items.
+- Demo accounts sheet: signs in with one tap, never shows a PIN or a password, and is labelled "Invented demo logins — not real". It exists only in the demo build.
+
+PARENT:
+- Home:
+  1. The greeting.
+  2. "Your children today": one compact card per child, with siblings each shown separately. Each card has:
+     - attendance with the real time ("Present · arrived 7:44 am"),
+     - the bus status ("Bus 12 · about 6 minutes from Portmore Mall"),
+     - "Now: Social Studies".
+  3. "Needs you": consent, documents, overdue work, fees due. It's a true list, and empty when nothing needs them.
+  4. "Coming up": the next 3 dates.
+  5. "All tools".
+  - The 8 shortcut tiles that repeat the tab bar (Bus, Calendar, Grades) are removed from Home. Their non-duplicate items (Documents, Messages, Children, Updates) move into "All tools".
+- Bus:
+  - the map plus a bottom sheet;
+  - the sheet's last line always above the tab bar;
+  - the parish chip shows full names and every parish the route serves ("St. Catherine → St. Andrew");
+  - a large ETA in ui-rounded ("6 min"), the stop name, a glass "Follow bus" button;
+  - the map shows only this route, its stops and the school.
+- Calendar:
+  - month grid with dots;
+  - selected day list;
+  - weeks keep starting on Sunday, as now, unless I say otherwise. [Owner to fill in: Sunday or Monday start]
+  - Events come from real stored dates (Part 6). Each event has "Add to my calendar".
+- Grades (per child):
+  - the ring for the term average;
+  - a line chart of the term-by-term average;
+  - subject rows, each with a mini sparkline;
+  - a "Needs attention" group and a "Most improved" group;
+  - teacher comments;
+  - marks show only once released.
+  - Siblings get a segmented control with each child's own name.
+- School:
+  - the filter chips become a scrolling segmented control (Homework, Documents, Messages, Teachers, Contact);
+  - each homework card has one status chip;
+  - the red "due" chip appears only when it's actually late and not handed in.
+- Fees (restored, Part 6 F-items): reached from Home "Needs you" and from "All tools". It shows:
+  - each child's balance;
+  - each item, with due dates;
+  - the receipts list.
+  - The payment button stays off until a provider is chosen. [Owner to fill in: payment provider]
+- Early pickup, Book a meeting, Absence note, Surveys, Lost and found, Weekly summary: each opens as a glass sheet with grouped-row forms (U7).
+  - Absence note uses a styled "Take Photo / Choose File" button, never the browser's raw file control.
+
+STUDENT (high school only):
+- Home:
+  1. greeting;
+  2. "Now and next" (current class and teacher, then the next class);
+  3. homework due soon;
+  4. today's timetable;
+  5. "All tools".
+  - Attendance appears only when the register gives a real figure.
+- Bus: as for the parent, written to the student ("Your bus").
+- Timetable:
+  - the week grid with tiles in the subject-bar style (Part 2.1);
+  - full subject names at 390 px (two lines allowed, never "Span. Lang.");
+  - the current period highlighted with tint.soft and a "Now" chip.
+- Grades: the Marks and SBAs segmented control, the ring, the subject sparklines, SBA progress bars with due dates.
+- School: as for the parent, with "Hand In" as one primary action per homework item.
+
+TEACHER (and dean and guidance versions):
+- Register tab: THE REGISTER COMES FIRST. Today it starts about 5,100 px down.
+  - At the top: the class picker (10A / 11B / 11C) and the register type.
+  - Then "Mark All Present" and the student rows: name on the left, the Present / Late / Absent segmented control on the right.
+  - Every row aligned the same way (Tajay's row is out of line today).
+  - The live count "8 present · 0 late · 0 absent", then "Save Register".
+  - The parent-notification wording follows whatever notifications are actually on. If SMS is off, it doesn't say "Text Parents".
+  - Below the register: "Your classes today" and the Today card.
+  - Quick actions shrink to 4: Take Register, Homework, Enter Marks, Message Parents.
+  - The 20+ teaching tools move into the "All tools" sheet, grouped as Teaching, Assessment, Reports, Student support and Professional.
+  - The "PATH" tag is not shown in the register rows. See Part 6, P-items.
+- Timetable: as for the student, with room numbers.
+- Grades:
+  - Term / Tests / Report / SBAs;
+  - the class average ring;
+  - a grade-distribution bar chart (one neutral colour, with the threshold line);
+  - mark-entry fields at 44 pt with a numeric keypad, validated 0–100.
+- Messages:
+  - the segmented control (Class Updates / Student Report / Messages) shown once under the title, with no demo label over it;
+  - threads with neutral avatars and real timestamps.
+- Students: the searchable list with neutral avatars and the student number in Footnote size.
+- Dean of discipline home: "Today" (incidents, lateness, students at 20 or more points), then the incident list. Its segments (Incidents, Lateness, Hotspots, Contracts) scroll and are never cut off.
+- Guidance home: referrals by urgency.
+  - Case notes are visible only to guidance (and to the principal if the school allows it). [Owner to fill in: who may read case notes]
+  - The segments (Referrals, At Risk, Cases, Sessions, Wellbeing) scroll and are never cut off.
+  - Any link to "timetable" or "gradebook" from dean or guidance opens their own tabs.
+
+BUS DRIVER:
+- One screen, built for a driver about to set off (big, calm, one hand):
+  - bus and route at the top;
+  - the large "Start School Run" button in the deep green #1F7A3A, at least 64 pt tall;
+  - "Start the morning run instead" as a 44 pt text button;
+  - the map showing ONLY this route, its stops and the school (no other school pins);
+  - "On board" and "Next stop" with real empty states.
+- During a run:
+  - a big "Next stop: Portmore Mall · 3 children" card;
+  - tap to tick children on, showing first names only;
+  - a red "Report Delay" button with the reason picker.
+- Hide the "1× / 4×" buttons outside the demo, and label them "Demo speed" in the demo.
+- Wake lock while driving, where supported.
+
+SCHOOL ADMIN:
+- Overview:
+  1. the school name and status;
+  2. "Today": ONE truthful card that merges the morning briefing and the old second "Today". It shows attendance (registers taken), buses running, staff away, lessons needing cover and incidents. Every number is computed from the rows behind it, and tapping a number opens that list.
+  3. "Needs you": licences to check, guardians to verify, directory problems, routes not ready.
+  4. Charts: attendance this week (bars) and homework handed in (ring).
+  5. "All tools": Principal's tools, School life, Getting set up and the Activity log, grouped.
+- People:
+  - the list first (Students, Absence, Staff, Parents), searchable;
+  - "Add a Student" as a button that opens a sheet. The form is not the first thing on the screen.
+  - CSV import with a template and a row-by-row preview of errors.
+- Transport: per bus, the "Ready to drive" checklist. It shows "Ready to drive" ONLY when every route rule in Part 6 (R-items) passes. Otherwise it shows the exact rule that failed, in words, with a button to fix it.
+- Notices:
+  - Announce / Calendar / Documents;
+  - grouped-row form (U7);
+  - "Urgent" as a visible switch;
+  - a preview of exactly what parents will receive.
+  - The message text matches the channels that are actually on.
+- Billing: the plan card, a payment timeline by term, and the Pay button only when due. No card details beyond "Visa ending 4821" (demo).
+
+GATE SECURITY: built for an officer standing in the sun.
+- The gate role has two tabs, kept: Gate and Log.
+- Gate tab, in this order:
+  1. the status line (Online / Offline · n waiting);
+  2. three huge buttons, at least 56 pt: "Scan Pass", "Walk-in", "Early Pickup";
+  3. "Expected today";
+  4. "On the compound now";
+  5. "Early pickups waiting".
+- The visitor form uses U7 rows with one-line labels.
+- Results are full-width cards: green "Allowed", red "Denied" with a plain reason, amber "Outside the booked time".
+- "Sunlight mode" (higher contrast) is a toggle.
+- People are shown as first name plus last initial ("Andrea L.").
+- National ID shows only its last 3 digits.
+- Log tab: newest first, searchable, the same masking, no export for the gate role.
+- Everything in Part 6, G-items, applies.
+
+PRIMARY PARENT, TEACHER AND ADMIN (keep the calm look they already have):
+- Parent Home:
+  - one card per child (attendance with the real time, the latest teacher comment, the latest report);
+  - "Progress" and "Message Mrs. Whyte" as two equal secondary buttons;
+  - the greeting card shorter (U4);
+  - the demo label off the greeting card (U3).
+- Parent Progress: the ring plus subject rows with comments, a "Needs attention" group, and the term line chart once there are two terms or more.
+- Teacher My Class / Register / Marks: the register control styled like the high-school register, with the green used only as the selected segment. Marks fields at 44 pt, and comments in Callout size.
+- Admin Overview:
+  - real attendance;
+  - class rows with a status bar that means something (attendance), not a decorative green line;
+  - "Children needing attention" opens the list.
+
+SETTINGS (all roles):
+- Grouped rows:
+  - Appearance (Light / Dark / Automatic);
+  - Text size (follows the phone);
+  - Reduce glass;
+  - Glass quality;
+  - Reduce motion (follows the phone);
+  - Data saver;
+  - Notifications and quiet hours;
+  - Privacy (my data, consent, download my data, delete my account request);
+  - Sign Out.
+- "Reset Demo" appears only in the demo build.
+- The footer reads: [Owner to fill in: exact footer wording, for example "Powered by Steven Scale Solutions & SynFurnTech"]. Never write "Limited".
+
+######################################################################
+PART 5. WHAT GOVERNMENT OFFICIALS NEED TO SEE (build these)
+######################################################################
+The goal: an official can see in five minutes that ScholarHelm is safe, simple, fair to every family and useful for running schools. Build the features. Never claim an endorsement, a pilot or a statistic that doesn't exist.
+
+5.1 MINISTRY AND REGION OVERVIEW (aggregated and anonymised only)
+- A new read-only role, "Ministry viewer", for an official of the Ministry responsible for education. [Owner to fill in: the exact current name of the Ministry, and which regional offices exist]
+  - Show me the role picker card and sign-in before and after first, and wait for my yes.
+  - The viewer signs in with an email one-time code plus a passkey. Accounts are created only by me (the platform owner).
+- Data comes ONLY from Postgres views that return totals: no names, IDs, phone numbers or free text, ever. Enforce this with RLS and a separate database role, and test it.
+- Small-number suppression: any figure from fewer than 5 children shows as "fewer than 5". GUESS: 5, as an admin setting. [Owner to fill in: suppression threshold, attorney to confirm]
+- The screens use the same design system:
+  - Overview: schools using ScholarHelm by parish, children covered, today's attendance rate, chronic absence (% of children below the attendance threshold this term), registers taken on time, buses on time.
+  - Attendance: by parish, by school type and by week, as Apple-style bar and line charts. Drill down from parish to school (school totals only).
+  - Transport safety: runs completed, average lateness, delays reported by reason, routes failing a rule, incidents (counts only).
+  - Gate and safety: visitor counts, refusals, early pickups, emergency drills held (counts only).
+  - PATH attendance: the count of children below the PATH threshold, by school. Totals only. [Owner to fill in: confirm the PATH attendance requirement before showing a threshold]
+  - Export: CSV and a printable PDF of the totals, with the date range and "Totals only, no personal data" printed on it. Every export is logged.
+- In the demo, all figures come from the invented demo schools only. Label the screen "Demo figures".
+
+5.2 ACCESSIBILITY (target WCAG 2.2 AA)
+- Every screen passes axe-core with zero AA violations at 390×844 and 1280×800, in light and dark mode.
+- Text and controls:
+  - Dynamic Type and browser text size up to 200%, without loss;
+  - pinch-zoom allowed;
+  - 44 pt targets;
+  - visible focus rings;
+  - full keyboard use on desktop.
+- VoiceOver and TalkBack:
+  - every icon button has a label;
+  - charts have summaries and tables;
+  - the tab bar is a real tablist;
+  - status chips are read with their word, not their colour;
+  - the bus ETA is announced politely when it changes (aria-live="polite", at most once a minute).
+- Colour is never the only signal.
+- Write a plain-English accessibility statement page. [Owner to fill in: contact for accessibility problems]
+
+5.3 OFFLINE AND LOW DATA (cheap phones, weak signal)
+- PWA service worker:
+  - the app shell loads instantly offline;
+  - the last good copy of each screen's data shows with "Saved at …";
+  - actions made offline queue with device-made unique IDs, so retries never duplicate.
+- Data saver mode, which turns on automatically under Save-Data or a 2G connection:
+  - no map tiles until tapped;
+  - no images;
+  - no count-up animations;
+  - smaller polling.
+- Size: today's 10.5 MB file is mostly map data.
+  - Load map data per parish, on demand, and cache it.
+  - Target an app shell of 300 KB gzipped or less (GUESS budget), and report the real number.
+  - pdf.js loads only when someone imports a PDF.
+- Bus tracking polls every 15 seconds on 3G and every 5 seconds on 4G or Wi-Fi (GUESS). It pauses when the screen is hidden.
+- Test on a throttled "Slow 3G" profile and report the real load times.
+
+5.4 PRIVACY AND THE DATA PROTECTION ACT 2020 (Jamaica). "Designed to support", never "compliant".
+- The attorney must review all of this before any real data. [Owner to fill in: attorney's review date and sign-off]
+- Consent centre for parents, under Settings → Privacy:
+  - what the school collects and why, in plain words;
+  - each optional use as a separate switch, off by default (photos of work, authorised-adult photos, behaviour visibility, location for the bus "zone");
+  - a record of who consented, to what and when.
+  - [Owner to fill in: consent wording, written by the attorney]
+- Rights requests:
+  - "Download my data" (a ZIP of the parent's and their children's records, as JSON and PDF);
+  - "Ask to correct something";
+  - "Ask to delete my account".
+  - Each is tracked by the school admin, with a due date. [Owner to fill in: response time]
+- Data minimisation, per role, enforced by RLS (Part 6):
+  - drivers see first names and stops only;
+  - gate officers see first name plus last initial, and the last 3 digits of an ID;
+  - teachers see only their classes;
+  - the Ministry sees totals only.
+- Retention: a schedule per record type (visitor logs, attendance, marks, messages, bus locations), each with a scheduled delete or anonymise job that is itself logged.
+  - [Owner to fill in: retention periods, GUESS visitor logs 90 days, live bus locations 24 hours]
+  - Bus GPS points are kept only for the run plus 24 hours (GUESS).
+- Audit log:
+  - append-only (no update or delete, even by admins);
+  - every sign-in, failed sign-in, view of a sensitive record, change of marks or attendance, export, consent change, role change, device enrolment and revoke, with who, what, when and from which device.
+  - The principal can search it. Exports are logged.
+- Breach readiness: an admin "Report a problem" flow and a one-page plain checklist. [Owner to fill in: breach procedure and who notifies the Information Commissioner, attorney to confirm]
+- Privacy notice page and terms: placeholders only. [Owner to fill in: privacy notice and terms, written by the attorney]
+- Hosting region of the Supabase project: say which region it is and tell me plainly what that means for data leaving Jamaica. [Owner to fill in: attorney to confirm cross-border data terms]
+
+5.5 EASY ROLL-OUT FOR A NEW SCHOOL (what makes it "implementable everywhere")
+- A guided setup checklist for the admin:
+  1. school type and grades;
+  2. staff;
+  3. classes;
+  4. students and guardians (CSV with a template and preview);
+  5. timetable;
+  6. bus routes (map pins and parish checks);
+  7. gate devices;
+  8. term dates.
+  Each step shows progress and can be done in any order.
+- Printable one-page guides in the app's look, for parents, teachers, drivers and gate officers, with [Owner to fill in] where the school decides.
+- A "Demo school" switch for training days, which never mixes with real data.
+
+######################################################################
+PART 6. EVERY FUNCTIONAL, SECURITY AND DATA FIX (nothing left out)
+######################################################################
+Evidence line numbers refer to the main script of the 10 December demo (app-main.js inside the HTML).
+
+A. IDENTITY AND ACCOUNTS
+A1. Two children share one ID: line 638 builds id `w${i}${name[0]}`.
+- Evidence:
+  - Daniel and Danielle Forbes (Manning's) both get "w4D"; Kayla and Kaleb Richards both get "w20K".
+  - The parent sees "Daniel" twice and "Daniel & Daniel", and Danielle is invisible.
+- Fix: every record gets a database-made UUID. Siblings appear separately everywhere: Home, Grades, Bus, Calendar, gate passes and early pickup. Add a test with two siblings sharing a first initial.
+A2. Hard-coded, shared PINs: ADMIN_PIN "9753" (line 500), STAFF_PIN "2468" and DRIVER_PIN "1357" (line 6275), GATE_PIN "1470" (line 5625), and every student "1234" (lines 537 and 638). The demo sheet prints them. The Driver ID is the bus plate ("PE 4521").
+- Fix: remove them all. Real sign-in is Supabase Auth:
+  - parents and drivers: phone one-time code;
+  - staff and admin: email or phone one-time code, plus a passkey (Face ID or fingerprint) after the first sign-in;
+  - high-school students: the school-issued student ID plus their own password or passkey, set at first sign-in with a one-time code from the school office;
+  - gate officers: G-items below.
+  - The Driver ID is never the plate.
+  - A code search for "1234", "2468", "1357", "1470", "9753" and "pin:" finds nothing.
+A3. A changed PIN can be undone on the device: pinOk (line 5127) keeps a 32-bit FNV hash in localStorage "sc-pins", and lockouts are counted only on the device.
+- Fix: no secrets in localStorage. Rate limits and lockouts happen on the server (Supabase Auth limits plus an Edge Function counter), never revealing whether an account exists.
+A4. The backup password is unsalted SHA-256 (FNV fallback) in localStorage "sc-pw" (line 5351), and the "checked against leaked passwords" claim only checks a short list (line 5333).
+- Fix: passwords are handled only by Supabase Auth. Remove the local hash. Either say "Checked against common passwords", or use the free Have I Been Pwned range API (k-anonymity) from an Edge Function.
+A5. No student logins at primary schools. Asia Kerr (Trinityville Primary, STT-14) and Kayla Clarke (Savanna La Mar Primary, WML-15) have them today.
+- Fix:
+  - school types: primary, prep, infant, all-age, primary-junior-high, high; each school has grade_from and grade_to;
+  - a student account is possible only for grades 7–13 at a school whose range includes them, enforced by a database trigger that even an admin can't bypass;
+  - 10 schools named "High", "Junior High" or "College Prep" are typed "primary" today (for example Castleton Primary & Junior High, Immaculate Conception High and Preparatory, Edward's Prep & High): flag them for the admin to correct.
+  - [Owner to fill in: grade ranges for all-age, prep and infant schools; CSEC and CAPE years]
+A6. One phone on two parent records: 876-555-0101 is on Marcia Williams "p0" (Shanique's mother) and "wp73" (Jaden's mother).
+- Fix: one guardian per verified phone (unique constraint). One guardian links to many children through guardian_student.
+- Parents link to each child with a single-use, expiring, rate-limited link code issued by the school. A wrong code never reveals whether a child exists. Admins can unlink with a logged reason. [Owner to fill in: link code lifetime; guardian verification and unlinking rules, attorney input]
+A7. Real schools with invented people: buses, drivers and children at Kingston College, Jamaica College, Manning's High, Wolmer's, St. Andrew High School for Girls and others (lines 371–440), and a boy, "Kaleb Richards", at St. Andrew High School for Girls. Real Ministry phone numbers and @moey.gov.jm emails are on 8 Westmoreland schools (lines 166–174).
+- Fix:
+  - move every demo person, bus and driver to the invented demo schools;
+  - the real directory keeps name, parish, type and location only;
+  - remove Ministry contacts from demo screens;
+  - demo emails use .example, never .edu.jm (for example principal@demohigh.example).
+  - [Owner to fill in: written permission from any real school before it's shown with data]
+A8. Invented drivers have repeated names (Mr. Gayle on Bus 3 Westmoreland, Bus 8 St. Andrew and Bus 4 Manchester; Mr. Francis and Mr. Daley on 2 each).
+- Fix: unique demo names. Real drivers are tied by driver_id with the overlap rule (R5).
+
+B. DATA ISOLATION: the database is the guard
+B1. Today, signed in as a parent, the page holds 90 students, 86 parents' phone numbers and every PIN, and roles are checked only in the browser (272 checks of S.role).
+- Fix: move the data to Supabase Postgres with RLS on EVERY table. The browser receives only rows that person may see.
+- Tables, at least: schools, parishes, classes, staff, students, guardians, guardian_student, buses, routes, stops, route_stops, student_route, drivers, driver_assignments, attendance, marks, assessments, timetable_slots, term_dates, events, fee_items, fee_payments, messages, consents, rights_requests, gate_devices, gate_visits, gate_passes, pickups, flags, audit_log.
+- Policies, each with a test:
+  - Parent: only their linked children, and only those children's class, released marks, attendance, bus, route, stop, events and fees.
+  - Student (high school only): their own record, class timetable, released marks, own bus and stop.
+  - Teacher: only the classes they teach, at their own school.
+  - Dean and guidance: students in their scope. Case notes only for guidance.
+  - Driver: only today's assigned route, its stops, and first names plus stop. No marks, no phone numbers.
+  - Gate officer: G-items below.
+  - School admin: everything at their own school, nothing at any other.
+  - Ministry viewer: aggregate views only (Part 5.1).
+- Browser role checks remain only to show or hide buttons.
+- Tests include a parent trying another family's child ID and a driver trying another route. Both are refused.
+
+C. ROUTES, PARISHES AND STOPS (R-items: database rules, tested, explained in plain words)
+R1. routes.school_id is required. A route belongs to exactly one school.
+R2. stops.parish is computed from the stop's position with PostGIS ST_Contains on the parish boundaries (free on Supabase). It's never typed.
+R3. A stop's parish must equal its school's parish, UNLESS routes.cross_parish = true AND cross_parish_approved_by (an admin) is set. A cross-parish route shows every parish it serves ("St. Catherine → St. Andrew").
+- Kingston ↔ St. Andrew stops (9 today: St. George's, Wolmer's, Camperdown, Tivoli Gardens, Excelsior) are normal in the Corporate Area, but still follow this rule and show both parishes.
+- Show "St. Andrew" beside "Kingston 8 / 10 / 20" addresses (Penwood, Tarrant, Immaculate Conception).
+R4. students.stop_id must be on students.route_id, and the route must belong to the student's school (composite key or trigger).
+R5. A driver can be assigned only to routes of their own school, and never to two overlapping runs (exclusion constraint on driver_id plus time range).
+R6. Every school with a route has a map pin. Demo High School has none today: give it an invented pin at Half Way Tree, labelled demo.
+R7. The route line ends within 300 m of the school pin.
+R8. "Ready to drive" appears only when R1–R7 pass. Otherwise it names the failing rule, for example: "Stop 'Portmore Mall' is in St. Catherine. Mark this route as cross-parish or move the stop."
+Fix the demo:
+- Bus 12 "Route 1 – Portmore" (Demo High, Half Way Tree, St. Andrew) picks up at Portmore Mall and Portmore Pines, which are in St. Catherine, but is labelled "Parish: St. Andrew". Make it an approved cross-parish route, or move its stops into St. Andrew.
+- Fix or remove the three rural stops whose pins fall in another parish:
+  - William Knibb Memorial High (Trelawny), "Deeside Road": the pin is in St. James, 16.6 km away;
+  - Westwood High (Trelawny), "Brown's Town – Jackson Town Road": the pin is in St. Ann;
+  - Holmwood Technical (Manchester), "Silent Hill Road": the pin is in Clarendon.
+  Don't guess which is wrong. These stops sit on real schools, so remove them from the demo (A7).
+- 28 directory schools have pins just across a parish line (for example Port Royal Primary, Wolmer's Boys, Wolmer's Girls, Guys Hill High, Castleton Primary & Junior High, Rest Primary & Junior High). List them in an admin "Directory problems" list. Don't silently move them. schools.parish must match the pin unless directory_verified = true, with a note. [Owner to fill in: confirm each against the Ministry school directory]
+
+D. TEACHING DATA
+D1. 280 timetable clashes: timetable() (line 2268) rotates 8 subjects and 8 teachers across all 35 Demo High classes.
+- Fix: timetable_slots (school_id, class_id, teacher_id, subject, weekday, period, room) with unique constraints on (teacher_id, weekday, period) and (school_id, room, weekday, period). The demo data has zero clashes, and a test fails on any clash.
+D2. The same eight Demo High teachers appear at every school (marksOf, timetable).
+- Fix: staff.school_id. Teachers appear only at their own school. Test it.
+D3. Attendance is invented: reportFor() sets present = 86 + random×14.
+- Fix: attendance % = days present ÷ school days so far, from the register. Late counts as present and is shown separately. The same number shows everywhere (Home, report card, Ministry totals). No random numbers anywhere.
+D4. The calendar moves every day: events are "today + N days". Today it shows Sports Day on 23 December, CSEC fees due on 28 December, exams on 4 January, and "Christmas holiday begins" on 18 January 2027.
+- Fix: events are stored with real dates, alongside a term_dates table. Warn the admin about events on public holidays or in holiday weeks. Demo events use fixed, sensible dates. [Owner to fill in: 2026–27 term dates from the Ministry calendar]
+D5. Fixed demo: data changes between loads (random start). Use a seeded, static demo dataset, so every check gives the same answer every time.
+D6. Marks are 0–100. Averages recompute exactly. Marks show to families only once released, and every release is logged. [Owner to fill in: grading scale per school; use a clearly marked default until supplied]
+
+E. FEES (F-items)
+F1. The old Auxiliary Fees tool (feesHtml, payFeeSheet) was deleted instead of fixed, so parents can't see what they owe and bursars can't record payments.
+- Fix:
+  - fee_items (school, label, amount in J$, due date, who it applies to) and fee_payments (child, item, amount, date, receipt number, recorded_by);
+  - balance = items due − payments, computed in a database view;
+  - parents see only their children; the bursar and admin see their school;
+  - receipts are numbered in sequence per school;
+  - a test checks balances to the cent.
+  - No card payments in the app yet. [Owner to fill in: payment provider]
+
+S. SCREEN TRUTH (fixes for the contradictions)
+S1. Every headline, chip and count is computed from the same query as the rows under it. Add a unit test per home screen that fails if the headline disagrees with the rows. Today:
+- "2 things need your attention" sits with "All fine";
+- "2 Incidents since yesterday" sits with "No incidents";
+- "Act now" sits over all-green rows.
+S2. "New sign-in" only for a genuinely new device: Supabase session plus a stored device ID. At most once per device, never in the demo one-tap.
+S3. The "Demo data – not real" label never overlaps anything (U3). The student sign-in demo hint is removed, and "Or choose your parish…" shows once.
+S4. The Bus sheet sits above the tab bar, and parish names never truncate.
+S5. Truncation: search placeholders, the dean and guidance segments, and the Admin Transport stop names are never cut off at 390 px.
+S6. Short dates show the year when they stand alone (house style, Part 1), and there are no weekend due dates.
+S7. The spreadsheet import ("xlsx not bundled"): offer CSV with clear words ("Save your spreadsheet as CSV, then upload it"), or bundle a current, patched parser. Tell me which you chose.
+S8. Upgrade pdf.js from 3.11.174 to the current release. Keep isEvalSupported: false.
+
+P. PRIVACY ON SCREEN AND ON THE DEVICE
+P1. Sign-out clears everything personal. Today localStorage keeps sc-role, sc-loc, sc-locperm, sc-stuschool, sc-bio, sc-bio-acct, sc-remind, sc-prim-classes, sc-pins and sc-pw. Only non-personal settings stay (appearance, last role picked). Location is never stored.
+P2. Add a strict Content-Security-Policy:
+- default-src 'self';
+- no inline event handlers;
+- connect-src only my Supabase URL;
+- img-src 'self' data: blob: plus the map tiles in use.
+Keep esc() on every innerHTML (84 places today), and add a test that renders the name <img src=x onerror=alert(1)> and checks that nothing runs.
+P3. PATH status is sensitive. Don't show the "PATH" tag in the register or class lists. Show it only on the student's profile, behind a tap, to staff the school allows. [Owner to fill in: who may see PATH status, attorney to confirm]
+P4. Notifications never contain more than needed ("Shanique arrived at 8:12 am"), and gate devices show none on the lock screen.
+P5. Never show full national ID or licence numbers. Today the gate shows "NIN 2045 7781 302" and the log shows a full driver's licence number. Show the last 3 digits only. Store the full number encrypted, or not at all. [Owner to fill in: what the school must keep, after attorney review]
+
+G. GATE SECURITY (from v7) AND PRIVATE GATE DEVICES (from v8)
+G1. Keep the gate sign-in screen's look:
+- "Sign In";
+- "to ScholarHelm JA for Gate Security";
+- the "Signing in as Gate Security…" line;
+- the first field, now labelled "Officer ID";
+- the PIN field;
+- the blue "Sign In" button;
+- "Forgot your PIN?";
+- "The principal creates each gate officer's account."
+Changes behind the screen:
+- each officer has their OWN Officer ID (for example OFF-DHS-014) and their OWN PIN;
+- the device and gate show as a small read-only line ("Front Gate · Device DHS-G1");
+- nothing is pre-filled;
+- "Forgot your PIN?" opens "Please see the principal to reset your PIN";
+- lockout after a set number of tries, with increasing delays, and the principal is alerted. [Owner to fill in: tries before lockout, GUESS 5]
+- Shifts: sign in at the start and sign out at handover. The log records who was on duty.
+- Optional second factor as a school setting. [Owner to fill in: whether guards need one]
+G2. SCHOOL-OWNED, ENROLLED DEVICES ONLY. The principal enrols each device from the existing admin Gate tool:
+- a one-time enrolment QR or typed code, expiring in minutes. [Owner to fill in: lifetime, GUESS 10 minutes]
+- The device makes its own non-exportable key pair in the Android Keystore (StrongBox or TEE) or the iOS Keychain / Secure Enclave. The server stores only the public key.
+- Every gate request proves possession of the key through a signed server challenge, checked by an Edge Function, which then issues a short-lived token with device, school and officer claims for RLS.
+- A guard account on any other phone is refused by the server: "This account can only be used on a school gate device."
+- The admin sees a device list (status, last seen, officer on duty) and can REVOKE with one tap. The server refuses a revoked device at once. On its next connection it signs out, wipes its cache, deletes its key and returns to enrolment.
+G3. KIOSK. Explain each option honestly, with exact steps, and recommend the simplest safe one for a school with no IT staff:
+- Android screen pinning: simple, but can be undone.
+- Lock Task Mode as a dedicated (Device Owner) device: needs a factory reset and provisioning.
+- Free device-management options: check what is genuinely free today, with the date checked, and don't sign up.
+- iPhone and iPad Guided Access: user-started, not a managed lock.
+Write a one-page "Setting up your gate device" guide per platform.
+G4. SCREEN PRIVACY, honest per platform:
+- Android: FLAG_SECURE on every gate screen. This is a REAL block on screenshots, recording, casting and the recents preview, though not on someone photographing the screen with another phone.
+- iPhone: DETECTION only:
+  - log userDidTakeScreenshotNotification with officer, device and time, show the officer a notice, and alert the principal;
+  - while UIScreen.isCaptured, hide sensitive items behind "Screen sharing is on. Sensitive information is hidden.";
+  - blur the app-switcher preview.
+- Both platforms:
+  - a faint diagonal watermark (officer name, device ID, time, updated every minute), which deters and traces but doesn't block;
+  - no copy, select, share, print or export on the gate role.
+- Name every plugin, its last release date and whether it's maintained. Write a small native module if a plugin is unmaintained.
+G5. MINIMUM DATA, ENCRYPTED CACHE. The gate device holds only:
+- today's expected visitors;
+- today's approved pickups;
+- the on-campus list;
+- the student-card roster (opaque ID, first name, class);
+- hashed flag-matching data.
+Rules:
+- People show as "Shanique W.".
+- No phones, addresses, grades, parent records or flag reasons.
+- The cache is encrypted (for example SQLCipher through a maintained Capacitor SQLite plugin), with the key in the Keystore or Keychain. Nothing sensitive goes in localStorage.
+- Auto-lock after 2 minutes idle; re-enter the PIN. [Owner to fill in: minutes]
+- Wipe at sign-out, at midnight and on revoke.
+- Offline limit: after [Owner to fill in: hours, GUESS 12] without the server, the device locks and wipes, using a trusted clock check against the last server time.
+G6. TAMPER CHECKS, honest limits:
+- Android: Play Integrity API (check the current free quota), plus root, debugger and emulator detection.
+- iPhone: App Attest or DeviceCheck, plus jailbreak detection.
+- On failure, the server refuses the gate role and alerts the principal.
+- Say plainly that these raise the effort but aren't perfect. The device key and officer sign-in are the main protection.
+G7. EXPECTED VISITORS AND QR PASSES:
+- Booking: a teacher or the office books the visitor (name, phone or email, type, host, reason, date, time window, gate). Types: Parent or guardian, Contractor, Delivery, Official, Alumni, Other.
+- The pass is sent by a WhatsApp share link (wa.me, sent by the staff member from their phone) or by email. SMS and the WhatsApp API stay OFF. [Owner to fill in: providers if chosen later]
+- The pass page shows the QR, the time window, the school and the host. No app is needed.
+- The QR holds only a SIGNED token: an opaque visit ID, the gate, the window and an expiry. No personal data.
+- Signing uses ECDSA P-256 or Ed25519, with the private key only on the server. Guard devices cache the public key, so passes verify offline. No HMAC secret on devices.
+- Passes are single-use by default (one entry, one exit); multi-entry is an admin option for contractors. Grace minutes: [Owner to fill in: grace minutes].
+- Revoke reaches devices at once online, or at the next sync. A second use across offline gates is detected on sync and flagged.
+- Results:
+  - green "Allowed" (type, host, window);
+  - red "Denied" with a plain reason (expired, too early, already used, revoked, wrong gate, not valid);
+  - amber "Outside the booked time", which the host or office can extend.
+- Failed scans are rate-limited and logged.
+G8. WALK-INS:
+- The improved "Log a visitor" form: name, phone, type, who they're visiting (staff search) and reason.
+- ID requirements are a school setting. [Owner to fill in: whether visitors must show ID and what is recorded, attorney to confirm]
+- Photos are OFF unless the attorney approves.
+- The host gets a push with Approve / Decline and a note. It escalates to the office, then the principal. [Owner to fill in: escalation minutes, GUESS 5 then 10]
+- Offline walk-ins queue, and the screen says the host hasn't been told yet.
+- "Refuse Entry" takes a reason and is logged.
+G9. SCANNING:
+- getUserMedia with the rear camera;
+- BarcodeDetector where supported, otherwise a small bundled decoder (no CDN);
+- a typed 8-character code fallback (no look-alike letters);
+- a torch button;
+- Wake Lock;
+- Sunlight mode;
+- one-hand layout;
+- sounds and vibration as optional settings.
+G10. STUDENT CARDS:
+- The QR holds only an opaque random ID.
+- The admin prints credit-card PDFs (crest slot, name, class, short code) [Owner to fill in: school crest file], and can reissue a card, which kills the old ID.
+- A scan logs the arrival. After the start time it marks LATE in the register and tells the parent ("Shanique arrived at 8:12 am (late)"). [Owner to fill in: start time and lateness cut-off]
+- Primary children may have gate cards if the school enables it. Cards never sign anyone in.
+- No photos unless the attorney approves.
+G11. EARLY PICKUP:
+- The parent requests it in the existing tool (child, time, who is collecting from the authorised adults, reason). The office approves or declines, and the class teacher is told.
+- The guard sees the approved adult's name and relationship, checks their ID, and taps "Release". Who collected the child, and when, is recorded, and the parent is notified.
+- "Not on the list" holds the child and alerts the office.
+- An optional one-time pickup code. [Owner to fill in: required or not]
+- Adult photos OFF by default. [Owner to fill in: allowed or not, attorney to confirm]
+G12. ON CAMPUS AND EMERGENCY:
+- Everyone is scanned out. The on-campus list (visitors, contractors, late or early students, and staff per the school's method) is the roll call. [Owner to fill in: how staff arrival is recorded]
+- EMERGENCY (press, then confirm), for the admin or principal, and the guard if the school allows:
+  - a lockdown alert to all staff and drivers [Owner to fill in: lockdown and evacuation wording];
+  - a roll-call checklist with the missing people on top;
+  - a mass alert to parents (admin or principal only; push and email);
+  - an all-clear.
+  - Everything is logged, and it works offline from the cache.
+G13. FLAGGED PERSONS:
+- The admin flags a barred person (name, phone, a reason visible only to the admin and principal, an end date). [Owner to fill in: who may flag and the documents needed, attorney to confirm]
+- On a match, the guard sees a red "Do not admit. Call the office." without the reason.
+- Matching: exact phone, or a careful "possible match" on names, confirmed by the office.
+- The device cache holds a salted hash of phones plus normalised names only.
+- [Owner to fill in: school policy for flagged parents]
+G14. OFFLINE SYNC:
+- A queue with device-made unique IDs and in-order replay.
+- Conflicts keep both events: the earliest scan-in and latest scan-out win, and real conflicts are flagged.
+- A resumable sync.
+- The status line shows Online / Offline (n waiting) / Syncing, and the age of the data.
+G15. REPORTS:
+- a daily log to the principal;
+- a monthly report (counts by type, busiest times, refusals, late arrivals, pickups, drills);
+- CSV export for the admin only, logged;
+- visitor logs kept [Owner to fill in: retention days, GUESS 90], then deleted by a logged job;
+- a visitor privacy notice on the pass and the walk-in screen. [Owner to fill in: notice text, attorney to write]
+G16. AUDIT, all append-only, with officer, device, time and result:
+- every sign-in, failure, lockout and sign-out;
+- enrolment and revoke;
+- scan, entry, exit, refusal, release and pickup check;
+- screenshot and recording detection and integrity failure;
+- wipes and offline-limit events;
+- PIN resets.
+The principal can search and export it, and the export is logged.
+
+######################################################################
+PART 7. STAGES (STOP after each one and wait for me to type "go")
+######################################################################
+STAGE 1: CRITICAL FIXES
+- First:
+  - tell me which project you're working on (Part 0);
+  - take the baseline screenshots;
+  - show me your plan for Stage 1.
+- Then do: A1–A8, B1, R1–R8 with the demo fixes, D1–D6 and F1. For A2–A4, remove the hard-coded PINs and local hashes now, and keep the demo one-tap working; the full Supabase sign-in is built in Stage 2.
+- Tests, all must pass:
+  - sibling, phone uniqueness, primary-login and timetable-clash tests;
+  - one test per R-rule, including a stop in the wrong parish being refused and a student on a stop that's not on their route being refused;
+  - teacher-school, attendance-from-register and fee-balance-to-the-cent tests;
+  - the PIN code search finds nothing.
+- Wait for "go".
+
+STAGE 2: SECURITY AND PRIVACY
+- Do:
+  - the RLS policies and tests for every role (B1);
+  - the real Supabase sign-in for A2–A4;
+  - P1–P5;
+  - the CSP;
+  - Part 5.4 (consent centre, rights requests, retention jobs, audit log);
+  - all of Part 6 G (gate and gate devices).
+- First, recommend the native packaging (Capacitor wrapping the existing build, if that's right). Tell me what I must install or pay for, and wait for my "go" before any native work.
+- Re-run the OWASP Top 10 check on everything and report what you found.
+- Wait for "go".
+
+STAGE 3: THE DESIGN SYSTEM
+- Do:
+  - build the tokens file and components from Part 2 (colours, type, spacing, radii, elevation, glass, icons, motion, haptics, states, charts);
+  - replace all 118 emoji;
+  - collapse the 26 radii, 16 font sizes and 44 gradients to the scale (keep only my background and greeting gradients).
+- Show me a one-page component sheet (light and dark) and the side-by-side of "Text Me a Code" in #007AFF and #0066D6.
+- My screens must look the same, only cleaner.
+- Wait for "go".
+
+STAGE 4: SCREEN-BY-SCREEN POLISH
+- Apply Part 3 (wording) and Part 4 (every role, every screen), including the S-items.
+- Show me before and after for every screen, with the new greeting card next to the old one for my choice.
+- Wait for "go".
+
+STAGE 5: NEW FEATURES
+- Do:
+  - the Ministry viewer role and aggregated overview (5.1), after I approve its role card;
+  - accessibility to WCAG 2.2 AA (5.2);
+  - offline and low data (5.3);
+  - the roll-out tools (5.5).
+- Wait for "go".
+
+STAGE 6: FINAL SELF-AUDIT (prove it; don't just say it)
+1. Before and after screenshots of EVERY screen for every role (parent, parent of siblings, student, teacher, dean, guidance, driver, admin, gate, primary parent, primary teacher, primary admin, Ministry viewer), at 390×844 and 1280×800, in light and dark, side by side with the 10 December baseline.
+2. The every-button test, in Playwright. For every role:
+   - sign in with the demo one-tap and open every tab;
+   - press every button and link;
+   - check that each does something visible (opens a sheet, changes the screen, shows a message or a validation error, or is a tel:, sms: or mailto: link).
+   Any button that does nothing fails. Zero console errors.
+3. ZERO DATA MISMATCHES. Re-run these checks in code on the final demo data, and print a table where every row says 0:
+   - every school's parish = the parish containing its pin;
+   - every route's stops are in its school's parish, or the route is an approved cross-parish route;
+   - every student's stop is on their route, and the route belongs to their school;
+   - every class belongs to its school, and its grade fits the school type;
+   - no student logins at primary schools;
+   - every child has a guardian, and every guardian phone is unique;
+   - no duplicate IDs or student numbers;
+   - no driver double-booked, and driver school = route school;
+   - teachers appear only at their own school, with zero timetable clashes;
+   - marks within 0–100, and averages recompute;
+   - attendance % recomputes from the register;
+   - fee balances add up to the cent;
+   - event dates are valid in Jamaica time, not on holidays, and shown day month year;
+   - every home screen headline agrees with its rows (S1).
+4. A contrast report: every text and icon colour pair actually used, measured in light and dark mode, including text on glass over the map and over white cards. Every pair meets 4.5:1 for text, or 3:1 for large text and icons. axe-core reports zero WCAG 2.2 AA violations on every screen.
+5. All RLS tests pass for every role, including the Ministry viewer seeing totals only.
+6. A code and build search finds no hard-coded PINs, passwords, secrets or private keys, and no demo accounts in the real build.
+7. Performance: app-shell size (gzipped), the Slow 3G load time, and frame times on a 4× CPU slowdown. Report the real numbers.
+8. The capability table: every glass, haptic and screen-privacy feature, REAL / SIMULATED / NOT AVAILABLE on Android Chrome, iPhone Safari and the fallback.
+9. Deliver:
+   - a NEW single demo HTML file (still demo data, still labelled "Demo data – not real") that works like the current one;
+   - the Supabase SQL migrations;
+   - the test files;
+   - a one-page summary of the results;
+   - a list of every [Owner to fill in] item still open.
+
+Start with Stage 1: tell me which project you're working on, take the baseline screenshots, show me the plan, do it, then stop and wait for "go".
+
+==================================================================
+ADDENDUM (Dec 10, from Mr Steven): MAP SHOWS ONLY THE CHILD'S OWN SCHOOL
+==================================================================
+Apply this in Stage 1 (critical fixes) and verify it in the Stage 6 self-audit.
+- Parent: the map shows ONLY the school(s) their linked child(ren) attend. If siblings attend different schools, show only those schools. Never show any other school pin.
+- High school student: only their own school.
+- Teacher / admin / gate security: only their own school.
+- Bus driver: only their own school, plus their assigned route and its stops.
+- Bus pins and stops shown are only those for the child's assigned bus and route.
+- Remove all other school pins from every map, the bus tab and any "nearby schools" list. Do not load other schools' coordinates on the device at all: fetch them from the server with RLS so the phone only ever receives the user's own school(s).
+- The parish/school picker at sign-up or child-linking is the only place other schools appear, as a searchable list, not as map pins.
+- Keep his map style and the glass UI exactly as they are; only the pins change.
+- Self-audit check: sign in as each demo role, open every map, and confirm the pin count equals that user's school(s). Include screenshots.

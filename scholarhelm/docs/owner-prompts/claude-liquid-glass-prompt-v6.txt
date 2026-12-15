@@ -1,0 +1,147 @@
+SCHOLARHELM JA - GLASS TAB BAR AND GLASS CONTROLS (ADD-ON) - VERSION 6
+
+Paste this whole message into the same Claude chat that built ScholarHelm JA. It goes after the Apple-finish prompt (v4) and the school-types prompt (v5), or it can be used on its own. It deepens the glass section of v4 and OVERRIDES v4 wherever the two differ.
+
+================================================================
+0. HARD RULES (read first)
+================================================================
+1. KEEP MY DESIGN. This is a MATERIAL and INTERACTION upgrade only. Do not change the layout, tabs, tab order, labels, screens, roles, features, logo, colours (the pastel blue and lilac background, the blue accent) or the sign-in flow. Every screen must stay recognisable. If any change would move, remove or reorder an existing element, stop and ask me with a before and after.
+2. FREE TOOLS ONLY. No paid services, no Higgsfield, no heavy libraries, no web fonts. A small free spring helper (under about 3 KB gzipped) or a hand-written one is fine.
+3. KEEP SECURITY AND TESTS. Do not weaken any security rule, permission or test. Re-run every test.
+4. FAKE DEMO DATA ONLY. No real student data until the attorney review is finished.
+5. BE HONEST. Different browsers can do different things. For every effect, tell me what is REAL (true refraction) and what is SIMULATED, and on which browsers. Never say an effect works somewhere you have not tested or cannot test. Label guesses GUESS.
+6. NAMING: do not use the words "Liquid Glass" or any Apple trademark as a feature name, class name or label in the app. Use "Glass" in code names (GlassTabBar and so on). I use the name below only as a reference for the look.
+
+================================================================
+1. WHAT I WANT, IN PLAIN WORDS
+================================================================
+I want the glass material Apple uses on its newest iPhones (iOS 26 and later, the look often called "Liquid Glass"):
+- The bottom bar is a floating glass capsule. When I press on it and slide my finger across the tabs, a glass droplet lifts up under my finger and follows it. It stretches in the direction I move, magnifies and bends the icons and words beneath it, has bright edges that shift as it moves, then snaps to the nearest tab with a springy settle and a light tap.
+- The bar shrinks into a smaller pill when I scroll down, and expands again when I scroll up.
+- The same glass material is used for the top bar, buttons, sheets, menus, segmented controls, toggles and floating buttons, everywhere in the app, so the whole app feels like one product.
+Make it perfect and smooth. Keep my existing tabs exactly as they are (same icons, same labels, same order, same screens). Only how the bar looks and moves changes.
+
+================================================================
+2. THE COMPONENT SYSTEM TO BUILD
+================================================================
+Build one reusable set of components in the app's current stack (Preact, or whatever it uses now), with no heavy libraries. Each takes props for intensity (0 to 1: how strong the blur, refraction and highlight are) and tint (a colour from my existing palette, used lightly):
+- GlassSurface: the base layer all others use (blur, saturate, tint, rim light, shadow, optional refraction)
+- GlassTabBar: the floating capsule with the droplet selector (section 5)
+- GlassButton: a glass button with a press highlight that follows the finger
+- GlassSheet: a sheet with a glass grabber that drags down to dismiss
+- GlassSegmented: segmented control with the same droplet behaviour as the tab bar
+- GlassToggle: an iOS-style switch with a glass thumb
+- GlassMenu: menus and popovers
+Put every colour, blur amount, shadow and timing in design tokens (CSS variables), so I can tune the whole app in one place. Existing screens switch to these components without any change in their layout.
+
+Glass is for CONTROLS and NAVIGATION layers (tab bar, top bar, sheets, buttons, menus, toggles, floating buttons). It is NOT for every content card. Keep content cards in the existing readable white card style. This matches how Apple uses it, and it keeps text readable.
+
+================================================================
+3. HONEST BROWSER SUPPORT (build a capability table in Stage 0)
+================================================================
+Most of my users are on iPhone Safari and Android Chrome. Treat them differently and be precise:
+
+A. Chromium browsers (Android Chrome, Edge, desktop Chrome): real refraction is possible. Use backdrop-filter with an SVG filter reference, for example backdrop-filter: url(#glass-lens) blur(2px) saturate(1.6). The SVG filter uses feImage with a generated displacement map, feDisplacementMap (scale about 20 to 40, tuned so text stays readable), and optionally feSpecularLighting or gradient overlays for the rim highlight. A subtle chromatic aberration (separate red, green and blue displacement by 1 to 2 px) is optional and must stay very light. Generate the displacement map once in code (a canvas or SVG, edge-weighted so the centre stays clear and the edges bend most) and reuse it, sized to the element and re-made only on resize.
+
+B. Safari and all iPhone browsers (WebKit): WebKit does not support SVG url() filters inside backdrop-filter, so true refraction of the page content behind the glass is NOT available there. Do not pretend it is. Instead, on the TAB BAR and SEGMENTED controls, achieve the bending and magnifying look with a real, working technique that needs no browser support:
+  - Inside the droplet, render a second copy of the tab icons and labels, scaled up about 1.15 to 1.25 times, clipped to the droplet's rounded shape (overflow hidden and border-radius), and offset a few pixels toward the drag direction. This magnification is real and works in every browser.
+  - Keep the copy exactly aligned with the real tab row (it sits inside a container shifted by the droplet's position, so it shows the same icons, enlarged about the droplet's centre). Mark the copy aria-hidden, pointer-events none, and keep its selected and unselected state in sync.
+  - Around it: blur and saturate on the bar (-webkit-backdrop-filter and backdrop-filter), inner rim highlights (layered inset box-shadows, plus a gradient border made with a conic or linear gradient and a CSS mask), a soft caustic glow under the droplet, and the stretch deformation (section 5).
+  - For other surfaces on Safari, use high-quality frosted glass: blur and saturate, rim lighting, and a specular sheen that moves with scroll, and with device tilt where allowed. Device tilt (DeviceOrientation) on iPhone needs a permission prompt that may only be requested after a user gesture. If it is not granted, use pointer position and scroll instead. Never ask for permission on page load.
+
+C. Everything else (older browsers, low-end devices, no backdrop-filter): a clean layered, almost opaque surface with the same rim light and shadows. It must look intentional, never broken.
+
+D. Use FEATURE DETECTION, never user-agent sniffing. For example, test with CSS.supports for backdrop-filter and for url() in backdrop-filter, and test that the SVG filter actually renders before using it. If CSS.supports says yes but the effect does not render on a real device you can test, say so, and use the safest detection you can find. If you cannot reliably detect it, tell me, and add a setting in Settings, "Glass quality" (Auto, Full, Simple), instead of guessing.
+
+E. In your report for every stage, include the capability table: for each effect (blur, tint, rim light, droplet stretch, magnified copy, real refraction, chromatic aberration, device-tilt sheen, haptics), list REAL or SIMULATED or NOT AVAILABLE on Android Chrome, iPhone Safari and the fallback. Do not claim you tested a browser you have not tested.
+
+================================================================
+4. THE GLASS LOOK (all surfaces)
+================================================================
+- Fill: white at about 45 to 70 percent in light mode (over my pastel background), dark glass at about 8 to 14 percent white in dark mode.
+- Blur 18 to 30 px, saturate 150 to 180 percent.
+- Rim: a 0.5 to 1 px light edge (bright on top and left, softer on the bottom and right), with a thin outer dark hairline so the edge reads on light backgrounds.
+- Specular sheen: a soft diagonal highlight across the top of the surface that drifts a little with scroll or tilt. Subtle.
+- Shadow: layered (a tight contact shadow and a wide soft one), with four elevation levels as in v4.
+- Content visibly passes under the glass and bends or blurs naturally.
+- Adaptive tint scrim: when the content behind the glass is busy or very light (for example the map or a white card), add a light tint layer automatically so labels keep at least 4.5 to 1 contrast. Measure the average brightness behind the glass cheaply (for example sample once per scroll stop, not every frame), or use a fixed minimum scrim. Do not run heavy measurements while scrolling.
+- Keep the pastel background as it is.
+
+================================================================
+5. THE TAB BAR, EXACTLY
+================================================================
+Use my existing tabs for each role, in the same order, with the same icons and labels (parent: Home, Bus, Calendar, Grades, School; student: Home, Bus, Timetable, Grades, School; teacher: Register, Timetable, Grades, Messages, Students; driver: My Run; admin: Overview, People, Transport, Notices, Billing; gate: Gate, Log). Where a role has one or two tabs, the bar is still a glass capsule, and the droplet simply sits on the selected tab.
+
+Shape and position
+- A floating capsule, inset from the screen edges, above the safe area: bottom padding of env(safe-area-inset-bottom) plus about 8 px. Same position the bar has now.
+- Each tab at least 44 pt wide and 44 pt tall.
+
+Droplet selector
+- A glass droplet (a rounded capsule slightly taller than the tab row) sits behind the selected tab.
+- PRESS: on pointerdown, the droplet lifts: scale 1.08, rim brightens, shadow grows, background gets slightly clearer.
+- DRAG: on pointermove, the droplet follows the finger horizontally (translateX only). At the ends it rubber-bands (resistance grows beyond the first and last tab, about 0.3 of finger movement).
+- STRETCH: the droplet squashes and stretches with velocity: scaleX grows with horizontal speed, capped at about 1.35, and scaleY shrinks a little (about 1 divided by the square root of scaleX) to keep it feeling like liquid. Smooth the velocity with a short low-pass filter so it never jitters.
+- MAGNIFY: inside the droplet, the icons and labels under it appear enlarged and bent (the scaled copy from section 3B on Safari, the real lens on Chrome).
+- RIM: the bright edge highlights shift with movement, brighter on the leading edge.
+- RELEASE: on pointerup, the droplet snaps to the nearest tab with a spring (stiffness about 400, damping about 30, mass 1, or an equivalent that gives one small overshoot). The stretch eases back to 1. The selected tab changes at the moment of snapping, and the screen switches with the existing transition.
+- TAP: a tap on a tab moves the droplet there with the same spring (a glide), and switches the screen.
+- LONG PRESS (optional, only if it feels natural): hold a tab for about 400 ms to show a small glass preview label. Skip it if it adds clutter.
+- HAPTICS: navigator.vibrate(8) on each tab change, where supported. iPhone Safari has no vibration support, so it is silent there. Never rely on it. Never throw an error if it is missing.
+- SHRINK ON SCROLL: when the page scrolls down more than about 24 px, the bar shrinks into a compact pill (smaller icons, labels fade out, the selected tab stays visible). When the user scrolls up, or is at the top, it expands again. Use a small hysteresis so it doesn't flicker. Tapping the compact pill expands it.
+- KEYBOARD: when a text field is focused and the keyboard is open, hide the bar (as the app does now) and bring it back after.
+
+Implementation rules
+- Use Pointer Events with setPointerCapture and touch-action: pan-y on the bar so vertical scrolling still works and horizontal drags go to the bar. Prevent text selection and the long-press context menu on the bar.
+- Animate only transform and opacity (plus the clip of the magnified copy, which also moves by transform). No layout changes during drag. Read layout once (tab positions) and cache it, update on resize and orientation change.
+- Use requestAnimationFrame, one loop for the whole bar, stopped when idle. Scope will-change to the droplet and the bar while they are moving, and remove it afterwards.
+- Aim for 60 to 120 frames per second. Do not write to the DOM more than once per frame.
+- If the droplet is dragged and released outside the bar, snap to the nearest tab and cancel nothing else.
+
+================================================================
+6. APP-WIDE ROLLOUT
+================================================================
+Use the same glass components everywhere in the app, without changing any layout:
+- Top bar: the large title collapses into a small centred title as you scroll (same wording as now), and the bar turns into glass when content scrolls under it. Hairline edge and a soft shadow.
+- Sheets (the pop-up panels and tools): a glass grabber at the top, glass header, drag down to dismiss with velocity, rubber-band at the edges, backdrop that dims as you drag. The content area inside a sheet stays a readable surface.
+- Buttons: a glass press highlight that follows the finger's position inside the button, with the 0.97 press scale from v4. Keep primary buttons in my blue. Use glass for secondary and floating buttons.
+- Segmented controls (Homework / Documents / Messages, Mark / Tests / Report, and so on): the same droplet behaviour as the tab bar, in a smaller size.
+- Toggles: an iOS-style switch with a glass thumb that stretches slightly as it slides.
+- Menus and popovers: glass, with a spring open and close.
+- Floating buttons (the driver's Start Run, Emergency and similar): glass rim and elevation. The Emergency and SOS button stays clearly red and always readable. Never replace its warning meaning with a see-through look.
+- Sign-in screen: keep it exactly as it is. Only the finish of the buttons may change (the black Apple button, white Google and Email buttons, and the blue "Text Me a Code" keep their colours and shapes).
+
+================================================================
+7. ACCESSIBILITY
+================================================================
+- The tab bar is role="tablist", each tab is role="tab" with aria-selected and aria-controls. Left and right arrow keys move between tabs, Home and End jump to the first and last, Enter or Space selects.
+- Focus rings must be clearly visible on glass (a 2 px ring in a high-contrast colour with a light outer edge).
+- prefers-reduced-motion: no stretch, no parallax, no sheen movement, no bounce. The droplet simply fades or slides quickly (under 150 ms) to the new tab.
+- prefers-reduced-transparency, and a setting in Settings called "Reduce glass": switches every glass surface to a near-opaque fill with the same borders and shadows, no refraction, no blur beyond a very small amount. It must also turn on automatically when the system asks for it.
+- Contrast: every label and icon on glass must reach at least 4.5 to 1 (3 to 1 for large icons), over ANY background it can sit on, in light and dark. Use the adaptive scrim from section 4. Show me a contrast table measured over the lightest, darkest and busiest backgrounds in the app (for example the map and white cards).
+- Touch targets at least 44 by 44 pt. Pinch-zoom stays allowed.
+- Screen readers read the real tabs only, not the magnified copy.
+
+================================================================
+8. PERFORMANCE BUDGET
+================================================================
+- Scrolling and dragging must stay at 60 frames per second on a mid-range Android. Test with Chrome DevTools using a 4x CPU slowdown and report the frame times honestly. If you can't measure it, say so.
+- No more than about 3 backdrop-filter layers visible at once. If the screen would exceed that, drop the lowest priority ones to the simple fill.
+- On low-end devices (navigator.hardwareConcurrency of 4 or less, or navigator.deviceMemory of 4 or less where available, or a slow measured frame time), automatically switch to the cheaper glass: no SVG lens, smaller blur, no sheen movement. Make this a setting too ("Glass quality: Auto, Full, Simple").
+- Do not run the SVG displacement on large surfaces. Use it only on the small droplet and small controls. Large bars use the plain blur.
+- Pause every glass animation when the page is hidden (visibilitychange).
+- Bundle size: the whole glass system must be small. Report the added gzipped size. No new heavy libraries, no web fonts, no images beyond the generated displacement map.
+- No layout thrash: batch reads and writes, no measuring inside scroll handlers except with cached values and passive listeners.
+
+================================================================
+9. STAGES (wait for my "go" after each)
+================================================================
+Stage 0: AUDIT AND PLAN. Do not build yet. List every bar and control in the app today (the tab bar for each role, the top bar, sheets, buttons, segmented controls, toggles, menus, floating buttons), where each is used, and how it looks now. Give me the browser capability table (section 3E) as a plan, the list of components, and your performance plan. Confirm in writing that no layout, tab or screen will move. Wait for "go".
+Stage 1: GLASS PRIMITIVES AND A DEMO PAGE. Build the tokens and GlassSurface, with all three quality levels (real lens, frosted, simple), and a small demo page (inside the demo HTML, not in the app navigation) where I can see each level on my pastel background, over a white card, over a map, and in dark mode. Wait for "go".
+Stage 2: THE TAB BAR DROPLET. GlassTabBar with everything in section 5, shown for the parent role first, then all roles. Wait for "go".
+Stage 3: SHEETS, TOP BARS, BUTTONS, SEGMENTED CONTROLS, TOGGLES, MENUS. Wait for "go".
+Stage 4: APP-WIDE ROLLOUT, one role at a time: parent, student, teacher (with dean and guidance), driver, admin, gate security. For each screen give one line BEFORE and one line AFTER, a "nothing moved" checklist (same elements, same order, same tabs, same labels, same colours, same logo), and the complete changed files with nothing cut or summarised. Wait for "go" after each role.
+Stage 5: QA. Run ALL tests (unit, end-to-end, accessibility, security, cross-role access) and show the real results. Include: the 60 fps check with 4x CPU slowdown, reduced motion, reduced transparency and "Reduce glass", the contrast table, rendering checks at 375, 390 and 430 px wide (iPhone Safari sizes) and on Android Chrome, Lighthouse and bundle size before and after (nothing may get worse, and say plainly if anything does), and the final capability table with REAL, SIMULATED or NOT AVAILABLE for each effect. Then give me ONE self-contained HTML demo file with invented data only, where I can drag the tab bar, open sheets, and see every role. It must open in any browser without signing in, and include the "Demo accounts" sheet. Tell me its file name.
+
+Rules for every stage: do not change my design; do not invent facts; label guesses GUESS; no real student data; free tools only. End each stage with: what changed, what is still open, and what I need to decide. Mark anything I must supply as [Owner to fill in: ...].
+
+Start now with Stage 0 only.

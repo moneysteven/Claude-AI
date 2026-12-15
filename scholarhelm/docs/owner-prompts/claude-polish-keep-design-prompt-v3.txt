@@ -1,0 +1,126 @@
+SCHOLARHELM JA - POLISH MY DESIGN (DO NOT REDESIGN) - VERSION 3
+
+Paste this whole message into the same Claude chat that built ScholarHelm JA.
+
+================================================================
+0. FIRST: PUT MY ORIGINAL LOOK BACK
+================================================================
+The design v2 changes replaced my app's look with a new navy and off-white design. I do not want that. If any of those changes are still in the code:
+- Restore the app's look exactly as it was at commit 9b19caf, before the design v2 work: same layout, colours, background, logo, screens, navigation and wording.
+- Keep only the date fixes and the security and bug fixes. Undo every other design v2 change.
+- Ignore any colour, font or layout rules from the earlier design prompts (v1 and v2). This prompt replaces them.
+
+The look I want to keep is the one in my original single-file demo ("ScholarHelm JA", the one with the soft blue and lilac background). If the Preact and Supabase build does not look like that demo, bring that look across to the build. Do not invent a new one.
+
+Tell me plainly what you restored, and show me the sign-in screen and one home screen so I can confirm it is my design before you go on. Then wait for my "go".
+
+================================================================
+1. THE RULE FOR THIS WHOLE JOB: REFINE, DON'T REDESIGN
+================================================================
+I want my app to look like a seasoned professional finished it: clean, calm, consistent, and fully working. Keep my design language exactly:
+- the soft pastel blue and lilac background
+- my ScholarHelm JA logo
+- the iOS-style look: rounded buttons and cards, the floating bottom tab bar, the large bold page titles, the grouped lists
+- the sign-in screen: "Sign In", "to ScholarHelm JA for Parents", "Signing in as Parent. This phone remembers. Change role", the black "Continue with Apple" button, the white "Continue with Google" and "Continue with Email" buttons, the phone number field and the blue "Text Me a Code" button
+- the blue accent, the green, amber and red status dots, the "Today" lists, the tabs each role already has, and the screen order
+- the system font (no web fonts)
+You may tighten spacing, sizes, colours' shades, shadows and wording so everything is consistent and readable. You may NOT change the layout, the navigation, the colour scheme, the logo artwork or the overall style. If you think something should change beyond a refinement, ask me first and show me a before and after. Do not change it on your own.
+
+================================================================
+2. CONSISTENCY FIXES (across the whole app)
+================================================================
+These come from a review of my demo file. Fix each one where it exists, and tell me which ones were already fixed.
+a. Font sizes: the CSS uses 27 different sizes, including 9, 9.5, 10.5, 11.5 and 12.5 px. Reduce them to one scale based on iOS text styles: 12 (caption, the smallest allowed), 13, 15, 17 (body), 20, 22, 28, 34 (large title). Use semibold or bold for titles, regular for body. No text below 12 px.
+b. Corner radius: 25 different values (2 to 60 px). Keep the rounded iOS feel but use only these: 8 (small chips and inputs inside lists), 12 (buttons and fields), 16 (cards and grouped lists), 22 (the app icon and sheets), and fully round for avatars, dots and pills.
+c. Spacing: use an 8-point rhythm (4, 8, 12, 16, 20, 24, 32). Same side margins on every screen (16 px on phones). Same gap between sections on every screen.
+d. Shadows: keep one soft card shadow and one sheet shadow. Remove the green glow under the logo and the red glow under the SOS button, and any other one-off shadow.
+e. Gradients: keep the soft background. Remove decorative gradients elsewhere, such as the blue-to-purple #0a84ff to #7d4ef0 and the orange #ff9f0a to #ff6b00, the green gradient on app icons and the dark green gradient on the Billing card. Use flat fills in the existing colours.
+f. Background animation: the three "aurora" blobs drift forever (18, 22 and 26 second loops). Keep the same pastel background, but make it still, or move it only once on load. Switch off all looping animations when the phone has reduce motion on, and keep loops only where they carry meaning (live bus dot, recording, Face ID scan).
+g. Icons: one icon set, one stroke width (the 1.9 stroke already used is fine), two sizes only (20 in lists, 24 in the tab bar and headers). Shortcut tiles: use one consistent tint style instead of a different pastel colour on each tile, or a small, fixed set of colours tied to meaning (blue for school, green for done, orange for due, red for urgent).
+h. Emoji: remove emoji from the interface and use the app's own icons instead. Remove: 🎉 ("Nothing overdue. 🎉", "No attendance concerns. 🎉", "Everyone is passing… 🎉", "Welcome, Name 🎉"), 🔥 (study streak and Word Scramble), 🧩 (Brain Break), ⚠️ ("Report Delay", delay cards), 📡 (offline cards), 📍 (school list), and 🔧 💥 🩺 🚨 on the SOS options. On the anonymous wellbeing check (😄 🙂 😐 🙁 😢 and "😀 Love it" etc.), use simple face icons or a 1 to 5 scale with words. Keep ✓ ticks where they mark done.
+i. Colours and contrast. Keep the same colours, but use slightly deeper shades wherever they are TEXT, so they pass WCAG 2.2 AA (4.5 to 1). Measured problems:
+   - secondary grey text rgba(60,60,67,.62) is 3.63 to 1 on white and 3.47 to 1 on #f2f2f7. Use about #6a6a72 (4.8 to 1 on #f2f2f7) or darker.
+   - blue #007aff text, and white text on #007aff buttons, is 4.02 to 1. Use #0066d6 (5.42 to 1) for button fills and blue text. Keep #007aff for icons and large titles only if they pass 3 to 1.
+   - orange #ff9500 (2.20), green #34c759 (2.22) and red #ff3b30 (3.55) fail as text. For text use #b45309, #1f7a3a and #c0281e. Keep the bright shades for dots, icons and fills with dark text on them.
+   Show me a contrast table of every text and background pair after the change.
+j. Zoom: the page sets maximum-scale=1, user-scalable=no. Remove that so people can pinch to zoom.
+k. Accent colour picker in Settings: 8 colours (blue, indigo, purple, pink, orange, Jamaica flag, teal, grey). Keep Light, Dark and Automatic, but either remove the accent picker or limit it to blue plus one high-contrast option, so the app looks the same and on-brand on every phone. Ask me which.
+l. Logo: the logo image is a 384 px JPEG, and three corner badges ("Updates", "Smart Notifications", "Safe & Secure") are cut off at its edges. The words "LEARN • TRACK • ACHIEVE" can't be read at small sizes, and in the 20 px header it is a blur. Keep my logo artwork. Use the sharpest copy available, crop it so no badge is cut off, and use it at 96 px or larger only. For the small header icon, use a simple crop of the same artwork (the graduate's face or the "JA" mark) or the school's name in text. Do not draw a new logo. [Owner to fill in: high-resolution original logo file, at least 1024 px]
+m. Wording: plain, short and calm. Title Case on buttons is fine because it is iOS style, but be consistent. Remove exclamation marks such as "Well done!". Remove "Demo:" notes from real screens and keep them only in a small "Demo data" label. Same name for the same thing everywhere (a tab called "Messages" opens a screen called "Messages", not "Texts").
+
+================================================================
+3. SCREEN-BY-SCREEN FIXES
+================================================================
+Welcome and role picker
+- The header shows "Demo High S…" cut off. Let the school name fit, by using a smaller size, two lines or the short name.
+- Make the six role cards shorter: name and one short line each. The full description can go in a "?" or on the sign-in screen. Bring "Sign in" closer to the top.
+Sign-in (all roles)
+- The student screen says "Hi there" while every other role says "Sign In". Use "Sign In" everywhere.
+- The dashed "Use my own phone number & email" button under "Text Me a Code" is half hidden. Tidy it into a plain text link, fully visible.
+- The Admin, Teacher and Gate sign-ins come pre-filled with an ID and PIN, and the Gate screen prints "Demo: GATE-DHS-01 … PIN 1470". Remove pre-filled PINs and printed PINs. Put demo logins on one separate "Demo accounts" sheet only.
+Home (every role)
+- After sign-in, "Sign in with Face ID next time?" and "New sign-in on this iPhone" both stack at the top and push everything down. On the driver screen they push "Start School Run" below the fold. Show at most one of them, as a small dismissible banner or a sheet, never above the main task. Never on the driver screen while a run can be started.
+- The illustrated "Good afternoon, Marcia" hero (mountains and sun) takes a third of the screen. Keep the greeting and the date but make it compact, with the scene smaller or removed. Ask me if unsure.
+- Parent and student home repeat "Today" twice and have seven sections. Order: Today (what needs attention), then the child's day, then Shortcuts. Merge duplicates, and move "Keep Shanique on track" and "School life" lower or into the School tab.
+- Make the teacher's first tab, labelled "Register", open the register for the current lesson first, with the dashboard below it.
+Bus
+- The student screen says "Your Children's Bus". Use "Your Bus".
+- In a test, the student's Bus tab showed Bus 9 at Manning's High with other students' first names (Daniel, Danielle) instead of the student's own Bus 12. Check this. A student or parent must only ever see their own bus and never other children's names.
+- Map labels run off the right edge ("Portmore Mall" is cut). Keep labels inside the map.
+- Driver: keep the big "Start School Run" button, change "⚠️ Report Delay" to an icon plus text, and keep "Emergency" clearly separate.
+Grades
+- Too many colours: red and green sparklines on every subject, and five badge colours. Keep the information, but use one quiet line colour with an up or down arrow and number, and badge colours from the status set only.
+- "Class position 1 of 4 in 11B" is shown to families. Make this a school setting, off by default. [Owner to fill in: show class position to parents and students, yes or no]
+School tab
+- The filter chips (Homework, Documents, Messages, Teachers) run off the edge with no hint. Make them fit or show they scroll.
+- The upload field in Absence Notes shows the browser's raw "Choose File / No file chosen". Use the same styled "Take Photo" and "Choose Photo or PDF" buttons used elsewhere. (Photos stay switched off in the real build until the attorney approves, as decided.)
+Teacher
+- The "Messages" tab opens a screen titled "Texts". Rename it "Messages".
+- Remove the "Reset Demo" button from the Messages screen (keep it in Settings, demo only).
+- Remove the "Student Sign In" button from the teacher's Students screen.
+- The timetable line "Mrs. Clarke · Language Room · Period 6" is clipped. Wrap it.
+- The S Automation suggestion chips run off the screen. Wrap them.
+Admin
+- On People, the "Attendance" segment is cut to "Attenda…". Use shorter labels or let them fit. The search box there has a black 1 px border unlike all other fields. Match the other fields.
+- Transport shows "Driver ID PF 9310 · PIN 1357" in plain text, and all drivers share PIN 1357. Never show PINs. Each driver gets their own sign-in.
+- In Security & Privacy, the data protection officer's name and email are cut off. Wrap them. [Owner to fill in: data protection officer name and contact]
+- Billing: replace the dark green gradient card with a flat card in the app's style. [Owner to fill in: subscription prices; the J$20,000 a month and J$50,000 setup figures and "Visa ending 4821" are demo values]
+- "Ministry Reports" stays inside admin as a tool, and shows totals only, never names.
+Settings: see item 2k.
+Dates and times: show dates as "Tuesday 8 December 2026" in Jamaica time. Time pickers must show times like "10:00 am", not "am 10:00". Date pickers must not show the US month-first format.
+Desktop (wider screens): it is the phone layout stretched wide. Keep my look, but limit content to a comfortable width (about 720 to 960 px) centred on the pastel background, or use a left sidebar with the same tabs. Ask me which.
+Empty, loading and error states: every list needs a short, calm empty message ("No homework due."), a skeleton loader while loading, and an error message that says what to do ("Couldn't load. Check your connection and try again.").
+
+================================================================
+4. MAKE EVERYTHING ACTUALLY WORK
+================================================================
+- Go through every button, link, tab, sheet and form for every role (parent, student, teacher, dean and guidance, driver, admin, gate security), and the "Ministry Reports" tool. List any that do nothing, go to the wrong place, or only work inside Claude. Fix them, or mark them clearly "Not available yet" with a reason.
+- Known items to check: "Listen" (read aloud) did nothing in a test browser, so make sure it works on a phone or hide it when the phone can't speak. "Continue with Apple" and "Continue with Google" are simulated in the demo. In the real build, connect them through Supabase Auth only if free, otherwise hide them and tell me. [Owner to fill in: Apple and Google sign-in, yes or no]
+- Features that need Claude (S Automation, Study Assistant, Lesson Plans, Question Papers, report comments, and the cloud "db" activity saving) will not work outside Claude. In the real build: move activity saving into Supabase, and switch the AI features off with a clear "Coming later" note until I choose a provider. [Owner to fill in: AI provider and budget; attorney to confirm sending student data to an AI service]
+- "Pay by card through Fygaro or WiPay" is shown to parents, but payments are switched off. Change it to "Pay at the bursary" until I choose a provider. [Owner to fill in: payment provider]
+- Texts, WhatsApp and email stay simulated or switched off as already decided. [Owner to fill in: SMS provider]
+
+================================================================
+5. SECURITY (keep everything, fix these)
+================================================================
+- Do not weaken any security work, permission, Supabase policy, server function or test from the earlier stages.
+- In the demo file: remove hard-coded PINs from screens (Admin 9753, Staff 2468, Driver 1357, Gate 1470, every student 1234). Keep demo logins only on the "Demo accounts" sheet, clearly marked fake.
+- In the real build: every role check must happen on the server. In the demo file, a parent's browser holds every family's fee status, and the school-wide fee list is hidden from parents only by a click rule. Confirm that in the real build a parent's device never receives other families' data.
+- The offline copy is saved unencrypted as "sc-offline" (child's name, class, bus stop, driver's name and phone). In the real build it must be the encrypted cache already agreed, wiped on sign-out.
+- pdf.js 3.11.174 has a known flaw (CVE-2024-4367). Update it, or turn off its eval setting (isEvalSupported: false). SheetJS xlsx 0.18.5 has known flaws (CVE-2023-30533, CVE-2024-22363), so update it from the official SheetJS source. Better still, bundle all three outside scripts (qrcode-generator, pdf.js, xlsx) instead of loading them from cdnjs. If any stay on a CDN, add integrity checks.
+- The Security & Privacy screen says "All data is encrypted on the way and when stored". Only say that where it is true. In the demo, say it is a demo with invented data.
+- No new paid tools, no new heavy libraries, no web fonts. Keep the bundle small.
+
+================================================================
+6. HOW TO WORK
+================================================================
+Stage 1: Section 0 (restore my look). Then a short audit: for each item in sections 2 to 5, say whether it exists in the current code and where. Wait for my "go".
+Stage 2: The refined style values (font scale, radii, spacing, shadows, colour shades, contrast table) and the shared components (button, field, card, list row, chip, banner, sheet, empty, loading and error states), shown side by side with the current ones so I can see they still look like my app. Wait for my "go".
+Stage 3: Apply the screen fixes one role at a time: parent, student, teacher (including dean and guidance), driver, admin, gate security. For each screen give one line BEFORE and one line AFTER, and the complete changed files with nothing cut or summarised. Wait for my "go" after each role.
+Stage 4: Section 4 (make everything work) and section 5 (security). List each dead or Claude-only button you found and what you did.
+Stage 5: Re-run ALL tests (unit, end-to-end, accessibility, security and cross-role access) and show me the real results, the bundle size and Lighthouse scores before and after. Nothing may get worse. If anything fails, say so plainly.
+At the end, give me ONE self-contained HTML demo file of the app with invented data only, in my original look with the polish applied. It must open in any browser without signing in to anything, include a "Demo accounts" sheet, and let me open the sign-in screen and every screen of every role (parent, student, teacher, dean, guidance, driver, admin, gate security, and the Ministry Reports tool). Tell me the file name.
+
+Rules for every stage: never replace my design. Never invent facts, prices, laws or school policies. Leave anything you don't know as [Owner to fill in: ...]. Label any guess as GUESS. End each stage with what changed, what is still open, and what I need to decide.
+
+Start now with Stage 1.

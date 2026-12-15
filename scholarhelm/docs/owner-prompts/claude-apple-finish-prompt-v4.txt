@@ -1,0 +1,152 @@
+SCHOLARHELM JA - APPLE-GRADE FINISH (SAME APP, SAME LAYOUT) - VERSION 4
+
+Paste this whole message into the same Claude chat that built ScholarHelm JA. This replaces the earlier design prompts (v1, v2 and v3). Do not use any rule from them.
+
+================================================================
+0. THE HARD RULE (read this twice)
+================================================================
+DO NOT CHANGE:
+- the layout of any screen
+- the screens themselves, or the order of sections on them
+- the navigation, the tabs, or the roles
+- the features
+- the structure of the wording (what each label, title and button says)
+- the logo artwork
+- the colour identity: the soft pastel blue and lilac background, and the blue accent
+- the sign-in flow: the "Sign In" screen, the black "Continue with Apple" button, the white "Continue with Google" and "Continue with Email" buttons, the phone number field, and the blue "Text Me a Code" button
+
+Every screen must be instantly recognisable as the same screen. This is a FINISH, MATERIAL and MOTION pass only. It is about how the app feels and renders, not what it contains.
+
+If any change would move, remove, add or reorder an element, STOP and ask me first. Show me a before and after, and wait for my answer. Do not decide for me.
+
+What I want: the app should feel as if Apple made it. Real depth, glass you can see through, charts that move under your finger, smooth physical motion, and Apple's own type. Everything else stays exactly as it is.
+
+================================================================
+1. STAGE 0 FIRST: RESTORE MY LOOK, THEN CONFIRM
+================================================================
+The earlier "design v2" work replaced my app's look with a navy and off-white design. I do not want that.
+1. If any of those changes are still in the code, restore the app's look exactly as it was at commit 9b19caf: same layout, colours, background, logo, screens and navigation.
+2. Keep only the date fixes (Jamaica time, "Tuesday 8 December 2026" style, no US month-first format, times like "10:00 am") and the security and bug fixes.
+3. If the Preact and Supabase build does not look like my original single-file demo (the soft blue and lilac background, the logo on top, rounded white cards, floating tab bar), bring that look across. Do not invent a new one.
+4. Tell me plainly what you restored. Describe the sign-in screen and the parent home screen in words, element by element, from top to bottom, so I can confirm they match my original. Keep that description, because we will use it as the "before" record for the whole job.
+Then stop and wait for my "go".
+
+================================================================
+2. WHAT "APPLE MADE IT" MEANS (concrete effects, using only web tools)
+================================================================
+You can only use web technology (HTML, CSS, SVG, JavaScript). Do not pretend you can use Apple's native frameworks. Reproduce the feel with the techniques below. Where a browser can't do something, use the fallback described, and tell me which phones get which version.
+
+2.1 Materials and depth (the "glass")
+- Make the tab bar, top bar, sheets, pop-ups and cards translucent glass: a semi-transparent fill (white at about 55 to 72 percent in light mode), backdrop-filter with blur (about 20 to 30 px) and saturate (about 160 to 180 percent), and the -webkit-backdrop-filter prefix for Safari.
+- Content must visibly pass under the glass: the tab bar and top bar should show the scrolling page behind them, blurred and tinted.
+- Edges: a thin 0.5 to 1 px inner highlight border (white at about 50 to 70 percent on top and left edges, softer on the others), plus a faint specular highlight along the top edge of cards and the tab bar.
+- Elevation: define 4 shadow levels (resting card, raised card, floating bar, sheet or dialog). Each uses two or three layered soft shadows (a tight contact shadow and a wide soft one) at low opacity, never one big grey blur. Use the same level for the same kind of object everywhere.
+- Lensing (the "bends while you look" effect): on the floating tab bar and on sheet headers, add a light refraction effect where the edge of the glass slightly magnifies and bends what is behind it. Do it with an SVG displacement filter used through backdrop-filter, only where the browser supports it (Chrome and Android Chrome). On Safari and anywhere else, fall back to the blur and saturate glass above. Keep the effect subtle and keep text on the glass perfectly sharp and readable. Tell me honestly how close it gets to Apple's own Liquid Glass and where it is only an approximation.
+- Tilt and parallax: a light 3D tilt on key cards and charts that responds to the pointer on desktop and to device motion on phones (ask for permission where the phone requires it). Cap the angle at about 4 degrees, add a soft specular sheen that moves with it, and never tilt text-heavy lists. Switch it all off when prefers-reduced-motion is on. No motion that could cause dizziness.
+- Fallbacks: use @supports not (backdrop-filter: blur(1px)) to give an opaque but still layered surface (white at 92 to 96 percent with the same borders and shadows). Make sure text is readable on every fallback.
+- Keep the pastel background exactly as it is. Make it still or almost still. Remove looping drifting animation (the three "aurora" blobs), or slow it to something barely noticeable, and pause it when the page is hidden or on reduce motion.
+- Remove one-off glows (the green glow under the logo and the red glow under the SOS button) and replace them with the elevation levels above. Keep the SOS button clearly red.
+
+2.2 Typography
+- Font stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif. No web fonts. On iPhones this renders in Apple's own font. Tell me what Android phones will show.
+- Use Apple's type ramp, in px: Large Title 34, Title 1 28, Title 2 22, Title 3 20, Headline 17 semibold, Body 17, Callout 16, Subhead 15, Footnote 13, Caption 1 12, Caption 2 11. Nothing smaller than 11.
+- Tight letter-spacing on large titles (about -0.02 em on 34 and 28), normal on body.
+- Collapsing large titles: a page's large title shrinks into a small centred title in the top bar as you scroll, like iOS, using the same wording.
+- Tabular figures (font-variant-numeric: tabular-nums) for grades, attendance, money, times and counts so columns line up.
+- Use semibold for titles and headlines, regular for body. No extra-bold.
+
+2.3 Charts (Apple Health, Fitness and Screen Time style)
+Apply this to the charts and bars the app already shows (attendance, grade trends and sparklines, SBA progress bars, bus progress, billing and fee totals). Same data, same places on the page. Do not add new charts or move existing ones.
+- Bars: rounded caps (fully rounded top corners), generous spacing, a flat pastel track behind each bar, and a soft vertical gradient from the accent colour to a lighter shade.
+- Lines: smooth curves (monotone interpolation, no sharp kinks), with an area fill fading from the accent at about 25 percent to fully transparent at the bottom. A round marker with a white ring on the current value, with a soft glow.
+- Rings: Activity-style rings with round caps for attendance and progress figures, with the number big in the middle.
+- Draw-in: bars grow up, lines draw along their path, and rings sweep round when the chart scrolls into view. About 600 to 900 ms with an ease-out or spring curve. Only once per view.
+- Touch and drag scrubbing: pressing and dragging on a chart moves a vertical rule and shows a floating glass value bubble ("Wed 3 Dec · 94%"). The selected bar or point is highlighted and the rest dim to about 40 percent. Release and it fades back. Add a tiny haptic tick on each step where the Vibration API works (Android), and skip it silently on iPhone Safari.
+- Big summary number above each chart in Large Title or Title 1 size, with a short caption beneath ("94% attendance this term"). Use only wording that matches what the chart already says. Do not invent figures.
+- Clear axis labels in Caption 1 size and secondary colour, a few light hairline gridlines, nothing else.
+- Numbers on the charts count up smoothly when they first appear.
+- Build them with hand-written SVG and CSS. A small free library is allowed only if it is under about 15 KB gzipped. No heavy charting libraries.
+- Accessibility: every chart has an aria-label that states what it shows and its latest value, can be reached by keyboard (arrow keys scrub), and has a "View as table" option with the same data. Colours must not be the only signal (use arrows or labels too).
+- Chart colours: keep to the existing blue, green, amber and red status colours. No new palette.
+
+2.4 Motion and interaction
+- Springs: sheets, pop-ups, banners, taps and tab switches use spring-like motion (about 300 to 500 ms, slight overshoot where iOS has it). In CSS use a custom cubic-bezier or linear() easing; in JavaScript a small spring function. No library over 15 KB gzipped.
+- Press feedback: every button, card row and tab scales to about 0.97 and slightly dims when pressed, and springs back on release.
+- Sheets: a grabber bar at the top, drag down to dismiss with velocity, rubber-band at the edges, dimmed backdrop that fades with the drag.
+- Tab switch: a soft crossfade and a small slide of the selected tab's highlight, as the app already does. Keep the same tabs and order.
+- Pull-to-refresh style spring on the home lists, only if the screen already refreshes.
+- Number count-ups for headline figures, once per screen visit.
+- Skeleton shimmer while loading lists and cards (a slow, soft highlight sweep, not a spinner). Stop the shimmer when content arrives.
+- No infinite animation except where it carries meaning (the live bus dot, a recording indicator, the Face ID scan). Respect prefers-reduced-motion everywhere: replace motion with a quick fade.
+- Use the Vibration API for small haptic-style taps on toggles, confirmations and the SOS button, where supported. Never rely on it.
+
+2.5 Icons
+- Use one consistent line icon set that feels like SF Symbols (Lucide or Phosphor, one weight, around 1.75 to 2 px stroke), in two sizes only (20 and 24).
+- Replace every emoji in the interface with an icon in the same position, keeping the same meaning (for example the party emoji next to "Nothing overdue" becomes a small check-circle icon, the flame on the study streak becomes a flame line icon, the puzzle on Brain Break becomes a puzzle icon, the warning sign on Report Delay becomes a triangle-alert icon, the wrench, collision, medical and siren on the SOS choices become matching line icons, and the faces on the wellbeing check become simple face icons or a 1 to 5 scale with words). Keep ✓ ticks that mark "done".
+- The icons may be tinted with the existing accent and status colours. Do not add icons where there is none now.
+
+2.6 Colour and text legibility
+- Keep my palette. Use Apple's system colour tuning:
+  - blue #007AFF for fills, icons and large titles; use #0066D6 for blue TEXT and for button fills that carry white text, so they pass 4.5 to 1 (5.4 to 1 measured on white)
+  - secondary labels: replace the grey at 3.5 to 1 with a darker one of about #6A6A72 or darker, so it passes 4.5 to 1 on the pastel background
+  - status text: orange #B45309, green #1F7A3A and red #C0281E for TEXT. Keep the bright orange, green and red for dots, icons and fills
+- Vibrancy: secondary labels on glass should be a little darker or lighter than normal so they stay readable on top of whatever is behind.
+- Lists and settings: the iOS inset grouped look. Rounded grouped sections with 16 px radius, hairline separators inset from the left, chevrons on rows that open something, section headers in small secondary-colour text above each group, in sentence case. Same rows, same order, same labels as now.
+- Dark mode: keep whatever Light, Dark and Automatic options exist and tune dark glass the same way (white at about 8 to 12 percent fill over a dark blur).
+- Show a contrast table of every text and background pair after the change, in light and dark.
+
+2.7 Details
+- Touch targets: at least 44 by 44 pt everywhere, with enough space between them.
+- Safe areas: respect env(safe-area-inset-top) and (-bottom), so the floating tab bar and sheets clear the notch and home indicator.
+- Controls: iOS-style switches, segmented controls with a sliding thumb, and pickers, matching how they already look but more refined.
+- Zoom: remove maximum-scale=1 and user-scalable=no so people can pinch to zoom.
+- Logo: keep my logo artwork exactly. Do not redraw it or generate a new one. The current image is a 384 px JPEG with three corner badges cut off and a blur at the small header size. Fix only the cut-off and blur: use the sharpest copy, crop so no badge is cut, show it at 96 px or larger, and for the small header icon use a plain crop of the same artwork or the school's name in text. [Owner to fill in: high-resolution original logo file, at least 1024 px]
+- Text that is cut off ("Demo High S…", "Attenda…", the data protection officer's name, map labels, chips that run off the screen) must fit or wrap, without changing the wording.
+
+================================================================
+3. NON-VISUAL ITEMS (keep from before)
+================================================================
+- Never show a PIN on screen, and never pre-fill a sign-in with an ID and PIN. Remove "Demo: GATE-DHS-01 … PIN 1470" and "Driver ID … PIN 1357" from screens. Keep demo logins only on one separate "Demo accounts" sheet, clearly marked fake, and out of the real build.
+- Hard-coded PINs in the code (Admin 9753, Staff 2468, Driver 1357, Gate 1470, every student 1234) must not exist in the real build. Each person gets their own sign-in.
+- Make every button, link, tab, sheet and form work for every role (parent, student, teacher with dean and guidance, driver, admin, gate security, and the Ministry Reports tool). List any that do nothing or only work inside Claude, and fix them or mark them clearly "Not available yet". Check that "Listen" (read aloud) works or is hidden when a phone can't speak.
+- Check that a student or parent only ever sees their own bus and never other children's names. In one test, a student's Bus tab showed other students' first names.
+- Keep every security rule, permission, Supabase policy, server function and test from the earlier stages. Do not weaken any. Every role check stays on the server.
+- Update or bundle the outside scripts with known flaws (pdf.js 3.11.174, SheetJS xlsx 0.18.5), and use integrity checks on anything left on a CDN.
+- Do not claim anything is encrypted or secure unless it is true in this build.
+- Fake demo data only. Real student data stays locked until attorney review is finished.
+- Free tools only. No paid service, no Higgsfield, no heavy libraries, no web fonts. Keep the bundle lean.
+- Leave unknowns as [Owner to fill in: ...], and label any guess as GUESS.
+- Items still open for me: [Owner to fill in: high-resolution logo file], [Owner to fill in: subscription prices (the J$20,000 a month and J$50,000 setup are demo values)], [Owner to fill in: data protection officer name and contact], [Owner to fill in: Apple and Google sign-in, yes or no], [Owner to fill in: payment provider], [Owner to fill in: SMS provider], [Owner to fill in: AI provider and budget].
+
+================================================================
+4. THE BEFORE AND AFTER PROOF THAT NOTHING MOVED
+================================================================
+For each screen you touch, give me this checklist, filled in honestly:
+[ ] Same elements, same order (list them top to bottom, before and after)
+[ ] Same tabs, same labels, same navigation
+[ ] Same wording structure
+[ ] Same colours in identity (pastel background, blue accent)
+[ ] Same logo artwork
+[ ] Only the finish changed: materials, shadows, type, charts, icons, motion
+If any box cannot be ticked, say why, and stop and ask me.
+Where you can, give an automated check too: for each screen, record the list of elements and their position in the layout before the change, and compare after. Report any element whose position or size changed by more than 4 px, and why.
+
+================================================================
+5. STAGES (wait for my "go" between each one)
+================================================================
+Stage 0: Restore and confirm (section 1). Wait for "go".
+Stage 1: Design tokens and materials: the type ramp, elevation levels, glass surfaces with fallbacks, colour shades, grouped lists, the tab bar, top bar and sheet glass, the lensing effect with fallbacks. Show me them side by side with the old ones on the sign-in and parent home screens. Wait for "go".
+Stage 2: Charts (section 2.3), on every chart that exists, with scrubbing, rings, draw-in, accessibility and table views. Wait for "go".
+Stage 3: Motion and interactions (section 2.4), icons (2.5), tilt and parallax, collapsing titles, haptic taps. Wait for "go".
+Stage 4: Per-screen finish pass across every role, one role at a time: parent, student, teacher (with dean and guidance), driver, admin, gate security. For each screen: one line BEFORE, one line AFTER, the checklist from section 4, and the complete changed files with nothing cut, shortened or summarised. Include the non-visual items from section 3. Wait for "go" after each role.
+Stage 5: QA:
+ - run ALL tests (unit, end-to-end, accessibility, security, cross-role access) and show me the real results
+ - the contrast table, light and dark
+ - a reduced-motion check on every animated screen
+ - Lighthouse scores and bundle size before and after (nothing may get worse, and say plainly if anything does)
+ - rendering checks at 375, 390 and 430 px wide (iPhone Safari sizes) and on Android Chrome, with a note of what looks different on each (for example the lensing effect and the font)
+ - one self-contained HTML demo file with invented data only, in my original look with the Apple finish applied. It must open in any browser without signing in, include the "Demo accounts" sheet, and let me open the sign-in screen and every screen of every role. Tell me its file name.
+
+Rules for every stage: never change the layout. Never invent facts, prices, laws or school policies. Never use real student data. End each stage with: what changed, what is still open, and what I need to decide.
+
+Start now with Stage 0. Do nothing else until I say "go".
