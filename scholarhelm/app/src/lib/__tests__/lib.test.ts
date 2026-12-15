@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { formatDay, formatMoney, formatPercent, formatTime, greeting, relativeTime, todayJm } from '../format';
 import { checkPassword } from '../password';
 import { isStudentEmail, studentSignInEmail } from '../studentEmail';
-import { idleState, WARNING_MS } from '../idle';
 import { allowedPaths, isActive, NAV } from '../nav';
 import type { Role } from '../types';
 
@@ -63,19 +62,6 @@ describe('student sign-in address', () => {
   it('rejects nonsense', () => {
     expect(studentSignInEmail('', '123')).toBeNull();
     expect(studentSignInEmail('DHS', '1')).toBeNull();
-  });
-});
-
-describe('idle timeout', () => {
-  const start = 1_000_000;
-  it('warns in the last minute and expires at the limit', () => {
-    expect(idleState(start, start + 28 * 60_000, 30)).toMatchObject({ warning: false, expired: false });
-    expect(idleState(start, start + 30 * 60_000 - WARNING_MS + 1, 30)).toMatchObject({ warning: true, expired: false });
-    expect(idleState(start, start + 30 * 60_000, 30)).toMatchObject({ warning: false, expired: true });
-  });
-  it('never warns for longer than half of a very short limit', () => {
-    expect(idleState(start, start + 10_000, 1).warning).toBe(false);
-    expect(idleState(start, start + 31_000, 1).warning).toBe(true);
   });
 });
 

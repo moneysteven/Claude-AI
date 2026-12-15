@@ -1,14 +1,11 @@
 // Change password; set up or see the authenticator code.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Fingerprint, KeyRound, ShieldCheck, Smartphone } from 'lucide-react';
+import { Fingerprint, ShieldCheck, Smartphone } from 'lucide-react';
 import { biometricName, canUseBiometric, capital, wasCancelled } from '../../auth/biometric';
 import type { PasskeyListItem } from '@supabase/auth-js';
 import { Alert, Button, Card, PageHeader, TextField } from '../../design';
 import { useFreshCheck } from '../../auth/FreshCheck';
-import { isComputer } from '../../lib/device';
 import { t } from '../../lib/i18n';
-import { easyPin, pinDeviceId, removePinHere, setPin as setPhonePin } from '../../lib/pin';
-import { AUTH_KEY, authStorage } from '../../lib/sharedDevice';
 import { useAuth } from '../../auth/AuthProvider';
 import { MfaSetup } from '../../auth/MfaScreens';
 import { NewPasswordForm } from '../../auth/PasswordScreens';
@@ -118,72 +115,6 @@ function EmailCard() {
   );
 }
 
-/** Phone PIN (step 3): phones only. Setting it needs a fresh code or password. */
-function PinCard() {
-  const fresh = useFreshCheck();
-  const [hasPin, setHasPin] = useState(() => Boolean(pinDeviceId()));
-  const [pin, setPin] = useState('');
-  const [pin2, setPin2] = useState('');
-  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  if (isComputer()) return null;
-  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setMsg(null);
-    if (!/^\d{6}$/.test(pin)) return setMsg({ tone: 'error', text: t('pin.sixDigits') });
-    if (easyPin(pin)) return setMsg({ tone: 'error', text: t('pin.easy') });
-    if (pin2 !== pin) return setMsg({ tone: 'error', text: t('pin.mismatch') });
-    setBusy(true);
-    if (!(await fresh.ensure())) return setBusy(false);
-    const { data } = await supabase.auth.getSession();
-    const r = await setPhonePin(pin, data.session?.access_token ?? '');
-    if (!r.ok) {
-      setBusy(false);
-      return setMsg({ tone: 'error', text: r.error === 'unavailable' ? t('lock.pinNotReady') : r.error === 'offline' ? t('lock.needsSignal') : r.error === 'easy_pin' ? t('pin.easy') : t('lock.pinFailed') });
-    }
-    // From now on the sign-in on this phone is kept only locked with the PIN.
-    const { data: now } = await supabase.auth.getSession();
-    if (now.session) await authStorage.setItem(AUTH_KEY, JSON.stringify(now.session));
-    setBusy(false);
-    setPin('');
-    setPin2('');
-    setHasPin(true);
-    setMsg({ tone: 'success', text: t('pin.saved') });
-  }
-
-  async function remove() {
-    const { data } = await supabase.auth.getSession();
-    await removePinHere(data.session?.access_token);
-    if (data.session) await authStorage.setItem(AUTH_KEY, JSON.stringify(data.session));
-    setHasPin(false);
-    setMsg({ tone: 'success', text: t('pin.removed') });
-  }
-
-  return (
-    <Card title={t('pin.title')}>
-      <div className="space-y-3">
-        <p>{t('pin.body')}</p>
-        {msg && <Alert tone={msg.tone} title={msg.tone === 'success' ? 'Saved' : 'Not saved'}>{msg.text}</Alert>}
-        {hasPin ? (
-          <>
-            <p className="font-semibold">{t('pin.isSet')}</p>
-            <Button variant="secondary" onClick={() => void remove()}>{t('pin.remove')}</Button>
-          </>
-        ) : (
-          <form onSubmit={save} noValidate className="space-y-3">
-            <TextField label={t('pin.new')} type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={6} value={pin} onChange={(e) => setPin(digits(e.target.value))} />
-            <TextField label={t('pin.again')} type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={6} value={pin2} onChange={(e) => setPin2(digits(e.target.value))} />
-            <Button type="submit" icon={KeyRound} busy={busy}>{t('pin.set')}</Button>
-          </form>
-        )}
-      </div>
-      {fresh.dialog}
-    </Card>
-  );
-}
-
 interface Phone { label: string | null; created_at: string; expires_at: string }
 
 /** Drivers: phones that skip the code for 30 days. */
@@ -244,7 +175,6 @@ export default function Security() {
         </Card>
         {!student && <EmailCard />}
         <BiometricCard />
-        <PinCard />
         <Card title="Authenticator app code">
           {hasVerifiedFactor ? (
             <Alert tone="success" title="Switched on">

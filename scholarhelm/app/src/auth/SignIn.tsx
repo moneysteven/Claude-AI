@@ -85,8 +85,6 @@ const DEMO_LOGINS: { role: string; mode: Mode; email?: string; code?: string; nu
 
 function signOutMessage(reason: string | null): string | null {
   switch (reason) {
-    case 'idle':
-      return t('auth.outIdle');
     case 'everywhere':
       return t('auth.outEverywhere');
     case 'expired':
@@ -98,7 +96,7 @@ function signOutMessage(reason: string | null): string | null {
 
 export function SignIn() {
   const [role, setRole] = useState<RoleKey | null>(rememberedRole);
-  // Step 3: on a computer the password comes first; on a phone, Face ID or the PIN.
+  // Step 3: on a computer the password comes first; on a phone, Face ID or fingerprint.
   const [computer] = useState(isComputer);
   const [emailOpen, setEmailOpen] = useState(computer);
   const [phone, setPhone] = useState('');

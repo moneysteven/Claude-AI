@@ -5,8 +5,6 @@
 // - No saved copies are kept, encrypted or not.
 // The choice itself lasts only for this tab.
 
-import { SEALED_PREFIX, hasWrappingKey, pinDeviceId, seal, unseal } from './pin';
-
 const FLAG = 'scholarhelm-no-save';
 
 function session(): Storage | null {
@@ -38,35 +36,20 @@ export function setSharedDevice(on: boolean): void {
 /** The key auth-js keeps the sign-in under (see supabase.ts). */
 export const AUTH_KEY = 'scholarhelm-auth';
 
-/** A phone with a PIN keeps its sign-in only encrypted (lib/pin.ts). Is there one waiting for the PIN? */
-export function hasSealedSession(): boolean {
-  return local()?.getItem(AUTH_KEY)?.startsWith(SEALED_PREFIX) ?? false;
-}
-
 /**
  * Where the sign-in is kept: this tab only on a shared computer, otherwise
- * on the device. On a phone with a PIN, the sign-in (with its refresh
- * token) is written only encrypted with the PIN's wrapping key, and can be
- * read back only while that key is in memory (step 3, "Phone PIN").
+ * on the device, where it stays until the person signs out (owner, 15
+ * December 2026: no sign-out after time away).
  */
 export const authStorage = {
-  getItem(key: string): string | null | Promise<string | null> {
-    const v = (isSharedDevice() ? session() : local())?.getItem(key) ?? null;
-    if (v?.startsWith(SEALED_PREFIX)) return hasWrappingKey() ? unseal(v) : null;
-    return v;
+  getItem(key: string): string | null {
+    return (isSharedDevice() ? session() : local())?.getItem(key) ?? null;
   },
-  setItem(key: string, value: string): void | Promise<void> {
+  setItem(key: string, value: string): void {
     if (isSharedDevice()) {
       session()?.setItem(key, value);
       local()?.removeItem(key);
       return;
-    }
-    if (key === AUTH_KEY && pinDeviceId()) {
-      // Never written in the clear on a phone with a PIN. Without the key
-      // (locked) the newer sign-in stays in memory only until the PIN is used.
-      return seal(value).then((sealed) => {
-        if (sealed) local()?.setItem(key, sealed);
-      });
     }
     local()?.setItem(key, value);
   },

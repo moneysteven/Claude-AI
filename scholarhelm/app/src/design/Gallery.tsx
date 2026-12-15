@@ -83,7 +83,7 @@ export default function Gallery() {
           </div>
         </Section>
         <Section title="Banners">
-          <Alert tone="info" title="Signed out">You were signed out because the app was not used for a while.</Alert>
+          <Alert tone="info" title="Signed out">You signed out on all your devices.</Alert>
           <Alert tone="success" title="Saved">The register for 7A is saved.</Alert>
           <Alert tone="warning" title="Consent needed for Jaheim">The school needs your decision.</Alert>
           <Alert tone="error" title="Not signed in">That email and password don't match.</Alert>

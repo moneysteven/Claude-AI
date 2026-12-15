@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { commonPasswords, core, isCommon, passwordRefusal, quickRefusal } from './password';
 import { waitAfter, MAX_WAIT_MS, recordRight, recordWrong, waitLeft } from './tries';
 import { FRESH_MS, isFresh, lastProofAt } from './reauth';
-import { easyPin } from './pin';
 import { isComputer } from './device';
-import { awayAtStart } from './idle';
 import { ttRules } from './trustedTypes';
 
 const token = (claims: Record<string, unknown>) =>
@@ -77,27 +75,10 @@ describe('fresh code', () => {
   });
 });
 
-describe('pin › easy pins refused (app check)', () => {
-  it('refuses repeats, runs and common PINs', () => {
-    for (const p of ['123456', '654321', '111111', '121212', '112233', '123123', '000000', '12345', 'abcdef']) expect(easyPin(p), p).toBe(true);
-    for (const p of ['482915', '730264', '591738']) expect(easyPin(p), p).toBe(false);
-  });
-});
-
 describe('computer or phone', () => {
   it('treats phones and tablets as phones', () => {
     expect(isComputer('Mozilla/5.0 (Linux; Android 14; Pixel 7) Mobile Safari')).toBe(false);
     expect(isComputer('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe(false);
-  });
-});
-
-describe('time away', () => {
-  const now = 1_800_000_000_000;
-  it('counts from the later of last activity and last sign-in', () => {
-    expect(awayAtStart(5 * 60_000, null, now, now - 6 * 60_000)).toBe(true);
-    expect(awayAtStart(5 * 60_000, now - 60_000, now, now - 6 * 60_000)).toBe(false);
-    expect(awayAtStart(5 * 60_000, null, now, 0)).toBe(false);
-    expect(awayAtStart(7 * 24 * 60 * 60_000, null, now, now - 8 * 24 * 60 * 60_000)).toBe(true);
   });
 });
 

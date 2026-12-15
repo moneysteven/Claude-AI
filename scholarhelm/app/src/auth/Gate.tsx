@@ -7,7 +7,6 @@ import { lazy, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Alert, Button, Skeleton } from '../design';
 import { AuthLayout } from './AuthLayout';
-import { LockScreen } from './PhoneLock';
 import { mfaRequired, useAuth } from './AuthProvider';
 
 // First-run and authenticator screens are seen rarely, so they are
@@ -31,8 +30,6 @@ export function Gate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  // A phone with a PIN: the saved sign-in waits, sealed, for the PIN or Face ID.
-  if (!auth.session && auth.pinLocked) return <LockScreen cold onOpen={() => undefined} />;
   if (!auth.session) return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
   if (auth.recovery) return <ResetPassword />;
 

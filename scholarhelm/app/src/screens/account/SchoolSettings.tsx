@@ -1,10 +1,10 @@
 // School settings (school admin): class names, the grading scale and the list of
 // incident types. Both belong to the school; every change is recorded in
 // the audit log by the database.
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useFreshCheck } from '../../auth/FreshCheck';
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Save, Trash2 } from 'lucide-react';
-import { Alert, Button, buttonClass, Card, ErrorState, PageHeader, Skeleton, TextField, Toggle } from '../../design';
+import { Alert, Button, Card, ErrorState, PageHeader, Skeleton, TextField, Toggle } from '../../design';
 import { t } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/grades';
@@ -289,6 +289,7 @@ function SchoolCrest({ school }: { school: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const show = useCallback(async (path: string | null) => {
     if (!path) return setPreview(null);
     try {
@@ -322,11 +323,10 @@ function SchoolCrest({ school }: { school: string }) {
         <p className="text-ink-600">{t('crest.body')}</p>
         {preview && <img src={preview} alt={t('crest.current')} width={96} height={96} className="size-24 rounded-control bg-page object-contain p-2" />}
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? t('crest.savedTitle') : t('crest.notSaved')}>{result.text}</Alert>}
-        <label className={`${buttonClass('secondary')} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
-          <ImagePlus aria-hidden="true" className="size-5" /> {busy ? t('crest.sending') : t('crest.choose')}
-          <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-label={t('crest.choose')} disabled={busy}
-            onChange={(e) => { void pick(e.target.files?.[0]); e.currentTarget.value = ''; }} />
-        </label>
+        {/* A visible button opens the hidden file picker, so keyboard focus is always on something you can see. */}
+        <input ref={picker} type="file" accept="image/png,image/jpeg" hidden tabIndex={-1} aria-hidden="true"
+          onChange={(e) => { void pick(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
+        <Button variant="secondary" icon={ImagePlus} busy={busy} onClick={() => picker.current?.click()}>{t('crest.choose')}</Button>
       </div>
     </Card>
   );

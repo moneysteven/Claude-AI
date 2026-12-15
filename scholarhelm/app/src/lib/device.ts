@@ -1,6 +1,6 @@
 // Is this a computer or a phone? Step 3: on a computer the sign-in screen
-// shows the password first, and there is no PIN or 5-minute lock; on a
-// phone (or tablet) Face ID or the PIN comes first. Decided from what the
+// shows the password first; on a phone (or tablet) Face ID or fingerprint
+// comes first. Decided from what the
 // browser says about its main pointer and the device name, so a narrow
 // computer window still counts as a computer.
 

@@ -15,9 +15,7 @@ import { whenScreenReady } from '../lib/ready';
 import { useSchoolKind } from '../lib/schoolKind';
 import { ROLE_LABEL } from '../lib/types';
 import { supabase } from '../lib/supabase';
-import { LockScreen, usePhoneLock } from '../auth/PhoneLock';
 import { AppStatusContext, DemoBanner } from './DemoBanner';
-import { IdleWatcher } from './IdleWatcher';
 import { OfflineStrip } from './OfflineStrip';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TabBar } from './TabBar';
@@ -72,7 +70,6 @@ export function AppShell() {
   const unread = useUnreadCount(session?.user.id, location.pathname);
   const dir = useDirection(location.pathname);
   const kind = useSchoolKind(active?.school?.id);
-  const lock = usePhoneLock();
 
   // Move focus to the new screen's title so screen-reader users hear where they are.
   // A screen that is still loading has no title yet: wait for it (up to 5 s),
@@ -98,9 +95,6 @@ export function AppShell() {
   }, [location.pathname]);
 
   if (!active) return null;
-  // Phones: after 5 minutes away, nothing is shown until Face ID, the PIN or the password (step 3).
-  // The family time limit still applies under the lock.
-  if (lock.locked) return <><IdleWatcher /><LockScreen cold={false} onOpen={lock.open} /></>;
   const tabs = navFor(active.role, kind);
   const many = (ctx?.memberships.length ?? 0) > 1;
   const p = ctx?.profile;
@@ -114,7 +108,6 @@ export function AppShell() {
         {t('shell.skip')}
       </a>
       <OfflineStrip />
-      <IdleWatcher />
       <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>
         <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
           <Link to={account} className="inline-flex min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden">

@@ -1,7 +1,6 @@
 // Step 3, "Locks and keys": the acceptance tests for the app side
 // (docs/PHASES.md). The server tests (pgTAP and the API test) are in
 // supabase/ and scripts/; this file checks what the browser does.
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
@@ -35,36 +34,6 @@ async function clockOffset(page: Page) {
   });
 }
 const moveClock = (page: Page, ms: number) => page.evaluate((n) => sessionStorage.setItem('test-clock-offset', String(n)), ms);
-
-const DB = process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'utf8' }).trim();
-const claims = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1]!, 'base64url').toString()) as Record<string, unknown>;
-
-async function pinCall(body: Record<string, unknown>, token?: string): Promise<{ status: number; body: Record<string, string> }> {
-  const res = await fetch(`${API}/functions/v1/pin`, {
-    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token ?? KEY}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
-  });
-  return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, string> };
-}
-
-/** A device key made outside the browser, with the signature the pin function asks for when a PIN is set. */
-async function deviceKeyFields() {
-  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
-  const publicKey = Buffer.from(await crypto.subtle.exportKey('spki', pair.publicKey)).toString('base64');
-  const signature = Buffer.from(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey,
-    new TextEncoder().encode(`scholarhelm-pin-set\n${publicKey}`))).toString('base64');
-  return { public_key: publicKey, signature };
-}
-
-/** Signs in as the demo parent on a phone and sets the PIN 482916 in Security. */
-async function setPinInApp(page: Page) {
-  await signInParent(page);
-  await page.goto('/settings/security');
-  await page.getByLabel('New PIN', { exact: true }).fill('482916');
-  await page.getByLabel('Type the PIN again', { exact: true }).fill('482916');
-  await page.getByRole('button', { name: 'Set PIN' }).click();
-  await expect(page.getByText('PIN set.', { exact: false })).toBeVisible();
-}
 
 async function signInParent(page: Page) {
   await signInWithEmail(page, 'demo.parent@demohigh.example');
@@ -158,7 +127,7 @@ test.describe('auth', () => {
     await expect(page.getByRole('button', { name: 'Continue with Email' })).toHaveCount(0);
     await computer.close();
 
-    // On a phone the password is one tap away, after Face ID or the PIN.
+    // On a phone the password is one tap away, after Face ID or fingerprint.
     const phone = await browser.newContext({ ...devices['Pixel 7'], baseURL: test.info().project.use.baseURL });
     const p2 = await phone.newPage();
     await p2.goto('/sign-in');
@@ -252,44 +221,31 @@ test.describe('session', () => {
     await b.ctx.close();
   });
 
-  test('phone asks for pin after 5 minutes away (app)', async ({ page }) => {
+  // Owner, 15 December 2026: once signed in, a person stays signed in on
+  // that device until they tap "Sign out". No sign-out or lock after time away.
+  test('stays signed in after a long time away (app)', async ({ page }) => {
     await clockOffset(page);
     await signInParent(page);
-    await expect(page.locator('[data-phone-lock]')).toHaveCount(0);
-    // The app goes to the background, and comes back 6 minutes later.
+    // The app goes to the background and comes back 2 hours later: nothing covers it.
     await page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await moveClock(page, 6 * 60_000);
+    await moveClock(page, 2 * 60 * 60_000);
     await page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    const lock = page.locator('[data-phone-lock]');
-    await expect(lock).toBeVisible();
-    // Nothing of the app shows behind it.
-    await expect(page.locator('[data-shell]')).toHaveCount(0);
-    // Without a PIN or Face ID on this phone, the password opens it again.
-    await lock.getByRole('button', { name: 'Use your password instead' }).click();
-    await lock.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await lock.getByRole('button', { name: 'Open', exact: true }).click();
     await expect(page.locator('[data-shell] #page-title')).toBeVisible();
-
-    // Opening the app cold after 6 minutes away also asks first.
-    await moveClock(page, 12 * 60_000);
-    await page.reload();
-    await expect(page.locator('[data-phone-lock]')).toBeVisible();
-  });
-
-  test('family signed out after the agreed time (app)', async ({ page }) => {
-    await clockOffset(page);
-    await signInParent(page);
-    await moveClock(page, 7 * 24 * 60 * 60_000 + 60_000);
-    await page.reload();
-    await page.waitForURL(/sign-in/);
-    await expect(page.getByText('You were signed out because the app was not used for a while.', { exact: false })).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('scholarhelm-auth'))).toBeNull();
+    // Opened again 30 days later: the saved sign-in is refreshed in the
+    // background and the app opens, with no sign-in screen.
+    await moveClock(page, 30 * 24 * 60 * 60_000);
+    await page.goto('/marks');
+    await expect(page.locator('[data-shell] #page-title')).toBeVisible();
+    await expect(page).toHaveURL(/\/marks$/);
+    await page.goto('/today');
+    await expect(page.locator('[data-shell] #page-title')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('scholarhelm-auth'))).toContain('refresh_token');
   });
 
   test('old driver phone secret cleared', async ({ page }) => {
@@ -303,124 +259,6 @@ test.describe('session', () => {
     const keys = await page.evaluate(() => Object.keys(localStorage));
     expect(keys.filter((k) => k.startsWith('scholarhelm-phone:'))).toEqual([]);
     expect(keys).toContain('scholarhelm-other');
-  });
-});
-
-test.describe('pin', () => {
-  test('no signal shows a clear message', async ({ page, context }) => {
-    await clockOffset(page);
-    await signInParent(page);
-    // A phone with a PIN set (the record only; nothing is sent to the server here).
-    await page.evaluate(() => localStorage.setItem('scholarhelm-pin-device', '00000000-0000-0000-0000-0000000000aa'));
-    await context.setOffline(true);
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    await moveClock(page, 6 * 60_000);
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    const lock = page.locator('[data-phone-lock]');
-    await expect(lock).toBeVisible();
-    await expect(lock.getByText('The PIN needs signal', { exact: false })).toBeVisible();
-    await context.setOffline(false);
-    await page.evaluate(() => localStorage.removeItem('scholarhelm-pin-device'));
-  });
-
-  // The tests below need the `pin` Edge Function running on the local
-  // stack (supabase/functions/pin).
-
-  test('setting a pin needs fresh sign-in', async ({ page }) => {
-    await signInParent(page);
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('scholarhelm-auth') ?? '{}') as { access_token: string; refresh_token: string });
-    const sessionId = claims(stored.access_token).session_id as string;
-    // The sign-in happened 10 minutes ago (as if): the server keeps the time
-    // of each proof; a refreshed token keeps the old time.
-    sql(`update auth.mfa_amr_claims set created_at = now() - interval '10 minutes', updated_at = now() - interval '10 minutes' where session_id = '${sessionId}'`);
-    const refreshed = await (await fetch(`${API}/auth/v1/token?grant_type=refresh_token`, {
-      method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: stored.refresh_token }),
-    })).json() as { access_token: string };
-    const stale = refreshed.access_token;
-    const res = await pinCall({ action: 'set', pin: '482916', ...(await deviceKeyFields()) }, stale);
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBe('reauth_required');
-    expect(sql(`select count(*) from private.trusted_phones where kind = 'pin' and session_id = '${sessionId}'`)).toBe('0');
-  });
-
-  test('stored only as a slow hash on the server', async ({ page }) => {
-    await setPinInApp(page);
-    const row = sql(`select pin_hash || '|' || (wrapping_key is not null) from private.trusted_phones
-      where kind = 'pin' and revoked_at is null and user_id = (select id from auth.users where email = 'demo.parent@demohigh.example')
-      order by created_at desc limit 1`);
-    const [hash, hasKey] = row.split('|');
-    expect(hash).toMatch(/^scrypt\$65536\$8\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
-    expect(hash).not.toContain('482916');
-    expect(hasKey).toBe('true');
-    // The browser cannot read the table.
-    const direct = await page.evaluate(async ([api, key]) => (await fetch(`${api}/rest/v1/trusted_phones?select=pin_hash`, { headers: { apikey: key! } })).status, [API, KEY]);
-    expect(direct).toBeGreaterThanOrEqual(400);
-  });
-
-  test('wrong device key refused', async ({ page }) => {
-    await setPinInApp(page);
-    const device = await page.evaluate(() => localStorage.getItem('scholarhelm-pin-device'));
-    expect(device).toMatch(/^[0-9a-f-]{36}$/);
-    const ch = await pinCall({ action: 'challenge', device_id: device });
-    expect(ch.status).toBe(200);
-    // Signed with a different key, with the right PIN.
-    const other = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
-    const signature = Buffer.from(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, other.privateKey,
-      new TextEncoder().encode(`scholarhelm-pin-unlock\n${device}\n${ch.body.nonce}`))).toString('base64');
-    const res = await pinCall({ action: 'unlock', device_id: device, nonce: ch.body.nonce, signature, pin: '482916' });
-    expect(res.status).toBe(401);
-    expect(res.body.error).toBe('bad_device');
-    expect(res.body.wrapping_key).toBeUndefined();
-  });
-
-  test('refresh token unreadable without pin', async ({ page }) => {
-    await setPinInApp(page);
-    const stored = await page.evaluate(() => localStorage.getItem('scholarhelm-auth') ?? '');
-    expect(stored.startsWith('pin:')).toBe(true);
-    expect(stored).not.toContain('refresh_token');
-    expect(stored).not.toContain('access_token');
-    // Opening the app again shows only the lock; the PIN opens it.
-    await page.reload();
-    const lock = page.locator('[data-phone-lock]');
-    await expect(lock).toBeVisible();
-    await expect(page.locator('[data-shell]')).toHaveCount(0);
-    await lock.getByLabel('Your 6-digit PIN').fill('482916');
-    await lock.getByRole('button', { name: 'Open with PIN' }).click();
-    await expect(page.locator('[data-shell] #page-title')).toBeVisible();
-    // Still sealed after opening.
-    expect((await page.evaluate(() => localStorage.getItem('scholarhelm-auth') ?? '')).startsWith('pin:')).toBe(true);
-  });
-
-  test('fifth wrong pin ends the session on the server', async ({ page }) => {
-    test.setTimeout(120_000);
-    await setPinInApp(page);
-    const device = await page.evaluate(() => localStorage.getItem('scholarhelm-pin-device'));
-    const sessionId = sql(`select session_id from private.trusted_phones where id = '${device}'`);
-    expect(sql(`select count(*) from auth.sessions where id = '${sessionId}'`)).toBe('1');
-    await page.reload();
-    const lock = page.locator('[data-phone-lock]');
-    await expect(lock).toBeVisible();
-    const ended = lock.getByText('Your PIN was switched off after too many tries.');
-    for (let i = 0; i < 12 && !(await ended.isVisible()); i++) {
-      await lock.getByLabel('Your 6-digit PIN').fill('593017');
-      await lock.getByRole('button', { name: 'Open with PIN' }).click();
-      const alert = lock.getByRole('alert').last();
-      await expect(alert).toBeVisible();
-      const text = (await alert.textContent()) ?? '';
-      const wait = /Wait (\d+) second/.exec(text);
-      // The server makes each try wait a little longer (1, 2, 4, 8 seconds).
-      await page.waitForTimeout(wait ? Number(wait[1]) * 1000 + 500 : 1500);
-    }
-    await expect(ended).toBeVisible();
-    expect(sql(`select count(*) from auth.sessions where id = '${sessionId}'`)).toBe('0');
-    expect(sql(`select (wrapping_key is null and pin_hash is null and revoked_at is not null) from private.trusted_phones where id = '${device}'`)).toBe('t');
-    expect(await page.evaluate(() => localStorage.getItem('scholarhelm-pin-device'))).toBeNull();
   });
 });
 

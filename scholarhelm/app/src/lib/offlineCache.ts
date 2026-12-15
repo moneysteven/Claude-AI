@@ -4,8 +4,8 @@
 // - Encrypted with a key that never leaves the browser (see vault.ts).
 //   Storage key names are one-way fingerprints, so they do not show which
 //   screen or pupil a copy is for.
-// - Kept per signed-in person, and wiped on sign-out (including the
-//   automatic sign-out after inactivity) or when someone else signs in.
+// - Kept per signed-in person, and wiped on sign-out (including
+//   "Sign out everywhere") or when someone else signs in.
 //   Sign-out also deletes the encryption key.
 // - At most 60 answers, each kept for at most 7 days, for every role.
 // - Nothing at all is kept when "Shared computer, don't save" was chosen.
