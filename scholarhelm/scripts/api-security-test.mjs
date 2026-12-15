@@ -114,9 +114,6 @@ try {
   check(r.status === 403 && r.json?.code === 'PT403', 'server functions return clear HTTP codes (403 not_allowed)', `got ${r.status} ${JSON.stringify(r.json)}`);
   r = await call('/rest/v1/rpc/auth_attempt_check', { method: 'POST', token: t1, body: { p_identifier_hash: 'a'.repeat(64) } });
   check(r.status === 401 || r.status === 403 || r.status === 404, 'signed in: the sign-in lockout functions are server-only', `got ${r.status}`);
-  // GraphQL is off: hosted projects start with it on, the app never uses it.
-  r = await call('/graphql/v1', { method: 'POST', token: t1, body: { query: '{ __schema { queryType { fields { name } } } }' } });
-  check(!r.json?.data?.__schema, 'attack › GraphQL answers nothing (switched off)', JSON.stringify(r.json).slice(0, 100));
 
   // 5. MFA with an authenticator app (TOTP, free)
   r = await call('/auth/v1/factors', { method: 'POST', token: t1, body: { factor_type: 'totp', friendly_name: 'Test phone' } });
@@ -203,6 +200,9 @@ try {
     r = await call('/rest/v1/rpc/open_student_record', { method: 'POST', token: tt2, body: { p_student: pupil, p_parts: ['attendance'] } });
     check(r.status === 200 && r.json?.attendance?.length > 0, 'teacher with the code: reads their pupils\' records', `got ${r.status}`);
 
+    // GraphQL is off: hosted projects start with it on, the app never uses it.
+    r = await call('/graphql/v1', { method: 'POST', token: tt2, body: { query: '{ __schema { queryType { fields { name } } } }' } });
+    check(!r.json?.data?.__schema, 'attack › GraphQL answers nothing (switched off)', JSON.stringify(r.json).slice(0, 100));
     // The upload inbox takes at most 10 unchecked files a day per person.
     const me = claims(tt2).sub;
     const tschool = (await call('/rest/v1/rpc/my_context', { method: 'POST', token: tt2, body: {} })).json.memberships[0].school.id;
