@@ -43,4 +43,8 @@ npm run checks:report      # writes docs/checks/latest.md
 
 The check script adds one demo conversation, one demo school alert and starts the demo driver's route for today, so the detail screens have something to open. Load the demo again afterwards (`./scripts/load-demo.sh --remove && ./scripts/load-demo.sh`) before running the other browser tests.
 
-Screenshots of every screen are made with `AUDIT_SHOTS=1 npm run audit:screens`. They are kept with the test run, not in the repository.
+The audit results are copied to `app/check-results/audit/` when the run ends, so a later browser test run does not wipe them before the report is written.
+
+Screenshots of every screen are made with `AUDIT_SHOTS=1 npm run audit:screens`. They are kept with the run results (`app/check-results/audit/shots/`), not in the repository.
+
+To run against a second local stack (for example while someone else uses the first one), set `SCHOLARHELM_TEST_DB_URL` and `SCHOLARHELM_DB_URL` to its database address and `E2E_PORT` to a free port for the app. Both addresses must be on this computer; the coverage and test scripts refuse any other.

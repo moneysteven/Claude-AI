@@ -40,7 +40,7 @@ const PROBE = readFileSync(path.join(import.meta.dirname, 'audit-probe.js'), 'ut
 const APP_TSX = readFileSync(path.join(import.meta.dirname, '../src/App.tsx'), 'utf8');
 const RESULTS_DIR = path.join(import.meta.dirname, '../test-results/audit');
 const RUN_ID = process.env.AUDIT_RUN_ID ?? '';
-const DB_URL = process.env.SCHOLARHELM_TEST_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB_URL = process.env.SCHOLARHELM_TEST_DB_URL ?? process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 // The test machine cannot reach the map tile server, so map tiles are
 // answered with a blank tile; everything else is the real app and server.
 const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');

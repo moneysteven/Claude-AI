@@ -30,7 +30,7 @@ describe('coverage', () => {
     const started = Date.now();
     const r = spawnSync(path.join(REPO, 'scripts/sql-coverage.sh'), { cwd: REPO, encoding: 'utf8', timeout: 1_800_000 });
     const file = path.join(APP, 'check-results/sql-coverage.json');
-    assert.ok(existsSync(file) && statSync(file).mtimeMs >= started - 1000, `the SQL coverage run did not finish:\n${r.stdout}\n${r.stderr}`);
+    assert.ok(existsSync(file) && statSync(file).mtimeMs >= started - 1000, `the SQL coverage run did not finish:\n${r.error ?? ""}\n${r.stdout ?? ""}\n${r.stderr ?? ""}`);
     const c = JSON.parse(readFileSync(file, 'utf8'));
     console.log(r.stdout);
     assert.equal(c.allTestsPassed, true, `some pgTAP tests failed under the profiler:\n${r.stdout}`);

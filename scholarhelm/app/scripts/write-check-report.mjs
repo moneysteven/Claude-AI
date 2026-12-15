@@ -6,8 +6,10 @@
 //   npm run checks:report
 //
 // Reads:
-//   test-results/audit/<project>.json       every screen, from e2e/audit-all.spec.ts
-//   test-results/audit/playwright.json      pass or fail of each audit-all test
+//   check-results/audit/<project>.json      every screen, from e2e/audit-all.spec.ts
+//   check-results/audit/playwright.json     pass or fail of each audit-all test
+//   (npm run audit:screens copies these out of test-results/, which the next
+//   Playwright run would wipe)
 //   check-results/e2e-playwright.json       journeys and ui tests (npm run checks:journeys)
 //   check-results/node-checks.tap           coverage and secret-scan tests (npm run checks:node)
 //   check-results/coverage/coverage-summary.json, check-results/sql-coverage.json
@@ -37,6 +39,10 @@ const FIXES = [
   ['Privacy', 'The data protection officer\'s email link was 20 px tall; now 44 px, and long addresses wrap.'],
   ['More / Me (primary teacher)', 'A long email address made the page 10 px wider than a 390 px phone; it now wraps.'],
   ['Fees (teacher without the fees role)', 'The screen had no page title, so it never counted as open and the screen reader had no heading; it now has one.'],
+  ['Every screen in Night', 'Grey secondary text was #71767b on #16181c groups (3.9 : 1); now #8b98a5 (6.0 : 1).'],
+  ['Every screen in Night (demo label)', 'The "Demo data - not real" label was black on dark gold (1.4 : 1); it now has its own text colour (9.4 : 1).'],
+  ['Broadcast (a family opening a school alert they cannot see; the admin\'s sent alert)', 'The waiting, error and "not available" states had no page title; now they have one.'],
+  ['Driver, every screen', 'After the server refused "remember this phone" (daily limit), the app asked again on every screen, logging an error each time; now it asks once per tab.'],
   ['Settings, Security', 'The app asked the sign-in server for Face ID phones even when that feature is off on the server, which logged an error; it now asks the server\'s settings first and says the feature is not switched on.'],
 ];
 
@@ -89,15 +95,15 @@ const dirty = git('status', '--porcelain', '--', '.').split('\n').filter((l) => 
 say('# Check results (step 1 check script)');
 say();
 say(`Written ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC from commit ${commit}${dirty ? ` with ${dirty} uncommitted change(s)` : ''}. How to read it: \`docs/CHECKS.md\`.`);
-say('Screenshots are not committed; they are kept with the test run (`app/test-results/audit/shots/`, made with `AUDIT_SHOTS=1`).');
+say('Screenshots are not committed; they are kept with the test run (`app/check-results/audit/shots/`, made with `AUDIT_SHOTS=1`).');
 say();
 
 // ---- audit-all
-const audit = playwrightOutcomes(path.join(APP, 'test-results/audit/playwright.json'));
-const results = Object.fromEntries(PROJECTS.map((p) => [p, read(path.join(APP, 'test-results/audit', `${p.replace(/\s+/g, '-')}.json`))]));
+const audit = playwrightOutcomes(path.join(APP, 'check-results/audit/playwright.json'));
+const results = Object.fromEntries(PROJECTS.map((p) => [p, read(path.join(APP, 'check-results/audit', `${p.replace(/\s+/g, '-')}.json`))]));
 say('## audit-all, in each of the six projects');
 say();
-if (!audit.ok) say('**The audit was not run this round** (no `test-results/audit/playwright.json`). Every cell below reads "not run".');
+if (!audit.ok) say('**The audit was not run this round** (no `check-results/audit/playwright.json`). Every cell below reads "not run".');
 say(`| Test | ${PROJECTS.join(' | ')} |`);
 say(`|---|${PROJECTS.map(() => '---').join('|')}|`);
 for (const t of AUDIT_TESTS) {

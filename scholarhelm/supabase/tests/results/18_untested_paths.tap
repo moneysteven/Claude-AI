@@ -1,0 +1,67 @@
+ok 1 - sign-in counter: an identifier that is not a hash is refused
+ok 2 - sign-in counter: checking with something that is not a hash is refused
+ok 3 - sign-in counter: a bad address is stored as empty, not refused
+ok 4 - sign-in counter: one failure still allows another try
+
+
+
+
+ok 5 - sign-in counter: five failures in 15 minutes stop further tries
+ok 6 - sign-in counter: it says how many seconds to wait
+
+ok 7 - sign-in counter: a good sign-in clears the failures
+ok 8 - sign-in counter: every attempt is in the audit log, by hash prefix only
+
+ok 9 - sign-in counter: a signed-in person cannot call it
+ok 10 - live mode: refused while go-live checks are unconfirmed
+ok 11 - live mode: refused while demo schools exist
+ok 12 - live mode: refused while demo accounts exist
+ok 13 - live mode: refused without the name of who turned it on
+ok 14 - live mode: allowed once everything is confirmed and the demo is gone
+ok 15 - live mode: the time it was turned on is kept
+ok 16 - settings: a second row is refused
+ok 17 - settings: the row cannot be deleted
+ok 18 - authenticator: nothing is logged before the code is confirmed
+ok 19 - authenticator: setting it up is written to the audit log
+ok 20 - route problems: a ready route has none
+ok 21 - route problems: an unknown route gives an empty list
+ok 22 - route problems: a route with no stops says so (R2)
+ok 23 - route problems: a route with no driver today says so (R5)
+ok 24 - route problems: a stop outside every parish is named (R2)
+ok 25 - route problems: a stop in another parish is named (R3)
+ok 26 - route problems: a route home must start near the school (R7)
+ok 27 - route problems: an unapproved cross-parish route says so (R3)
+ok 28 - route problems: a school with no map pin says so (R6)
+
+ok 29 - add class: a teacher cannot add a class
+
+ok 30 - add class: an empty name is refused
+ok 31 - add class: a grade outside the school's grades is refused
+ok 32 - add class: a name already used is refused
+ok 33 - add class: the admin adds a new class
+
+ok 34 - add class: a primary school only has grades 1 to 6
+
+ok 35 - create assessment: a teacher of another class cannot
+
+ok 36 - create assessment: the term must belong to the school
+ok 37 - create assessment: the highest score must be at least 1
+ok 38 - create assessment: the weight must be 0 to 100 percent
+ok 39 - create assessment: the class teacher creates it
+
+ok 40 - absence note: a teacher who does not teach the pupil cannot review it
+
+ok 41 - absence note: the pupil's teacher approves it
+ok 42 - absence note: approving turns the absence into "excused"
+ok 43 - absence note: a note cannot be reviewed twice
+ok 44 - absence note: the teacher can turn a note down
+ok 45 - absence note: the parent is told the note was approved
+ok 46 - absence note: the parent is told when a note is turned down
+ok 47 - clean-up: runs with a rule for every kind of data
+ok 48 - clean-up: a notification older than the rule is removed
+ok 49 - clean-up: a new notification is kept
+ok 50 - clean-up: an old incident is removed
+ok 51 - clean-up: attendance older than the rule is removed
+ok 52 - clean-up: marks are never removed automatically
+ok 53 - clean-up: sign-in attempts older than 90 days are removed
+1..53

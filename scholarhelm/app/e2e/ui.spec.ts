@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { getThrough, signInWithEmail } from './helpers';
 
-const DB_URL = process.env.SCHOLARHELM_TEST_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB_URL = process.env.SCHOLARHELM_TEST_DB_URL ?? process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
 test.describe('ui', () => {
   test('report button 44px', async ({ page }) => {
