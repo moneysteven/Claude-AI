@@ -29,11 +29,18 @@ const nav = (await import(NAV_FILE)) as {
 };
 const { allowedPaths, navFor } = nav;
 
+// axe as shipped, plus one setting for a second look: where a decorative
+// layer (a CSS ::before or ::after) stops axe deciding the background, look
+// past it. On these screens that layer only lightens the glass tab bar in
+// Day, so looking past it gives a darker background: the stricter answer.
+const AXE_SOURCE = readFileSync(path.join(import.meta.dirname, '../node_modules/axe-core/axe.min.js'), 'utf8');
+const AXE_PAST_PSEUDO = `${AXE_SOURCE}\n;axe.configure({ checks: [{ id: 'color-contrast', options: { ignorePseudo: true } }] });`;
+
 const PROBE = readFileSync(path.join(import.meta.dirname, 'audit-probe.js'), 'utf8');
 const APP_TSX = readFileSync(path.join(import.meta.dirname, '../src/App.tsx'), 'utf8');
 const RESULTS_DIR = path.join(import.meta.dirname, '../test-results/audit');
 const RUN_ID = process.env.AUDIT_RUN_ID ?? '';
-const DB_URL = process.env.SCHOLARHELM_TEST_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB_URL = process.env.SCHOLARHELM_TEST_DB_URL ?? process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 // The test machine cannot reach the map tile server, so map tiles are
 // answered with a blank tile; everything else is the real app and server.
 const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -50,6 +57,9 @@ const ONLY = process.env.AUDIT_ONLY ?? '';
 // builds (the tests run the real build), so it cannot be opened here.
 const ROUTES = [...APP_TSX.matchAll(/<Route\s+path="([^"]+)"/g)].map((m) => m[1]!);
 const NOT_IN_BUILD = ['/design-check'];
+// Every <Route ... path=...> must be one the line above could read, so a
+// route written another way can never be skipped without notice.
+const ROUTE_TAGS = [...APP_TSX.matchAll(/<Route\b[^>]*\bpath=/g)].length;
 
 function routeOf(url: string): string | null {
   const p = url.split('?')[0]!;
@@ -225,17 +235,25 @@ async function focusWalk(page: Page) {
   const seen = new Set<string>();
   let stops = 0;
   let complete = false;
+  let prev = '';
   for (let i = 0; i < MAX_TABS; i++) {
     await page.keyboard.press('Tab');
     const f = await probe<{ done: boolean; key?: string; desc?: string; visibleBox?: boolean; ring?: boolean; outline?: string }>(page, '__audit.focused()');
+    // A date box takes several Tabs (day, month, year) on the same control.
+    if (!f.done && f.key === prev) continue;
     if (f.done || seen.has(f.key!)) {
       complete = true;
       break;
     }
+    prev = f.key!;
     seen.add(f.key!);
     stops++;
     if (!f.visibleBox) faults.push(`focus went to something you cannot see: ${f.desc}`);
     else if (!f.ring) faults.push(`no visible focus ring: ${f.desc} (outline ${f.outline})`);
+  }
+  if (complete) {
+    const missed = await probe<string[]>(page, `__audit.unreached(${JSON.stringify([...seen])})`);
+    for (const m of missed) faults.push(`Tab never reaches ${m}`);
   }
   await probe(page, '__audit.unmark()');
   return { faults, stops, complete };
@@ -334,10 +352,24 @@ async function visitRole(browser: Browser, info: TestInfo, def: RoleDef, out: Re
         s.unnamed = names.unnamed;
         s.named = names.named;
         const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
-        s.contrastChecked = axe.passes.length + axe.violations.length + axe.incomplete.length > 0 || axe.inapplicable.length > 0;
+        // Every screen has text (at least its title), so axe must have looked at some.
+        s.contrastChecked = [...axe.passes, ...axe.violations, ...axe.incomplete].reduce((a, v) => a + v.nodes.length, 0) > 0;
         s.contrast = axe.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
         s.contrastIncomplete = axe.incomplete.reduce((a, v) => a + v.nodes.length, 0);
         s.contrastUnsure = axe.incomplete.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
+        if (axe.incomplete.length) {
+          // Second look at the undecided ones, past decorative layers.
+          const again = await new AxeBuilder({ page, axeSource: AXE_PAST_PSEUDO }).withRules(['color-contrast']).analyze();
+          const known = new Set(s.contrast.map((c) => c.split(': ')[0]));
+          for (const v of again.violations) {
+            for (const n of v.nodes) {
+              const t = n.target.join(' ');
+              if (!known.has(t)) s.contrast.push(`${t}: ${(n.any[0]?.message ?? v.help).slice(0, 200)} (seen past a decorative layer)`);
+            }
+          }
+          s.contrastUnsure = again.incomplete.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
+          s.contrastIncomplete = s.contrastUnsure.length;
+        }
         // Links found here, to open next.
         for (const { on, link } of def.follow ?? []) {
           if (!on.test(url)) continue;
@@ -421,16 +453,36 @@ test.describe('audit-all', () => {
   test('every screen', async ({ browser }, info) => {
     test.setTimeout(3 * 60 * 60 * 1000);
     expect(RUN_ID, 'AUDIT_RUN_ID is set by playwright.config.ts').not.toBe('');
+    expect(ROUTES.length, 'some <Route path=...> in App.tsx could not be read').toBe(ROUTE_TAGS);
     const out: Results = { runId: RUN_ID, project: info.project.name, complete: false, only: ONLY, screens: [], expected: [], missingRoutes: [], notes: [] };
     mkdirSync(RESULTS_DIR, { recursive: true });
     // One conversation, one school alert and a running route, so the detail
     // screens have something to open (local demo only; see the SQL file).
     if (!/127\.0\.0\.1|localhost/.test(DB_URL)) throw new Error('the check script only runs against the local demo database');
-    const fx = spawnSync('psql', ['-X', '-q', DB_URL, '-f', path.join(import.meta.dirname, 'fixtures/audit-extra.sql')], { encoding: 'utf8' });
-    expect(fx.status, `demo extras could not be added:\n${fx.stderr}`).toBe(0);
+    const extras = () => {
+      const fx = spawnSync('psql', ['-X', '-q', DB_URL, '-f', path.join(import.meta.dirname, 'fixtures/audit-extra.sql')], { encoding: 'utf8' });
+      expect(fx.status, `demo extras could not be added:\n${fx.stderr}`).toBe(0);
+    };
     const timed = new Set<string>();
     try {
-      for (const def of ACCOUNTS) await visitRole(browser, info, def, out, timed);
+      for (const def of ACCOUNTS) {
+        // Before each role, in case the demo was loaded again meanwhile
+        // (it removes the extras). If signing in fails, try once more after
+        // 20 seconds; a second failure is reported as a fault.
+        extras();
+        const before = out.screens.length;
+        await visitRole(browser, info, def, out, timed);
+        const failed = out.screens.slice(before).find((s) => s.path === '(sign in)');
+        if (failed) {
+          out.notes.push(`${def.key}: signing in failed once (${failed.openError}); tried again after 20 seconds`);
+          out.screens.splice(before);
+          timed.clear();
+          for (const s of out.screens) if (s.openTimeMs !== undefined || s.openTimeError) timed.add(s.route);
+          await new Promise((r) => setTimeout(r, 20_000));
+          extras();
+          await visitRole(browser, info, def, out, timed);
+        }
+      }
       // Every route in App.tsx was opened by at least one role.
       const opened = new Set(out.screens.filter((s) => s.opened).map((s) => s.route));
       out.missingRoutes = ROUTES.filter((r) => !NOT_IN_BUILD.includes(r) && !opened.has(r));
@@ -468,7 +520,11 @@ test.describe('audit-all', () => {
   });
 
   test('contrast AA', async ({}, info) => {
-    verdict(load(info), (s) => [...(s.contrastChecked ? [] : ['axe did not run']), ...s.contrast.map((c) => `contrast: ${c}`)]);
+    verdict(load(info), (s) => [
+      ...(s.contrastChecked ? [] : ['axe did not run']),
+      ...(s.theme && s.theme.dark === s.theme.expectDark ? [] : ['checked in the wrong theme']),
+      ...s.contrast.map((c) => `contrast: ${c}`),
+    ]);
   });
 
   test('keyboard focus visible', async ({}, info) => {

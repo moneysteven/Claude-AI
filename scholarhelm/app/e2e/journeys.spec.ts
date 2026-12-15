@@ -19,7 +19,7 @@ async function focused(page: Page): Promise<Focus | null> {
     const el = document.activeElement;
     if (!el || el === document.body) return null;
     const label = el.labels && el.labels[0] ? el.labels[0].textContent : '';
-    const name = (el.getAttribute('aria-label') || label || el.textContent || el.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim();
+    const name = (el.getAttribute('aria-label') || label || el.innerText || el.textContent || el.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim();
     const g = el.closest('[role="radiogroup"], [role="tablist"]');
     return { role: el.getAttribute('role') || el.tagName.toLowerCase(), name, group: g ? g.getAttribute('aria-label') || '' : '', tag: el.tagName.toLowerCase() };
   })()`)) as Focus | null;
@@ -94,7 +94,8 @@ async function signInWithKeyboard(page: Page, tile: RegExp, email: string) {
 test.describe('journeys', () => {
   test('sign in and take the register with keyboard only', async ({ page }) => {
     await signInWithKeyboard(page, /^Teacher\b/, 'demo.teacher@demohigh.example');
-    await tabTo(page, { name: /take the register/i, role: /^(a|link)$/ });
+    // The Today card says "Take the register", or "Register taken" once it is saved today.
+    await tabTo(page, { name: /^(take the register|register taken)/i, role: /^(a|link)$/ });
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-shell] #page-title')).toHaveText(/^Register /);
     // Mark the first pupil Absent with Space, see the count change, then

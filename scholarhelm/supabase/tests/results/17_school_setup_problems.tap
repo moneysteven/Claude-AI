@@ -1,0 +1,16 @@
+
+ok 1 - setup problems: the admin of a school with no problems gets an empty list
+ok 2 - setup problems: an admin cannot ask about another school
+
+ok 3 - setup problems: the admin of school B sees one problem
+ok 4 - setup problems: it is the school type problem
+ok 5 - setup problems: the problem names the school and its type in plain words
+
+ok 6 - setup problems: the admin must have used the authenticator code (aal2)
+
+ok 7 - setup problems: a teacher cannot ask
+
+ok 8 - setup problems: a parent cannot ask
+
+ok 9 - setup problems: a signed-out visitor cannot ask
+1..9

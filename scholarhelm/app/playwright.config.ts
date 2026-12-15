@@ -9,6 +9,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 // One id per run, so the audit never reads results left by an earlier run.
 process.env.AUDIT_RUN_ID ??= String(Date.now());
+// E2E_PORT lets two copies of the app be tested side by side without one
+// run quietly reusing the other's server.
+const PORT = Number(process.env.E2E_PORT ?? 4173);
 
 const phoneBase = { ...devices['Pixel 7'] };
 const audit = (width: number, height: number, mobile: boolean, colorScheme: 'light' | 'dark') => ({
@@ -25,7 +28,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'off',
     screenshot: 'off',
   },
@@ -39,8 +42,8 @@ export default defineConfig({
     { name: 'computer night', ...audit(1440, 900, false, 'dark') },
   ],
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:4173',
+    command: `npm run build && npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: true,
     timeout: 120_000,
   },
