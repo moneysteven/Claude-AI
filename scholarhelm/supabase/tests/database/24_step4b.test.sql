@@ -249,5 +249,29 @@ select throws_ok(format('select public.staff_search(%L, %L)', tests.uid('school_
 select tests.login('student_a1');
 select throws_ok(format('select public.staff_search(%L, %L)', tests.uid('school_a'), 'Parentone'), 'PT403', null, 'search: students cannot search');
 
+-- =====================================================================
+-- primary › new features work for primary schools
+-- (school_b is a primary school; its class gets a school-chosen name.)
+-- =====================================================================
+reset role;
+update public.classes set name = '1 Blue' where id = tests.uid('class_4b');
+select tests.login('admin_b');
+select ok(public.add_calendar_event(tests.uid('school_b'), 'Harvest assembly', (now() at time zone 'America/Jamaica')::date + 3) is not null, 'primary: the admin adds to the calendar');
+select tests.login('teacher_b');
+create temp table slip_b on commit drop as
+  select public.send_permission_slip(tests.uid('class_4b'), 'Walk to the park', null, (now() at time zone 'America/Jamaica')::date + 6, (now() at time zone 'America/Jamaica')::date + 4) as id;
+grant select on slip_b to public;
+select is(public.open_meeting_slots(tests.uid('school_b'), (now() at time zone 'America/Jamaica')::date + 6, '14:00', 2, 10), 2, 'primary: the teacher opens meeting times');
+select ok(public.staff_search(tests.uid('school_b'), '1 Blue') -> 'classes' @> '[{"name": "1 Blue"}]', 'primary: search finds the class by its own name');
+select lives_ok(format('select public.save_report_card(%L, %L, %L, true)', tests.uid('student_b1'), tests.uid('term_b'), 'A happy term.'), 'primary: the form teacher releases a report');
+select tests.login('parent_b');
+select ok(public.school_calendar(tests.uid('school_b'), (now() at time zone 'America/Jamaica')::date, (now() at time zone 'America/Jamaica')::date + 30)
+          @> '[{"title": "Harvest assembly"}]', 'primary: the family sees the calendar');
+select lives_ok(format('select public.answer_permission_slip(%L, %L, true)', (select id from slip_b), tests.uid('student_b1')), 'primary: the parent answers the slip');
+select ok(public.book_meeting((select (x ->> 'slot_id')::uuid from jsonb_array_elements(public.family_meetings() -> 'free') x limit 1), tests.uid('student_b1')) is not null,
+  'primary: the parent books a meeting');
+select is(public.weekly_summary() -> 'children' -> 0 ->> 'class', '1 Blue', 'primary: the weekly card shows the school''s class name');
+select is(public.term_report(tests.uid('student_b1'), tests.uid('term_b')) ->> 'class', '1 Blue', 'primary › new features work for primary schools');
+
 select * from finish();
 rollback;

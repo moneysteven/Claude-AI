@@ -572,15 +572,16 @@ declare
   today date := (now() at time zone 'America/Jamaica')::date;
   t1 uuid := (select id from auth.users where email = 'demo.teacher@demohigh.example');
   pt uuid := (select id from auth.users where email = 'demo.primary.teacher@demoprimary.example');
+  pt1 uuid := (select id from auth.users where email = 'demo.primary.teacher1@demoprimary.example');
   c7a uuid := (select id from public.classes where school_id = s and name = '7A');
   c1b uuid := (select id from public.classes where school_id = ps and name = '1 Blue');
 begin
   -- Permission slips (DEMO trips).
   insert into public.permission_slips (school_id, class_id, title, details, event_on, reply_by, created_by) values
     (s, c7a, 'Trip to Hope Gardens (DEMO)', 'Science walk. Bring lunch, water and a hat. Back by 2:30 pm.', today + 9, today + 5, t1);
-  if c1b is not null and pt is not null then
+  if c1b is not null and pt1 is not null then
     insert into public.permission_slips (school_id, class_id, title, details, event_on, reply_by, created_by) values
-      (ps, c1b, 'Visit to the fire station (DEMO)', 'A short walk with the class. Back before lunch.', today + 7, today + 4, pt);
+      (ps, c1b, 'Visit to the fire station (DEMO)', 'A short walk with the class. Back before lunch.', today + 7, today + 4, pt1);
   end if;
   -- A released term report for Kemar (DEMO comment).
   insert into public.report_cards (school_id, student_id, term_id, status, form_teacher_comment, published_at, published_by)
@@ -592,7 +593,7 @@ begin
     from generate_series(0, 3) g;
   if pt is not null then
     insert into public.meeting_slots (school_id, teacher_id, starts_at, minutes, place)
-    select ps, pt, ((today + 6)::timestamp + time '14:00' + make_interval(mins => g * 10)) at time zone 'America/Jamaica', 10, '1 Blue classroom (DEMO)'
+    select ps, pt, ((today + 6)::timestamp + time '14:00' + make_interval(mins => g * 10)) at time zone 'America/Jamaica', 10, '3 Blue classroom (DEMO)'
       from generate_series(0, 2) g;
   end if;
 end;

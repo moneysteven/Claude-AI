@@ -246,3 +246,37 @@ test.describe('step 4b search', () => {
     await expect(page.getByLabel('Name, student number or class')).toHaveCount(0);
   });
 });
+
+test.describe.serial('step 4b primary', () => {
+  test.afterAll(() => {
+    sql(`delete from public.permission_slip_replies r using public.permission_slips s where s.id = r.slip_id and s.title = 'Visit to the fire station (DEMO)'`);
+    sql(`delete from public.meeting_bookings b using public.meeting_slots s where s.id = b.slot_id and s.place = '3 Blue classroom (DEMO)'`);
+  });
+
+  test('primary › new features work for primary schools', async ({ page }) => {
+    await signInWithEmail(page, 'demo.primary.parent@demoprimary.example');
+    await getThrough(page);
+    await page.goto('/more');
+    for (const name of ['School calendar', 'Weekly summary', 'Permission slips', 'Parent and teacher meetings', 'Term report']) {
+      await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible();
+    }
+    // Weekly summary: one card per child, with the school's own class names.
+    await page.goto('/summary');
+    await expect(page.locator('[data-week-card]')).toHaveCount(2);
+    await expect(page.getByRole('region', { name: /· 1 Blue$/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: /· 3 Blue$/ })).toBeVisible();
+    // Permission slip for 1 Blue.
+    await page.goto('/slips');
+    const card = page.getByRole('region', { name: /Visit to the fire station \(DEMO\)/ });
+    await card.getByRole('button', { name: /^Yes, .* may go$/ }).click();
+    await expect(card.locator('[data-answer="yes"]')).toBeVisible();
+    // A meeting with the 3 Blue teacher.
+    await page.goto('/meetings');
+    await page.getByRole('button', { name: /^Book / }).first().click();
+    await expect(page.getByText(/^Booked with /)).toBeVisible();
+    // Calendar.
+    await page.goto('/calendar');
+    await expect(page.locator('[data-calendar]')).toBeVisible();
+    await noSeriousA11yProblems(page);
+  });
+});
