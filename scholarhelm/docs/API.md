@@ -384,6 +384,8 @@ Every function below is `security definer`, starts by checking the sign-in, and 
 | `{action: 'schools', parish}` | 200 `{schools: [{id, name, short_code, school_type}]}`, the schools of that parish only (no list of every school) |
 | `{action: 'claim', email \| school_code + student_number, code, password}` | 200 `{ok, login}`; 400 `weak_password` (under 15 characters or refused by Supabase Auth), 400 or 429 `wrong_code` with `wait_seconds` (the growing waits of step 3), 400 `new_code_needed` after 5 wrong codes, 400 `invalid_input` |
 
+Step 4c: a parent's `children` may name a student number from a student row in the same call. `people_import_prepare` returns the students first, then everyone else; `accounts_finish` links the parent to those children by number (it refuses with `not_found` if the child was not made). If any account in the call cannot be made, `create_accounts` calls `accounts_undo(p_setup)` (service key only: removes the links, the membership and a student record that set-up made, and voids the code) for every account it made, deletes those sign-in accounts, voids the codes not reached, and answers 502 `{error: 'import_undone', row}`.
+
 A used code never works again. `people_new_setup_code(p_school, p_user)` (school admin, fresh sign-in) makes a new code for an existing account (a membership or student id) and cancels the old one.
 
 ### Undo and SBA stages

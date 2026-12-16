@@ -114,7 +114,7 @@ export const STEP4_EN = {
   'code.slipSteps': 'Open {link}, enter this code and choose a password of at least 15 characters.',
   'import.title': 'Import from a spreadsheet',
   'import.intro': 'Choose an Excel (.xlsx) or CSV file (Google Sheets and Numbers can save either), or copy the cells and paste them below.',
-  'import.columns': 'Columns: Kind (student, parent, teacher or school admin), First name, Last name, Email, Phone, Student number, Class, Children (student numbers) and Relationship. A parent\'s children must already be on ScholarHelm JA, so import students first.',
+  'import.columns': 'Columns: Kind (student, parent, teacher or school admin), First name, Last name, Email, Phone, Student number, Class, Children (student numbers) and Relationship. Parents and their children can be in the same file: a parent\'s Children column can name students already on ScholarHelm JA or students in this file. Students are added first, then parents. Nothing is added unless every row is right.',
   'import.file': 'Choose an Excel or CSV file',
   'import.paste': 'Or paste the cells here',
   'import.read': 'Read the list',

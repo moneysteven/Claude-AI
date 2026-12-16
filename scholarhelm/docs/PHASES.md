@@ -422,6 +422,7 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 
 2. **Green calendar dots.** The dot on days with something uses the brand green token (`accent`), as the owner first asked ("a little green dot"); white on the chosen day.
 3. **Excel (.xlsx) files in the people import.** Read on the admin's computer with one small pinned zip library (fflate 0.8.3, MIT) and our own reading of the sheet XML and the shared text list. Limits: file 2 MB, unpacked 8 MB an entry and 20 MB in all (stops as soon as it passes), 2,000 zip entries, 50 sheets, 1,000 rows, 50 columns; a DOCTYPE or ENTITY is refused; a formula cell refuses the whole file; cells starting with = + - @, tab or carriage return are still refused by the server in free-text columns; the same fresh sign-in check before accounts are made.
+4. **Parents and their children in one import file.** A parent row's Children column can name a student in the same file. The whole file is checked first; students are made first, then parents; if any account cannot be made, every account made in that call is undone (`accounts_undo`), so an import is all or nothing. The import screen's wording says so.
 
 **Acceptance tests (step 4c)**
 - `slips › answer needs a signature` (pgTAP, API)
@@ -442,6 +443,12 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 - `admin › xlsx formula cells refused` (unit)
 - `admin › xlsx zip bomb refused` (unit)
 - `admin › import people from xlsx`: a formula file refused before anything is sent, then a clean file previewed and imported (Playwright)
+- `import › parent row names a child in the same file` (pgTAP)
+- `import › parent linked to the child from the same file and the child already at the school` (pgTAP)
+- `import › undo removes the links` (pgTAP)
+- `import › parents and children in one file` (API)
+- `import › all or nothing: one failed account undoes the import` (API, with a fault planted for the test)
+- `admin › import parents and their children in one file` (Playwright)
 - `calendar › dots are the brand green (Day)` and `(Night)`: the dot uses the brand green token, at least 3:1 against the card (Playwright)
 
 ---

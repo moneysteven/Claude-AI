@@ -1,4 +1,5 @@
-// Import people from a spreadsheet (step 4, school admin). The file is read
+// Import people from a spreadsheet (step 4, school admin; Excel files and
+// parents with their children in one file since step 4c). The file is read
 // on this computer only to show a preview; `create_accounts` checks every
 // column again on the server (phone +1876, formula cells refused in names,
 // classes and children that exist), adds nobody unless every row is right,
@@ -128,7 +129,8 @@ export default function Import() {
                       <li key={i} className="flex min-h-12 items-center justify-between gap-3 py-2">
                         <span className="font-semibold">{`${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()}</span>
                         <span className="text-caption text-ink-600">
-                          {[KIND_KEYS[normKind(p.kind)] ? t(KIND_KEYS[normKind(p.kind)]!) : p.kind ?? '', p.class].filter(Boolean).join(' · ')}
+                          {[KIND_KEYS[normKind(p.kind)] ? t(KIND_KEYS[normKind(p.kind)]!) : p.kind ?? '', p.class,
+                            normKind(p.kind) === 'parent' && p.children ? t('import.childrenOf', { numbers: p.children }) : null].filter(Boolean).join(' · ')}
                         </span>
                       </li>
                     ))}

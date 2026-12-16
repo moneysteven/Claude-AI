@@ -1,6 +1,7 @@
 // ScholarHelm JA - step 4c API tests against the LOCAL Supabase stack
 // (Wednesday 16 December 2026).
 //   slips ›    signed permission slip answers
+//   import ›   parents and their children in one file, all or nothing
 //
 // Run with:  ./scripts/test-api.sh   (it reads the local keys for you)
 // Needs psql on PATH and the demo loaded. Every account made here is fake
@@ -118,23 +119,68 @@ async function slips() {
   sql(`delete from public.permission_slip_replies where slip_id = '${slip}' and student_id = '${child}'`);
 }
 
+async function oneFileImport() {
+  const school = ctx.school;
+  const n = String(stamp % 100000).padStart(5, '0');
+  const people = [
+    { kind: 'parent', first_name: 'Opal', last_name: 'Apionefile', email: `api-step4c-opal-${stamp}@example.test`, children: `API-${n}1`, relationship: 'mother' },
+    { kind: 'student', first_name: 'Omar', last_name: 'Apionefile', student_number: `API-${n}1`, class: '7A' },
+  ];
+  let r = await fn('create_accounts', { school_id: school, source: 'import', people }, ctx.admin.token);
+  const kinds = r.json?.accounts?.map((a) => a.kind).join(',');
+  check(r.status === 200 && kinds === 'student,parent' && r.json.accounts.every((a) => a.ok && a.code), 'import › parents and children in one file (API)', show(r));
+  for (const a of r.json?.accounts ?? []) made.push(sql(`select id from auth.users where email = '${a.login}'`));
+  check(sql(`select count(*) from public.guardian_links g join public.students s on s.id = g.student_id
+              join auth.users u on u.id = g.guardian_user_id where s.student_number = 'API-${n}1' and u.email = 'api-step4c-opal-${stamp}@example.test'`) === '1',
+    'import: the parent is linked to the child added by the same file');
+
+  // All or nothing: a fault planted for this test makes the parent's account fail after the student was made.
+  sql(`create or replace function public.api_step4c_fault() returns trigger language plpgsql as $f$
+       begin if (select first_name from public.profiles where id = new.user_id) = 'Faultplanted' then raise exception 'planted fault'; end if; return new; end $f$`);
+  sql(`create trigger api_step4c_fault before insert on public.memberships for each row execute function public.api_step4c_fault()`);
+  try {
+    const bad = [
+      { kind: 'parent', first_name: 'Faultplanted', last_name: 'Apionefile', email: `api-step4c-fault-${stamp}@example.test`, children: `API-${n}2` },
+      { kind: 'student', first_name: 'Ossie', last_name: 'Apionefile', student_number: `API-${n}2`, class: '7A' },
+    ];
+    r = await fn('create_accounts', { school_id: school, source: 'import', people: bad }, ctx.admin.token);
+    check(r.status === 502 && r.json?.error === 'import_undone', 'import › all or nothing: one failed account undoes the import (API)', show(r));
+    check(sql(`select count(*) from public.students where student_number = 'API-${n}2'`) === '0'
+      && sql(`select count(*) from auth.users where email in ('api-step4c-fault-${stamp}@example.test', 'api-${n}2@dhs.students.scholarhelm.invalid')`) === '0',
+      'import: after the undo there is no student record and no sign-in account');
+    check(sql(`select count(*) from private.account_setups where login_email in ('api-step4c-fault-${stamp}@example.test', 'api-${n}2@dhs.students.scholarhelm.invalid') and voided_at is null`) === '0',
+      'import: no code from the undone import works');
+  } finally {
+    sql('drop trigger if exists api_step4c_fault on public.memberships');
+    sql('drop function if exists public.api_step4c_fault()');
+  }
+}
+
 async function main() {
   ctx.school = sql(`select id from public.schools where short_code = 'DHS' and is_demo`);
   if (!ctx.school) throw new Error('Load the demo first (./scripts/load-demo.sh).');
   ctx.admin = await person('admin', ctx.school, 'school_admin');
   check(Boolean(ctx.admin.token), 'setup: the fake admin is signed in with the authenticator code');
   await slips();
+  await oneFileImport();
 }
 
 async function cleanup() {
-  for (const id of made.filter(Boolean)) {
+  try {
+    sql(`delete from public.guardian_links g using public.students s where s.id = g.student_id and s.student_number like 'API-%'`);
+  } catch (e) { console.log(`# cleanup: ${e.message}`); }
+  // Newest first: the admin goes last, after the links and codes it made.
+  for (const id of made.filter(Boolean).reverse()) {
     try {
       sql(`delete from public.permission_slip_replies where answered_by = '${id}'`);
       sql(`delete from public.guardian_links where guardian_user_id = '${id}'`);
+      sql(`update public.students set user_id = null where user_id = '${id}'`);
       sql(`delete from public.memberships where user_id = '${id}'`);
+      sql(`delete from private.account_setups where user_id = '${id}' or created_by = '${id}'`);
       await call(`/auth/v1/admin/users/${id}`, { method: 'DELETE', key: SERVICE, token: SERVICE });
     } catch (e) { console.log(`# cleanup: ${e.message}`); }
   }
+  sql(`delete from public.students where student_number like 'API-%' and user_id is null`);
 }
 
 try { await main(); } catch (e) { check(false, 'step 4c API tests ran to the end', e.message); }

@@ -25,6 +25,7 @@ export function accountError(error: string, body: Record<string, unknown>): stri
     const errs = (body.errors as { message: string }[] | undefined) ?? [];
     return errs.map((e) => e.message).join(' ') || t('invite.errRequired');
   }
+  if (error === 'import_undone') return t('import.undone');
   return friendlyError({ message: error, details: typeof body.detail === 'string' ? body.detail : undefined });
 }
 

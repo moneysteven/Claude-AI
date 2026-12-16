@@ -281,8 +281,9 @@ create temp table import_ok on commit drop as select public.people_import_prepar
     {"kind":"school admin","first_name":"Abe","last_name":"New","email":"abe.new@demo.example","phone":"876-555-0123"}]') as r;
 grant select on import_ok to public;
 select is((select jsonb_array_length(r -> 'accounts') from import_ok), 3, 'admin › import people from csv (server: three accounts ready)');
-select is((select r -> 'accounts' -> 1 ->> 'login' from import_ok), 'dhs-0501@dhs.students.scholarhelm.invalid', 'import: a student signs in with the school code and number');
-select is((select r -> 'accounts' -> 0 ->> 'login' from import_ok), 'tia.new@demo.example', 'import: emails are kept in lower case');
+-- Step 4c: students are made first, so each account is found by its kind, not its place in the list.
+select is((select x ->> 'login' from import_ok, jsonb_array_elements(r -> 'accounts') x where x ->> 'kind' = 'student'), 'dhs-0501@dhs.students.scholarhelm.invalid', 'import: a student signs in with the school code and number');
+select is((select x ->> 'login' from import_ok, jsonb_array_elements(r -> 'accounts') x where x ->> 'kind' = 'teacher'), 'tia.new@demo.example', 'import: emails are kept in lower case');
 reset role;
 select is(private.refuse_formula_cell('Shanice'), 'Shanice', 'import: the formula guard still lets plain names through');
 

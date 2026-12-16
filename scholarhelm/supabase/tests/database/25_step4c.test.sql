@@ -139,5 +139,56 @@ select ok(exists (select 1 from public.audit_log where table_name = 'permission_
 select throws_ok('update public.permission_slip_replies set signature_kind = ''drawn'', signature = null', '23514', null,
   'slips: a drawn answer must have a drawing (database rule)');
 
+-- =====================================================================
+-- import › parents and their children in one file
+-- =====================================================================
+select tests.login('admin_a');
+create temp table one_file on commit drop as
+  select public.people_import_prepare(tests.uid('school_a'), '[
+    {"kind": "parent", "first_name": "Opal", "last_name": "Onefile", "email": "opal.onefile@demo.example", "children": "DHS-0600; DHS-0001", "relationship": "mother"},
+    {"kind": "student", "first_name": "Omar", "last_name": "Onefile", "student_number": "DHS-0600", "class": "7A"}]'::jsonb) as r;
+grant select on one_file to public;
+select is((select r ->> 'ok' from one_file), 'true', 'import › parent row names a child in the same file');
+select is((select r -> 'accounts' -> 0 ->> 'kind' || ',' || (r -> 'accounts' -> 1 ->> 'kind') from one_file), 'student,parent',
+  'import: students are made first, then parents');
+select is(public.people_import_prepare(tests.uid('school_a'), '[
+    {"kind": "parent", "first_name": "Ola", "last_name": "Nofile", "email": "ola.nofile@demo.example", "children": "DHS-0699"}]'::jsonb) -> 'errors' -> 0 ->> 'field',
+  'children', 'import: a child in neither the school nor the file is refused');
+select is(public.people_import_prepare(tests.uid('school_a'), '[
+    {"kind": "parent", "first_name": "Ola", "last_name": "Nofile", "email": "ola.nofile2@demo.example", "children": "DHS-0698"},
+    {"kind": "student", "first_name": "Bad", "last_name": "Row", "student_number": "DHS-0698", "class": "No such class"}]'::jsonb) ->> 'ok',
+  'false', 'import: a bad student row refuses the whole file, parent included');
+reset role;
+insert into auth.users (id, email, aud, role) values
+  (tests.uid('one_student'), (select r -> 'accounts' -> 0 ->> 'login' from one_file), 'authenticated', 'authenticated'),
+  (tests.uid('one_parent'), 'opal.onefile@demo.example', 'authenticated', 'authenticated');
+set local role service_role;
+select throws_ok(format('select public.accounts_finish(%L, %L)', (select r -> 'accounts' -> 1 ->> 'setup_id' from one_file), tests.uid('one_parent')),
+  'PT404', null, 'import: a parent cannot be finished before the child from the same file exists');
+select lives_ok(format('select public.accounts_finish(%L, %L)', (select r -> 'accounts' -> 0 ->> 'setup_id' from one_file), tests.uid('one_student')),
+  'import: the student from the file is made');
+select lives_ok(format('select public.accounts_finish(%L, %L)', (select r -> 'accounts' -> 1 ->> 'setup_id' from one_file), tests.uid('one_parent')),
+  'import: then the parent');
+reset role;
+select is((select count(*)::int from public.guardian_links g join public.students s on s.id = g.student_id
+            where g.guardian_user_id = tests.uid('one_parent') and s.student_number in ('DHS-0600', 'DHS-0001')), 2,
+  'import › parent linked to the child from the same file and the child already at the school');
+-- All or nothing: the Edge Function undoes every account of a failed import.
+set local role authenticated;
+select throws_ok(format('select public.accounts_undo(%L)', (select r -> 'accounts' -> 1 ->> 'setup_id' from one_file)), '42501', null,
+  'import: accounts_undo is not for the browser');
+reset role;
+set local role service_role;
+select lives_ok(format('select public.accounts_undo(%L)', (select r -> 'accounts' -> 1 ->> 'setup_id' from one_file)), 'import: the parent is undone');
+select lives_ok(format('select public.accounts_undo(%L)', (select r -> 'accounts' -> 0 ->> 'setup_id' from one_file)), 'import: the student is undone');
+reset role;
+select is((select count(*)::int from public.guardian_links where guardian_user_id = tests.uid('one_parent')), 0, 'import › undo removes the links');
+select is((select count(*)::int from public.students where student_number = 'DHS-0600'), 0, 'import: undo removes the student record it made');
+select is((select count(*)::int from public.memberships where user_id in (tests.uid('one_parent'), tests.uid('one_student'))), 0, 'import: undo removes the memberships');
+select is((select count(*)::int from private.account_setups where id in (select (x ->> 'setup_id')::uuid from one_file, jsonb_array_elements(r -> 'accounts') x)
+            and voided_at is not null and user_id is null), 2, 'import: undone codes never work');
+select ok(exists (select 1 from public.audit_log where table_name = 'students' and action = 'delete' and old_data ->> 'student_number' = 'DHS-0600'),
+  'import: the undo is in the audit log');
+
 select * from finish();
 rollback;

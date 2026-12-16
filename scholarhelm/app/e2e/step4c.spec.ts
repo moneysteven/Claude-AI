@@ -54,7 +54,7 @@ test.describe('step 4c calendar', () => {
   }
 });
 
-test.describe.serial('step 4c xlsx import', () => {
+test.describe.serial('step 4c import', () => {
   test.beforeAll(removeE2eAccounts);
   test.afterAll(removeE2eAccounts);
 
@@ -79,5 +79,28 @@ test.describe.serial('step 4c xlsx import', () => {
     await page.getByRole('button', { name: 'Make accounts and codes' }).click();
     await expect(page.getByText('2 set-up codes are ready. They are shown once: print the slips now.')).toBeVisible({ timeout: 30_000 });
     expect(sql(`select count(*) from public.students where student_number like 'E2E-${n}%'`)).toBe('2');
+  });
+
+  test('admin › import parents and their children in one file', async ({ page }) => {
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
+    await getThrough(page);
+    await page.goto('/people/import');
+    await expect(page.getByText(/Parents and their children can be in the same file/)).toBeVisible();
+    const n = Date.now() % 100000;
+    // The parent comes first in the file; the server makes the student first all the same.
+    const csv = [
+      'Kind,First name,Last name,Email,Student number,Class,Children,Relationship',
+      `parent,Opal,Onefile,opal.e2e${n}@demo.example,,,E2E-${n}5,mother`,
+      `student,Omar,Onefile,,E2E-${n}5,7A,,`,
+    ].join('\n');
+    await page.getByLabel('Or paste the cells here').fill(csv);
+    await page.getByRole('button', { name: 'Read the list' }).click();
+    await expect(page.getByRole('heading', { name: '2 people to add' })).toBeVisible();
+    await expect(page.getByText(`Parent · Children: E2E-${n}5`)).toBeVisible();
+    await noSeriousA11yProblems(page);
+    await page.getByRole('button', { name: 'Make accounts and codes' }).click();
+    await expect(page.getByText('2 set-up codes are ready. They are shown once: print the slips now.')).toBeVisible({ timeout: 30_000 });
+    expect(sql(`select count(*) from public.guardian_links g join public.students s on s.id = g.student_id join auth.users u on u.id = g.guardian_user_id
+                where s.student_number = 'E2E-${n}5' and u.email = 'opal.e2e${n}@demo.example'`)).toBe('1');
   });
 });
