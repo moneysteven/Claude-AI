@@ -96,7 +96,7 @@ export function allowedPaths(role: Role): string[] {
   const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications', '/broadcast'];
   // Pages a role reaches from inside another page, not from a tab.
   const extra: Partial<Record<Role, string[]>> = {
-    school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', ...ACADEMICS.school_admin],
+    school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/import', ...ACADEMICS.school_admin],
     teacher: ['/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     parent: ['/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
     student: ['/marks', '/bus', ...ACADEMICS.student],

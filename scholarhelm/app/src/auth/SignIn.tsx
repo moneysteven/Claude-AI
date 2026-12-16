@@ -7,7 +7,7 @@
 // person can see is decided by the server from their account, never by this.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
+import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, MapPin, ScanFace, School, Users } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
 import { useRobotCheck } from './RobotCheck';
 import { passwordSignIn, supabase } from '../lib/supabase';
@@ -15,6 +15,7 @@ import { formatTime } from '../lib/format';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
 import { studentSignInEmail } from '../lib/studentEmail';
 import { AuthLayout } from './AuthLayout';
+import { SchoolPicker } from './SchoolPicker';
 import { biometricName, canUseBiometric, capital, wasCancelled } from './biometric';
 import { SIGNOUT_REASON_KEY, useAuth } from './AuthProvider';
 import { useAppStatus } from '../shell/DemoBanner';
@@ -105,6 +106,8 @@ export function SignIn() {
   const mode: Mode = role === 'student' ? 'student' : 'email';
   const [email, setEmail] = useState('');
   const [schoolCode, setSchoolCode] = useState('');
+  const [schoolName, setSchoolName] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const [studentNumber, setStudentNumber] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -283,10 +286,12 @@ export function SignIn() {
             autoComplete="organization"
             autoCapitalize="characters"
             value={schoolCode}
-            onChange={(e) => setSchoolCode(e.target.value)}
-            help={t('auth.schoolCodeHelp')}
+            onChange={(e) => { setSchoolCode(e.target.value); setSchoolName(null); }}
+            help={schoolName ?? t('auth.schoolCodeHelp')}
             error={fieldError.code}
           />
+          <Button type="button" variant="secondary" icon={MapPin} onClick={() => setPicking(true)}>{t('picker.open')}</Button>
+          <SchoolPicker open={picking} onClose={() => setPicking(false)} onPick={(c, n) => { setSchoolCode(c); setSchoolName(n); }} />
           <TextField
             label={t('auth.studentNumber')}
             autoComplete="username"
@@ -331,6 +336,9 @@ export function SignIn() {
         ) : (
           <span className="text-ink-600">{t('auth.forgotStudent')}</span>
         )}
+      </p>
+      <p className="text-center text-caption">
+        <Link to="/set-up" className="inline-flex min-h-11 items-center">{t('setup.link')}</Link>
       </p>
     </form>
   );

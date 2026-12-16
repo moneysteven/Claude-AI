@@ -51,6 +51,9 @@ const Fees = lazy(() => import('./screens/fees/Fees'));
 const StudentFees = lazy(() => import('./screens/fees/Fees').then((m) => ({ default: m.StudentFees })));
 const Welfare = lazy(() => import('./screens/welfare/Welfare'));
 const People = lazy(() => import('./screens/people/People'));
+const InvitePerson = lazy(() => import('./screens/people/Invite'));
+const ImportPeople = lazy(() => import('./screens/people/Import'));
+const SetUp = lazy(() => import('./auth/SetUp'));
 const SchoolSettings = lazy(() => import('./screens/account/SchoolSettings'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
@@ -84,6 +87,7 @@ export function App() {
       {Gallery && <Route path="/design-check" element={<Suspense fallback={null}><Gallery /></Suspense>} />}
       <Route path="/forgot-password" element={<Suspense fallback={<Skeleton />}><ForgotPassword /></Suspense>} />
       <Route path="/reset-password" element={<Suspense fallback={<Skeleton />}><ResetPassword /></Suspense>} />
+      <Route path="/set-up" element={<Suspense fallback={<Skeleton />}><SetUp /></Suspense>} />
       <Route
         element={
           <Suspense fallback={<div className="mx-auto max-w-md p-6"><Skeleton lines={3} /></div>}>
@@ -133,6 +137,8 @@ export function App() {
         <Route path="/fees/:studentId" element={wrap('/fees', <StudentFees />)} />
         <Route path="/welfare" element={wrap('/welfare', <Welfare />)} />
         <Route path="/people" element={wrap('/people', <People />)} />
+        <Route path="/people/invite" element={wrap('/people/invite', <InvitePerson />)} />
+        <Route path="/people/import" element={wrap('/people/import', <ImportPeople />)} />
         <Route path="/school-settings" element={wrap('/school-settings', <SchoolSettings />)} />
         <Route path="/sba" element={wrap('/sba', <Sba />)} />
         <Route path="/sba/:id" element={wrap('/sba/:id', <SbaGrid />)} />

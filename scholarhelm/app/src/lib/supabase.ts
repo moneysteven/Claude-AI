@@ -159,6 +159,26 @@ export const storage = {
   },
 };
 
+/**
+ * Calls one of our Edge Functions (POST, JSON). Signed in: with the
+ * person's token. `signedOut`: with the public key only (the set-up page).
+ */
+export async function callFunction<T>(name: 'create_accounts' | 'set-up', body: unknown, signedOut = false):
+  Promise<{ ok: true; data: T } | { ok: false; status: number; error: string; body: Record<string, unknown> }> {
+  let res: Response;
+  try {
+    const init: RequestInit = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    res = signedOut
+      ? await fetch(`${base}/functions/v1/${name}`, { ...init, headers: { 'content-type': 'application/json', apikey: anon, Authorization: `Bearer ${anon}` } })
+      : await fetchWithAuth(`${base}/functions/v1/${name}`, init);
+  } catch {
+    return { ok: false, status: 0, error: 'network', body: {} };
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) return { ok: false, status: res.status, error: String(data.error ?? 'error'), body: data };
+  return { ok: true, data: data as T };
+}
+
 /** A server error turned into plain words. The codes come from private.fail(). */
 export function friendlyError(error: unknown): string {
   const e = error as { message?: string; code?: string; hint?: string; details?: string } | null;

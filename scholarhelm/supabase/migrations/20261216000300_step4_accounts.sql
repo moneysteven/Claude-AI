@@ -21,7 +21,8 @@
 --      voids it: "ask the school for a new code"), sets the password and
 --      marks the code used.
 --   5. people_new_setup_code gives a new code to someone who forgot their
---      password (until an email service exists).
+--      password (until an email service exists). It takes the account id,
+--      or the staff membership id or student id the People lists show.
 -- Spreadsheet safety: each column has its own format. Phone numbers must
 -- be +1876 and seven digits (schema check 17); only the free-text columns
 -- (names) refuse cells that start with = + - @, a tab or a carriage return.
@@ -147,6 +148,11 @@ begin
     if v_phone is not null and v_phone ~ '^876[0-9]{7}$' then v_phone := '+1' || v_phone; end if;
     if v_phone is not null and v_phone !~ '^\+1876[0-9]{7}$' then
       v_errors := v_errors || jsonb_build_object('row', i, 'field', 'phone', 'message', 'Phone numbers must be +1876 and 7 digits, for example +1 876 555 0123.');
+      continue;
+    end if;
+    -- Each mobile number belongs to one account (profiles_phone_unique).
+    if v_phone is not null and exists (select 1 from public.profiles pr where pr.phone = v_phone) then
+      v_errors := v_errors || jsonb_build_object('row', i, 'field', 'phone', 'message', 'This mobile number is already used by another account. Leave it out or use another number.');
       continue;
     end if;
 
@@ -371,6 +377,10 @@ begin
   if p_school is null or not rls.is_admin(p_school) then perform private.fail('not_allowed'); end if;
   perform private.require_fresh_sign_in();
   perform private.hit_rate_limit('create_accounts', v_uid::text, 20, interval '1 hour');
+  -- The People lists give a staff membership id, a student id or a parent's id: all lead to one account.
+  p_user := coalesce((select m.user_id from public.memberships m where m.id = p_user and m.school_id = p_school),
+                     (select s.user_id from public.students s where s.id = p_user and s.school_id = p_school),
+                     p_user);
   if p_user = v_uid then perform private.fail('not_allowed', 'Use "Forgot your password?" for your own account.'); end if;
   select m.role into v_kind from public.memberships m
    where m.user_id = p_user and m.school_id = p_school and m.deleted_at is null and m.role in ('parent', 'student', 'teacher', 'school_admin')

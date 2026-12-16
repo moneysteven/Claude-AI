@@ -1,9 +1,11 @@
 // People at the school, for the school admin: students, staff and
-// parents. Read only for now. Adding or changing people is done by an
-// import that comes later (see the Stage 5 notes).
+// parents. Step 4: invite a parent, import from a spreadsheet, and give
+// someone a new one-time set-up code when they forget their password.
 import { useState, type ReactNode } from 'react';
-import { GraduationCap, Search, UserRound, Users } from 'lucide-react';
-import { Alert, Button, Card, DataTable, Dialog, EmptyState, ListRow, Loadable, PageHeader, TextField, useWide, useWidePage } from '../../design';
+import { FileUp, GraduationCap, KeyRound, Search, UserPlus, UserRound, Users } from 'lucide-react';
+import { Alert, Button, ButtonLink, Card, DataTable, Dialog, EmptyState, ListRow, Loadable, PageHeader, TextField, useWide, useWidePage } from '../../design';
+import { useFreshCheck } from '../../auth/FreshCheck';
+import { CodeCard, type MadeAccount } from './Codes';
 import { useAuth } from '../../auth/AuthProvider';
 import { waLink } from '../../lib/whatsapp';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -51,6 +53,26 @@ export default function People() {
     setSignOutWho(null);
     setDone(error ? { ok: false, text: friendlyError(error) } : { ok: true, text: t('devices.adminDone', { name: p.name }) });
   }
+  // Step 4: a new set-up code, shown once (until an email service exists).
+  const fresh = useFreshCheck();
+  const [codeFor, setCodeFor] = useState<Person | null>(null);
+  const [newCode, setNewCode] = useState<MadeAccount | null>(null);
+  async function makeNewCode(p: Person) {
+    setBusy(true);
+    if (!(await fresh.ensure())) { setBusy(false); return; }
+    const { data, error } = await supabase.rpc('people_new_setup_code', { p_school: active?.school?.id, p_user: p.id });
+    setBusy(false);
+    setCodeFor(null);
+    if (error) { setDone({ ok: false, text: friendlyError(error) }); return; }
+    const r = data as { name: string; login: string; code: string; expires_at: string };
+    setNewCode({ ...r, kind: kind === 'students' ? 'student' : 'parent', ok: true,
+      student_number: kind === 'students' ? (p.detail ?? '').split(' · ').pop() ?? null : null });
+  }
+  const codeButton = (p: Person) => (
+    <Button variant="ghost" icon={KeyRound} onClick={() => setCodeFor(p)} aria-label={t('people.newCodeLabel', { name: p.name })}>
+      <span className="sr-only">{t('people.newCode')}</span>
+    </Button>
+  );
   const signOutButton = (p: Person) => (
     <Button variant="secondary" onClick={() => setSignOutWho(p)} aria-label={t('devices.adminButtonNamed', { name: p.name })}>
       {t('devices.signOut')}
@@ -74,13 +96,21 @@ export default function People() {
             value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
           <Button type="submit" icon={Search} className="min-h-[52px]!">Find</Button>
         </form>
+        <Card title={t('people.add')}>
+          <p className="mb-3 text-ink-600">{t('people.addIntro')}</p>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink to="/people/invite" icon={UserPlus}>{t('people.invite')}</ButtonLink>
+            <ButtonLink to="/people/import" variant="secondary" icon={FileUp}>{t('people.import')}</ButtonLink>
+          </div>
+        </Card>
+        {newCode && <CodeCard a={newCode} schoolCode={active?.school?.short_code ?? ''} />}
         {done && <Alert tone={done.ok ? 'success' : 'error'} title={done.ok ? t('devices.adminDoneTitle') : t('devices.notDone')}>{done.text}</Alert>}
         {active?.school && <LockedAccounts school={active.school.id} />}
         <Card>
           <Loadable state={state} lines={4}>
             {(rows) => rows.length === 0 ? <EmptyState icon={icon} title={t('people.nobody')} /> : wide ? (
               <>
-                <PeopleTable kind={kind} rows={rows} action={kind === 'staff' ? signOutButton : undefined} />
+                <PeopleTable kind={kind} rows={rows} action={(p) => <span className="flex justify-end gap-1">{codeButton(p)}{kind === 'staff' && signOutButton(p)}</span>} />
                 {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">{t('people.first200')}</p>}
               </>
             ) : (
@@ -89,6 +119,7 @@ export default function People() {
                   {rows.map((p) => (
                     <li key={p.id} className="flex items-center gap-2">
                       <div className="min-w-0 flex-1"><ListRow icon={icon} title={p.name} detail={personDetail(kind, p)} /></div>
+                      {codeButton(p)}
                       {kind === 'staff' && signOutButton(p)}
                       {kind === 'parents' && waLink('', p.extra) && (
                         <a href={waLink('', p.extra)!} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center px-2 font-semibold"
@@ -111,9 +142,16 @@ export default function People() {
           }>
           <p>{t('devices.adminConfirm', { name: signOutWho?.name ?? '' })}</p>
         </Dialog>
-        <Alert tone="info" title="Adding or changing people">
-          Not in the app yet. It will come with the school's list import. Until then, ask ScholarHelm support.
-        </Alert>
+        <Dialog open={codeFor !== null} title={t('people.newCode')} onClose={() => setCodeFor(null)}
+          actions={
+            <>
+              <Button variant="secondary" onClick={() => setCodeFor(null)}>{t('session.cancel')}</Button>
+              <Button busy={busy} onClick={() => codeFor && void makeNewCode(codeFor)}>{t('people.newCodeYes')}</Button>
+            </>
+          }>
+          <p>{t('people.newCodeConfirm', { name: codeFor?.name ?? '' })}</p>
+        </Dialog>
+        {fresh.dialog}
       </div>
     </>
   );
@@ -123,11 +161,13 @@ export default function People() {
 function PeopleTable({ kind, rows, action }: { kind: PeopleKind; rows: Person[]; action?: (p: Person) => ReactNode }) {
   const label = TABS.find((t) => t.kind === kind)?.label ?? '';
   const columns = kind === 'students'
-    ? [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colClassNumber') }, { key: 'extra', label: t('people.colParents'), align: 'right' as const }]
+    ? [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colClassNumber') }, { key: 'extra', label: t('people.colParents'), align: 'right' as const },
+      ...(action ? [{ key: 'act', label: t('people.newCode'), hiddenLabel: true }] : [])]
     : kind === 'staff'
       ? [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colRole') }, { key: 'extra', label: t('people.colDuties') },
         ...(action ? [{ key: 'act', label: t('devices.title'), hiddenLabel: true }] : [])]
-      : [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colParentOf') }, { key: 'extra', label: t('people.colPhone') }, { key: 'wa', label: t('people.colWhatsApp'), hiddenLabel: true }];
+      : [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colParentOf') }, { key: 'extra', label: t('people.colPhone') }, { key: 'wa', label: t('people.colWhatsApp'), hiddenLabel: true },
+        ...(action ? [{ key: 'act', label: t('people.newCode'), hiddenLabel: true }] : [])];
   return (
     <DataTable caption={label} bare columns={columns} rows={rows.map((p) => ({
       key: p.id,

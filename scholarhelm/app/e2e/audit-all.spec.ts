@@ -116,7 +116,7 @@ type RoleDef = {
 
 let broadcastId = '';
 const ACCOUNTS: RoleDef[] = [
-  { key: 'signed out', role: null, paths: () => ['/sign-in', '/forgot-password', '/reset-password'] },
+  { key: 'signed out', role: null, paths: () => ['/sign-in', '/forgot-password', '/reset-password', '/set-up'] },
   {
     // First, so the other roles can open the broadcast it finds.
     key: 'school_admin', role: 'school_admin',

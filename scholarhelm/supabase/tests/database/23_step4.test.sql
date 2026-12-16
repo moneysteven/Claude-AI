@@ -231,6 +231,19 @@ reset role;
 select tests.login('admin_b');
 select throws_ok(format('select public.people_new_setup_code(%L, %L)', tests.uid('school_a'), tests.uid('new_parent')), 'PT403', null,
   'invite: another school''s admin cannot make a new code');
+reset role;
+create or replace function tests.email_of(p_name text) returns text language sql security definer set search_path = ''
+  as $f$ select lower(email) from auth.users where id = tests.uid(p_name) $f$;
+grant execute on function tests.email_of(text) to authenticated;
+select tests.login('admin_a');
+select is(public.people_new_setup_code(tests.uid('school_a'),
+            (select m.id from public.memberships m where m.user_id = tests.uid('teacher_a1') and m.school_id = tests.uid('school_a') limit 1)) ->> 'login',
+          tests.email_of('teacher_a1'),
+  'invite: a new code from the staff list (membership id) goes to that person''s account');
+select throws_ok(format('select public.people_new_setup_code(%L, %L)', tests.uid('school_a'),
+            (select m.id from public.memberships m where m.user_id = tests.uid('teacher_b') limit 1)), 'PT404', null,
+  'invite: another school''s staff member is not found');
+reset role;
 
 -- =====================================================================
 -- admin › the people import and its spreadsheet rules
@@ -238,6 +251,11 @@ select throws_ok(format('select public.people_new_setup_code(%L, %L)', tests.uid
 select tests.login('admin_a');
 select is(public.people_import_prepare(tests.uid('school_a'), tests.parent_row('phone.ok@demo.example', 'DHS-0002', 'Phone', '+1876 555 0199')) ->> 'ok', 'true',
   'admin › import accepts +1876 phone numbers');
+reset role;
+update public.profiles set phone = '+18765550188' where id = tests.uid('parent_a1');
+select tests.login('admin_a');
+select is(public.people_import_prepare(tests.uid('school_a'), tests.parent_row('phone.taken@demo.example', 'DHS-0002', 'Phone', '876-555-0188')) -> 'errors' -> 0 ->> 'field', 'phone',
+  'import: a mobile number another account already uses is refused before any account is made');
 select is(public.people_import_prepare(tests.uid('school_a'), tests.parent_row('phone.bad@demo.example', 'DHS-0002', 'Phone', '+1 212 555 0199')) -> 'errors' -> 0 ->> 'field', 'phone',
   'import: a phone number that is not +1876 is refused');
 select is(public.people_import_prepare(tests.uid('school_a'), tests.parent_row('f1@demo.example', 'DHS-0002', '=HYPERLINK("http://x","y")')) -> 'errors' -> 0 ->> 'field', 'name',

@@ -501,3 +501,13 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
 }
 .sh-table th, .sh-table td { color: var(--color-ink); }
 .sh-table thead th { color: var(--color-ink-600); }
+
+/* Step 4: printing set-up slips and report cards. Only the part marked
+   data-print-area is printed, in black on white, whatever the theme. */
+@media print {
+  body * { visibility: hidden; }
+  [data-print-area], [data-print-area] * { visibility: visible; color: #000 !important; background: #fff !important; box-shadow: none !important; }
+  [data-print-area] { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  [data-print-hide] { display: none !important; }
+  .print-slip { break-inside: avoid; border: 1px dashed #000 !important; }
+}

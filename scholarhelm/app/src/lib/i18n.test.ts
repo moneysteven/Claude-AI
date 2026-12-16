@@ -28,6 +28,12 @@ export const REDESIGNED = [
   'src/screens/home/TeacherHome.tsx',
   'src/screens/home/AdminHome.tsx',
   'src/screens/home/WarningList.tsx',
+  // Step 4
+  'src/auth/SchoolPicker.tsx',
+  'src/auth/SetUp.tsx',
+  'src/screens/people/Codes.tsx',
+  'src/screens/people/Invite.tsx',
+  'src/screens/people/Import.tsx',
 ];
 
 function* files(dir: string): Generator<string> {
