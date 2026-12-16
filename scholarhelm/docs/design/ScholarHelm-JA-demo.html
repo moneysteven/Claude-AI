@@ -15572,7 +15572,9 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // there. Used by the student sign-in card, the student sign-up and a parent
   // adding a child. Students who pick a primary school are told their parent
   // uses the app (primary students don't sign in).
-  const FS_WANT = { primary: ["primary", "all-age", "early"], high: ["high", "all-age", "unknown"] };
+  // Owner, 16 December 2026: High school lists high schools only. All-age
+  // ("Primary & Junior High") schools sit under Primary.
+  const FS_WANT = { primary: ["primary", "all-age", "early"], high: ["high"] };
   // Schools the map lists without a type: shown under High school only when the
   // name doesn't say pre-school, institute or similar (not for school children).
   const FS_NOT_SCHOOL = /pre-?school|institute|architecture|training|university|college of/i;
