@@ -198,9 +198,15 @@ test.describe.serial('step 4b hand-in', () => {
     const row = page.locator('li').filter({ hasText: 'Fractions practice sheet' }).first();
     await expect(row).toBeVisible();
     // A file that only pretends to be a picture is refused by the upload checks.
-    await row.getByLabel(/^Add a photo or PDF of your work for /).setInputFiles({ name: 'work.png', mimeType: 'image/png', buffer: Buffer.from('not really a picture') });
+    // The visible "Add your work" button opens the file picker.
+    const choose = async (file: { name: string; mimeType: string; buffer: Buffer }) => {
+      const chooser = page.waitForEvent('filechooser');
+      await row.getByRole('button', { name: /^Add your work: a photo or PDF for / }).click();
+      await (await chooser).setFiles(file);
+    };
+    await choose({ name: 'work.png', mimeType: 'image/png', buffer: Buffer.from('not really a picture') });
     await expect(page.getByText(/could not be read|cannot be sent/)).toBeVisible({ timeout: 20_000 });
-    await row.getByLabel(/^Add a photo or PDF of your work for /).setInputFiles({ name: 'work.png', mimeType: 'image/png', buffer: PNG });
+    await choose({ name: 'work.png', mimeType: 'image/png', buffer: PNG });
     await expect(page.getByText('Your work is handed in. Your teacher can see it.')).toBeVisible({ timeout: 20_000 });
     await expect(row.locator('[data-handed-in]')).toBeVisible();
     await expect(row.getByRole('button', { name: 'Done', exact: true })).toBeVisible();

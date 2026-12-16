@@ -50,7 +50,7 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
         {!parish ? (
           <>
             <h3 className="text-body font-semibold">{t('picker.parishStep')}</h3>
-            {!counts && !failed ? <Skeleton lines={4} /> : (
+            {!counts && !failed ? (open ? <Skeleton lines={4} /> : null) : (
               <ul className="max-h-[50vh] divide-y divide-line overflow-y-auto" aria-label={t('picker.parishStep')}>
                 {PARISHES.map((p) => {
                   const n = counts?.[p] ?? 0;

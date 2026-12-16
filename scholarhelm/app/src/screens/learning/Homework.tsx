@@ -2,7 +2,7 @@
 // photo or PDF of the work through the upload checks. Teachers set
 // homework from a subject page (SetHomework below) and see who has
 // handed in (HandIns below).
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Check, Paperclip, Plus, Users } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField, DateField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -23,6 +23,20 @@ interface HomeworkRow {
 }
 
 export { dueLabel } from '../../lib/format';
+
+/** A visible button opens a hidden file picker, so keyboard focus is always on something you can see. */
+function HandInPicker({ title, onPick }: { title: string; onPick: (file: File | undefined) => void }) {
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input ref={picker} type="file" accept="image/png,image/jpeg,application/pdf" hidden tabIndex={-1} aria-hidden="true" data-handin-file=""
+        onChange={(e) => { onPick(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
+      <Button variant="ghost" icon={Paperclip} aria-label={t('handin.addLabel', { title })} onClick={() => picker.current?.click()}>
+        {t('handin.add')}
+      </Button>
+    </>
+  );
+}
 
 export default function Homework() {
   const { session, active } = useAuth();
@@ -108,11 +122,7 @@ export default function Homework() {
                   <Paperclip aria-hidden="true" className="size-4" />{t('handin.attached')}
                 </button>
               ) : (
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold focus-within:outline-2">
-                  <Paperclip aria-hidden="true" className="size-4" />{t('handin.add')}
-                  <input type="file" accept="image/png,image/jpeg,application/pdf" className="sr-only" aria-label={t('handin.addLabel', { title: h.title })}
-                    onChange={(e) => void handIn(h.id, e.currentTarget.files?.[0])} />
-                </label>
+                <HandInPicker title={h.title} onPick={(f) => void handIn(h.id, f)} />
               ))}
             </div>
           </li>

@@ -68,85 +68,96 @@ ok 46 - meetings: the parent cancels
 
 ok 47 - meetings: a cancelled time can be booked again
 
-ok 48 - summary › weekly card per child
-ok 49 - summary: the card is for the parent's own child
-ok 50 - summary: attendance, homework, marks, merits and needs-attention
-ok 51 - summary: a permission slip already answered does not need the parent
+ok 48 - meetings: another teacher cannot remove a time
 
-ok 52 - summary: an unanswered permission slip needs the parent
+ok 49 - meetings: a parent cannot remove a time
 
-ok 53 - summary: another family's child is never in it
+ok 50 - meetings: the teacher removes a booked time
+ok 51 - meetings: removing a time cancels the booking on it
 
-ok 54 - summary: staff get no family cards
+ok 52 - meetings: a removed time cannot be booked
 
-ok 55 - report: a draft report is not shown to the family
-ok 56 - report: a parent cannot write the report
+ok 53 - summary › weekly card per child
+ok 54 - summary: the card is for the parent's own child
+ok 55 - summary: attendance, homework, marks, merits and needs-attention
+ok 56 - summary: a permission slip already answered does not need the parent
 
-ok 57 - report: only the form teacher or admin writes it
+ok 57 - summary: an unanswered permission slip needs the parent
 
-ok 58 - report: the form teacher saves a draft
-ok 59 - report: the teacher sees the draft
-ok 60 - report: the form class list shows each report's state
+ok 58 - summary: another family's child is never in it
 
-ok 61 - report: still hidden from the family while it is a draft
+ok 59 - summary: staff get no family cards
 
-ok 62 - report: the form teacher releases it
+ok 60 - report: a draft report is not shown to the family
+ok 61 - report: (not ready) a draft report is not shown to the family
+ok 62 - report: a parent cannot write the report
 
-ok 63 - report › parent sees released term report only
-ok 64 - report: subjects and marks are on it
-ok 65 - report: a parent cannot read another family's report
+ok 63 - report: only the form teacher or admin writes it
 
-ok 66 - report: the student reads their own released report
+ok 64 - report: the form teacher saves a draft
+ok 65 - report: the teacher sees the draft
+ok 66 - report: the form class list shows each report's state
 
-ok 67 - report: another school's family cannot read it
-ok 68 - report: the family is told when it is released
+ok 67 - report: still hidden from the family while it is a draft
+ok 68 - report: (not ready) still hidden from the family while it is a draft
 
-ok 69 - handin: the student marks it done
-ok 70 - handin › attachment goes through upload checks
-ok 71 - handin: a file that did not go through the upload checks is refused
+ok 69 - report: the form teacher releases it
 
-ok 72 - handin: the checked file is attached to the student's own hand-in
-ok 73 - handin: the student can open their own file
+ok 70 - report › parent sees released term report only
+ok 71 - report: subjects and marks are on it
+ok 72 - report: a parent cannot read another family's report
 
-ok 74 - handin › student marks done and teacher sees it
-ok 75 - handin: the subject teacher can open the file
+ok 73 - report: the student reads their own released report
 
-ok 76 - handin: the student's parent can open the file
-ok 77 - handin: a parent cannot hand in for the student
-ok 78 - handin: a parent cannot see the class list
+ok 74 - report: another school's family cannot read it
+ok 75 - report: the family is told when it is released
 
-ok 79 - handin: another family cannot open the file
+ok 76 - handin: the student marks it done
+ok 77 - handin › attachment goes through upload checks
+ok 78 - handin: a file that did not go through the upload checks is refused
 
-ok 80 - handin: another school's family cannot open the file
+ok 79 - handin: the checked file is attached to the student's own hand-in
+ok 80 - handin: the student can open their own file
 
-ok 81 - handin: another class's teacher cannot open the file
-ok 82 - handin: another class's teacher cannot see who handed in
+ok 81 - handin › student marks done and teacher sees it
+ok 82 - handin: the subject teacher can open the file
 
-ok 83 - handin: another school cannot see who handed in
+ok 83 - handin: the student's parent can open the file
+ok 84 - handin: a parent cannot hand in for the student
+ok 85 - handin: a parent cannot see the class list
 
-ok 84 - search › staff find student by name; families cannot
-ok 85 - search: at least 2 letters
-ok 86 - search: a teacher finds only pupils they teach
-ok 87 - search: a teacher finds their class by name
-ok 88 - search: but not a class they do not teach
-ok 89 - search: % is a plain character, not a wildcard
+ok 86 - handin: another family cannot open the file
 
-ok 90 - search: the admin searches the whole school
-ok 91 - search: not another school
+ok 87 - handin: another school's family cannot open the file
 
-ok 92 - search: parents cannot search
+ok 88 - handin: another class's teacher cannot open the file
+ok 89 - handin: another class's teacher cannot see who handed in
 
-ok 93 - search: students cannot search
+ok 90 - handin: another school cannot see who handed in
 
-ok 94 - primary: the admin adds to the calendar
+ok 91 - search › staff find student by name; families cannot
+ok 92 - search: at least 2 letters
+ok 93 - search: a teacher finds only pupils they teach
+ok 94 - search: a teacher finds their class by name
+ok 95 - search: but not a class they do not teach
+ok 96 - search: % is a plain character, not a wildcard
 
-ok 95 - primary: the teacher opens meeting times
-ok 96 - primary: search finds the class by its own name
-ok 97 - primary: the form teacher releases a report
+ok 97 - search: the admin searches the whole school
+ok 98 - search: not another school
 
-ok 98 - primary: the family sees the calendar
-ok 99 - primary: the parent answers the slip
-ok 100 - primary: the parent books a meeting
-ok 101 - primary: the weekly card shows the school's class name
-ok 102 - primary › new features work for primary schools
-1..102
+ok 99 - search: parents cannot search
+
+ok 100 - search: students cannot search
+
+ok 101 - primary: the admin adds to the calendar
+
+ok 102 - primary: the teacher opens meeting times
+ok 103 - primary: search finds the class by its own name
+ok 104 - primary: the form teacher releases a report
+
+ok 105 - primary: the family sees the calendar
+ok 106 - primary: the parent answers the slip
+ok 107 - primary: the parent books a meeting
+ok 108 - primary: the weekly card shows the school's class name
+ok 109 - primary › new features work for primary schools
+1..109

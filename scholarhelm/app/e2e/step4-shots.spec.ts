@@ -188,7 +188,7 @@ for (const scheme of SCHEMES) {
     await signInAsStudent(page, 'DHS', 'DHS-0001');
     await getThrough(page);
     await page.goto('/homework');
-    const add = page.getByLabel(/^Add a photo or PDF of your work for /).first();
+    const add = page.getByRole('button', { name: /^Add your work: a photo or PDF for / }).first();
     await add.scrollIntoViewIfNeeded();
     await shot(page, 'handin-student', scheme);
     await ctx.close();

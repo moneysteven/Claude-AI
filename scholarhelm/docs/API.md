@@ -418,7 +418,7 @@ A used code never works again. `people_new_setup_code(p_school, p_user)` (school
 |---|---|---|
 | `weekly_summary(p_day?)` **logged** | parent (own children) | One card per child for the school week (Monday to Friday): attendance, homework done and due, new released marks, merits, needs attention |
 | `save_report_card(p_student, p_term, p_comment, p_release?)` | form teacher of that class or school admin | Saves the comment; releasing notifies the family |
-| `term_report(p_student, p_term?)` **logged** | staff who teach the child and the school admin; the family and the student only once released (otherwise `not_found`) | Subjects, marks, grades, comments, attendance |
+| `term_report(p_student, p_term?)` **logged** | staff who teach the child and the school admin; the family and the student only once released | `{ready: true, ...}` with subjects, marks, grades, comments and attendance; before release a family gets only `{ready: false, term, term_id}` |
 | `report_class_list(p_class, p_term)` **logged** | form teacher or admin | The class with report status |
 | `upload_check('handin', p_school, p_homework)` | the student the homework is for | Inbox path for a photo or PDF; the `upload` Edge Function checks and shrinks it as in step 3, then calls `attach_handin_file` |
 | `homework_handins(p_homework)` **logged** | a teacher of that class and subject | Each student: handed in or not, when, and the file if any |

@@ -319,7 +319,7 @@ export const STEP4_EN = {
   'handin.markDone': 'Mark done',
   'handin.markedDone': 'Done',
   'handin.add': 'Add your work',
-  'handin.addLabel': 'Add a photo or PDF of your work for {title}',
+  'handin.addLabel': 'Add your work: a photo or PDF for {title}',
   'handin.attached': 'Work handed in',
   'handin.done': 'Your work is handed in. Your teacher can see it.',
   'handin.doneTitle': 'Handed in',

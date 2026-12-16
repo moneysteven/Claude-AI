@@ -130,6 +130,20 @@ select tests.login('parent_a1');
 select lives_ok(format('select public.cancel_meeting_booking(%L)', (select id from booking1)), 'meetings: the parent cancels');
 select tests.login('parent_a2');
 select ok(public.book_meeting((select id from slot1), tests.uid('student_a1')) is not null, 'meetings: a cancelled time can be booked again');
+-- Removing a time: only its own teacher (or the admin); the booking on it goes too.
+select tests.login('teacher_a2');
+select throws_ok(format('select public.cancel_meeting_slot(%L)', (select id from slot1)), 'PT403', null, 'meetings: another teacher cannot remove a time');
+select tests.login('parent_a2');
+select throws_ok(format('select public.cancel_meeting_slot(%L)', (select id from slot1)), 'PT403', null, 'meetings: a parent cannot remove a time');
+select tests.login('teacher_a1');
+select lives_ok(format('select public.cancel_meeting_slot(%L)', (select id from slot1)), 'meetings: the teacher removes a booked time');
+reset role;
+select is((select count(*)::int from public.meeting_bookings where slot_id = (select id from slot1) and cancelled_at is null), 0,
+  'meetings: removing a time cancels the booking on it');
+select tests.login('parent_a2');
+select throws_ok(format('select public.book_meeting(%L, %L)', (select id from slot1), tests.uid('student_a1')), 'PT403', null,
+  'meetings: a removed time cannot be booked');
+reset role;
 
 -- =====================================================================
 -- summary › weekly card per child
@@ -154,8 +168,9 @@ select is(jsonb_array_length(public.weekly_summary() -> 'children'), 0, 'summary
 -- report › parent sees released term report only
 -- =====================================================================
 select tests.login('parent_a1');
-select throws_ok(format('select public.term_report(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT404', null,
-  'report: a draft report is not shown to the family');
+select is((select array_agg(k order by k) from jsonb_object_keys(public.term_report(tests.uid('student_a1'), tests.uid('term_a'))) k),
+  array['ready', 'term', 'term_id'], 'report: a draft report is not shown to the family');
+select is(public.term_report(tests.uid('student_a1'), tests.uid('term_a')) -> 'ready', 'false'::jsonb, 'report: (not ready) a draft report is not shown to the family');
 select throws_ok(format('select public.save_report_card(%L, %L, %L)', tests.uid('student_a1'), tests.uid('term_a'), 'Lovely.'), 'PT403', null,
   'report: a parent cannot write the report');
 select tests.login('teacher_a2');
@@ -167,8 +182,9 @@ select lives_ok(format('select public.save_report_card(%L, %L, %L)', tests.uid('
 select is(public.term_report(tests.uid('student_a1'), tests.uid('term_a')) ->> 'status', 'draft', 'report: the teacher sees the draft');
 select is(public.report_class_list(tests.uid('class_7a'), tests.uid('term_a')) -> 0 ? 'status', true, 'report: the form class list shows each report''s state');
 select tests.login('parent_a1');
-select throws_ok(format('select public.term_report(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT404', null,
-  'report: still hidden from the family while it is a draft');
+select is((select array_agg(k order by k) from jsonb_object_keys(public.term_report(tests.uid('student_a1'), tests.uid('term_a'))) k),
+  array['ready', 'term', 'term_id'], 'report: still hidden from the family while it is a draft');
+select is(public.term_report(tests.uid('student_a1'), tests.uid('term_a')) -> 'ready', 'false'::jsonb, 'report: (not ready) still hidden from the family while it is a draft');
 select tests.login('teacher_a1');
 select lives_ok(format('select public.save_report_card(%L, %L, %L, true)', tests.uid('student_a1'), tests.uid('term_a'), 'A steady term. Keep reading every night.'),
   'report: the form teacher releases it');

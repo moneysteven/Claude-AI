@@ -12,6 +12,8 @@ import { useRpc } from '../../lib/useRpc';
 import { SelectField } from '../academics/shared';
 
 interface ReportData {
+  /** false: the school has not released this report yet (nothing else is sent). */
+  ready?: boolean;
   student: string; class: string | null; school: string; term: string; term_id: string; starts_on: string; ends_on: string;
   status: 'draft' | 'published'; published_at: string | null; comment: string | null; principal_comment: string | null;
   subjects: { subject: string; percent: number | null; grade: string | null; comment: string | null }[];
@@ -61,7 +63,7 @@ function ReportView({ student, term }: { student: string; term?: string }) {
   if (state.error && /not ready/i.test(state.error)) return <Card><EmptyState icon={FileText} title={t('rep.notReady')} /></Card>;
   return (
     <Loadable state={state} lines={6}>
-      {(r) => <ReportCard r={r} />}
+      {(r) => (r.ready === false ? <Card><EmptyState icon={FileText} title={t('rep.notReady')} /></Card> : <ReportCard r={r} />)}
     </Loadable>
   );
 }
