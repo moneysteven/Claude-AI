@@ -47,3 +47,48 @@ test.describe.serial('step 4b calendar', () => {
     await expect(page.locator('[data-day="2027-01-06"] [data-dot]')).toBeVisible();
   });
 });
+
+test.describe.serial('step 4b permission slips', () => {
+  test.afterAll(() => {
+    sql(`delete from public.permission_slips where title like '%(e2e)'`);
+    sql(`delete from public.permission_slip_replies r using public.permission_slips s where s.id = r.slip_id and s.title = 'Trip to Hope Gardens (DEMO)'`);
+    sql(`update public.permission_slips set reminded_at = null where title = 'Trip to Hope Gardens (DEMO)'`);
+  });
+
+  test('consent › parent answers for own child (screen)', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/more');
+    await page.getByRole('link', { name: /Permission slips/ }).click();
+    const card = page.getByRole('region', { name: /Trip to Hope Gardens \(DEMO\) · Kemar/ });
+    await expect(card).toBeVisible();
+    await noSeriousA11yProblems(page);
+    await card.getByLabel('Note for the teacher (optional)').fill('Packed lunch, no nuts.');
+    await card.getByRole('button', { name: /^Yes, .* may go$/ }).click();
+    await expect(card.locator('[data-answer="yes"]')).toBeVisible();
+  });
+
+  test('consent › teacher sees who has not answered', async ({ page }) => {
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
+    await getThrough(page);
+    await page.goto('/slips');
+    await page.getByRole('button', { name: /Trip to Hope Gardens \(DEMO\) · 7A/ }).click();
+    const waiting = page.locator('[data-waiting]');
+    await expect(waiting).toBeVisible();
+    const pupils = Number(sql(`select count(*) from public.students s join public.classes c on c.id = s.class_id where c.name = '7A' and c.school_id = (select id from public.schools where short_code = 'DHS') and s.deleted_at is null and s.status = 'enrolled'`));
+    await expect(waiting.getByRole('heading')).toHaveText(`Still waiting (${pupils - 1})`);
+    await expect(page.getByText('Packed lunch, no nuts.')).toBeVisible();
+    await noSeriousA11yProblems(page);
+    await page.getByRole('button', { name: 'Send one reminder' }).click();
+    await expect(page.getByText(`Reminder sent to the families of ${pupils - 1} children.`)).toBeVisible();
+    // A new slip to the class.
+    await page.getByRole('button', { name: 'Back to slips' }).click();
+    await page.getByLabel('Trip or activity', { exact: true }).fill('Museum visit (e2e)');
+    const d = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    await page.getByLabel('Day of the trip or activity').fill(d);
+    await page.getByLabel('Answer by', { exact: true }).fill(d);
+    await page.getByRole('button', { name: 'Send to parents' }).click();
+    await expect(page.getByText('The slip is sent. Each parent is told in the app.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Museum visit \(e2e\)/ })).toBeVisible();
+  });
+});

@@ -564,6 +564,27 @@ begin
 end;
 $$;
 
+-- Step 4b (DEMO only): a permission slip, meeting times and a term report.
+do $$
+declare
+  s uuid := pg_temp.u('school');
+  ps uuid := pg_temp.u('p:school');
+  today date := (now() at time zone 'America/Jamaica')::date;
+  t1 uuid := (select id from auth.users where email = 'demo.teacher@demohigh.example');
+  pt uuid := (select id from auth.users where email = 'demo.primary.teacher@demoprimary.example');
+  c7a uuid := (select id from public.classes where school_id = s and name = '7A');
+  c1b uuid := (select id from public.classes where school_id = ps and name = '1 Blue');
+begin
+  -- Permission slips (DEMO trips).
+  insert into public.permission_slips (school_id, class_id, title, details, event_on, reply_by, created_by) values
+    (s, c7a, 'Trip to Hope Gardens (DEMO)', 'Science walk. Bring lunch, water and a hat. Back by 2:30 pm.', today + 9, today + 5, t1);
+  if c1b is not null and pt is not null then
+    insert into public.permission_slips (school_id, class_id, title, details, event_on, reply_by, created_by) values
+      (ps, c1b, 'Visit to the fire station (DEMO)', 'A short walk with the class. Back before lunch.', today + 7, today + 4, pt);
+  end if;
+end;
+$$;
+
 -- The hidden roles (driver, Ministry) stay switched off on the server
 -- (step 4). A check run may switch them on; loading the demo again
 -- switches them off.

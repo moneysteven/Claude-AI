@@ -56,6 +56,7 @@ begin
   delete from private.trusted_sessions where user_id = any (v_users);
   delete from private.uploads where user_id = any (v_users) or school_id = any (v_schools);
   delete from private.record_watch_alerts where user_id = any (v_users) or school_id = any (v_schools);
+  delete from private.account_setups where user_id = any (v_users) or school_id = any (v_schools);
   delete from public.privacy_notices where body_md like '**DEMO privacy notice%';
   delete from public.profiles where id = any (v_users);
   delete from auth.mfa_factors where user_id = any (v_users);

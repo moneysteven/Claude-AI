@@ -94,9 +94,9 @@ export const ACADEMICS: Record<'student' | 'parent' | 'teacher' | 'school_admin'
 /** Step 4b: the School life pages each role may open (a card in More / Me). */
 export const SCHOOL_LIFE: Record<'student' | 'parent' | 'teacher' | 'school_admin', string[]> = {
   student: ['/calendar'],
-  parent: ['/calendar'],
-  teacher: ['/calendar'],
-  school_admin: ['/calendar'],
+  parent: ['/calendar', '/slips'],
+  teacher: ['/calendar', '/slips'],
+  school_admin: ['/calendar', '/slips'],
 };
 
 /** Every route a role may open (tabs plus pages reached from them). */

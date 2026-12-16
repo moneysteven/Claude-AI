@@ -38,5 +38,52 @@ select ok(not (public.school_calendar(tests.uid('school_a'), '2026-12-01', '2026
 reset role;
 select ok(exists (select 1 from public.audit_log where table_name = 'calendar_events' and note = 'Calendar event removed'), 'calendar: changes are in the audit log');
 
+-- =====================================================================
+-- consent › parent answers for own child only
+-- =====================================================================
+select tests.login('teacher_a1');
+create temp table slip on commit drop as
+  select public.send_permission_slip(tests.uid('class_7a'), 'Trip to Hope Gardens', 'Bring lunch.', (now() at time zone 'America/Jamaica')::date + 10, (now() at time zone 'America/Jamaica')::date + 5) as id;
+grant select on slip to public;
+select throws_ok(format('select public.send_permission_slip(%L, %L, null, %L, %L)', tests.uid('class_8b'), 'Not my class', (now() at time zone 'America/Jamaica')::date + 10, (now() at time zone 'America/Jamaica')::date + 5),
+  'PT403', null, 'consent: a teacher cannot send a slip to a class they do not teach');
+reset role;
+select ok(exists (select 1 from public.notifications where user_id = tests.uid('parent_a1') and kind = 'permission_slip'), 'consent: the class''s parents are told');
+select ok(not exists (select 1 from public.notifications where user_id = tests.uid('parent_a2') and kind = 'permission_slip'), 'consent: other classes'' parents are not told');
+select tests.login('parent_a1');
+select lives_ok(format('select public.answer_permission_slip(%L, %L, true, %L)', (select id from slip), tests.uid('student_a1'), 'She has her inhaler.'),
+  'consent › parent answers for own child only');
+select throws_ok(format('select public.answer_permission_slip(%L, %L, true)', (select id from slip), tests.uid('student_a2')), 'PT403', null,
+  'consent: a parent cannot answer for another family''s child');
+select is(jsonb_array_length(public.family_permission_slips()), 1, 'consent: the parent sees the slip for their child');
+select throws_ok(format('select public.permission_slip_status(%L)', (select id from slip)), 'PT403', null, 'consent: a parent cannot see the whole class''s answers');
+select is((select count(*)::int from public.permission_slip_replies), 1, 'consent: a parent reads only their own child''s answer');
+select throws_ok(format('insert into public.permission_slip_replies (slip_id, student_id, school_id, answer, answered_by) values (%L, %L, %L, true, %L)',
+  (select id from slip), tests.uid('student_a2'), tests.uid('school_a'), tests.uid('parent_a1')), '42501', null, 'consent: no direct writes');
+select tests.login('parent_a2');
+select is(jsonb_array_length(public.family_permission_slips()), 0, 'consent: another class''s parent does not see it');
+select is((select count(*)::int from public.permission_slip_replies), 0, 'consent: another family reads no answers');
+select tests.login('student_a1');
+select is((select count(*)::int from public.permission_slip_replies), 0, 'consent: students do not read the answers');
+-- consent › teacher sees who has not answered
+reset role;
+create temp table class_size on commit drop as
+  select count(*)::int as n from public.students where class_id = tests.uid('class_7a') and deleted_at is null and status = 'enrolled';
+grant select on class_size to public;
+select tests.login('teacher_a1');
+select is((select count(*)::int from jsonb_array_elements(public.permission_slip_status((select id from slip))) x where x -> 'answer' = 'null'::jsonb),
+  (select n - 1 from class_size),
+  'consent › teacher sees who has not answered');
+select ok((public.staff_permission_slips(tests.uid('school_a')) -> 'slips' -> 0 ->> 'yes')::int = 1, 'consent: the teacher''s list counts the answers');
+select ok(public.remind_permission_slip((select id from slip)) > 0, 'consent: one reminder goes to the families still waiting');
+select throws_ok(format('select public.remind_permission_slip(%L)', (select id from slip)), 'PT400', null, 'consent: only one reminder');
+select tests.login('teacher_a2');
+select throws_ok(format('select public.permission_slip_status(%L)', (select id from slip)), 'PT403', null, 'consent: another class''s teacher cannot see the answers');
+select tests.login('admin_b');
+select throws_ok(format('select public.permission_slip_status(%L)', (select id from slip)), 'PT403', null, 'consent: another school''s admin cannot see the answers');
+reset role;
+select ok(exists (select 1 from public.audit_log where action = 'list_open' and note like '%permission_slip_status%' or (action = 'list_open' and new_data ->> 'fn' = 'permission_slip_status')),
+  'consent: opening the answers is logged');
+
 select * from finish();
 rollback;
