@@ -420,6 +420,8 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 
 1. **Signed permission slips.** After Yes or No, a Sign section (draw, typed full name, "I am the parent or guardian of ..."); nothing counts until signed; typed name alone with a keyboard or screen reader; stored on the server with the time and the account; the teacher's list shows each signature; change before the answer-by date only by signing again.
 
+2. **Green calendar dots.** The dot on days with something uses the brand green token (`accent`), as the owner first asked ("a little green dot"); white on the chosen day.
+
 **Acceptance tests (step 4c)**
 - `slips › answer needs a signature` (pgTAP, API)
 - `slips › drawn signature checked on the server` (pgTAP)
@@ -435,6 +437,7 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 - `consent › parent answers for own child (screen)`: now draws a signature with a finger, types the name and ticks the line (Playwright)
 - `consent › teacher sees who has not answered`: now also sees the signature, name and time (Playwright)
 - `slips › keyboard only: typed name signs` (Playwright)
+- `calendar › dots are the brand green (Day)` and `(Night)`: the dot uses the brand green token, at least 3:1 against the card (Playwright)
 
 ---
 

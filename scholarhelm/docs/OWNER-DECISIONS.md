@@ -147,6 +147,7 @@ The owner asked: "okay for the permission slips after they click yes or no there
 | 77 | How the drawing is kept | As stroke data (whole-number points in a 320 by 120 box, at most 40 strokes, 1,200 points, 16 KB), checked number by number on the server; drawn back as lines. No picture file is made, uploaded or opened. Safer than an image: nothing to decode, and the server can check it exactly. | Claude default, 16 Dec | Tell Claude. |
 | 78 | Changing a signed answer | Allowed up to the answer-by date, and only by signing again (the new signature replaces the old one; the audit log keeps every version). A first answer is still accepted after the answer-by date, up to the day itself, as before. | Claude default, 16 Dec | Tell Claude. |
 | 79 | Old answers | Answers given before signing existed did not have a signature, so they were removed when signing was added (only demo and test data existed). | Claude default, 16 Dec | Not to be changed. |
+| 80 | Calendar dot colour | The brand green (`accent`: #0b6b4f by Day, #3ccf8e by Night), 6.9:1 and about 10:1 against the card, so it passes the 3:1 rule for shapes. White on the chosen day. The dot is decoration only; the day's spoken name says how many things are on it. | Owner ("a little green dot"), colour token Claude default, 16 Dec | Tell Claude. |
 
 ## Open questions (only the owner can answer)
 

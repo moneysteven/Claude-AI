@@ -1,5 +1,5 @@
 // The school calendar (step 4b): an iPhone-style month view with a small
-// dot on days that have something. Tapping a day opens its events below
+// green dot (step 4c) on days that have something. Tapping a day opens its events below
 // the month, sliding open (not when "reduce motion" is on). Term dates,
 // national holidays, exams and events; the school admin adds and removes
 // events. Everyone at the school sees their own school's calendar.
@@ -104,7 +104,8 @@ export default function CalendarPage() {
                           className={`relative mx-auto flex size-11 flex-col items-center justify-center rounded-full text-body transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 ${
                             selected ? 'bg-helm font-bold text-white' : d === today ? 'font-bold text-helm' : ''}`}>
                           <span aria-hidden="true">{Number(d.slice(8))}</span>
-                          {n > 0 && <span aria-hidden="true" data-dot="" className={`absolute bottom-1 size-1.5 rounded-full ${selected ? 'bg-white' : 'bg-helm'}`} />}
+                          {/* The little green dot the owner asked for: the brand green (6.9:1 by Day, 10:1 by Night on the card). */}
+                          {n > 0 && <span aria-hidden="true" data-dot="" className={`absolute bottom-1 size-1.5 rounded-full ${selected ? 'bg-white' : 'bg-accent'}`} />}
                         </button>
                       </td>
                     );
