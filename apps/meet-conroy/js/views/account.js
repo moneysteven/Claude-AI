@@ -33,7 +33,7 @@ import { getLang, langInfo, openLanguageSheet, t } from '../i18n.js';
 import { support, enable, disable, isEnabled, deviceHasPasskey, friendlyLabel, labelText } from '../unlock.js';
 import * as pin from '../pin.js';
 import * as password from '../password.js';
-import { openPinOn, openPinOff, openPinChange, openForgot, pinEmailField, openPasswordCreate, openPasswordChange, confirmLock } from '../lock.js';
+import { openPinOn, openPinOff, openPinChange, openForgot, pinEmailField, openPasswordCreate, openPasswordChange, confirmLock, confirmFace } from '../lock.js';
 import { listMade } from '../made.js';
 import { schedulePurge, cancelPurge, purgeNow, sweepOrphans, runDuePurges } from '../purge.js';
 import { ask, lastError } from '../ai.js';
@@ -803,6 +803,11 @@ export async function mount(root, ctx) {
   sw.addEventListener('click', async () => {
     if (sw.getAttribute('aria-busy') === 'true') return;
     if (isEnabled()) {
+      // Face ID / fingerprint as this account's only lock: it is asked for before it goes (js/lock.js confirmFace)
+      sw.setAttribute('aria-busy', 'true');
+      const sure = await confirmFace();
+      sw.removeAttribute('aria-busy');
+      if (!sure || !root.isConnected) return;
       disable(); msg.textContent = '';
       ui.toast(deviceHasPasskey() ? t('Unlock is off for this account') : t('Unlock is off on this device'), { icon: 'check' });
       return;
@@ -919,6 +924,8 @@ export async function mount(root, ctx) {
       return;
     }
     pinSw.setAttribute('aria-busy', 'true');
+    // a PIN in place of Face ID / fingerprint (this account's only lock) needs Face ID / fingerprint first (confirmFace)
+    if (!pin.isSet() && !await confirmFace()) { pinSw.removeAttribute('aria-busy'); return; }
     await (pin.isSet() ? openPinOff() : openPinOn());
     pinSw.removeAttribute('aria-busy');
     if (root.isConnected) paintPin();

@@ -89,8 +89,8 @@ export async function mount(root, ctx) {
     <div class="mo-main">
       <div class="tabs mo-tabs" role="tablist" aria-label="${tr('Money')}">
         <button class="tab" type="button" role="tab" id="mo-t-paid" aria-controls="mo-p-paid" data-tab="paid">${tr('Get paid')}</button>
-        <button class="tab" type="button" role="tab" id="mo-t-locked" aria-controls="mo-p-locked" data-tab="locked">${icon('lock')}<span>${tr('Balance and card')}</span></button>
-        <button class="tab" type="button" role="tab" id="mo-t-more" aria-controls="mo-p-more" data-tab="more">${tr('More from Whop')}</button>
+        <button class="tab" type="button" role="tab" id="mo-t-locked" aria-controls="mo-p-locked" data-tab="locked" aria-label="${tr('Balance and card')}">${icon('lock')}<span class="mo-tab__long">${tr('Balance and card')}</span><span class="mo-tab__short" aria-hidden="true">${tr('Balance')}</span></button>
+        <button class="tab" type="button" role="tab" id="mo-t-more" aria-controls="mo-p-more" data-tab="more" aria-label="${tr('More from Whop')}"><span class="mo-tab__long">${tr('More from Whop')}</span><span class="mo-tab__short" aria-hidden="true">${tr('More')}</span></button>
       </div>
       <section class="tab-panel mo-panel" id="mo-p-paid" role="tabpanel" aria-labelledby="mo-t-paid" tabindex="0"></section>
       <section class="tab-panel mo-panel" id="mo-p-locked" role="tabpanel" aria-labelledby="mo-t-locked" tabindex="0"></section>
@@ -181,7 +181,7 @@ export async function mount(root, ctx) {
   function salesHTML() {
     const all = M.listSales({ bizId: biz.id, limit: 500 }), shown = showAllSales ? all : all.slice(0, 6);
     return `<section class="mo-sec" aria-labelledby="mo-sales-h">
-      ${secHead('mo-sales-h', 'Sales through Whop', all.length ? dlButton({ label: t('Download sales (CSV)'), variant: 'ghost', size: 'sm', attrs: 'data-dl="sales"' }) : '')}
+      ${secHead('mo-sales-h', 'Sales through Whop', all.length ? dlButton({ label: t('Download sales (spreadsheet)'), format: 'CSV', variant: 'ghost', size: 'sm', attrs: 'data-dl="sales"' }) : '')}
       ${all.length ? `<ul class="mo-list" role="list">${shown.map(saleRow).join('')}</ul>
         ${all.length > shown.length ? `<button class="btn btn--quiet btn--sm mo-more" type="button" data-act="all-sales">${tr('Show all {n} sales', { n: all.length })}</button>` : ''}`
         : `<p class="mo-empty">${icon('chart')}<span>${tr('Your sales through Whop show here.')}</span></p>`}
@@ -217,8 +217,8 @@ export async function mount(root, ctx) {
       ${secHead('mo-inv-h', 'Invoices')}
       <a class="list-row mo-inv" href="#invoice?from=money">
         <span class="icon-tile">${icon('receipt')}</span>
-        <span class="list-row__body"><span class="list-row__title">${unpaid === 1 ? tr('1 invoice waiting to be paid') : tr('{n} invoices waiting to be paid', { n: unpaid })}</span>
-          <span class="list-row__sub">${tr('Turn on "Let them pay online through Whop" on an invoice to add a Whop pay link.')}</span></span>
+        <span class="list-row__body"><span class="list-row__title">${!unpaid ? tr('No invoices waiting.') : unpaid === 1 ? tr('1 invoice waiting to be paid') : tr('{n} invoices waiting to be paid', { n: unpaid })}</span>
+          <span class="list-row__sub">${!unpaid ? tr('Make one with a Whop pay link.') : tr('Turn on "Let them pay online through Whop" on an invoice to add a Whop pay link.')}</span></span>
         ${icon('chevron-right', { cls: 'mo-chev' })}
       </a>
     </section>`;
@@ -440,7 +440,8 @@ export async function mount(root, ctx) {
     else toast(t("That didn't work. Try again."), { tone: 'warn' });
   }
   function linkMoreSheet(l) {
-    const body = `<p class="small muted">${tr('Pausing a link is {soon}. Stopping it is for good.', { soon: t(M.soonWords) })}</p>`;
+    const body = `<p class="mo-soonrow"><span>${tr('Pause the link')}</span><span class="pill pill--quiet">${tr(M.soonWords)}</span></p>
+      <p class="small muted">${tr('Stopping a link is for good.')}</p>`;
     const foot = `<button class="btn btn--danger btn--block" type="button" data-stop>${icon('close')}<span>${tr('Stop this link')}</span></button>
       <button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Close')}</button>`;
     const s = openSheet({ title: l.title, eyebrow: t('Payment link'), body, foot, size: 'sm', className: 'mo-sheet' });
@@ -477,10 +478,11 @@ export async function mount(root, ctx) {
       <p class="mo-whopline small">${icon('shield')}<span>${tr(M.WHOP_LINE)}</span></p>`;
     const foot = `<button class="btn btn--danger btn--lg btn--block" type="submit" form="mo-rf-form" data-go>${tr('Refund {amount}', { amount: M.fmtUSD(left) })}</button>
       <button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Keep the sale')}</button>`;
-    const s = openSheet({ title: t('Refund this sale'), eyebrow: sample ? t('Payments by Whop · Sample') : t('Payments by Whop'), body, foot, size: 'sm', className: 'mo-sheet' });
+    const s = M.guardSheet(openSheet({ title: t('Refund this sale'), eyebrow: sample ? t('Payments by Whop · Sample') : t('Payments by Whop'), body, foot, size: 'sm', className: 'mo-sheet' }));
     let part = false;
     const go = s.foot.querySelector('[data-go]'), amtIn = body.querySelector('#mo-rf-amt'), err = body.querySelector('#mo-rf-amt-e');
-    const amount = () => { if (!part) return left; const v = M.checkPrice(amtIn.value); const raw = String(amtIn.value).trim().replace(/^(US)?\s*\$/i, ''); const c = Math.round(Number(raw) * 100); return /^\d+(\.\d{1,2})?$/.test(raw) ? c : (v.ok ? v.cents : NaN); };
+    // js/amount.js reads it: "4,5" is US$4.50 (it was read as US$45.00), F4
+    const amount = () => { if (!part) return left; const r = M.parseAmount(amtIn.value); return r.ok ? r.cents : NaN; };
     const label = () => { const a = amount(); go.textContent = t('Refund {amount}', { amount: Number.isFinite(a) && a > 0 ? M.fmtUSD(a) : '' }).trim(); };
     const segs = [...body.querySelectorAll('[data-rf]')];
     const pick = b => { part = b.dataset.rf === 'part'; segs.forEach(x => { const on = x === b; x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; }); body.querySelector('[data-rf-amount]').hidden = !part; if (part) amtIn.focus(); label(); };
@@ -489,7 +491,7 @@ export async function mount(root, ctx) {
     body.addEventListener('submit', e => {
       e.preventDefault();
       const a = amount();
-      if (!Number.isFinite(a) || a < 1 || a > left) { err.textContent = t('Use an amount from US$0.01 up to {left}.', { left: M.fmtUSD(left) }); amtIn.setAttribute('aria-invalid', 'true'); amtIn.focus(); return; }
+      if (!Number.isFinite(a) || a < 1 || a > left) { err.textContent = part && amtIn.value.trim() && !Number.isFinite(a) ? t(M.AMOUNT_FORMAT_MESSAGE) : t('Use an amount from US$0.01 up to {left}.', { left: M.fmtUSD(left) }); amtIn.setAttribute('aria-invalid', 'true'); amtIn.focus(); return; }
       const r = M.refund(sale.id, { amountCents: part ? a : null, reason: body.querySelector('#mo-rf-why').value });
       if (!r.ok) { if (r.error === 'locked') { s.close('locked'); lockedNow(); return; } err.textContent = t(r.message || "That didn't work. Try again.", r.vars || {}); return; }
       s.close('done');
@@ -502,7 +504,7 @@ export async function mount(root, ctx) {
     if (!M.lockState().unlocked) { const ok = await unlock('Type your code to answer this dispute.', { show: false }); if (!ok) return; }
     if (accept) {
       const ok = await M.confirmSheet({ title: t('Accept this dispute?'), eyebrow: t('Payments by Whop'), body: `<p>${tr('The money stays with the buyer.')}</p><p class="small muted"><span translate="no">${esc(sale.buyer)}</span> · ${usd(sale.totalCents)}</p>`,
-        confirm: t('Accept it'), cancel: t('Not now'), danger: true });
+        confirm: t('Accept it'), cancel: t('Not now'), danger: true, guard: true });
       if (!ok) return;
       const r = M.answerDispute(sale.id, { accept: true });
       if (!r.ok) { if (r.error === 'locked') lockedNow(); else toast(t(r.message), { tone: 'warn' }); return; }
@@ -520,7 +522,7 @@ export async function mount(root, ctx) {
       <p class="mo-soonrow"><span>${tr('Adding photos')}</span><span class="pill pill--gold">${tr('Coming next')}</span></p>`;
     const foot = `<button class="btn btn--gold btn--lg btn--block" type="submit" form="mo-dp-form">${tr('Send your side (Sample)')}</button>
       <button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Not now')}</button>`;
-    const s = openSheet({ title: t('Send your side'), eyebrow: t('Payments by Whop'), body, foot, size: 'sm', className: 'mo-sheet', initialFocus: '#mo-dp-text' });
+    const s = M.guardSheet(openSheet({ title: t('Send your side'), eyebrow: t('Payments by Whop'), body, foot, size: 'sm', className: 'mo-sheet', initialFocus: '#mo-dp-text' }));
     body.addEventListener('submit', e => {
       e.preventDefault();
       const r = M.answerDispute(sale.id, { text: body.querySelector('#mo-dp-text').value });
@@ -540,13 +542,19 @@ export async function mount(root, ctx) {
       <p class="mo-soonrow"><span>${tr('Instant payout')}</span><span class="pill pill--quiet">${tr(M.soonWords)}</span></p>
       <p class="mo-fraud small">${icon('alert')}<span>${tr(M.FRAUD_LINE)}</span></p>
       <p class="mo-whopline small">${icon('shield')}<span>${tr(M.WHOP_LINE)}</span></p>`;
-    const foot = `<button class="btn btn--gold btn--lg btn--block" type="submit" form="mo-wd-form">${tr('Continue to Whop (Sample)')}</button>
+    const foot = `<button class="btn btn--gold btn--lg btn--block" type="submit" form="mo-wd-form" data-wd-go></button>
       <button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Not now')}</button>`;
-    const s = openSheet({ title: t('Withdraw'), eyebrow: t('Payouts by Whop'), body, foot, size: 'sm', className: 'mo-sheet', initialFocus: '#mo-wd-amt' });
+    const s = M.guardSheet(openSheet({ title: t('Withdraw'), eyebrow: t('Payouts by Whop'), body, foot, size: 'sm', className: 'mo-sheet', initialFocus: '#mo-wd-amt' }));
+    // the amount as read is on the button (as Refund does), so "1,50" is plainly US$1.50 before anyone confirms (F4)
+    const amtIn = body.querySelector('#mo-wd-amt'), go = s.foot.querySelector('[data-wd-go]');
+    const read = () => { const r = M.parseAmount(amtIn.value); return r.ok ? r.cents : NaN; };
+    const label = () => { const c = read(); go.textContent = Number.isFinite(c) && c > 0 ? t('Withdraw {amount} (Sample)', { amount: M.fmtUSD(c) }) : t('Continue to Whop (Sample)'); };
+    label();
+    amtIn.addEventListener('input', () => { body.querySelector('#mo-wd-e').textContent = ''; amtIn.removeAttribute('aria-invalid'); label(); });
     body.addEventListener('submit', e => {
       e.preventDefault();
-      const raw = String(body.querySelector('#mo-wd-amt').value).trim().replace(/^(US)?\s*\$/i, '').replace(/,/g, '');
-      const cents = /^\d+(\.\d{1,2})?$/.test(raw) ? Math.round(Number(raw) * 100) : NaN;
+      const cents = read();
+      if (amtIn.value.trim() && !Number.isFinite(cents)) { body.querySelector('#mo-wd-e').textContent = t(M.AMOUNT_FORMAT_MESSAGE); amtIn.setAttribute('aria-invalid', 'true'); amtIn.focus(); return; }
       const r = M.withdraw({ amountCents: cents });
       if (!r.ok) { if (r.error === 'locked') { s.close('locked'); lockedNow(); return; } body.querySelector('#mo-wd-e').textContent = t(r.message, r.vars || {}); return; }
       s.close('done'); toast(t('Sample: nothing was paid out.'), { icon: 'info' });
@@ -554,8 +562,8 @@ export async function mount(root, ctx) {
   }
   async function freezeFlow(freeze) {
     const ok = await M.confirmSheet(freeze
-      ? { title: t('Freeze your Whop card?'), eyebrow: t('Whop card'), body: `<p>${tr('Payments with it stop until you unfreeze it.')}</p>`, confirm: t('Freeze card'), cancel: t('Keep it on'), icon: 'lock' }
-      : { title: t('Unfreeze your Whop card?'), eyebrow: t('Whop card'), body: `<p>${tr('You can pay with it again.')}</p>`, confirm: t('Unfreeze card'), cancel: t('Keep it frozen'), icon: 'refresh' });
+      ? { title: t('Freeze your Whop card?'), eyebrow: t('Whop card'), body: `<p>${tr('Payments with it stop until you unfreeze it.')}</p>`, confirm: t('Freeze card'), cancel: t('Keep it on'), icon: 'lock', guard: true }
+      : { title: t('Unfreeze your Whop card?'), eyebrow: t('Whop card'), body: `<p>${tr('You can pay with it again.')}</p>`, confirm: t('Unfreeze card'), cancel: t('Keep it frozen'), icon: 'refresh', guard: true });
     if (!ok) return;
     const r = M.setCardFrozen(freeze);
     if (!r.ok) { if (r.error === 'locked') lockedNow(); return; }
@@ -564,10 +572,10 @@ export async function mount(root, ctx) {
   }
   function cardDetailsSheet() {
     const c = M.card(); if (!c.ok) { lockedNow(); return; }
-    openSheet({ title: t('Card details'), eyebrow: t('Whop card'), size: 'sm', className: 'mo-sheet',
+    M.guardSheet(openSheet({ title: t('Card details'), eyebrow: t('Whop card'), size: 'sm', className: 'mo-sheet',
       body: `<p>${tr("In the real app, your full card number shows only on Whop's own secure screen, never in Meet Conroy. Meet Conroy never sees it.")}</p>
         ${c.card ? `<p class="mo-face__num tnum" translate="no">•••• ${esc(c.card.last4)}</p>` : ''}`,
-      foot: `<button class="btn btn--solid btn--block" type="button" data-sheet-close>${tr('Got it')}</button>` });
+      foot: `<button class="btn btn--solid btn--block" type="button" data-sheet-close>${tr('Got it')}</button>` }));
   }
   function todaySheet() {
     const sales = M.listSales({ bizId: biz.id, day: today, limit: 500 });
@@ -611,7 +619,7 @@ export async function mount(root, ctx) {
       body.querySelectorAll('fieldset, .field').forEach(n => { n.hidden = true; });
       done.hidden = false;
       done.innerHTML = `<p class="mo-today__ok">${icon('check-circle')}<span>${made.length === 1 ? tr('Made {id}.', { id: made[0] }) : tr('Made {n} receipts: {ids}.', { n: made.length, ids: made.join(', ') })}</span></p>
-        ${made.length === 1 ? dlButton({ label: t('Download PDF'), variant: 'gold', size: 'lg', block: true }) : dlButton({ label: t('Download all (ZIP)'), format: 'ZIP', variant: 'gold', size: 'lg', block: true })}`;
+        ${made.length === 1 ? dlButton({ label: t('Download PDF'), variant: 'gold', size: 'lg', block: true }) : dlButton({ label: t('Save all in one file'), format: 'ZIP', variant: 'gold', size: 'lg', block: true })}`;
       s.foot.innerHTML = `<button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Done')}</button>`;
       const dl = done.querySelector('.dl');
       unbind = bindDownload(dl, () => (made.length === 1 ? M.receiptFile(made[0], { bizId: biz.id }) : M.receiptsZip(made, { bizId: biz.id })), { name: made.length === 1 ? `${t('Receipt')} ${made[0]}` : t("Today's receipts") });
@@ -627,8 +635,8 @@ export async function mount(root, ctx) {
     body.className = 'mo-promo-form'; body.noValidate = true; body.id = 'mo-pr-form';
     body.innerHTML = `
       <div class="field"><label class="label" for="mo-pr-code">${tr('The code')}</label>
-        <input class="input mo-code-in" id="mo-pr-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WELCOME10" aria-describedby="mo-pr-code-h mo-pr-code-e" translate="no">
-        <p class="hint" id="mo-pr-code-h">${tr('3 to 20 letters or numbers.')}</p><p class="mo-err" id="mo-pr-code-e" role="status" aria-live="polite"></p></div>
+        <input class="input mo-code-in" id="mo-pr-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="mo-pr-code-h mo-pr-code-e" translate="no">
+        <p class="hint" id="mo-pr-code-h">${tr('3 to 20 letters or numbers, like WELCOME10.')}</p><p class="mo-err" id="mo-pr-code-e" role="status" aria-live="polite"></p></div>
       <div class="field"><span class="label" id="mo-pr-kind-l">${tr('Discount')}</span>
         <div class="seg mo-seg" role="radiogroup" aria-labelledby="mo-pr-kind-l">
           <button type="button" role="radio" data-kind="pct" aria-checked="true" tabindex="0">${tr('Percent off')}</button>
@@ -640,6 +648,7 @@ export async function mount(root, ctx) {
         <select class="input" id="mo-pr-for"><option value="">${tr('All your links')}</option>${links.map(l => `<option value="${esc(l.id)}">${esc(l.title)}</option>`).join('')}</select></div>
       <div class="field"><label class="label" for="mo-pr-ends">${tr('Ends on (optional)')}</label>
         <input class="input" id="mo-pr-ends" type="date" aria-describedby="mo-pr-ends-e"><p class="mo-err" id="mo-pr-ends-e" role="status" aria-live="polite"></p></div>
+      <div data-leave-wrap></div>
       <p class="small muted">${tr('A code never takes a price below US$9.')}</p>`;
     const foot = `<button class="btn btn--gold btn--lg btn--block" type="submit" form="mo-pr-form">${tr('Make the code')}</button>`;
     const s = openSheet({ title: t('New promo code'), eyebrow: t('Payments by Whop'), body, foot, size: 'sm', className: 'mo-sheet', initialFocus: '#mo-pr-code' });
@@ -647,15 +656,31 @@ export async function mount(root, ctx) {
     const segs = [...body.querySelectorAll('[data-kind]')];
     const pick = b => { kind = b.dataset.kind; segs.forEach(x => { const on = x === b; x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; }); body.querySelector('[data-amt-l]').textContent = kind === 'pct' ? t('Percent (1 to 90)') : t('Amount (US$)'); };
     segs.forEach((b, i) => { b.addEventListener('click', () => pick(b)); b.addEventListener('keydown', e => { const rtl = document.documentElement.dir === 'rtl'; const d = { ArrowRight: rtl ? -1 : 1, ArrowDown: 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = segs[(i + d + segs.length) % segs.length]; n.focus(); pick(n); }); });
+    // a code that would take some items below US$9: ask to leave them out (ticked), not fail on submit (U5, F3)
+    const amtIn = body.querySelector('#mo-pr-amount'), forIn = body.querySelector('#mo-pr-for'), wrap = body.querySelector('[data-leave-wrap]');
+    let keep = [];
+    const offNow = () => { const pa = M.parseAmount(String(amtIn.value).trim().replace(/\s*%$/, '')); return pa.ok ? (kind === 'pct' ? { percentOff: pa.cents / 100 } : { amountOffCents: pa.cents }) : null; };
+    const leaveNow = () => { const o = offNow(); return o && !forIn.value && !(o.percentOff != null && (o.percentOff < 1 || o.percentOff > 90 || o.percentOff % 1)) ? M.promoBelow({ ...o, bizId: biz.id }) : []; };
+    const paintLeave = () => {
+      const below = leaveNow();
+      wrap.innerHTML = !below.length ? '' : `<fieldset class="mo-leave"><legend class="label">${tr('Below US$9')}</legend>
+        <p class="small">${below.length === 1 ? tr('This code would take {title} below US$9. Leave it out?', { title: below[0].title }) : tr('This code would take these below US$9. Leave them out?')}</p>
+        ${below.map(i => `<label class="mo-check"><input type="checkbox" name="leave" value="${esc(i.id)}"${keep.includes(i.id) ? '' : ' checked'}><span class="mo-check__box" aria-hidden="true">${icon('check', { stroke: 3 })}</span>
+          <span class="mo-check__t">${tr('Leave out {title}', { title: `${i.title} · ${M.fmtUSD(i.priceCents)}` })}</span></label>`).join('')}</fieldset>`;
+    };
+    wrap.addEventListener('change', () => { keep = [...wrap.querySelectorAll('input[name="leave"]')].filter(b => !b.checked).map(b => b.value); });
+    amtIn.addEventListener('input', paintLeave); forIn.addEventListener('change', paintLeave);
+    segs.forEach(b => { b.addEventListener('click', paintLeave); b.addEventListener('keydown', () => setTimeout(paintLeave)); });
     const codeIn = body.querySelector('#mo-pr-code');
     codeIn.addEventListener('input', () => { const p = codeIn.selectionStart; codeIn.value = codeIn.value.toUpperCase(); try { codeIn.setSelectionRange(p, p); } catch (e) {} });
     body.addEventListener('submit', e => {
       e.preventDefault();
       ['code', 'amount', 'ends'].forEach(k => { body.querySelector(`#mo-pr-${k}-e`).textContent = ''; body.querySelector(`#mo-pr-${k}`).removeAttribute('aria-invalid'); });
-      const raw = String(body.querySelector('#mo-pr-amount').value).trim().replace(/^(US)?\s*\$/i, '').replace(/%$/, '');
-      const num = /^\d+(\.\d{1,2})?$/.test(raw) ? Number(raw) : NaN;
+      const raw = String(body.querySelector('#mo-pr-amount').value).trim().replace(/\s*%$/, '');
+      const pa = M.parseAmount(raw), num = pa.ok ? pa.cents / 100 : NaN;          // "12,50" is 12.50 (F4)
       const r = M.makePromo({ code: codeIn.value, percentOff: kind === 'pct' ? (Number.isFinite(num) ? num : -1) : null, amountOffCents: kind === 'amt' ? (Number.isFinite(num) ? Math.round(num * 100) : -1) : null,
-        endsOn: body.querySelector('#mo-pr-ends').value || null, appliesTo: body.querySelector('#mo-pr-for').value || null, bizId: biz.id });
+        endsOn: body.querySelector('#mo-pr-ends').value || null, appliesTo: body.querySelector('#mo-pr-for').value || null,
+        leaveOut: [...wrap.querySelectorAll('input[name="leave"]:checked')].map(b => b.value), bizId: biz.id });
       if (!r.ok) {
         const f = r.field || 'code', el = body.querySelector(`#mo-pr-${f}`);
         body.querySelector(`#mo-pr-${f}-e`).textContent = t(r.message, r.vars || {});
@@ -670,7 +695,11 @@ export async function mount(root, ctx) {
       const ok = await M.confirmSheet({ title: t('Remove this code?'), eyebrow: t('Promo codes'), body: `<p><code class="mo-code" translate="no">${esc(code)}</code></p><p class="small muted">${tr('Buyers can no longer use it.')}</p>`, confirm: t('Remove'), cancel: t('Keep it'), danger: true });
       if (!ok) return;
       if (M.removePromo(code, { bizId: biz.id })) toast(t('Code removed.'), { tone: 'success', icon: 'check' });
-    } else if (M.setPromoActive(code, what === 'on', { bizId: biz.id })) toast(what === 'on' ? t('Code turned on.') : t('Code turned off.'), { tone: 'success', icon: 'check' });
+    } else {
+      const r = M.setPromoActive(code, what === 'on', { bizId: biz.id });          // turning on runs the US$9 rule again (F3)
+      if (r.ok) toast(what === 'on' ? t('Code turned on.') : t('Code turned off.'), { tone: 'success', icon: 'check' });
+      else toast(t(r.message, r.vars || {}), { tone: 'warn', icon: 'alert' });
+    }
     renderPaid();
   }
   function moreSheet(key) {

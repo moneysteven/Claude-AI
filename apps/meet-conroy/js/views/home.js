@@ -158,6 +158,25 @@ function heroHTML(ctx, { eyebrow, lines, lede }) {
 function playHero(root, ctx, onIn = () => {}) {
   const hero = root.querySelector('.hh');
   fitDisplay(root.querySelector('.hh__title'));
+  // The floating mic steps aside while a quick-action chip would sit under it (a phone; fix batch 1, U3). The hero's own
+  // "Ask Conroy anything" bar has the same mic right above the chips, so talking to Conroy is always one tap away.
+  {
+    const chips = [...root.querySelectorAll('.hh__chips .chip')];
+    let raf = 0, off = false;
+    const check = () => {
+      raf = 0;
+      const fab = document.querySelector('.fab-mic');
+      if (!fab || !root.isConnected) return;
+      const f = fab.getBoundingClientRect();
+      const under = f.width > 0 && chips.some(c => { const r = c.getBoundingClientRect(); return r.width > 0 && !(r.right <= f.left - 4 || r.left >= f.right + 4 || r.bottom <= f.top - 4 || r.top >= f.bottom + 4); });
+      if (under !== off) { off = under; ctx.ui.setFab(!under); }
+    };
+    const soon = () => { if (!raf) raf = requestAnimationFrame(check); };
+    window.addEventListener('scroll', soon, { passive: true, signal: ctx.signal });
+    window.addEventListener('resize', soon, { passive: true, signal: ctx.signal });
+    soon(); setTimeout(soon, 900);
+    ctx.onCleanup(() => { cancelAnimationFrame(raf); if (off) ctx.ui.setFab(true); });
+  }
   const field = neuralField(root.querySelector('.hh__bleed'), root.querySelector('.hh__field'), root.querySelector('.hh__mark'), ctx);
   ctx.onCleanup(field.stop);
   let done = false;

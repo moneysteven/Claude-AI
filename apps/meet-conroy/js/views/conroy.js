@@ -928,8 +928,14 @@ export function mount(root, ctx) {
     clearTimeout(draftT);
     draftT = setTimeout(() => {
       const v = input.value;
+      // a card number or a security code is never kept on this phone, not even as a draft (fix batch 1, U1)
+      if (v.trim() && cardDetails(v)) { store.remove(KEY_DRAFT); showSaved(t('Not kept: it has card details')); return; }
       if (v.trim()) { store.set(KEY_DRAFT, v); showSaved('Draft saved'); } else { store.remove(KEY_DRAFT); saved.classList.remove('is-on'); }
     }, 380);
+  }
+  /** A card number (13 to 19 digits) or a card's security code ("CVC 123"): never stored, never sent as typed. */
+  function cardDetails(tx) {
+    return /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,4}\b/.test(tx) || cm.hasCardNumber(tx) || /\b(?:cvc2?|cvv2?|csc|cid|security\s+code)\b\s*(?:is|:)?\s*\d{3,4}\b/i.test(tx);
   }
   ctx.onCleanup(() => clearTimeout(draftT));
   let savedAnnounced = false;
@@ -948,13 +954,14 @@ export function mount(root, ctx) {
   const armedAsk = asked ? takeArmedAsk() : '';
   const askTrusted = !!asked && !!armedAsk && armedAsk === asked.trim();
   if (asked) input.value = askTrusted ? asked : asked.slice(0, 2000);
+  else if (typeof restored === 'string' && restored.trim() && cardDetails(restored)) store.remove(KEY_DRAFT);   // kept before U1: gone
   else if (typeof restored === 'string' && restored.trim()) { input.value = restored; requestAnimationFrame(() => showSaved('Draft kept')); }
   requestAnimationFrame(autosize);
   syncGo();
 
   /* ---------------------------------------------------------------- privacy prompt (8.23): phone numbers, emails, card numbers */
   function sensitive(tx) {
-    if (/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,4}\b/.test(tx) || cm.hasCardNumber(tx)) return 'what looks like a card number';
+    if (cardDetails(tx)) return 'what looks like a card number';
     if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(tx)) return 'an email address';
     if (/(\+?1[\s-]?)?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}\b/.test(tx)) return 'a phone number';
     return null;
@@ -964,6 +971,7 @@ export function mount(root, ctx) {
     pendingPrivate = text;
     // a card number is never sent (CHANGES-2026-12-16 D5): "Send without it" takes it out first
     const card = what === 'what looks like a card number';
+    if (card) { clearTimeout(draftT); store.remove(KEY_DRAFT); }              // and never kept as a draft (U1)
     $('[data-pv-what]').textContent = card ? t('This message has what looks like a card number in it. I never need your card number. Whop keeps it safe.')
       : `This message has ${what} in it. Send it to Conroy anyway?`;
     const go = privacy.querySelector('[data-act="pv-send"]');
@@ -1866,7 +1874,7 @@ export function mount(root, ctx) {
     else if (act === 'unsave') { const m = S.thread.find(x => x.id === el.dataset.mid); if (m) unsave(m); }
     else if (act === 'pv-send') {
       let tx = pendingPrivate; const strip = el.dataset.strip === '1'; closePrivacy();
-      if (strip) { tx = cm.scrubCardNumbers(tx); announce(t('I took the card number out.')); }
+      if (strip) { tx = cm.scrubCardNumbers(tx).replace(/\b(cvc2?|cvv2?|csc|cid|security\s+code)\b(\s*(?:is|:)?\s*)\d{3,4}\b/gi, '$1$2***'); store.remove(KEY_DRAFT); announce(t('I took the card number out.')); }
       send(tx, { confirmed: true, voice: S.listening });
     }
     else if (act === 'pv-edit') { const tx = pendingPrivate; closePrivacy(); input.value = tx || input.value; autosize(); syncGo(); input.focus(); }

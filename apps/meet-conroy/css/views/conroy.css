@@ -503,6 +503,10 @@ body.day .cx-past__m--conroy .cx-past__who span{color:var(--violet)}
 .v-conroy .cx-money__check input,.v-conroy .cx-money__radio input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--gold)}
 .v-conroy .cx-money__check.is-off{cursor:default;color:var(--muted)}
 .v-conroy .cx-money__check-t{min-width:0;overflow-wrap:anywhere}
+/* a code that would take some items below US$9: "Leave it out?" (fix batch 1, U5); names wrap, never cut off */
+.v-conroy .cx-money__leave{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;min-width:0}
+.v-conroy .cx-money__leave>.label{padding:0 4px}
+.v-conroy .cx-money__leave .cx-money__p{overflow-wrap:anywhere;margin:0 0 4px}
 .v-conroy .cx-money__radio:has(input:disabled){color:var(--muted);cursor:default}
 /* balance, card (only after the code) */
 .v-conroy .cx-money__dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:0}

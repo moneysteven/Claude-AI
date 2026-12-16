@@ -134,6 +134,20 @@ can't enforce anything between people. The rules below are about not making mist
     `withdraw`…) return `{ ok: false, error: 'locked' }` while locked.
   - **No code set:** "Keep Money private" offers [Set my app PIN] or [Open without a code]; the second shows a warning
     bar. A browser that can't keep a PIN explains and opens. No one is locked out of their own money screens.
+  - **Face ID / fingerprint as the only lock** (fix batch 1, F1): the sheet offers Face ID / fingerprint and [Try
+    again], nothing else. When the passkey can't run in this browser it says so and offers [Set my app PIN] (then the
+    new PIN, once); there is no way past it. Turning Face ID off, or putting an app PIN in its place, asks for Face ID
+    first (`lock.confirmFace`).
+  - **Open sheets close when Money locks** (F2): the Withdraw, Card details, refund, dispute and freeze sheets are
+    registered with `money.guardSheet`; on any lock (background, 2 minutes, leaving, business switch) they are emptied
+    and closed at once, so no figure stays on screen or in the app switcher picture. A code pad left open closes when
+    the person leaves the screen it was opened on.
+  - **Wrong-PIN waits on a full phone** (F6): a try is counted before the PIN is checked, and the PIN and password
+    records are written at one fixed length (`pin.sized`), so a count or a wait always fits where the old record was.
+    If it still can't be written, the PIN is not checked at all: "This phone is out of space. Make some room on it,
+    then try again."
+  - **Card numbers typed to Conroy** (U1): the unsent draft is never kept when it holds a card number or a security
+    code ("Not kept: it has card details"), and a draft like that left by an older version is removed on opening.
   - **Card details:** the preview shows a sample card with the last four digits (`•••• 4821`) only. No full card
     number, CVC or card PIN exists anywhere in the app: not in code, storage, downloads, logs or anything sent to
     Conroy. In the real app the full details are shown only inside Whop's own secure display, never by our server.
@@ -151,7 +165,9 @@ can't enforce anything between people. The rules below are about not making mist
   that the PIN is asked again after leaving; that it locks after 2 minutes (a fake clock), in the background, on a
   business switch and on [Lock now]; that no 13-19 digit run is on the page; that storage holds no figure, card digit
   or unlock flag; that a typed `<img onerror>` stays text in Money, Quotes & Invoices, the PDF and the CSV; and that
-  "Download all my data" holds no balance or card digits.
+  "Download all my data" holds no balance or card digits. `tools/qa.js --r2=money-fix` (`tools/qa-money-fix.js`)
+  checks the fix batch 1 rules above: Face ID only has no way past it, sheets close on locking, waits are kept with
+  storage full, and no card number or CVC typed to Conroy reaches storage.
 
 ### 1.4 Storage full is handled
 - **What:** every storage write is wrapped so a full or blocked storage never breaks the app.

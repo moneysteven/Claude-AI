@@ -996,7 +996,10 @@ export const WHOP_LINE;               // 'Payments, identity checks and payouts 
 export const FRAUD_LINE;              // 'Fraudulent activity is strictly prohibited. Any attempt to commit fraud will result in serious repercussions.'
 export function fmtUSD(cents)         // → 'US$40.00'
 export function feeSplit(priceCents)  // → { priceCents, feeCents, afterFeeCents }   feeCents = Math.round(priceCents * 8 / 100)
-export function checkPrice(raw)       // raw '40' | '40.50' | 40 → { ok: true, cents } | { ok: false, error: 'empty'|'nan'|'min'|'max', message }
+export function checkPrice(raw)       // raw '40' | '40.50' | '9,99' | 40 → { ok: true, cents } | { ok: false, error: 'empty'|'nan'|'comma'|'min'|'max', message }
+export { parseAmount, AMOUNT_FORMAT_MESSAGE }   // from js/amount.js (fix batch 1, F4): the one amount reader for prices, refunds, withdraw,
+                                      // promo amounts and Conroy. '9,99' → 999, '1,234.50' / '1.234,50' → 123450; '1.234' and '1,2345' refused
+                                      // → { ok: true, cents } | { ok: false, error: 'empty'|'format', message: 'Use a dot for cents, like 9.99.' }
 export function isSampleBiz(bizId)    // → boolean
 
 // Whop set-up (D3.1)
@@ -1013,7 +1016,8 @@ export function touchMoney()                        // restarts the 2-minute idl
 // payment links (open)
 export function listLinks({ bizId } = {})           // → Link[] newest first
 export function makeLink({ title, priceCents, billing = 'one_time', limit = null, endsOn = null, by = 'you' })
-                                                    // → { ok: true, link } | { ok: false, error: 'title'|'price'|'billing'|'limit'|'ends'|'not-ready', field, message }
+                                                    // → { ok: true, link, leftOutOf: [code] } | { ok: false, error: 'title'|'price'|'billing'|'limit'|'ends'|'not-ready', field, message }
+                                                    // leftOutOf: codes for everything that now leave this link out, so it never goes below US$9 (F3)
 export function stopLink(id)                        // → boolean
 export function linkActions(id)                     // → { copy: () => Promise<boolean>, share: () => void, qr: () => void } | null
 export function openLinkMaker(prefill = {})         // → Promise<Link|null>  (the full sheet; prefill has makeLink's fields)
@@ -1042,8 +1046,15 @@ export function openReceipt(id)                                  // → void  (n
 // Receipt = { id: 'R-0001', buyer, email, phone, items: [{ desc, qty, unitCents }], currency, totalCents, paidBy, paidOn, saleIds, note, made: ISO, by }
 
 // promo codes (open)
-export function makePromo({ code, percentOff = null, amountOffCents = null, endsOn = null, appliesTo = null })
-   // → { ok: true, promo } | { ok: false, error: 'code'|'amount'|'below-min'|'ends', field, message }
+export function makePromo({ code, percentOff = null, amountOffCents = null, endsOn = null, appliesTo = null, leaveOut = [] })
+   // → { ok: true, promo } | { ok: false, error: 'code'|'amount'|'below-min'|'ends', field, message, vars, items?, all? }
+   // Checked against every active link AND every Storefront product, for every business (F3). leaveOut: ids (link ids,
+   // 'sf-<product id>') a code for everything does not cover; Conroy's card and the promo sheet ask to leave out what
+   // would go below US$9 (U5). On 'below-min', items lists those and all is true when that is everything it covers.
+export function promoBelow({ percentOff, amountOffCents, appliesTo, leaveOut })   // → [{ id, title, priceCents }] a new code would take below US$9
+export function fitPromos({ items, apply = true })    // a new link or Storefront price against every code (on or off): a code for everything
+   // leaves the item out; a code kept to that item refuses → { ok: true, leftOutOf: [code] } | { ok: false, code, title }
+export function promoClash({ items })                // the same without writing → null | { code, title } (Storefront price save)
 
 // behind the code: each returns { ok: false, error: 'locked' } while locked
 export function balance()             // → { ok: true, sample, connected, currency: 'USD', availableCents, pendingCents, onItsWayCents,
@@ -1070,6 +1081,10 @@ export function askCode({ title = t('Unlock Money'), lead = '', accountId = pass
 // unlock.isEnabled(accountId)); same waits (afterWrong / pwWrong, resumeTries / resumePwTries); Forgot PIN / password.
 // No code set → "Keep Money private" sheet ([Set my app PIN] → openPinOn, [Open without a code] → { ok: true, how: 'none' }).
 // pin.available() false → explains, [Continue] → { ok: true, how: 'none' }. Closed or Escape → { ok: false, how: null }.
+// Face ID / fingerprint as the only lock (fix batch 1, F1): Face ID and [Try again] only, never how: 'none'; when it
+// can't run here, [Set my app PIN] (openPinOn, then the new PIN once). A full phone: the try is refused, not checked.
+export async function confirmFace({ accountId } = {})   // → Promise<boolean>; Account asks it before Face ID, the only lock, is
+// switched off or replaced by a new app PIN
 ```
 
 **`js/theme-tiles.js` (Build B; Account and Welcome use it, A does not).**
@@ -1089,11 +1104,14 @@ export function wireThemeTiles(groupEl, { getTheme, setTheme, reduceMotion, sign
 `IDLE_MS` (120000), `splitSale(priceUSD)` and `parsePrice(raw)` (Storefront's, moved here), `PRICE_MESSAGES`,
 `SMALL_PRICE_WARNING`, `SAMPLE_PRODUCTS`, `SAMPLE_SALES`, `MONEY_SAMPLE`, `sampleReceiptDocs`, `whopStage(bizId)`
 (`'none'|'notice'|'agreed'|'sample'`), `whopSetUp(bizId)`, `listCustomers()`, `salesRows()` (CSV rows), `STATUS_WORDS`,
-`billingWords(link)`, `PAID_BY_WORDS`, `receiptShareLinks(id)`, `listPromos()`, `setPromoActive(code, on)`,
+`billingWords(link)`, `PAID_BY_WORDS`, `receiptShareLinks(id)`, `listPromos()`, `setPromoActive(code, on)` (→ `{ ok }` or
+`{ ok: false, error: 'below-min', message, vars }`: turning a code on runs the US$9 rule again),
 `removePromo(code)`, `promoWords(promo)`, `answerDispute(saleId, { accept, text })`, `confirmSheet({ title, eyebrow, body,
-confirm, cancel, danger, icon })` → `Promise<boolean>`, `soonWords` ("Coming when Whop allows it"), `fmtIn(cents, currency)`,
+confirm, cancel, danger, icon, guard })` → `Promise<boolean>` (guard: true closes it when Money locks), `guardSheet(sheet)`
+(a sheet holding figures closes and empties at once when Money locks, fix batch 1 F2), `soonWords` ("Coming when Whop allows it"), `fmtIn(cents, currency)`,
 `dayText(iso)`, `daysLeft(iso)`. Every function takes an optional `bizId`.
 
 **Checks:** `node tools/qa.js --r2=money` (A list in CHANGES-2026-12-16 "QA checks to add"); `--r2=money-b` runs
-`tools/qa-money-b.js` (Build B) when it exists. `#money` is in every route × width pass and in the string crawl.
+`tools/qa-money-b.js` (Build B) when it exists; `--r2=money-fix` runs `tools/qa-money-fix.js` (fix batch 1, one check
+per review finding). `#money` is in every route × width pass and in the string crawl.
 

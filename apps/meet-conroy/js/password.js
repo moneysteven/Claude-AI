@@ -172,7 +172,10 @@ function write(id, rec) {
     const s = ls(); if (!s) return false;
     const all = readAll();
     if (rec) all.accounts[id] = rec; else delete all.accounts[id];
-    if (Object.keys(all.accounts).length) s.setItem(KEY, JSON.stringify({ v: 1, accounts: all.accounts })); else s.removeItem(KEY);
+    // one length whatever the wrong-try counts and waits (js/pin.js sized(), fix batch 1 F6): a full storage can't drop a wait
+    const maxify = o => ({ ...o, accounts: Object.fromEntries(Object.entries(o.accounts).map(([k, r]) => { const { _pad, ...x } = r || {}; return [k, { ...x, ...pin.COUNTERS_MAX }]; })) });
+    const accounts = Object.fromEntries(Object.entries(all.accounts).map(([k, r]) => { const { _pad, ...x } = r || {}; return [k, x]; }));
+    if (Object.keys(accounts).length) s.setItem(KEY, pin.sized({ v: 1, accounts }, maxify)); else s.removeItem(KEY);
     return true;
   } catch (e) { return false; }
 }
@@ -254,20 +257,22 @@ export function verify(pw, { accountId = currentId() } = {}) {
     const t0 = tries(id, rec);
     if (t0.blocked) return { ok: false, ...t0 };
     if (t0.waitUntil) return { ok: false, ...t0, waiting: true };
+    // the try is counted before the password is checked (as js/pin.js verify does): if the count can't be written
+    // (storage full), it is not checked at all, so a full phone never gives extra tries (fix batch 1, F6)
+    const fails = (rec.fails || 0) + 1;
+    const wait = pin.WAITS.find(w => w[0] === fails);
+    const counted = wait ? { ...rec, fails, waitUntil: Date.now() + wait[1], waitLen: wait[1] } : { ...rec, fails };
+    if (!write(id, counted)) return { ok: false, code: 'storage', message: pin.FULL_MESSAGE, ...t0 };
     const s = normalize(pw);
     const good = !!s && pin.same(await pin.derive(s, rec.salt, rec.iter || ITER), rec.hash);
-    const cur = read(id) || rec;                                 // another tab may have written meanwhile
+    const cur = read(id) || counted;
     if (good) {
-      if (cur.fails || cur.waitUntil) write(id, { ...cur, fails: 0, waitUntil: 0, waitLen: 0 });
+      write(id, { ...cur, fails: 0, waitUntil: 0, waitLen: 0 });
       markOpen(id);
       return { ok: true };
     }
-    const fails = (cur.fails || 0) + 1;
-    const wait = pin.WAITS.find(w => w[0] === fails);
-    const next = wait ? { ...cur, fails, waitUntil: Date.now() + wait[1], waitLen: wait[1] } : { ...cur, fails };
-    write(id, next);
-    emit('fails', id, { fails });
-    return { ok: false, ...tries(id, next) };
+    emit('fails', id, { fails: cur.fails || fails });
+    return { ok: false, ...tries(id, cur) };
   });
 }
 /** A Face ID / fingerprint unlock proves it is the owner, like the right password: the count and any wait are cleared. */

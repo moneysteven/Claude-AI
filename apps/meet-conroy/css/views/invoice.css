@@ -289,3 +289,9 @@ body.day .ivs .ivs__steps{background:var(--char-3)}
 .ivs .ivs__steps span{font-size:var(--small);color:var(--muted)}
 .ivs .ivs__msg{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .ivs .ivs__bubble{position:relative;max-width:100%;padding:12px 16px;border-radius:18px 18px 18px 6px;background:var(--char-3);border:1px solid var(--line);font-weight:600;line-height:1.45}
+/* a receipt made from Whop sales: what was paid stays as it was (fix batch 1, F5) */
+.v-invoice .iv-locked{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;font-size:var(--small);line-height:1.45}
+.v-invoice .iv-locked>svg{flex:none;color:var(--gold-text, var(--gold))}
+.v-invoice .iv-locked>span{flex:1 1 180px;min-width:0}
+.v-invoice .iv-locked .btn{min-height:44px}
+.v-invoice .iv-line .input[readonly]{background:transparent;border-style:dashed}

@@ -165,16 +165,17 @@ module.exports = async function moneyB(h) {
       // promo code (open) and withdraw (the code first)
       c = await say(page, 'Make a promo code for 10% off');
       check(c && c.action === 'promo' && c.vals.code === 'SAVE10' && c.vals.percent === '10', where, `"Make a promo code for 10% off" → ${c?.vals.code}, ${c?.vals.percent}%`);
-      // the sample has a US$9 link, so 10% off every link would go below US$9: the card says so under "Only for"
-      await cardBtn(page, 'money-confirm').click(); await page.waitForTimeout(300);
-      c = await lastCard(page);
-      const floor = await page.evaluate(() => [...document.querySelectorAll('.v-conroy [data-money-card]')].pop().querySelector('[id$="-for-e"]')?.textContent || '');
-      check(c.state === 'pending' && /below US\$9/.test(floor) && !(await money(page, 'listPromos')).some(p => p.code === 'SAVE10'), where, `10% off every link → "${floor}", nothing made`);
-      const braids = await page.evaluate(() => [...[...document.querySelectorAll('.v-conroy [data-money-card]')].pop().querySelectorAll('select[name="for"] option')].find(o => /^Braids/.test(o.textContent))?.value || '');
-      if (braids) await page.locator('.v-conroy [data-money-card]').last().locator('select[name="for"]').selectOption(braids);
-      await cardBtn(page, 'money-confirm').click(); await page.waitForTimeout(300);
+      // the sample has a US$9 item, so 10% off everything would go below US$9: the card asks to leave it out (ticked),
+      // and Confirm makes the code with that item left out (fix batch 1, U5; it used to fail on Confirm)
+      const leave = await page.evaluate(() => { const li = [...document.querySelectorAll('.v-conroy [data-money-card]')].pop(); const fs = li.querySelector('.cx-money__leave');
+        return fs ? { q: fs.querySelector('.cx-money__p')?.textContent || '', boxes: [...fs.querySelectorAll('input[name="leave"]')].map(b => ({ id: b.value, on: b.checked, label: b.closest('label')?.textContent.trim() })) } : null; });
+      check(leave && /10% off would take .+ below US\$9\. Leave it out\?/.test(leave.q) && leave.boxes.length && leave.boxes.every(b => b.on), where,
+        `10% off everything → "${leave?.q}" with ${leave?.boxes.map(b => `[x] ${b.label}`).join(', ')}`);
+      await cardBtn(page, 'money-confirm').click(); await page.waitForTimeout(400);
       const promo = (await money(page, 'listPromos')).find(p => p.code === 'SAVE10');
-      check(!!braids && promo && promo.appliesTo === braids && (await lastCard(page)).state === 'done', where, 'Only for "Braids" → Confirm → SAVE10 exists, kept to that link');
+      const left = promo && promo.leaveOut || [];
+      check(promo && !promo.appliesTo && leave && leave.boxes.every(b => left.includes(b.id)) && (await lastCard(page)).state === 'done', where,
+        `Confirm → SAVE10 exists for everything except ${left.join(', ') || 'nothing'}`);
       await money(page, 'lockMoney', 'manual');
       c = await say(page, 'Withdraw my money');
       check(c && c.action === 'withdraw' && c.state === 'locked' && !/184\.20/.test(c.html), where, '"Withdraw my money" → the code first, no figures before it');

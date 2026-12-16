@@ -69,9 +69,12 @@ function cleanOwn(s) {
     items: cleanItems(s.items), note: String(s.note ?? '').slice(0, 400), made: s.made || null };
   if (base.type === 'invoice') base.payOnline = !!s.payOnline;
   if (!receipt) return base;
-  return { ...base, due: issued, status: 'paid', currency: /^[A-Z]{3}$/.test(String(s.currency || '')) ? s.currency : null,
-    paidBy: PAID_KEYS.includes(s.paidBy) ? s.paidBy : 'cash', paidOn: issued, email: String(s.email ?? '').replace(/[\r\n]/g, '').trim().slice(0, 120),
-    phone: String(s.phone ?? '').replace(/[\r\n]/g, '').trim().slice(0, 40), saleIds: (Array.isArray(s.saleIds) ? s.saleIds : []).map(String).slice(0, 40),
+  // "Card through Whop" only with the Whop sales it was made from; with sales it is always "Card through Whop" (F5)
+  const saleIds = (Array.isArray(s.saleIds) ? s.saleIds : []).map(String).filter(Boolean).slice(0, 40);
+  const paidBy = saleIds.length ? 'whop' : PAID_KEYS.includes(s.paidBy) && s.paidBy !== 'whop' ? s.paidBy : s.paidBy === 'whop' ? 'other' : 'cash';
+  return { ...base, due: issued, status: 'paid', currency: saleIds.length ? 'USD' : /^[A-Z]{3}$/.test(String(s.currency || '')) ? s.currency : null,
+    paidBy, paidOn: issued, email: String(s.email ?? '').replace(/[\r\n]/g, '').trim().slice(0, 120),
+    phone: String(s.phone ?? '').replace(/[\r\n]/g, '').trim().slice(0, 40), saleIds,
     by: s.by === 'conroy' ? 'conroy' : 'you' };
 }
 /** Everything kept in 'mc-invoices-<id>': invoices, quotes and receipts (the sample salon: its receipts made on this phone). */
@@ -89,9 +92,15 @@ export function receiptDocs(biz = business.active()) {
   const own = storedDocs(biz).filter(d => d.type === 'receipt');
   return isSample(biz) ? [...own, ...sampleReceiptDocs().filter(r => !own.some(o => o.id === r.id))] : own;
 }
+/** What a receipt made from Whop sales keeps for good: what was paid, by whom, when and how (F5). Only the note, the
+ *  buyer's email and phone (to send it) can change; to change the rest, make a new receipt. */
+export const isWhopSaleReceipt = d => !!(d && d.type === 'receipt' && Array.isArray(d.saleIds) && d.saleIds.length);
+const SALE_LOCKED = ['client', 'items', 'currency', 'paidBy', 'paidOn', 'issued', 'due', 'saleIds'];
+const keepLocked = (next, was) => (isWhopSaleReceipt(was) ? { ...next, ...Object.fromEntries(SALE_LOCKED.map(k => [k, was[k]])) } : next);
 function saveOwn(biz, st) {
+  const was = storedDocs(biz).find(x => x.id === st.id) || null;
   const list = storedDocs(biz).filter(x => x.id !== st.id);
-  const rec = cleanOwn({ ...st, status: st.status === 'draft' ? 'made' : st.status, made: st.made || new Date().toISOString() });
+  const rec = cleanOwn(keepLocked({ ...st, status: st.status === 'draft' ? 'made' : st.status, made: st.made || new Date().toISOString() }, was));
   if (!rec) return null;
   list.unshift(rec);
   return store.set(K.list(biz), list.slice(0, 200)) ? rec : null;
@@ -143,8 +152,9 @@ function receiptDraft(biz, buyer = '') {
 }
 const sampleKey = st => (st.isNew ? 'invoice-draft' : `invoice-${st.id}`);
 function restoreSample(base) {
-  const s = store.get(sampleKey(base), null);
-  if (!s || typeof s !== 'object' || !Array.isArray(s.items)) return base;
+  const s0 = store.get(sampleKey(base), null);
+  if (!s0 || typeof s0 !== 'object' || !Array.isArray(s0.items)) return base;
+  const s = isWhopSaleReceipt(base) ? { ...s0, client: base.client, items: base.items, paidBy: base.paidBy, currency: base.currency, paidOn: base.paidOn } : s0;   // F5
   const type = base.isNew && (s.type === 'quote' || s.type === 'invoice') ? s.type : base.type;
   const dueIn = DUE_DAYS.includes(s.dueIn) ? s.dueIn : null;
   return { ...base, type, id: base.isNew ? nextId(type, { sample: true, id: 'sample' }) : base.id, client: String(s.client ?? base.client).slice(0, 80),
@@ -220,7 +230,7 @@ export function docModel(st, biz = business.active()) {
     : sample
       ? { title: 'How to pay', lines: [...(online ? [['Pay online', `${PAY_LINK(st.id)} (Sample)`]] : []), ['Pay by', 'Cash or bank transfer'], ...(cb.pay ? [] : [['Bank details', '[Owner to fill in: bank, branch and account number]']]), ['Reference', st.id]], text: cb.pay || '' }
       : { title: 'How to pay', lines: [...(online ? [['Pay online', `${PAY_LINK(st.id)} (Sample)`]] : []), ...(cb.pay ? [] : cb.phone ? [['Ask', cb.phone]] : []), ['Reference', st.id]], text: cb.pay || '', missing: !cb.pay && !online };
-  const whop = (receipt && st.paidBy === 'whop') || online;
+  const whop = (receipt && st.paidBy === 'whop' && isWhopSaleReceipt(st)) || online;     // "Payments by Whop" only with its sales (F5)
   const base = cb.web ? `${cb.web} · Made with Meet Conroy` : 'Made with Meet Conroy · meetconroy.si';
   return {
     sample, word, quote, receipt, status, client, items, sum, whop,
@@ -361,6 +371,9 @@ export async function mount(root, ctx) {
   if (st.isNew && st.type !== 'receipt' && (qType === 'quote' || qType === 'invoice') && st.type !== qType) { st.type = qType; st.id = nextId(qType, biz); }
   if (st.isNew && st.type === 'invoice' && ctx.params.get('pay') === 'whop' && whopReady(biz.id)) st.payOnline = true;   // Money's "Invoice with a Whop pay link"
   const R = st.type === 'receipt';
+  // a receipt made from Whop sales: what was paid, by whom, when and how stay as they were (fix batch 1, F5)
+  const locked = R && isWhopSaleReceipt(st);
+  const ro = locked ? ' readonly aria-readonly="true"' : '';
   let accent = accentFor(biz);
   const from = sample && st.isNew ? recentClient() : null;
   const listedSample = sample && (DEMO.invoices.find(i => i.id === st.id) || receiptDocs(biz).find(i => i.id === st.id));
@@ -419,12 +432,12 @@ export async function mount(root, ctx) {
       <div class="iv-ed__grid">
         <div class="field">
           <label class="label" for="iv-client">${R ? 'Received from' : 'Client'}</label>
-          <div class="input-wrap">${icon('user')}<input class="input" id="iv-client" list="iv-clients" autocomplete="off" maxlength="80" value="${esc(st.client)}" placeholder="${R ? 'Who paid you?' : 'Who is it for?'}" translate="no"></div>
+          <div class="input-wrap">${icon('user')}<input class="input" id="iv-client" list="iv-clients" autocomplete="off" maxlength="80" value="${esc(st.client)}" placeholder="${R ? 'Who paid you?' : 'Who is it for?'}" translate="no"${ro}></div>
           <datalist id="iv-clients">${clientNames.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
         </div>
         ${R ? `<div class="field">
           <label class="label" for="iv-paidon">Paid on</label>
-          <input class="input iv-paidon" id="iv-paidon" type="date" max="${today}" value="${esc(st.paidOn || st.issued)}">
+          <input class="input iv-paidon" id="iv-paidon" type="date" max="${today}" value="${esc(st.paidOn || st.issued)}"${ro}>
         </div>` : `<div class="field">
           <span class="label" id="iv-due-l" data-due-label>${st.type === 'quote' ? 'Valid for' : 'Due'}</span>
           <div class="chips iv-due" role="radiogroup" aria-labelledby="iv-due-l">
@@ -436,14 +449,15 @@ export async function mount(root, ctx) {
         <div class="field">
           <span class="label" id="iv-paidby-l">Paid by</span>
           <div class="chips iv-paidby" role="radiogroup" aria-labelledby="iv-paidby-l">
-            ${PAID_KEYS.map(k => `<button type="button" class="chip" role="radio" data-paidby="${k}" aria-checked="${st.paidBy === k}" tabindex="${st.paidBy === k ? 0 : -1}"${st.saleIds && st.saleIds.length && k !== 'whop' ? ' disabled' : ''}>${k === 'whop' ? icon('card', { size: 16 }) : ''}${PAID_BY[k]}</button>`).join('')}
+            ${PAID_KEYS.map(k => `<button type="button" class="chip" role="radio" data-paidby="${k}" aria-checked="${st.paidBy === k}" tabindex="${st.paidBy === k ? 0 : -1}"${(locked ? k !== 'whop' : k === 'whop') ? ' disabled' : ''}>${k === 'whop' ? icon('card', { size: 16 }) : ''}${PAID_BY[k]}</button>`).join('')}
           </div>
+          ${locked ? '' : `<p class="hint">${esc(t('Card through Whop is set on a receipt made from a Whop sale in Money.'))}</p>`}
         </div>
         ${cur(biz) !== 'USD' ? `<div class="field">
           <span class="label" id="iv-cur-l">Currency</span>
           <div class="seg iv-cur" role="radiogroup" aria-labelledby="iv-cur-l">
             <button type="button" role="radio" data-cur="${cur(biz)}" aria-checked="${docCurrency(st, biz) !== 'USD'}"${st.paidBy === 'whop' ? ' disabled' : ''}><bdi>${esc(curSign(biz))}</bdi> ${cur(biz)}</button>
-            <button type="button" role="radio" data-cur="USD" aria-checked="${docCurrency(st, biz) === 'USD'}"><bdi>US$</bdi> USD</button>
+            <button type="button" role="radio" data-cur="USD" aria-checked="${docCurrency(st, biz) === 'USD'}"${locked ? ' disabled' : ''}><bdi>US$</bdi> USD</button>
           </div>
           <p class="hint" data-cur-hint ${st.paidBy === 'whop' ? '' : 'hidden'}>Card payments through Whop are in US dollars.</p>
         </div>` : ''}
@@ -456,8 +470,10 @@ export async function mount(root, ctx) {
 
       <div class="iv-items">
         <div class="iv-items__head"><h3 class="iv-h">${R ? 'What they paid for' : 'What you did'}</h3><span class="small muted tnum" data-count></span></div>
+        ${locked ? `<p class="iv-locked">${icon('lock', { size: 16 })}<span>${esc(t('This receipt is for a Whop sale, so what was paid stays as it was.'))}</span>
+          <a class="btn btn--quiet btn--sm" href="#invoice?new=${Date.now().toString(36)}&type=receipt${fromQ}" data-new-receipt>${icon('plus')}<span>${esc(t('Make a new receipt'))}</span></a></p>` : ''}
         <ol class="iv-lines" role="list"></ol>
-        <div class="iv-add">
+        <div class="iv-add"${locked ? ' hidden' : ''}>
           <p class="label" id="iv-add-l">${sample ? 'Add a service <span class="muted">· sample prices</span>' : 'Add an item <span class="muted">· from what you told me</span>'}</p>
           <div class="chips chips--scroll iv-add__chips" role="group" aria-labelledby="iv-add-l">
             ${chipsHTML()}
@@ -550,20 +566,20 @@ export async function mount(root, ctx) {
       <div class="iv-line__top">
         <span class="iv-line__n tnum" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
         <label class="sr-only" for="iv-d${i}">Item ${i + 1}</label>
-        <input class="input iv-line__desc" id="iv-d${i}" data-k="desc" value="${esc(it.desc)}" maxlength="120" placeholder="What you did" autocomplete="off" translate="no">
-        <button type="button" class="btn btn--icon btn--quiet iv-line__rm" data-rm aria-label="${esc(`Remove item ${i + 1}${it.desc ? `, ${it.desc}` : ''}`)}">${icon('trash')}</button>
+        <input class="input iv-line__desc" id="iv-d${i}" data-k="desc" value="${esc(it.desc)}" maxlength="120" placeholder="What you did" autocomplete="off" translate="no"${ro}>
+        ${locked ? '' : `<button type="button" class="btn btn--icon btn--quiet iv-line__rm" data-rm aria-label="${esc(`Remove item ${i + 1}${it.desc ? `, ${it.desc}` : ''}`)}">${icon('trash')}</button>`}
       </div>
       <div class="iv-line__row">
         <div class="iv-qty" role="group" aria-label="How many, item ${i + 1}">
-          <button type="button" class="iv-qty__b" data-q="-1" aria-label="One less" ${it.qty <= 1 ? 'disabled' : ''}>${icon('minus')}</button>
+          <button type="button" class="iv-qty__b" data-q="-1" aria-label="One less" ${it.qty <= 1 || locked ? 'disabled' : ''}>${icon('minus')}</button>
           <output class="iv-qty__n tnum">${it.qty}</output>
-          <button type="button" class="iv-qty__b" data-q="1" aria-label="One more" ${it.qty >= 99 ? 'disabled' : ''}>${icon('plus')}</button>
+          <button type="button" class="iv-qty__b" data-q="1" aria-label="One more" ${it.qty >= 99 || locked ? 'disabled' : ''}>${icon('plus')}</button>
         </div>
         <span class="iv-line__x" aria-hidden="true">${icon('close', { size: 14 })}</span>
         <div class="iv-price">
           <span class="iv-price__cur" aria-hidden="true">${esc(signOf())}</span>
           <label class="sr-only" for="iv-p${i}">Price for item ${i + 1}, in ${esc(signOf())}</label>
-          <input class="input input--num" id="iv-p${i}" data-k="price" inputmode="decimal" autocomplete="off" value="${it.price ? fmtN(it.price) : ''}" placeholder="0">
+          <input class="input input--num" id="iv-p${i}" data-k="price" inputmode="decimal" autocomplete="off" value="${it.price ? fmtN(it.price) : ''}" placeholder="0"${ro}>
         </div>
         <span class="iv-line__sum tnum" data-sum>${fmt(lineTotal(it))}</span>
       </div>
@@ -730,6 +746,7 @@ export async function mount(root, ctx) {
   const sig = { signal: ctx.signal };
   root.addEventListener('input', e => {
     const el = e.target;
+    if (locked && (el.id === 'iv-client' || el.id === 'iv-paidon' || el.dataset?.k)) return;     // F5: never changes
     if (el.id === 'iv-client') { st.client = el.value; changed(); return; }
     if (el.id === 'iv-note') { st.note = el.value; changed(); return; }
     if (el.id === 'iv-r-email') { st.email = el.value.replace(/[\r\n]/g, '').trim(); changed(); return; }
@@ -749,7 +766,7 @@ export async function mount(root, ctx) {
     changed();
   }, sig);
   root.addEventListener('change', e => {
-    if (e.target.id !== 'iv-paidon') return;
+    if (e.target.id !== 'iv-paidon' || locked) return;
     const v = e.target.value;
     if (!isoOK(v) || v > today) { e.target.value = st.paidOn; toast('Pick the day they paid (today or before).', { icon: 'info' }); return; }
     st.paidOn = st.issued = st.due = v; changed();
@@ -763,6 +780,7 @@ export async function mount(root, ctx) {
   root.addEventListener('focusout', e => { if (e.target.dataset?.k === 'price') { const it = st.items[+e.target.closest('.iv-line').dataset.i]; if (it) e.target.value = it.price ? fmtN(it.price) : ''; } }, sig);
 
   root.addEventListener('click', e => {
+    if (locked && e.target.closest('[data-q], [data-rm], [data-add], [data-cur]')) return;      // F5
     const q = e.target.closest('[data-q]');
     if (q) {
       const li = q.closest('.iv-line'), i = +li.dataset.i, it = st.items[i];
@@ -848,7 +866,7 @@ export async function mount(root, ctx) {
   /* ---------------------------------------------------------------- receipts: paid by, currency, keep, share */
   const payChips = [...root.querySelectorAll('[data-paidby]')];
   function pickPaidBy(chip) {
-    if (chip.disabled) return;
+    if (chip.disabled || (locked && chip.dataset.paidby !== 'whop') || (!locked && chip.dataset.paidby === 'whop')) return;
     st.paidBy = chip.dataset.paidby;
     payChips.forEach(c => { const on = c === chip; c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; });
     if (st.paidBy === 'whop') st.currency = 'USD';

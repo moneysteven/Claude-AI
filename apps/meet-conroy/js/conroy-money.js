@@ -22,11 +22,14 @@ import { t } from './i18n.js';
 import { ask } from './ai.js';
 import * as data from './data.js';
 import * as business from './business.js';
+import { amountCents } from './amount.js';
 
 export const ACTIONS = ['link', 'receipt', 'receipts-today', 'balance', 'card', 'card-freeze', 'card-unfreeze', 'refund', 'withdraw', 'promo'];
 /** Nothing about these shows before the code, and they are never kept in the chat history (only "money-locked"). */
 export const CODE_FIRST = new Set(['balance', 'card', 'card-freeze', 'card-unfreeze', 'withdraw']);
-const PAID_BY = ['whop', 'cash', 'bank', 'other'];
+// A receipt typed on a card is paid by cash, bank transfer or other: "Card through Whop" is only on a receipt made from
+// the Whop sale itself (receipts-today, or the sale in Money), so a hand-typed one can never pass as paid through Whop (F5)
+const PAID_BY = ['cash', 'bank', 'other'];
 
 /* ================================================================== js/money.js, loaded on demand */
 let M = null, loading = null;
@@ -48,11 +51,10 @@ const low = s => String(s || '').toLowerCase().replace(/[’‘]/g, "'");
 const cap1 = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const today = () => data.jaToday();
 const usd = c => esc(M ? M.fmtUSD(c) : '');
-/** "40", "40.5", "US$40", "$1,200.00" → cents, or NaN */
-export function centsOf(raw) {
-  const s = String(raw ?? '').trim().replace(/^(?:us|usd)?\s*\$\s*/i, '').replace(/\s*(?:us|usd)$/i, '').replace(/,/g, '');
-  return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : NaN;
-}
+/** 'US$' or the business's own sign (J$), for "Price each" on the receipt card (U28) */
+const curSignOf = code => (!code || String(code).toUpperCase() === 'USD' ? 'US$' : (data.currencySign?.(code) || String(code).toUpperCase()));
+/** "40", "40.5", "US$40", "$1,200.00", "9,99" → cents, or NaN (js/amount.js: a comma before 1 or 2 final digits is cents) */
+export function centsOf(raw) { return amountCents(raw); }
 const dollars = c => (Number.isFinite(c) ? (c / 100).toFixed(2) : '');
 const NUM = { a: 1, an: 1, one: 1, wan: 1, two: 2, three: 3, tree: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 // anything that looks like a card number: 13 to 19 digits, spaces or dashes allowed between them
@@ -67,8 +69,8 @@ export const hasMoneyWords = s => WORDS.test(String(s || '')) && !/\bbusiness\s+
 /** A price in the words: US$40, $40, 40 US, 40 dollars, "at 40". → cents or NaN */
 function priceIn(text) {
   const s = String(text || '');
-  const m = s.match(/(?:\bus\s*\$|\busd\s*|\$)\s*(\d[\d,]*(?:\.\d{1,2})?)/i) || s.match(/\b(\d[\d,]*(?:\.\d{1,2})?)\s*(?:us\b|usd\b|us\s*dollars?\b|dollars?\b|bucks\b)/i)
-    || s.match(/\b(?:at|fi|for)\s+(\d[\d,]*(?:\.\d{1,2})?)\b(?!\s*(?:%|percent|per cent|am|pm|o'?clock|people|times|days?|weeks?|months?))/i);
+  const m = s.match(/(?:\bus\s*\$|\busd\s*|\$)\s*(\d(?:\d|[.,](?=\d))*)/i) || s.match(/\b(\d(?:\d|[.,](?=\d))*)\s*(?:us\b|usd\b|us\s*dollars?\b|dollars?\b|bucks\b)/i)
+    || s.match(/\b(?:at|fi|for)\s+(\d(?:\d|[.,](?=\d))*)\b(?!\s*(?:%|percent|per cent|am|pm|o'?clock|people|times|days?|weeks?|months?))/i);
   return m ? centsOf(m[1]) : NaN;
 }
 const PRODUCT_STOP = new Set(['my', 'mi', 'the', 'a', 'an', 'di', 'of', 'and']);
@@ -110,8 +112,7 @@ function buyerIn(raw) {
 function paidByIn(s) {
   if (/\bcash\b/i.test(s)) return 'cash';
   if (/\bbank\s*transfer\b|\btransfer(?:red)?\b/i.test(s)) return 'bank';
-  if (/\b(?:through|via|on|by)\s+whop\b|\bwhop\b.*\bpaid\b|\bpaid\b.*\bwhop\b/i.test(s)) return 'whop';
-  return '';
+  return '';                // "through Whop": not a hand-typed receipt (the card says to make it from the sale)
 }
 
 /**
@@ -195,7 +196,7 @@ function missingOf(action, f) {
 export const MONEY_SYSTEM = `MONEY: You read ONE message from a small-business owner using the Meet Conroy app and decide which money action they want. Payments run through Whop, a separate company. Answer with JSON only, in this shape: {"action": "...", "fields": {...}}.
 Actions and their fields:
 - "link": a payment link. fields: title, price (US dollars, a number), billing ("one_time" or "monthly").
-- "receipt": a receipt for someone who paid. fields: buyer, items ([{"desc", "qty", "price"}]), paidBy ("whop", "cash", "bank" or "other").
+- "receipt": a receipt for someone who paid. fields: buyer, items ([{"desc", "qty", "price"}]), paidBy ("cash", "bank" or "other").
 - "receipts-today": receipts for today's sales. No fields.
 - "balance": they want to see their balance or payouts. No fields.
 - "card": a question about their Whop card. No fields.
@@ -289,7 +290,7 @@ export function newCard(intent, { id, bizId = business.active().id } = {}) {
   }
   if (action === 'receipt') {
     f.items = (f.items || []).length ? f.items : [{ desc: '', qty: 1, price: '' }];
-    f.currency = f.paidBy === 'whop' || (f.items || []).some(i => i.price) ? 'USD' : ownCurrency(bizId);
+    f.currency = (f.items || []).some(i => i.price) ? 'USD' : ownCurrency(bizId);
     f.phone = clientPhone(f.buyer, bizId);
     f.email = '';
   }
@@ -318,7 +319,8 @@ const FIELDS = {
     paidBy: PAID_BY.includes(f.paidBy) ? f.paidBy : '', paidOn: /^\d{4}-\d{2}-\d{2}$/.test(f.paidOn || '') ? f.paidOn : today(), currency: clip(f.currency, 3).toUpperCase(), then: ['make', 'whatsapp', 'email'].includes(f.then) ? f.then : 'make' }),
   'receipts-today': f => ({ ids: (Array.isArray(f.ids) ? f.ids : []).map(x => clip(x, 40)).slice(0, 100), mode: f.mode === 'all' ? 'all' : 'each' }),
   refund: f => ({ saleId: clip(f.saleId, 40), amount: clip(f.amount, 14), reason: clip(f.reason, 200) }),
-  promo: f => ({ code: clip(f.code, 20).toUpperCase(), percent: clip(f.percent, 2), appliesTo: clip(f.appliesTo, 40), endsOn: /^\d{4}-\d{2}-\d{2}$/.test(f.endsOn || '') ? f.endsOn : '' }),
+  promo: f => ({ code: clip(f.code, 20).toUpperCase(), percent: clip(f.percent, 2), appliesTo: clip(f.appliesTo, 40), endsOn: /^\d{4}-\d{2}-\d{2}$/.test(f.endsOn || '') ? f.endsOn : '',
+    keep: (Array.isArray(f.keep) ? f.keep : []).map(x => clip(x, 40)).slice(0, 60) }),
 };
 /** → what saveThread keeps for msg.money (never a figure, a last four, a buyer email or phone) */
 export function persistCard(c) {
@@ -349,7 +351,7 @@ function field(c, k, label, control, hint = '') {
   return `<div class="field cx-money__f cx-money__f--${k}"><label class="label" for="${fid(c, k)}">${tr(label)}</label>${control}${hint ? `<p class="hint" id="${fid(c, k)}-h">${hint}</p>` : ''}${errHTML(c, k)}</div>`;
 }
 const desc = (c, k, hint) => `aria-describedby="${hint ? `${fid(c, k)}-h ` : ''}${fid(c, k)}-e"`;
-const usdInput = (c, k, val, { hint = false, ph = '9.00' } = {}) => `<div class="input-wrap cx-money__usd"><span class="cx-money__cur" aria-hidden="true"><bdi>US$</bdi></span><input class="input input--num" id="${fid(c, k)}" name="${k}" inputmode="decimal" autocomplete="off" placeholder="${esc(ph)}" value="${esc(val || '')}" ${desc(c, k, hint)}${inv(c, k)}></div>`;
+const usdInput = (c, k, val, { hint = false, ph = '' } = {}) => `<div class="input-wrap cx-money__usd"><span class="cx-money__cur" aria-hidden="true"><bdi>US$</bdi></span><input class="input input--num" id="${fid(c, k)}" name="${k}" inputmode="decimal" autocomplete="off"${ph ? ` placeholder="${esc(ph)}"` : ''} value="${esc(val || '')}" ${desc(c, k, hint)}${inv(c, k)}></div>`;
 const btn = (c, act, label, { cls = 'btn--quiet', ic = '', dis = false } = {}) => `<button type="${act === 'money-confirm' ? 'submit' : 'button'}" class="btn ${cls} btn--sm" data-act="${act}" data-card="${esc(c.id)}"${dis ? ' disabled' : ''}>${ic ? icon(ic) : ''}<span>${tr(label)}</span></button>`;
 const openBtn = c => btn(c, 'money-open', 'Open in Money', { ic: 'arrow-up-right' });
 
@@ -430,20 +432,20 @@ const DRAW = {
     const lines = (f.items || []).map((it, i) => `<li class="cx-money__line" data-line="${i}">
         <input class="input" name="desc" maxlength="120" autocomplete="off" translate="no" value="${esc(it.desc || '')}" aria-label="${tr('What, line {n}', { n: i + 1 })}">
         <input class="input input--num" name="qty" inputmode="numeric" autocomplete="off" value="${esc(String(it.qty || 1))}" aria-label="${tr('How many, line {n}', { n: i + 1 })}">
-        <input class="input input--num" name="price" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(it.price || '')}" aria-label="${tr('Price each, line {n}', { n: i + 1 })}">
+        <input class="input input--num" name="price" inputmode="decimal" autocomplete="off" value="${esc(it.price || '')}" aria-label="${tr('Price each, line {n}', { n: i + 1 })} (${esc(curSignOf(f.currency))})">
       </li>`).join('');
     const opts = ['', ...PAID_BY].map(k => `<option value="${k}"${(f.paidBy || '') === k ? ' selected' : ''}${k ? '' : ' disabled'}>${k ? tr(M.PAID_BY_WORDS[k]) : tr('Pick how they paid')}</option>`).join('');
     const own = ownCurrency(business.active().id);
     const body = `${field(c, 'buyer', 'Received from', `<input class="input" id="${fid(c, 'buyer')}" name="buyer" maxlength="80" autocomplete="off" translate="no" value="${esc(f.buyer || '')}" ${desc(c, 'buyer')}${inv(c, 'buyer')}>`)}
       <fieldset class="cx-money__items" aria-describedby="${fid(c, 'items')}-e">
         <legend class="label">${tr('What they bought')}</legend>
-        <div class="cx-money__cols" aria-hidden="true"><span>${tr('What')}</span><span>${tr('How many')}</span><span>${tr('Price each')}</span></div>
+        <div class="cx-money__cols" aria-hidden="true"><span>${tr('What')}</span><span>${tr('How many')}</span><span>${tr('Price each')} <bdi data-cur-sign>(${esc(curSignOf(f.currency))})</bdi></span></div>
         <ol class="cx-money__lines" role="list">${lines}</ol>
         ${(f.items || []).length < 10 ? btn(c, 'money-addline', 'Add a line', { ic: 'plus' }) : ''}
         ${errHTML(c, 'items')}
       </fieldset>
       <div class="cx-money__two">
-        ${field(c, 'paidBy', 'Paid by', `<select class="select" id="${fid(c, 'paidBy')}" name="paidBy" ${desc(c, 'paidBy')}${inv(c, 'paidBy')}>${opts}</select>`)}
+        ${field(c, 'paidBy', 'Paid by', `<select class="select" id="${fid(c, 'paidBy')}" name="paidBy" ${desc(c, 'paidBy', true)}${inv(c, 'paidBy')}>${opts}</select>`, tr('Paid by card through Whop? Make that receipt from the sale in Money.'))}
         ${field(c, 'paidOn', 'Paid on', `<input class="input" id="${fid(c, 'paidOn')}" name="paidOn" type="date" max="${today()}" value="${esc(f.paidOn || today())}" ${desc(c, 'paidOn')}${inv(c, 'paidOn')}>`)}
       </div>
       <div class="cx-money__two">
@@ -526,7 +528,11 @@ const DRAW = {
     if (!sales.length) return shell(c, { title: titleOf(c), body: `<p class="cx-money__p">${tr('No sales through Whop to refund yet.')}</p>`, acts: `${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
     const cur = sales.find(x => x.id === f.saleId) || sales[0];
     const left = cur.totalCents - (cur.refundedCents || 0);
-    const opts = sales.map(s => `<option value="${esc(s.id)}"${s.id === cur.id ? ' selected' : ''}>${esc(`${s.buyer} · ${s.items.map(i => i.title).join(', ')} · ${M.fmtUSD(s.totalCents)} · ${M.dayText(s.paidAt.slice(0, 10))}`)}</option>`).join('');
+    // today's sales first, then earlier ones, in two labelled groups (U28): the list reads in the order people look for
+    const opt = s => `<option value="${esc(s.id)}"${s.id === cur.id ? ' selected' : ''}>${esc(`${s.buyer} · ${s.items.map(i => i.title).join(', ')} · ${M.fmtUSD(s.totalCents)} · ${M.dayText(s.paidAt.slice(0, 10))}`)}</option>`;
+    const nowDay = today(), todays = sales.filter(s => s.paidAt.slice(0, 10) === nowDay), earlier = sales.filter(s => s.paidAt.slice(0, 10) !== nowDay);
+    const opts = todays.length && earlier.length ? `<optgroup label="${tr('Today')}">${todays.map(opt).join('')}</optgroup><optgroup label="${tr('Earlier')}">${earlier.map(opt).join('')}</optgroup>`
+      : sales.map(opt).join('');
     const body = `${field(c, 'sale', 'Which sale', `<select class="select" id="${fid(c, 'sale')}" name="sale" translate="no" ${desc(c, 'sale')}${inv(c, 'sale')}>${opts}</select>`)}
       ${field(c, 'amount', 'Amount (US$)', usdInput(c, 'amount', f.amount || dollars(left), { hint: true }), tr('Up to {left}', { left: M.fmtUSD(left) }))}
       ${field(c, 'reason', 'Reason (optional)', `<textarea class="textarea" id="${fid(c, 'reason')}" name="reason" rows="2" maxlength="200" translate="no" ${desc(c, 'reason')}>${esc(f.reason || '')}</textarea>`)}
@@ -560,7 +566,8 @@ const DRAW = {
         ${field(c, 'percent', 'Percent off', `<input class="input input--num" id="${fid(c, 'percent')}" name="percent" inputmode="numeric" autocomplete="off" placeholder="10" value="${esc(f.percent || '')}" ${desc(c, 'percent')}${inv(c, 'percent')}>`)}
         ${field(c, 'ends', 'Ends on (optional)', `<input class="input" id="${fid(c, 'ends')}" name="ends" type="date" min="${data.addDays(today(), 1)}" max="${data.addDays(today(), 365)}" value="${esc(f.endsOn || '')}" ${desc(c, 'ends')}${inv(c, 'ends')}>`)}
       </div>
-      ${field(c, 'for', 'Only for', `<select class="select" id="${fid(c, 'for')}" name="for" translate="no" ${desc(c, 'for', true)}${inv(c, 'for')}><option value="">${tr('All your links')}</option>${promoLinks().map(l => `<option value="${esc(l.id)}"${l.id === f.appliesTo ? ' selected' : ''}>${esc(`${l.title} · ${M.fmtUSD(l.priceCents)}`)}</option>`).join('')}</select>`, tr('A code never takes a price below US$9.'))}`;
+      ${field(c, 'for', 'Only for', `<select class="select" id="${fid(c, 'for')}" name="for" translate="no" ${desc(c, 'for', true)}${inv(c, 'for')}><option value="">${tr('All your links')}</option>${promoLinks().map(l => `<option value="${esc(l.id)}"${l.id === f.appliesTo ? ' selected' : ''}>${esc(`${l.title} · ${M.fmtUSD(l.priceCents)}`)}</option>`).join('')}</select>`, tr('A code never takes a price below US$9.'))}
+      <div data-leave-wrap>${leaveHTML(c)}</div>`;
     return shell(c, { title: titleOf(c), body, sum: promoSum(c), form: true,
       acts: `${btn(c, 'money-confirm', 'Confirm', { cls: 'btn--gold', ic: 'check' })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
   },
@@ -614,13 +621,33 @@ function refundSum(c) {
   const a = centsOf(c.f.amount);
   return Number.isFinite(a) && a > 0 ? tr('Refund {amount}', { amount: M.fmtUSD(a) }) : tr('Use an amount like 12 or 12.50.');
 }
+/* A percent code that would take some items below US$9: the card asks, in plain words, to leave them out (ticked by
+   default) instead of failing on Confirm (fix batch 1, U5). f.keep: the ones the person unticked. */
+const pctOf = f => (/^\s*\d{1,2}\s*$/.test(String(f.percent || '')) ? Number(f.percent) : NaN);
+function promoBelowNow(c) {
+  const pct = pctOf(c.f);
+  if (!M || !(pct >= 1 && pct <= 90) || c.f.appliesTo) return [];
+  return M.promoBelow({ percentOff: pct, appliesTo: null });
+}
+function leaveHTML(c) {
+  const below = promoBelowNow(c);
+  if (!below.length) return '';
+  const keep = c.f.keep || [], pct = pctOf(c.f);
+  const q = below.length === 1 ? tr('{n}% off would take {title} below US$9. Leave it out?', { n: pct, title: below[0].title })
+    : tr('{n}% off would take these below US$9. Leave them out?', { n: pct });
+  return `<fieldset class="cx-money__leave"><legend class="label">${tr('Below US$9')}</legend><p class="cx-money__p">${q}</p>
+    ${below.map(i => `<label class="cx-money__check"><input type="checkbox" name="leave" value="${esc(i.id)}"${keep.includes(i.id) ? '' : ' checked'}>
+      <span class="cx-money__check-t">${tr('Leave out {title}', { title: `${i.title} · ${M.fmtUSD(i.priceCents)}` })}</span></label>`).join('')}</fieldset>`;
+}
 /** The active payment links a promo code can be kept to ("Only for"). */
 const promoLinks = () => M.listLinks().filter(l => l.status === 'active').slice(0, 60);
 function promoSum(c) {
   const p = Math.round(Number(c.f.percent));
   if (!(Number.isFinite(p) && p >= 1 && p <= 90 && /^\s*\d{1,2}\s*$/.test(String(c.f.percent || '')))) return tr('Use a percent from 1 to 90.');
   const l = c.f.appliesTo ? promoLinks().find(x => x.id === c.f.appliesTo) : null;
-  return l ? tr('{n}% off {title}.', { n: p, title: l.title }) : tr('{n}% off everything you sell with a payment link.', { n: p });
+  const out = l ? 0 : promoBelowNow(c).filter(i => !(c.f.keep || []).includes(i.id)).length;
+  return l ? tr('{n}% off {title}.', { n: p, title: l.title }) : out ? tr('{n}% off everything you sell with a payment link, except what you left out.', { n: p })
+    : tr('{n}% off everything you sell with a payment link.', { n: p });
 }
 
 /* ---------------------------------------------------------------- reading what the person typed into a card */
@@ -643,7 +670,11 @@ export function readFields(li, c) {
   }
   if (c.action === 'refund') Object.assign(f, { saleId: val('sale') ?? f.saleId, amount: val('amount') ?? f.amount, reason: val('reason') ?? f.reason });
   if (c.action === 'withdraw') f.amount = val('amount') ?? f.amount;
-  if (c.action === 'promo') Object.assign(f, { code: (val('code') ?? f.code ?? '').toUpperCase(), percent: val('percent') ?? f.percent, endsOn: val('ends') ?? f.endsOn, appliesTo: val('for') ?? f.appliesTo });
+  if (c.action === 'promo') {
+    Object.assign(f, { code: (val('code') ?? f.code ?? '').toUpperCase(), percent: val('percent') ?? f.percent, endsOn: val('ends') ?? f.endsOn, appliesTo: val('for') ?? f.appliesTo });
+    const boxes = [...li.querySelectorAll('input[name="leave"]')];
+    if (boxes.length) f.keep = boxes.filter(b => !b.checked).map(b => b.value);
+  }
 }
 /** Typing in a card: the summary line and Confirm follow (no redraw, so the caret stays). */
 export function onCardInput(li, c, e) {
@@ -655,9 +686,9 @@ export function onCardInput(li, c, e) {
     const s = M.listSales({ limit: 500 }).find(x => x.id === c.f.saleId);
     if (s) { const left = s.totalCents - (s.refundedCents || 0); c.f.amount = dollars(left); const a = li.querySelector('[name="amount"]'); if (a) a.value = c.f.amount; const h = li.querySelector(`#${fid(c, 'amount')}-h`); if (h) h.textContent = t('Up to {left}', { left: M.fmtUSD(left) }); noteSale(business.active().id, s.id); }
   }
-  if (c.action === 'receipt' && t0?.name === 'paidBy') {
-    const cur = li.querySelector('[name="currency"]');
-    if (cur) { cur.disabled = c.f.paidBy === 'whop'; if (c.f.paidBy === 'whop') { cur.value = 'USD'; c.f.currency = 'USD'; } }
+  if (c.action === 'receipt' && t0?.name === 'currency') {                 // the sign beside "Price each" follows (U28)
+    const sign = curSignOf(c.f.currency), h = li.querySelector('[data-cur-sign]'); if (h) h.textContent = `(${sign})`;
+    li.querySelectorAll('input[name="price"]').forEach((p, i) => p.setAttribute('aria-label', `${t('Price each, line {n}', { n: i + 1 })} (${sign})`));
   }
   if (c.action === 'receipts-today') {
     const on = [...li.querySelectorAll('input[name="sale"]:checked')], buyers = new Set(on.map(b => b.dataset.buyer));
@@ -665,6 +696,9 @@ export function onCardInput(li, c, e) {
     const same = on.length > 1 && buyers.size === 1;
     if (all) { all.disabled = !same; if (!same && all.checked) { each.checked = true; c.f.mode = 'each'; } }
     const h = li.querySelector('[data-mode-hint]'); if (h) h.hidden = !(on.length > 1 && buyers.size > 1);
+  }
+  if (c.action === 'promo' && (t0?.name === 'percent' || t0?.name === 'for')) {   // the "Leave it out?" question follows
+    const w = li.querySelector('[data-leave-wrap]'); if (w) w.innerHTML = leaveHTML(c);
   }
   const sum = li.querySelector('[data-sum]');
   const S = { link: linkSum, receipt: receiptSum, 'receipts-today': todaySum, refund: refundSum, promo: promoSum }[c.action];
@@ -763,7 +797,7 @@ async function confirm(m, li, c, { bizId, done, changed }) {
     if (!m.whopReady(bizId)) { const ok = await m.openGetPaid({ bizId }); if (!ok || !li.isConnected) return; }
     const r = m.makeLink({ title: f.title, priceCents: p.cents, billing: f.billing === 'monthly' ? 'monthly' : 'one_time', limit: String(f.limit || '').trim() || null, endsOn: f.endsOn || null, by: 'conroy', bizId });
     if (!r.ok) return showErr(li, c, r.field === 'ends' ? 'ends' : r.field || 'title', r.message, r.vars);
-    done('done', r.link.id, t('Payment link ready.'));
+    done('done', r.link.id, t('Payment link ready.') + (r.leftOutOf?.length ? ` ${t('{codes} won’t lower this one, so it never goes below US$9.', { codes: r.leftOutOf.join(', ') })}` : ''));
     return;
   }
   if (c.action === 'receipt') {
@@ -790,7 +824,8 @@ async function confirm(m, li, c, { bizId, done, changed }) {
   if (c.action === 'promo') {
     const pct = /^\s*\d{1,2}\s*$/.test(String(f.percent || '')) ? Number(f.percent) : NaN;
     if (!Number.isFinite(pct)) return showErr(li, c, 'percent', 'Use a percent from 1 to 90.');
-    const r = m.makePromo({ code: f.code, percentOff: pct, endsOn: f.endsOn || null, appliesTo: f.appliesTo || null, bizId });
+    const leaveOut = f.appliesTo ? [] : promoBelowNow(c).map(i => i.id).filter(id => !(f.keep || []).includes(id));
+    const r = m.makePromo({ code: f.code, percentOff: pct, endsOn: f.endsOn || null, appliesTo: f.appliesTo || null, leaveOut, bizId });
     // "would take {title} below US$9" sits under Only for, where the person can keep the code to other links
     if (!r.ok) return showErr(li, c, r.field === 'ends' ? 'ends' : r.error === 'below-min' ? 'for' : r.field === 'amount' ? 'percent' : r.field || 'code', r.message, r.vars);
     done('done', r.promo.code, t('Promo code ready.'));

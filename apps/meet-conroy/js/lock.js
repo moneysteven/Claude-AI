@@ -214,6 +214,7 @@ export function pinPad({ label = null, bio = null, size = '' } = {}) {
 
 /** Paint a wrong pin.verify() answer on the pad. Returns 'wrong' | 'wait' | 'blocked'. */
 export function afterWrong(pad, r, { onEnd } = {}) {
+  if (r.code === 'storage') { pad.reject(t(r.message || pin.FULL_MESSAGE)); return 'storage'; }
   if (r.blocked) { pad.reject(''); pad.block(t('Too many tries. Tap “Forgot PIN?” to change your PIN by email.')); return 'blocked'; }
   if (r.waitUntil > Date.now()) { pad.reject(''); pad.wait(r.waitUntil, { onEnd }); return 'wait'; }
   pad.reject(r.left === 1 ? t("That PIN doesn't match. 1 try left.") : t("That PIN doesn't match. {n} tries left.", { n: r.left }));
@@ -469,6 +470,7 @@ export function passwordBox({ mode = 'new', email = '', names = () => [], label 
 }
 /** Paint a wrong password.verify() answer on the box. Returns 'wrong' | 'wait' | 'blocked'. */
 function pwWrong(box, r, { onEnd } = {}) {
+  if (r.code === 'storage') { box.say(t(r.message || pin.FULL_MESSAGE), 'bad'); return 'storage'; }
   if (r.blocked) { box.block(t('Too many tries. Use “Forgot password?” to choose a new one by email.')); return 'blocked'; }
   if (r.waitUntil > Date.now()) { box.wait(r.waitUntil, { onEnd }); return 'wait'; }
   box.shake();
@@ -1458,7 +1460,8 @@ function confirmPin() {
  *   - Any other account with the app PIN: the PIN pad (pin.verify), the same waits (afterWrong, resumeTries: 5 wrong →
  *     30 s, 10 → 5 min, 15 → 15 min, 20 → only "Forgot PIN?" by email), and the Face ID / fingerprint key when
  *     unlock.isEnabled(accountId). The key never starts by itself; the PIN always works beside it.
- *   - Face ID / fingerprint only (lockKind() 'face'): one button and [Try again] (and "Use another way", as the lock).
+ *   - Face ID / fingerprint only (lockKind() 'face'): one button and [Try again], nothing else (no "straight in"). Only
+ *     where the passkey cannot run at all (a preview frame, no passkeys) it says so and offers [Set my app PIN].
  *   - No code set: "Keep Money private" → [Set my app PIN] (openPinOn, then the new PIN is asked once) or
  *     [Open without a code] → { ok: true, how: 'none' }. A CRM account that wants a password: [Create my password].
  *   - This browser can't keep a PIN (pin.available() false): it says so, and [Continue] → { ok: true, how: 'none' }.
@@ -1557,6 +1560,11 @@ function askPassword({ title, lead, accountId }) {
     });
   });
 }
+// Face ID / fingerprint is this account's only lock (CHANGES-2026-12-16 D2): that, with [Try again], and nothing else.
+// There is no "straight in" here (fix batch 1, F1): Money never opens with how 'none' while a lock is set. Only when the
+// passkey cannot run in this browser at all ('frame': a preview frame; 'unsupported': no passkeys), so nobody could
+// ever open Money with it here, does the sheet say so and offer [Set my app PIN], then ask for that new PIN once (as
+// askNoCode does).
 function askBio({ title, lead, accountId }) {
   return new Promise(resolve => {
     const info = bioInfo(accountId);
@@ -1565,26 +1573,43 @@ function askBio({ title, lead, accountId }) {
     body.innerHTML = `<p class="pin-step__lead pin-step__lead--center">${esc(lead || t('Use Face ID or your fingerprint to see your balance and card.'))}</p>
       <button class="btn btn--gold btn--lg btn--block" type="button" data-bio>${icon(info.icon)}<span>${esc(info.label())}</span></button>
       <p class="pin__msg" role="status" aria-live="polite"></p>
-      <button class="btn btn--quiet btn--block" type="button" data-other>${esc(t('Use another way'))}</button>
       <div class="lock__alt card" hidden data-alt>
-        <p>${esc(t("In the real app, this asks for your phone's passcode or your Meet Conroy password. This prototype has no password, so you can go straight in."))}</p>
-        <button class="btn btn--solid btn--block" type="button" data-continue>${esc(t('Continue'))}</button></div>`;
+        <p>${esc(t("Face ID or fingerprint can't run in this browser, so it can't open Money here. Set an app PIN to use here instead."))}</p>
+        <button class="btn btn--solid btn--block" type="button" data-set>${icon('lock')}<span>${esc(t('Set my app PIN'))}</span></button></div>`;
     const s = openSheet({ title, eyebrow: t('Money'), body, size: 'sm', className: 'pin-sheet', initialFocus: '[data-bio]' });
-    let res = NO;
-    s.closed.then(() => resolve(res));
-    const go = body.querySelector('[data-bio]'), msg = body.querySelector('.pin__msg');
+    let res = NO, next = null;
+    s.closed.then(async () => {
+      if (next !== 'set') return resolve(res);
+      const made = await openPinOn();
+      resolve(made ? await askCode({ title, accountId }) : NO);    // the new PIN, once
+    });
+    const go = body.querySelector('[data-bio]'), msg = body.querySelector('.pin__msg'), alt = body.querySelector('[data-alt]');
     go.addEventListener('click', async () => {
       go.disabled = true; msg.textContent = t('Checking…');
       const r = await unlock.unlock({ accountId });
       if (!s.sheet.isConnected) return;
       go.disabled = false;
       if (r.ok) { res = { ok: true, how: 'bio' }; s.close('done'); return; }
-      msg.textContent = r.code === 'cancelled' ? t('No problem. Tap to try again, or use another way.') : r.code === 'frame' ? `${t(unlock.APP_MESSAGE)} ${t('Use another way for now.')}` : t(r.message);
+      const cannot = r.code === 'frame' || r.code === 'unsupported';
+      msg.textContent = r.code === 'cancelled' ? t('No problem. Tap to try again.') : cannot ? t(unlock.APP_MESSAGE) : t(r.message);
       go.querySelector('span').textContent = t('Try again');
+      if (cannot && pin.available() && !pin.isSet()) { alt.hidden = false; alt.querySelector('[data-set]').focus(); }
     });
-    body.querySelector('[data-other]').addEventListener('click', e => { body.querySelector('[data-alt]').hidden = false; e.currentTarget.hidden = true; body.querySelector('[data-continue]').focus(); });
-    body.querySelector('[data-continue]').addEventListener('click', () => { res = { ok: true, how: 'none' }; s.close('done'); });
+    alt.querySelector('[data-set]').addEventListener('click', () => { next = 'set'; s.close('set'); });
   });
+}
+/**
+ * confirmFace({ accountId }) → Promise<boolean>. When Face ID / fingerprint is this account's ONLY lock (no app PIN, no
+ * password), Account › Security asks for it before switching it off or putting an app PIN in its place (fix batch 1,
+ * F1): otherwise anyone holding the open app could swap the lock and then open Money with it. True at once when it is
+ * not the only lock, and when the passkey cannot run in this browser at all (nobody could pass it here).
+ */
+export async function confirmFace({ accountId = password.currentId() } = {}) {
+  if (!unlock.isEnabled(accountId) || pin.isSet() || password.isSet(accountId)) return true;
+  const r = await unlock.unlock({ accountId });
+  if (r.ok || r.code === 'frame' || r.code === 'unsupported') return true;
+  toast(t(r.message || 'No problem. Nothing changed.'), { icon: 'info' });
+  return false;
 }
 function askNoCode({ title, accountId }) {
   return new Promise(resolve => {

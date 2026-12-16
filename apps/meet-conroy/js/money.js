@@ -39,6 +39,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { slug, makeZip, canShareFiles, qrSVG, qrPNG } from './downloads.js';
 import * as lock from './lock.js';
+import { parseAmount, AMOUNT_FORMAT_MESSAGE } from './amount.js';
 import { receiptDocs, saveDoc, nextDocId, invoiceState, invoicePDF, receiptPNG, invoiceFilename, receiptText, receiptLinks, docCurrency } from './views/invoice.js';
 
 /* ================================================================== constants and helpers */
@@ -79,21 +80,24 @@ export function feeSplit(priceCents) {
 /** Storefront's split (moved here, one source of the 8%): price in US dollars → { price, fee, you } in cents. */
 export function splitSale(price) { const c = Math.round(Number(price) * 100) || 0; const x = feeSplit(c); return { price: x.priceCents, fee: x.feeCents, you: x.afterFeeCents }; }
 /** Storefront's price reader (moved here, one source of the US$9 rule): { value } or { value?, error: 'empty'|'nan'|'min'|'max' }. */
+// The typed number is read by js/amount.js parseAmount, the one reader for every amount: "9,99" is US$9.99, not US$999
+// (fix batch 1, F4). error 'comma': only digits and marks, but not a clear amount ("1.234", "1,2345").
 export function parsePrice(raw) {
-  const s = (typeof raw === 'number' ? String(Math.round(raw * 100) / 100) : String(raw ?? '')).trim().replace(/^(US)?\s*\$/i, '').replace(/[,\s]/g, '');
-  if (!s) return { error: 'empty' };
-  if (!/^\d+(\.\d{1,2})?$|^\.\d{1,2}$/.test(s)) return { error: 'nan' };
-  const v = Math.round(Number(s) * 100) / 100;
-  if (Math.round(v * 100) < MIN_PRICE_CENTS) return { value: v, error: 'min' };
-  if (Math.round(v * 100) > MAX_PRICE_CENTS) return { value: v, error: 'max' };
+  const r = parseAmount(typeof raw === 'number' ? Math.round(raw * 100) / 100 : raw);
+  if (!r.ok) return { error: r.error === 'empty' ? 'empty' : /^[\s\d.,\u00A0\u202F$]*(?:us|usd)?[\s\d.,\u00A0\u202F$]*$/i.test(String(raw ?? '').trim()) ? 'comma' : 'nan' };
+  const v = r.cents / 100;
+  if (r.cents < MIN_PRICE_CENTS) return { value: v, error: 'min' };
+  if (r.cents > MAX_PRICE_CENTS) return { value: v, error: 'max' };
   return { value: v };
 }
 export const PRICE_MESSAGES = {
   empty: 'Add a price in US dollars, like 12.',
   nan: 'Use numbers only, like 12 or 12.50.',
+  comma: AMOUNT_FORMAT_MESSAGE,
   min: 'The lowest price is US$9, so you always keep more than the fees.',
   max: 'That price looks very high. Check the number.',
 };
+export { parseAmount, AMOUNT_FORMAT_MESSAGE };
 export const SMALL_PRICE_WARNING = 'Fees are a big share of small prices. Consider bundling or a higher price.';
 /** A typed price → { ok: true, cents } | { ok: false, error, message }. */
 export function checkPrice(raw) {
@@ -167,7 +171,8 @@ export const MONEY_SAMPLE = Object.freeze({
     { id: 'ct2', merchant: 'Design app', amountCents: 1290, ago: 6, status: 'done' },
     { id: 'ct1', merchant: 'Courier', amountCents: 1300, ago: 9, status: 'done' },
   ],
-  promos: [{ code: 'WELCOME10', percentOff: 10, amountOffCents: null, endsIn: null, appliesTo: null, used: 3 }],
+  // leaveOut: the US$9 guide is left out, so the sample follows the US$9 rule too (fix batch 1, U5)
+  promos: [{ code: 'WELCOME10', percentOff: 10, amountOffCents: null, endsIn: null, appliesTo: null, leaveOut: ['sf-sp-aftercare'], used: 3 }],
   // Receipts in the Quotes & Invoices format (js/views/invoice.js); prices in the document's currency units
   receipts: [
     { id: 'R-0002', client: 'Monique B.', ago: 0, paidBy: 'whop', currency: 'USD', saleIds: ['s8'],
@@ -198,6 +203,8 @@ function sState(id) {
     promoOff: Array.isArray(o.promoOff) ? o.promoOff.map(String) : [],
     promoGone: Array.isArray(o.promoGone) ? o.promoGone.map(String) : [],
     stopped: Array.isArray(o.stopped) ? o.stopped.map(String) : [],
+    // items left out of a code after it was made (a new link or Storefront price it would take below US$9), by code
+    promoLeave: o.promoLeave && typeof o.promoLeave === 'object' && !Array.isArray(o.promoLeave) ? o.promoLeave : {},
   };
 }
 const sSave = (id, st) => store.set(SKEY(id), st);
@@ -312,8 +319,35 @@ export function openGetPaid({ bizId = null } = {}) {
 
 /* ================================================================== the lock (D2) */
 const LOCK = { unlocked: false, how: null, view: null, biz: null, timer: 0 };
-let asking = null;
+let asking = null, askLayer = null, askView = null;
 const emit = detail => document.dispatchEvent(new CustomEvent('mc:money', { detail }));
+// Sheets that show what is behind the code (Withdraw with the balance, card details with the last four, refunds,
+// disputes, the card freeze confirm). When Money locks they close at once and their contents go first, so no figure
+// stays on screen (or in the app switcher's snapshot) after the panel behind them has locked (fix batch 1, F2).
+const FIGURE_SHEETS = new Set();
+/** Register a sheet ({ layer, sheet, body, foot, close, closed } from ui.openSheet) that holds a figure behind the code. */
+export function guardSheet(s) {
+  if (!s || typeof s.close !== 'function') return s;
+  FIGURE_SHEETS.add(s);
+  s.closed?.then(() => FIGURE_SHEETS.delete(s));
+  return s;
+}
+function dropSheets() {
+  FIGURE_SHEETS.forEach(s => {
+    try {
+      const layer = s.layer || s.sheet?.closest('.sheet-layer');
+      if (layer) layer.style.visibility = 'hidden';
+      s.body?.replaceChildren(); s.foot?.replaceChildren();
+      s.close('locked');
+    } catch (e) {}
+  });
+  FIGURE_SHEETS.clear();
+}
+/** The code pad left open when the person leaves the screen that asked for it: it closes (askCode answers "no"). */
+function dropPad() {
+  const l = askLayer; askLayer = null;
+  if (l && l.isConnected) l.querySelector('.sheet__close')?.click();
+}
 const viewNow = () => document.querySelector('#view > [data-view]')?.dataset.view || null;
 function arm() { clearTimeout(LOCK.timer); LOCK.timer = setTimeout(() => lockMoney('idle'), IDLE_MS); }
 
@@ -326,7 +360,12 @@ export function unlockMoney({ reason = '' } = {}) {
     let r = null;
     // reason: a sentence for the lead ("Type your PIN to refund this sale."), or a short code that is not shown
     const lead = /\s/.test(String(reason)) && /[.?]$/.test(String(reason)) ? t(String(reason)) : '';
-    try { r = await lock.askCode({ title: t('Unlock Money'), lead }); } catch (e) { r = null; }
+    const before = new Set(document.querySelectorAll('.sheet-layer'));
+    const p = lock.askCode({ title: t('Unlock Money'), lead });
+    askLayer = [...document.querySelectorAll('.sheet-layer')].reverse().find(l => !before.has(l)) || null;   // the pad (opened at once)
+    askView = viewNow();                       // the screen that asked (already in the page while it mounts, before its mc:view)
+    try { r = await p; } catch (e) { r = null; }
+    askLayer = null; askView = null;
     if (!r || !r.ok) return false;
     LOCK.unlocked = true; LOCK.how = r.how || 'none'; LOCK.view = viewNow(); LOCK.biz = business.active().id;
     arm();
@@ -340,13 +379,17 @@ export function lockMoney(why = 'manual') {
   if (!LOCK.unlocked) return;
   clearTimeout(LOCK.timer);
   LOCK.unlocked = false; LOCK.how = null; LOCK.view = null; LOCK.biz = null; LOCK.timer = 0;
+  dropSheets();
   emit({ unlocked: false, why });
 }
 /** Restarts the 2-minute idle timer (no-op while locked). */
 export function touchMoney() { if (LOCK.unlocked) arm(); }
-document.addEventListener('mc:view', e => { if (LOCK.unlocked && e.detail?.id !== LOCK.view) lockMoney('leave'); });
+document.addEventListener('mc:view', e => {
+  if (LOCK.unlocked && e.detail?.id !== LOCK.view) lockMoney('leave');
+  if (askLayer && askView && e.detail?.id !== askView) dropPad();        // the pad asked on another screen (F2)
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lockMoney('background'); });
-document.addEventListener('mc:business', e => { if (e.detail?.activeChanged !== false) lockMoney('business'); });
+document.addEventListener('mc:business', e => { if (e.detail?.activeChanged !== false) { lockMoney('business'); dropPad(); } });
 const open = () => LOCK.unlocked && LOCK.biz === business.active().id;
 const LOCKED = Object.freeze({ ok: false, error: 'locked' });
 
@@ -473,13 +516,16 @@ export function makeLink({ title, priceCents, billing = 'one_time', limit = null
       if (!isoOK(endsOn) || endsOn <= today || endsOn > addDays(today, 365)) return linkMsg('ends', 'ends', 'Pick a date from tomorrow up to a year from now.');
       ends = endsOn;
     }
+    const newId = rid('ml').toLowerCase();
     const all = storedLinks(id), base = slug(tt) || 'link';
     const taken = new Set(listLinks({ bizId: id }).map(l => l.url));
     let url = `https://${WHOP.sampleLinkHost}/${storeSlugOf(b)}/${base}`, n = 2;
     while (taken.has(url)) url = `https://${WHOP.sampleLinkHost}/${storeSlugOf(b)}/${base}-${n++}`;
-    const rec = { id: rid('ml').toLowerCase(), title: tt, priceCents: p, billing, limit: lim, endsOn: ends, url, status: 'active', made: new Date().toISOString(), by: by === 'conroy' ? 'conroy' : 'you', sample: true };
+    const rec = { id: newId, title: tt, priceCents: p, billing, limit: lim, endsOn: ends, url, status: 'active', made: new Date().toISOString(), by: by === 'conroy' ? 'conroy' : 'you', sample: true };
     if (!store.set(LKEY(id), [rec, ...all].slice(0, 200))) return linkMsg(null, 'not-ready', "This phone couldn't save it. Try again.");
-    return { ok: true, link: decorate(rec, id, [], sState(id), today) };
+    // a code made before the link never takes it below US$9: an "All your links" code leaves it out (F3)
+    const fit = fitPromos({ items: [{ id: newId, title: tt, priceCents: p }], bizId: id });
+    return { ok: true, link: decorate(rec, id, [], sState(id), today), leftOutOf: fit.ok ? fit.leftOutOf : [] };
   } catch (e) { return linkMsg(null, 'not-ready', "That didn't work. Try again."); }
 }
 /** Stop a link: people who open it can no longer pay; its sales stay. → boolean */
@@ -580,7 +626,8 @@ export function openLinkMaker(prefill = {}) {
           <p class="mo-err" id="mo-lk-title-e" role="status" aria-live="polite"></p></div>
         <p class="mo-feenote">${icon('info')}<span>${esc(t("Meet Conroy's fee is 8% of each sale. Whop's processing fee: {fee}.", { fee: WHOP.processingFee }))}</span></p>
         <div class="field"><label class="label" for="mo-lk-price">${esc(t('Price (US$)'))}</label>
-          <div class="input-wrap mo-money"><span class="mo-money__cur" aria-hidden="true"><bdi>US$</bdi></span><input class="input input--num" id="mo-lk-price" inputmode="decimal" autocomplete="off" value="${esc(priceIn)}" placeholder="9.00" aria-describedby="mo-lk-price-e mo-lk-get"></div>
+          <div class="input-wrap mo-money"><span class="mo-money__cur" aria-hidden="true"><bdi>US$</bdi></span><input class="input input--num" id="mo-lk-price" inputmode="decimal" autocomplete="off" value="${esc(priceIn)}" aria-describedby="mo-lk-price-h mo-lk-price-e mo-lk-get"></div>
+          <p class="hint" id="mo-lk-price-h">${esc(t('Lowest price US$9.'))}</p>
           <p class="mo-err" id="mo-lk-price-e" role="status" aria-live="polite"></p>
           <p class="mo-get" id="mo-lk-get" data-get></p></div>
         <div class="field"><span class="label" id="mo-lk-bill-l">${esc(t('How often'))}</span>
@@ -609,7 +656,7 @@ export function openLinkMaker(prefill = {}) {
       const s = sheet({ title: t('New payment link'), eyebrow: isSampleBiz(b.id) ? t('Payments by Whop · Sample') : t('Payments by Whop'), body, foot, size: 'md', className: 'mo-sheet mo-lk', initialFocus: '#mo-lk-title' });
       let made = null, billing = p.billing === 'monthly' ? 'monthly' : 'one_time';
       const $ = q => body.querySelector(q);
-      const say = (k, msg, bad = true) => { const e = $(`#mo-lk-${k}-e`), inp = $(`#mo-lk-${k}`); if (e) { e.textContent = msg ? t(msg) : ''; e.dataset.tone = bad ? 'bad' : 'warn'; } if (inp) { if (msg && bad) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); } };
+      const say = (k, msg, bad = true, vars = {}) => { const e = $(`#mo-lk-${k}-e`), inp = $(`#mo-lk-${k}`); if (e) { e.textContent = msg ? t(msg, vars || {}) : ''; e.dataset.tone = bad ? 'bad' : 'warn'; } if (inp) { if (msg && bad) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); } };
       const live = ({ final = false } = {}) => {
         const raw = $('#mo-lk-price').value, r = checkPrice(raw), get = $('[data-get]');
         if (!raw.trim() && !final) { say('price', ''); get.textContent = ''; return r; }
@@ -638,15 +685,16 @@ export function openLinkMaker(prefill = {}) {
         const r = makeLink({ title: $('#mo-lk-title').value, priceCents: pr.ok ? pr.cents : NaN, billing, limit: $('#mo-lk-limit').value.trim() || null, endsOn: $('#mo-lk-ends').value || null, by: p.by === 'conroy' ? 'conroy' : 'you', bizId: b.id });
         if (!r.ok) {
           const field = r.field || 'title';
-          if (field === 'price' && !pr.ok) say('price', pr.message); else say(field, r.message);
+          if (field === 'price' && !pr.ok) say('price', pr.message); else say(field, r.message, true, r.vars);
           $(`#mo-lk-${field}`)?.focus();
-          if (!r.field) toast(t(r.message), { tone: 'warn', icon: 'alert' });
+          if (!r.field) toast(t(r.message, r.vars || {}), { tone: 'warn', icon: 'alert' });
           return;
         }
         made = r.link;
         s.close('made');
-        toast(t('Payment link ready.'), { tone: 'success', icon: 'link' });
-        announce(t('Payment link ready.'));
+        const note = r.leftOutOf?.length ? ` ${t('{codes} won’t lower this one, so it never goes below US$9.', { codes: r.leftOutOf.join(', ') })}` : '';
+        toast(t('Payment link ready.') + note, { tone: 'success', icon: 'link' });
+        announce(t('Payment link ready.') + note);
       });
       s.closed.then(() => resolve(made));
     });
@@ -689,8 +737,16 @@ function checkReceipt(input, b) {
     const all = salesOf(b.id);
     if (saleIds.some(id => !all.some(s => s.id === id))) return rFail('sales', 'sales', "One of those sales isn't on this phone.");
     if (saleIds.some(id => all.find(s => s.id === id).receiptId)) return rFail('sales', 'sales', 'One of those sales already has a receipt.');
+    // a receipt for Whop sales says exactly what was paid: its lines and buyer are the sales' own (fix batch 1, F5)
+    const sales = saleIds.map(id => all.find(s => s.id === id));
+    const want = sales.flatMap(s => s.items.map(i => `${clean(i.title, 200)}|${i.qty}|${i.unitCents}`)).join('\n');
+    if (lines.map(l => `${l.desc}|${l.qty}|${l.unitCents}`).join('\n') !== want || sales.some(s => s.buyer.toLowerCase() !== buyer.toLowerCase())) {
+      return rFail('items', 'items', 'A receipt for a Whop sale shows what was paid. Make it from the sale in Money.');
+    }
   }
   const paidBy = saleIds.length ? 'whop' : input.paidBy;
+  // "Card through Whop" only on a receipt made from Whop sales: never typed in by hand (F5)
+  if (!saleIds.length && paidBy === 'whop') return rFail('paidBy', 'paidBy', 'Card through Whop is only for sales paid through Whop. Make that receipt from the sale in Money.');
   if (!PAID_BY.includes(paidBy)) return rFail('paidBy', 'paidBy', 'Pick how they paid.');
   const paidOn = input.paidOn || jaToday();
   if (!isoOK(paidOn) || paidOn > jaToday()) return rFail('paidOn', 'paidOn', 'Pick the day they paid (today or before).');
@@ -778,13 +834,70 @@ function promosOf(id, today = jaToday()) {
   const st = sState(id), sample = isSampleBiz(id);
   const base = sample ? MONEY_SAMPLE.promos.filter(p => !st.promoGone.includes(p.code)).map(p => ({ ...p, endsOn: p.endsIn != null ? addDays(today, p.endsIn) : null, active: !st.promoOff.includes(p.code), sample: true })) : [];
   const own = st.promos.map(p => ({ ...p, active: !st.promoOff.includes(p.code) }));
+  const later = c => (Array.isArray(st.promoLeave[c]) ? st.promoLeave[c].map(String) : []);
   return [...own, ...base].map(p => ({ code: p.code, percentOff: p.percentOff == null ? null : int(p.percentOff), amountOffCents: p.amountOffCents == null ? null : int(p.amountOffCents),
-    endsOn: isoOK(p.endsOn) ? p.endsOn : null, appliesTo: p.appliesTo || null, active: !!p.active && !(p.endsOn && p.endsOn < today), used: int(p.used) || 0, sample: !!p.sample }));
+    endsOn: isoOK(p.endsOn) ? p.endsOn : null, appliesTo: p.appliesTo || null, leaveOut: [...new Set([...(Array.isArray(p.leaveOut) ? p.leaveOut.map(String) : []), ...later(p.code)])].slice(0, 200),
+    active: !!p.active && !(p.endsOn && p.endsOn < today), used: int(p.used) || 0, sample: !!p.sample }));
+}
+/* ---------------------------------------------------------------- the US$9 rule for codes (fix batch 1, F3 and U5)
+ * One rule, run wherever a code or a price changes: making a code (makePromo), turning one back on (setPromoActive),
+ * making a payment link (makeLink) and saving a Storefront price (js/views/store.js, promoClash). Before, it ran only
+ * when a code was made, against the links of that moment, so a code made first, or turned off and on again, could take
+ * a later US$9 link to US$0.90 or below zero.
+ * What a code lowers: every active payment link and every Storefront product (for every business, not only the sample),
+ * now and later, unless it is kept to one link ("Only for", appliesTo) or the item is left out (leaveOut). Ids are the
+ * ones listLinks gives ('sf-<product id>' for Storefront). [Confirm with Whop]: what an unscoped Whop promo code covers;
+ * the real app scopes every code to named items (docs/STEP-4B-WHOP-MONEY.md, B1). */
+function pricedItems(id, extra = []) {
+  const map = new Map();
+  listLinks({ bizId: id }).filter(l => l.status === 'active' && !l.fromStore).forEach(l => map.set(l.id, { id: l.id, title: l.title, priceCents: l.priceCents }));
+  productsOf(id).forEach(p => map.set(`sf-${p.id}`, { id: `sf-${p.id}`, title: String(p.title), priceCents: Math.round((Number(p.price) || 0) * 100) }));
+  extra.forEach(x => map.set(String(x.id), { id: String(x.id), title: String(x.title || ''), priceCents: int(x.priceCents) || 0 }));
+  return [...map.values()];
+}
+const promoCovers = (p, item) => (p.appliesTo ? p.appliesTo === item.id : !(p.leaveOut || []).includes(item.id));
+const promoOff = (p, cents) => (p.percentOff != null ? Math.round(cents * p.percentOff / 100) : int(p.amountOffCents) || 0);
+/** The items a code would take below US$9 (exactly US$9 is fine). → [{ id, title, priceCents }] */
+function belowMin(p, items) { return items.filter(i => promoCovers(p, i) && i.priceCents - promoOff(p, i.priceCents) < MIN_PRICE_CENTS); }
+/**
+ * A new link or a Storefront price being saved, against every code (on or off, so turning one on later can't break the
+ * rule either). A code for everything ("All your links") that would take the item below US$9 leaves that item out
+ * (apply: true writes it, and the caller says so); a code kept to that very item ("Only for") refuses the price.
+ * items: [{ id, title, priceCents }] → { ok: true, leftOutOf: [code] } | { ok: false, code, title }
+ */
+export function fitPromos({ items = [], bizId = null, apply = true } = {}) {
+  const id = idOf(bizId), ids = new Set(items.map(x => String(x.id)));
+  const check = pricedItems(id, items).filter(i => ids.has(i.id));
+  const leave = {};
+  for (const p of promosOf(id)) {
+    const hits = belowMin(p, check);
+    if (!hits.length) continue;
+    if (p.appliesTo) return { ok: false, code: p.code, title: hits[0].title };
+    leave[p.code] = hits.map(h => h.id);
+  }
+  const codes = Object.keys(leave);
+  if (apply && codes.length) {
+    const st = sState(id);
+    codes.forEach(c => { st.promoLeave[c] = [...new Set([...(Array.isArray(st.promoLeave[c]) ? st.promoLeave[c] : []), ...leave[c]])].slice(0, 200); });
+    if (!sSave(id, st)) return { ok: false, code: codes[0], title: check[0]?.title || '' };
+  }
+  return { ok: true, leftOutOf: codes };
+}
+/** The same check, without writing: null when fine, or { code, title } when a code kept to that item would clash. */
+export function promoClash({ items = [], bizId = null } = {}) { const r = fitPromos({ items, bizId, apply: false }); return r.ok ? null : { code: r.code, title: r.title }; }
+/** What a new code would take below US$9, before it is made (Conroy's card and the promo sheet ask to leave them out). */
+export function promoBelow({ percentOff = null, amountOffCents = null, appliesTo = null, leaveOut = [], bizId = null } = {}) {
+  const pct = percentOff == null || percentOff === '' ? null : int(percentOff), amt = amountOffCents == null || amountOffCents === '' ? null : int(amountOffCents);
+  if ((pct == null) === (amt == null)) return [];
+  const all = pricedItems(idOf(bizId));
+  return belowMin({ percentOff: pct, amountOffCents: amt, appliesTo, leaveOut }, all);
 }
 export function listPromos({ bizId = null } = {}) { return promosOf(idOf(bizId)); }
 const pFail = (field, error, message, vars = {}) => ({ ok: false, error, field, message, vars });
 /** → { ok: true, promo } | { ok: false, error: 'code'|'amount'|'below-min'|'ends', field, message, vars } */
-export function makePromo({ code, percentOff = null, amountOffCents = null, endsOn = null, appliesTo = null, bizId = null } = {}) {
+// leaveOut: ids of links or Storefront products the code does not cover (an unscoped code only). On 'below-min' for an
+// unscoped code, items lists what it would take below US$9 and all is true when that is everything it covers.
+export function makePromo({ code, percentOff = null, amountOffCents = null, endsOn = null, appliesTo = null, leaveOut = [], bizId = null } = {}) {
   try {
     const id = idOf(bizId), today = jaToday();
     const c = String(code ?? '').trim().toUpperCase();
@@ -795,24 +908,30 @@ export function makePromo({ code, percentOff = null, amountOffCents = null, ends
     if (pct != null && (!Number.isFinite(pct) || pct < 1 || pct > 90)) return pFail('amount', 'amount', 'Use a percent from 1 to 90.');
     if (amt != null && (!Number.isFinite(amt) || amt < 1)) return pFail('amount', 'amount', 'Use an amount of at least US$0.01.');
     if (endsOn && (!isoOK(endsOn) || endsOn <= today || endsOn > addDays(today, 365))) return pFail('ends', 'ends', 'Pick a date from tomorrow up to a year from now.');
-    const covered = listLinks({ bizId: id }).filter(l => l.status === 'active' && (!appliesTo || l.id === appliesTo));
-    if (appliesTo && !covered.length) return pFail('code', 'code', "That link isn't active.");
-    for (const l of covered) {
-      const off = pct != null ? Math.round(l.priceCents * pct / 100) : amt;
-      if (l.priceCents - off < MIN_PRICE_CENTS) return pFail('amount', 'below-min', 'This would take {title} below US$9. Lower the discount.', { title: l.title });
+    const items = pricedItems(id);
+    if (appliesTo && !items.some(i => i.id === appliesTo)) return pFail('code', 'code', "That link isn't active.");
+    const out = appliesTo ? [] : [...new Set((Array.isArray(leaveOut) ? leaveOut : []).map(String))].filter(x => items.some(i => i.id === x)).slice(0, 60);
+    const rule = { percentOff: pct, amountOffCents: amt, appliesTo: appliesTo || null, leaveOut: out };
+    const below = belowMin(rule, items);
+    if (below.length) {
+      const covered = items.filter(i => promoCovers(rule, i));
+      return { ...pFail('amount', 'below-min', 'This would take {title} below US$9. Lower the discount.', { title: below[0].title }),
+        items: below.map(i => ({ id: i.id, title: i.title, priceCents: i.priceCents })), all: !!appliesTo || below.length >= covered.length };
     }
-    const st = sState(id), promo = { code: c, percentOff: pct, amountOffCents: amt, endsOn: endsOn || null, appliesTo: appliesTo || null, used: 0, made: new Date().toISOString() };
+    const st = sState(id), promo = { code: c, percentOff: pct, amountOffCents: amt, endsOn: endsOn || null, appliesTo: appliesTo || null, leaveOut: out, used: 0, made: new Date().toISOString() };
     st.promos = [promo, ...st.promos].slice(0, 50);
     if (!sSave(id, st)) return pFail(null, 'code', "This phone couldn't save it. Try again.");
     return { ok: true, promo: { ...promo, active: true, sample: false } };
   } catch (e) { return pFail(null, 'code', "That didn't work. Try again."); }
 }
-/** Turn a promo code on or off. → boolean */
+/** Turn a promo code on or off. Turning one on runs the US$9 rule again (F3). → { ok } | { ok: false, error, message, vars } */
 export function setPromoActive(code, on, { bizId = null } = {}) {
   const id = idOf(bizId), st = sState(id), c = String(code).toUpperCase();
-  if (!promosOf(id).some(p => p.code === c)) return false;
+  const p = promosOf(id).find(x => x.code === c);
+  if (!p) return { ok: false, error: 'code', message: "That didn't work. Try again." };
+  if (on) { const hit = belowMin(p, pricedItems(id))[0]; if (hit) return { ok: false, error: 'below-min', message: 'This would take {title} below US$9. Lower the discount.', vars: { title: hit.title } }; }
   st.promoOff = st.promoOff.filter(x => x !== c); if (!on) st.promoOff.push(c);
-  return sSave(id, st);
+  return sSave(id, st) ? { ok: true } : { ok: false, error: 'save', message: "This phone couldn't save it. Try again." };
 }
 export function removePromo(code, { bizId = null } = {}) {
   const id = idOf(bizId), st = sState(id), c = String(code).toUpperCase();
@@ -901,12 +1020,14 @@ export function withdraw({ amountCents } = {}) {
 
 /* ================================================================== small shared UI */
 /** A confirm sheet. → Promise<boolean> */
-export function confirmSheet({ title, eyebrow = '', body = '', confirm, cancel = 'Keep it', danger = false, icon: ic = '' }) {
+// guard: true when the sheet is behind the code (card freeze, dispute answers): it closes as "no" the moment Money locks (F2)
+export function confirmSheet({ title, eyebrow = '', body = '', confirm, cancel = 'Keep it', danger = false, icon: ic = '', guard = false }) {
   return new Promise(resolve => {
     let yes = false;
     const foot = `<button class="btn ${danger ? 'btn--danger' : 'btn--gold'} btn--lg btn--block" type="button" data-yes>${ic ? icon(ic) : ''}<span>${esc(confirm)}</span></button>
       <button class="btn btn--quiet btn--block" type="button" data-sheet-close>${esc(cancel)}</button>`;
     const s = sheet({ title, eyebrow, body, foot, size: 'sm', className: 'mo-sheet', initialFocus: '[data-yes]' });
+    if (guard) guardSheet(s);
     s.foot.querySelector('[data-yes]').addEventListener('click', () => { yes = true; s.close('yes'); });
     s.closed.then(() => resolve(yes));
   });

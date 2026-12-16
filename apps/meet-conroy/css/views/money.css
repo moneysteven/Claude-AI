@@ -38,7 +38,9 @@
 .v-money .mo-panel:focus-visible{outline:2.5px solid var(--focus);outline-offset:6px;border-radius:var(--radius-sm)}
 .v-money .mo-how{display:flex;flex-direction:column;gap:10px}
 .v-money .mo-how__h{margin:0;font:800 1.25rem/1.25 var(--font-body)}
-.v-money .mo-how__list{display:flex;flex-direction:column;gap:8px;margin:0;padding-inline-start:1.25em;line-height:1.5}
+.v-money .mo-how__list{display:flex;flex-direction:column;gap:8px;margin:0;padding-inline-start:1.5em;line-height:1.5;list-style:decimal}   /* numbered steps (U26) */
+.v-money .mo-how__list>li{display:list-item;padding-inline-start:.2em}
+.v-money .mo-how__list>li::marker{color:var(--gold-text, var(--gold));font-weight:800}
 .v-money .mo-how__whop{display:flex;gap:8px;margin:4px 0 0;font-size:var(--small);color:var(--muted);line-height:1.5}
 .v-money .mo-how__whop svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
 /* phones and tablets: "How payments work" sits under Get paid only */
@@ -67,7 +69,7 @@
 .v-money .mo-item__act{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px}
 .v-money .mo-item__warn{display:flex;gap:6px;margin:4px 0 0;font-size:var(--small);color:var(--warn);font-weight:600;line-height:1.45}
 .v-money .mo-item__warn svg{flex:none;width:16px;height:16px;margin-top:2px}
-.v-money .mo-item__link{display:inline;padding:10px 0;font:inherit;color:inherit;text-align:start;text-decoration:underline;text-decoration-color:var(--gold-line);text-underline-offset:3px;cursor:pointer}   /* 44 px tall with its padding */
+.v-money .mo-item__link{display:inline-flex;align-items:center;flex-wrap:wrap;column-gap:.3em;min-height:44px;padding:0;vertical-align:middle;font:inherit;color:inherit;text-align:start;text-decoration:underline;text-decoration-color:var(--gold-line);text-underline-offset:3px;cursor:pointer}   /* 44 px tall (U18) */
 .v-money .mo-url,.v-money .mo-code,.mo-sheet .mo-code{font:600 .8125rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere;unicode-bidi:plaintext}
 .v-money .mo-code,.mo-sheet .mo-code{color:var(--text);letter-spacing:.04em}
 .v-money .mo-empty{display:flex;align-items:flex-start;gap:10px;margin:0;padding:14px 16px;border-radius:var(--radius-sm);background:var(--char);border:1px dashed var(--line-strong);color:var(--muted);line-height:1.5}
@@ -183,4 +185,21 @@
 @media (prefers-reduced-motion:reduce){
   .v-money .mo-face{transition:none}
   .mo-check__box{transition:none}
+}
+/* a promo code that would take some items below US$9: "Leave it out?" (fix batch 1, U5) */
+.mo-leave{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;min-width:0}
+.mo-leave>.label{padding:0 4px}
+.mo-leave p{margin:0 0 4px;overflow-wrap:anywhere}
+.mo-leave .mo-check__t{min-width:0;overflow-wrap:anywhere}
+/* the quick actions keep their words beside the icon in every language (U22: components.css centres .btn outside English) */
+.v-money .mo-quick .mo-quick__b.btn{text-align:start}
+/* segmented choices in Money sheets: centred, with room at the pill's edges (U4) */
+.mo-seg>button{padding-inline:12px;text-align:center}
+/* phones: the three Money tabs in one line, in sentence case: "Get paid", "Balance", "More" (U23); the full names stay
+   the tabs' accessible names (aria-label) and show from 480 px */
+.v-money .mo-tab__short{display:none}
+@media (max-width:479px){
+  .v-money .mo-tabs .tab{text-transform:none;letter-spacing:0;font-size:.9375rem;padding-inline:8px}
+  .v-money .mo-tab__long{display:none}
+  .v-money .mo-tab__short{display:inline}
 }

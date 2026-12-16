@@ -2973,6 +2973,9 @@ async function moneyFlows(browser, base, url) {
       if (fs.existsSync(bQA)) await require(bQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
       else console.log('\n  (tools/qa-money-b.js not found: Build B checks skipped)');
     }
+    // fix batch 1 (the 16 December review): one check per finding, tools/qa-money-fix.js
+    const fixQA = path.join(__dirname, 'qa-money-fix.js');
+    if (want('money-fix') && fs.existsSync(fixQA)) await require(fixQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */
     for (const w of R2ONLY ? [] : [375, 1440]) {

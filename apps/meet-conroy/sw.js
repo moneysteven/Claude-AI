@@ -1,7 +1,7 @@
 // Meet Conroy · service worker. Caches the app shell for offline use.
 // HTML: network first (fresh app when online, cached shell when not). Everything else: cache first, refreshed in the background.
 // Registered by js/app.js only on https, not framed (claude.ai Artifact previews block it) and not on localhost.
-const VERSION = 'mc-v7';                        // Money: Whop payments, receipts, balance and card (js/money.js)
+const VERSION = 'mc-v8';                        // fix batch 1: js/amount.js (one reader for typed amounts)
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/tokens.css', 'css/base.css', 'css/components.css',
@@ -10,7 +10,7 @@ const SHELL = [
   'js/app.js', 'js/ui.js', 'js/orb.js', 'js/launch.js', 'js/downloads.js', 'js/data.js', 'js/icons.js',
   'js/i18n.js', 'js/ground.js', 'js/color.js', 'js/color-wheel.js', 'js/business.js', 'js/made.js', 'js/ai.js', 'js/house-style.js',
   'js/unlock.js', 'js/pin.js', 'js/password.js', 'js/lock.js', 'js/qr-loader.js', 'js/brain.js', 'js/purge.js', 'js/qr-art.js',
-  'js/country.js', 'js/advice.js', 'js/crm.js', 'js/accounts.js', 'js/money.js',
+  'js/country.js', 'js/advice.js', 'js/crm.js', 'js/accounts.js', 'js/money.js', 'js/amount.js',
   'assets/brand/emblem-256.webp', 'assets/brand/emblem-512.webp', 'assets/brand/wordmark-name.webp', 'assets/brand/wordmark-tag.webp',
   'assets/icons/icon-192.png', 'assets/icons/favicon.png', 'assets/icons/apple-touch-icon.png',
 ];

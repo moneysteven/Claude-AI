@@ -37,7 +37,7 @@ import { BOOKS, bookPDF } from './purchases.js';
 import { WHOP } from '../data.js';
 import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t)
 import { rulesFor } from '../advice.js';
-import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage } from '../money.js';
+import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage, promoClash, fitPromos } from '../money.js';
 export { splitSale, parsePrice };
 
 export const meta = { title: 'Storefront' };
@@ -67,6 +67,7 @@ const money = c => `US$${(c / 100).toLocaleString('en-US', { minimumFractionDigi
 const PRICE_MSG = {
   empty: 'Add a price in US dollars, like 12.',
   nan: 'Use numbers only, like 12 or 12.50.',
+  comma: 'Use a dot for cents, like 9.99.',
   min: 'The lowest price is US$9. Try US$9 or more.',
   max: 'That price looks very high. Check the number.',
 };
@@ -878,7 +879,7 @@ export async function mount(root, ctx) {
       return r;
     };
     priceHint();
-    priceIn.addEventListener('input', () => { const r = priceHint(); if (!r.error || r.error === 'empty') setErr('price', ''); else if (r.error === 'nan') setErr('price', PRICE_MSG.nan); });
+    priceIn.addEventListener('input', () => { const r = priceHint(); if (!r.error || r.error === 'empty') setErr('price', ''); else if (r.error === 'nan' || r.error === 'comma') setErr('price', PRICE_MSG[r.error]); });
     priceIn.addEventListener('blur', () => { const r = parsePrice(priceIn.value); if (r.error && r.error !== 'empty') setErr('price', PRICE_MSG[r.error]); else if (!r.error) priceIn.value = String(r.value); });
 
     // the file: from the Library (made on this device + the sample's real files) or from the phone
@@ -953,6 +954,10 @@ export async function mount(root, ctx) {
       setErr('price', r.error ? PRICE_MSG[r.error] : '');
       if (!name) { titleIn.focus(); return; }
       if (r.error) { priceIn.focus(); return; }
+      // a promo code must never take this price below US$9 (one rule with Money's codes, fix batch 1 F3): a code kept to
+      // this product refuses the price; an "All your links" code leaves the product out once it is saved (below)
+      const clash = existing ? promoClash({ items: [{ id: `sf-${existing.id}`, title: name, priceCents: Math.round(r.value * 100) }], bizId: biz.id }) : null;
+      if (clash) { setErr('price', t('Your code {code} would take this below US$9. Raise the price, or turn that code off.', { code: clash.code })); priceIn.focus(); return; }
       b.disabled = true; b.textContent = t('Saving…');
       try {
         let file = st.file;
@@ -969,11 +974,13 @@ export async function mount(root, ctx) {
         if (existing) { p = Object.assign(existing, fields); }
         else { p = { id: uid(), createdAt: new Date().toISOString(), ...fields }; products.unshift(p); }
         persist(); coId = p.id; splitPrice = p.price; live$.splitIn.value = String(p.price); setSplit(p.price);
+        const fit = fitPromos({ items: [{ id: `sf-${p.id}`, title: p.title, priceCents: Math.round(p.price * 100) }], bizId: biz.id });
+        const leftNote = fit.ok && fit.leftOutOf.length ? ` ${t('{codes} won’t lower this one, so it never goes below US$9.', { codes: fit.leftOutOf.join(', ') })}` : '';
         refresh({ fresh: p.id });
         s.close();
         s.closed.then(() => root.querySelector(`.st-prod[data-id="${CSS.escape(p.id)}"] [data-open]`)?.focus({ preventScroll: true }));
-        ui.toast(status === 'draft' ? t('Saved as a draft. Add its file to start selling.') : status === 'ready' ? t('{title} is ready. Connect Whop to start selling.', { title: name })
-          : existing ? t('Saved') : t('{title} is live in your store', { title: name }), { tone: 'success', icon: 'check' });
+        ui.toast((status === 'draft' ? t('Saved as a draft. Add its file to start selling.') : status === 'ready' ? t('{title} is ready. Connect Whop to start selling.', { title: name })
+          : existing ? t('Saved') : t('{title} is live in your store', { title: name })) + leftNote, { tone: 'success', icon: 'check' });
       } catch (err) {
         console.error(err);
         b.disabled = false; b.textContent = editing ? t('Save changes') : t('Add to my store');

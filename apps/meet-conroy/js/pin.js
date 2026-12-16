@@ -63,7 +63,22 @@ function read() {
   try { const v = JSON.parse(ls()?.getItem(KEY) || 'null'); return v && v.hash && v.salt ? v : null; } catch (e) { return null; }
 }
 function write(rec) {
-  try { const s = ls(); if (!s) return false; if (rec) s.setItem(KEY, JSON.stringify(rec)); else s.removeItem(KEY); return true; } catch (e) { return false; }
+  try { const s = ls(); if (!s) return false; if (rec) s.setItem(KEY, sized(rec)); else s.removeItem(KEY); return true; } catch (e) { return false; }
+}
+/**
+ * The record as kept: always the same length whatever its wrong-try count and wait (a "_pad" of spaces makes up the
+ * difference), so counting a try or starting a wait never needs more room. With this site's storage full, a write of
+ * the same length still goes through, so the waits hold (fix batch 1, F6: before, the 5th wrong PIN's wait couldn't be
+ * written and every reopening of the pad was a fresh start). maxify(o) → o with every counter at its longest.
+ * js/password.js keeps its record the same way.
+ */
+export const COUNTERS_MAX = Object.freeze({ fails: 99, waitUntil: 9999999999999, waitLen: 99999999 });
+export function sized(obj, maxify = o => ({ ...o, ...COUNTERS_MAX })) {
+  const { _pad, ...rest } = obj || {};
+  const base = JSON.stringify(rest);
+  const target = Math.ceil((JSON.stringify(maxify(rest)).length + 32) / 128) * 128;
+  const n = target - base.length - 10;                       // {…,"_pad":"<n spaces>"} is base.length + 10 + n long
+  return n > 0 && base.length > 2 ? JSON.stringify({ ...rest, _pad: ' '.repeat(n) }) : base;
 }
 // sessionStorage, with page memory as the stand-in where it throws (a browser setting): the session stays open across
 // app switches on this page instead of locking after every one
@@ -184,7 +199,15 @@ export function triesOf(rec, now = Date.now()) {
 /** Where the person stands with wrong tries. */
 function tries(rec, now = Date.now()) { return triesOf(steadyWait(rec, now), now); }
 
-/** Check a PIN. Right: the session opens and the count resets. Wrong: counted, and after 5 / 10 / 15 the pad waits. */
+/** Said when the wrong-try count can't be kept (the phone's storage is full): the PIN is not checked at all. */
+export const FULL_MESSAGE = 'This phone is out of space. Make some room on it, then try again.';
+/**
+ * Check a PIN. Right: the session opens and the count resets. Wrong: counted, and after 5 / 10 / 15 the pad waits.
+ * The try is counted BEFORE the PIN is checked (as if it were wrong, with its wait), and the count is reset only when it
+ * is right. If that count can't be written (storage full), the PIN is not checked: { ok: false, code: 'storage' }. So
+ * a full phone never gives extra tries: before, a wait that couldn't be written was lost and reopening the pad was a
+ * fresh start (fix batch 1, F6).
+ */
 export function verify(p) {
   return exclusive(async () => {
     const rec = read();
@@ -192,19 +215,19 @@ export function verify(p) {
     const t0 = tries(rec);
     if (t0.blocked) return { ok: false, ...t0 };
     if (t0.waitUntil) return { ok: false, ...t0, waiting: true };
+    const fails = (rec.fails || 0) + 1;
+    const wait = WAITS.find(w => w[0] === fails);
+    const counted = wait ? { ...rec, fails, waitUntil: Date.now() + wait[1], waitLen: wait[1] } : { ...rec, fails };
+    if (!write(counted)) return { ok: false, code: 'storage', message: FULL_MESSAGE, ...t0 };
     const good = /^\d{6}$/.test(String(p)) && same(await derive(p, rec.salt, rec.iter || ITER), rec.hash);
-    const cur = read() || rec;                       // another tab may have written meanwhile
+    const cur = read() || counted;
     if (good) {
-      if (cur.fails || cur.waitUntil) write({ ...cur, fails: 0, waitUntil: 0, waitLen: 0 });
+      write({ ...cur, fails: 0, waitUntil: 0, waitLen: 0 });       // smaller than what was just written, so it fits
       markOpen();
       return { ok: true };
     }
-    const fails = (cur.fails || 0) + 1;
-    const wait = WAITS.find(w => w[0] === fails);
-    const next = wait ? { ...cur, fails, waitUntil: Date.now() + wait[1], waitLen: wait[1] } : { ...cur, fails };
-    write(next);
-    emit('fails', { fails });
-    return { ok: false, ...tries(next) };
+    emit('fails', { fails: cur.fails || fails });
+    return { ok: false, ...tries(cur) };
   });
 }
 /** A Face ID / fingerprint unlock proves it is the owner, like the right PIN: the wrong-PIN count and any wait are cleared. */
