@@ -455,3 +455,72 @@ body.day .cx-past__m--conroy .cx-past__who span{color:var(--violet)}
   .v-conroy .cx-reg-li{padding-inline-start:40px}
   .v-conroy .cx-reg{padding:18px 20px 16px}
 }
+
+/* ================================================================ money cards (CHANGES-2026-12-16 D5, js/conroy-money.js)
+   A card under Conroy's message: "Payments by Whop", a title, real labelled fields, a live summary line, then
+   Confirm · Cancel · Open in Money. Nothing happens before Confirm. Balance and card answers need the code first. */
+.v-conroy .cx-money-li{align-self:stretch;max-width:700px;margin-top:-10px}
+.v-conroy .cx-money{display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:24px;min-width:0;
+  border-color:var(--gold-line);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 7%,var(--char-2)),var(--char-2) 60%)}
+.v-conroy .cx-money__form{display:flex;flex-direction:column;gap:12px;min-width:0;margin:0}
+.v-conroy .cx-money__head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px}
+.v-conroy .cx-money__head .eyebrow{gap:8px;letter-spacing:.2em}
+.v-conroy .cx-money__head .eyebrow svg{width:14px;height:14px;flex:none}
+.v-conroy .cx-money__t{margin:0;font:700 clamp(1.1rem,4.6vw,1.35rem)/1.2 var(--font-display);letter-spacing:.03em;text-transform:uppercase;color:var(--text);overflow-wrap:anywhere}
+.v-conroy .cx-money__t:focus-visible{outline-offset:4px;border-radius:6px}
+.v-conroy .cx-money__p{margin:0;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.v-conroy .cx-money__big{margin:0;font:800 1.125rem/1.35 var(--font-body);color:var(--text);overflow-wrap:anywhere}
+.v-conroy .cx-money__url{margin:0;padding:10px 12px;border-radius:12px;background:var(--char);border:1px solid var(--line);font-size:.875rem;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;direction:ltr;text-align:start}
+.v-conroy .cx-money__code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.v-conroy .cx-money .field{gap:6px}
+.v-conroy .cx-money .field>.hint{margin:0}
+.v-conroy .cx-money__two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.v-conroy .cx-money__usd{position:relative}
+.v-conroy .cx-money__cur{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--muted);pointer-events:none}
+.v-conroy .cx-money__usd .input{padding-inline-start:52px}
+.v-conroy .cx-money .textarea{min-height:76px}
+.v-conroy .cx-money__err{margin:0;font-size:var(--small);font-weight:700;line-height:1.4;color:var(--danger-text, var(--danger))}
+.v-conroy .cx-money__err:empty{display:none}
+.v-conroy .cx-money__sum{margin:0;padding:10px 12px;border-radius:14px;background:var(--gold-soft);color:var(--text);font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.v-conroy .cx-money__whop,.v-conroy .cx-money__fraud{display:flex;gap:8px;margin:0;font-size:.8125rem;line-height:1.45;color:var(--muted)}
+.v-conroy .cx-money__whop svg,.v-conroy .cx-money__fraud svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--gold-text)}
+.v-conroy .cx-money__acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.v-conroy .cx-money__acts .btn{min-width:0}
+.v-conroy .cx-money__acts .btn[disabled]{opacity:.55;cursor:not-allowed}
+.v-conroy .cx-money__lockline{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.v-conroy .cx-money__lockline svg{flex:none;color:var(--gold-text)}
+/* receipt lines: What · How many · Price each */
+.v-conroy .cx-money__items,.v-conroy .cx-money__sales,.v-conroy .cx-money__radios{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.v-conroy .cx-money__items>legend,.v-conroy .cx-money__sales>legend,.v-conroy .cx-money__radios>legend{padding:0;margin-bottom:6px}
+.v-conroy .cx-money__cols,.v-conroy .cx-money__line{display:grid;grid-template-columns:minmax(0,1fr) 64px 96px;gap:8px;align-items:center}
+.v-conroy .cx-money__cols{font-size:.8125rem;font-weight:700;color:var(--muted)}
+.v-conroy .cx-money__lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.v-conroy .cx-money__line .input{min-height:48px;padding-inline:12px}
+.v-conroy .cx-money__items>.btn{align-self:flex-start}
+/* today's sales (checkboxes) and how many receipts (radios) */
+.v-conroy .cx-money__check,.v-conroy .cx-money__radio{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 2px;cursor:pointer;line-height:1.4}
+.v-conroy .cx-money__check+.cx-money__check{border-top:1px solid var(--line)}
+.v-conroy .cx-money__check input,.v-conroy .cx-money__radio input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--gold)}
+.v-conroy .cx-money__check.is-off{cursor:default;color:var(--muted)}
+.v-conroy .cx-money__check-t{min-width:0;overflow-wrap:anywhere}
+.v-conroy .cx-money__radio:has(input:disabled){color:var(--muted);cursor:default}
+/* balance, card (only after the code) */
+.v-conroy .cx-money__dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:0}
+.v-conroy .cx-money__dl>div{padding:12px;border-radius:14px;background:var(--char);border:1px solid var(--line);min-width:0}
+.v-conroy .cx-money__dl dt{font-size:.8125rem;font-weight:700;color:var(--muted)}
+.v-conroy .cx-money__dl dd{margin:4px 0 0;font:800 1.25rem/1.2 var(--font-body);color:var(--text)}
+.v-conroy .cx-money__dl .hint{margin:4px 0 0}
+.v-conroy .cx-money__cardface{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;
+  background:linear-gradient(135deg,#1E2130,#0C0D13);border:1px solid var(--gold-line);color:#F5F3EE}
+.v-conroy .cx-money__cardface .cx-money__big{color:#F5F3EE;letter-spacing:.12em}
+/* locked again / cancelled: one quiet line */
+.v-conroy .cx-money--gone{padding:12px 16px;border-radius:18px;background:var(--char-2);border-color:var(--line)}
+.v-conroy .cx-money__gone{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-weight:700;line-height:1.4}
+.v-conroy .cx-money__gone svg{flex:none;color:var(--gold-text)}
+body.day .v-conroy .cx-money{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 9%,var(--char)),var(--char) 60%)}
+body.day .v-conroy .cx-money__dl>div,body.day .v-conroy .cx-money__url{background:var(--char-2)}
+@media (min-width:640px){
+  .v-conroy .cx-money-li{padding-inline-start:40px}
+  .v-conroy .cx-money{padding:18px 20px 16px}
+}
+@media (max-width:379px){.v-conroy .cx-money__cols,.v-conroy .cx-money__line{grid-template-columns:minmax(0,1fr) 56px 84px;gap:6px}}

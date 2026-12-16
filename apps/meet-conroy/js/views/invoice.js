@@ -7,20 +7,34 @@
 // the SAME document model and colours as the PDF (docModel + docTheme), an accent colour on the colour circle (the band
 // recolours live under the finger), a real Download PDF (jsPDF, made on the phone, house document style) and
 // "Send on WhatsApp". Exports invoiceState(), invoicePDF() and invoiceFilename() for Tools and Library.
+//   #invoice?type=receipt a new Receipt (docs/CHANGES-2026-12-16.md D3.4): R-0001 upward per business (the real app's
+//                         R- counter), "Received from", "Paid on", "Paid by" (Card through Whop, Cash, Bank transfer,
+//                         Other), up to 40 lines, the PDF and a 1080 × 1350 PNG (receiptPNG), shared by WhatsApp, email or
+//                         the device's share sheet (always from the person's own app). &buyer= prefills who paid.
+//   …&from=money          the Back link returns to Money (js/app.js meta.backFrom)
+// Invoices can carry "Let them pay online through Whop" (D3.5): a sample Whop pay link in the PDF's "How to pay".
+// Receipts live in the same list ('mc-invoices-<id>'); the sample salon keeps its own there too (its two sample receipts
+// are in js/money.js). js/money.js reads and writes receipts only through receiptDocs(), saveDoc() and nextDocId().
 import { DEMO, jaToday, addDays, daysBetween, fmtDate, money, lineTotal, currencySign } from '../data.js';
-import { makePDF, docTheme, slug } from '../downloads.js';
-import { store, esc, icon, dlButton, bindDownload, openSheet, toast, announce, reduceMotion, keepAsWritten } from '../ui.js';
+import { makePDF, docTheme, slug, canvasToBlob, canShareFiles } from '../downloads.js';
+import { store, esc, icon, dlButton, bindDownload, runDownload, openSheet, toast, announce, reduceMotion, keepAsWritten } from '../ui.js';
 import * as business from '../business.js';
 import { docStyle, GOLD } from '../house-style.js';
 import { colorWheel } from '../color-wheel.js';
 import { addMade } from '../made.js';
 import { t } from '../i18n.js';
+import { WHOP } from '../data.js';
+import { WHOP_LINE, whopReady, openGetPaid, sampleReceiptDocs } from '../money.js';
 
 export const meta = { title: 'Quotes & Invoices' };
 
 const SAMPLE_NOTE = 'Thank you for choosing us! Pay by cash or bank transfer.';
 const DUE_DAYS = [0, 7, 14, 30];
-const STATUS = { draft: ['Draft', ''], made: ['Downloaded', 'pill--gold'], sent: ['Sent', 'pill--warn'], paid: ['Paid', 'pill--success'], overdue: ['Overdue', 'pill--danger'], quote: ['Quote', 'pill--gold'] };
+const STATUS = { draft: ['Draft', ''], made: ['Downloaded', 'pill--gold'], sent: ['Sent', 'pill--warn'], paid: ['Paid', 'pill--success'], overdue: ['Overdue', 'pill--danger'], quote: ['Quote', 'pill--gold'], receipt: ['Receipt', 'pill--success'] };
+const wordOf = type => (type === 'quote' ? 'Quote' : type === 'receipt' ? 'Receipt' : 'Invoice');
+const PAID_BY = { whop: 'Card through Whop', cash: 'Cash', bank: 'Bank transfer', other: 'Other' };
+const PAID_KEYS = Object.keys(PAID_BY);
+const PAY_LINK = id => `https://${WHOP.sampleLinkHost}/pay/${id}`;          // a sample Whop pay link (reserved domain)
 const curly = s => String(s).replace(/'/g, '’');
 const total = items => items.reduce((s, it) => s + lineTotal(it), 0);
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.min(n, 99999999) : 0; };
@@ -30,6 +44,9 @@ const isSample = biz => business.isSample(biz);
 const cur = biz => (biz.sample ? 'JMD' : biz.currency || 'JMD');                     // round 3: the business's country's currency
 const curSign = biz => currencySign(cur(biz));
 const fmtFor = biz => n => money(n, cur(biz));
+/** A receipt keeps its own currency (US$ for card payments through Whop, or the business's); invoices and quotes use the business's. */
+export const docCurrency = (st, biz = business.active()) => (st && st.type === 'receipt' && /^[A-Z]{3}$/.test(String(st.currency || '')) ? st.currency : cur(biz));
+const fmtDoc = (st, biz) => n => money(n, docCurrency(st, biz));
 
 /* ------------------------------------------------------------------ where things are kept (this phone) */
 const K = {
@@ -37,50 +54,92 @@ const K = {
   list: b => `invoices-${b.id}`,                           // this business's own invoices (not the sample's)
   accent: b => `invoice-accent-${b.id}`,
   items: b => `invoice-items-${b.id}`,                     // things it has invoiced before (desc + last price)
+  rdraft: b => `receipt-draft-${b.id}`,                    // a receipt being made (any business, the sample salon too)
 };
 const cleanItems = arr => (Array.isArray(arr) ? arr : []).filter(x => x && typeof x === 'object').slice(0, 40)
   .map(x => ({ desc: String(x.desc ?? '').slice(0, 120), qty: Math.max(1, Math.min(99, parseInt(x.qty, 10) || 1)), price: num(x.price) }));
 const isoOK = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 function cleanOwn(s) {
-  if (!s || typeof s !== 'object' || !/^(INV|QUO)-\d{4}$/.test(String(s.id))) return null;
-  const issued = isoOK(s.issued) ? s.issued : jaToday();
-  return { id: s.id, type: s.type === 'quote' ? 'quote' : 'invoice', client: String(s.client ?? '').slice(0, 80), issued,
+  if (!s || typeof s !== 'object' || !/^(INV|QUO|R)-\d{4}$/.test(String(s.id))) return null;
+  const receipt = String(s.id).startsWith('R-');
+  const day = receipt && isoOK(s.paidOn) ? s.paidOn : s.issued;
+  const issued = isoOK(day) ? day : jaToday();
+  const base = { id: s.id, type: receipt ? 'receipt' : s.type === 'quote' ? 'quote' : 'invoice', client: String(s.client ?? '').slice(0, 80), issued,
     due: isoOK(s.due) ? s.due : addDays(issued, 7), status: s.status === 'paid' ? 'paid' : s.status === 'made' ? 'made' : 'draft',
     items: cleanItems(s.items), note: String(s.note ?? '').slice(0, 400), made: s.made || null };
+  if (base.type === 'invoice') base.payOnline = !!s.payOnline;
+  if (!receipt) return base;
+  return { ...base, due: issued, status: 'paid', currency: /^[A-Z]{3}$/.test(String(s.currency || '')) ? s.currency : null,
+    paidBy: PAID_KEYS.includes(s.paidBy) ? s.paidBy : 'cash', paidOn: issued, email: String(s.email ?? '').replace(/[\r\n]/g, '').trim().slice(0, 120),
+    phone: String(s.phone ?? '').replace(/[\r\n]/g, '').trim().slice(0, 40), saleIds: (Array.isArray(s.saleIds) ? s.saleIds : []).map(String).slice(0, 40),
+    by: s.by === 'conroy' ? 'conroy' : 'you' };
 }
-/** This business's own invoices and quotes, newest first. */
+/** Everything kept in 'mc-invoices-<id>': invoices, quotes and receipts (the sample salon: its receipts made on this phone). */
+function storedDocs(biz) {
+  const v = store.get(K.list(biz), []);
+  return (Array.isArray(v) ? v : []).map(cleanOwn).filter(Boolean).slice(0, 200);
+}
+/** This business's own invoices, quotes and receipts, newest first (the sample salon's are its sample set instead). */
 export function ownInvoices(biz = business.active()) {
   if (isSample(biz)) return [];
-  const v = store.get(K.list(biz), []);
-  return (Array.isArray(v) ? v : []).map(cleanOwn).filter(Boolean).slice(0, 60);
+  return storedDocs(biz);
+}
+/** This business's receipts: its own, and for the sample salon its two sample receipts too. */
+export function receiptDocs(biz = business.active()) {
+  const own = storedDocs(biz).filter(d => d.type === 'receipt');
+  return isSample(biz) ? [...own, ...sampleReceiptDocs().filter(r => !own.some(o => o.id === r.id))] : own;
 }
 function saveOwn(biz, st) {
-  const list = ownInvoices(biz).filter(x => x.id !== st.id);
+  const list = storedDocs(biz).filter(x => x.id !== st.id);
   const rec = cleanOwn({ ...st, status: st.status === 'draft' ? 'made' : st.status, made: st.made || new Date().toISOString() });
+  if (!rec) return null;
   list.unshift(rec);
-  return store.set(K.list(biz), list.slice(0, 60)) ? rec : null;
+  return store.set(K.list(biz), list.slice(0, 200)) ? rec : null;
 }
+/** Keep a document (an invoice, quote or receipt) in this business's list. → the record as kept, or null */
+export const saveDoc = (biz, doc) => saveOwn(biz, doc);
 /** The accent colour of this business's documents (the colour circle), or its brand colour. */
 export const accentFor = biz => store.get(K.accent(biz), null) || biz.colors?.brand || GOLD;
 
 /* ------------------------------------------------------------------ state */
-function nextId(type, biz) {
-  const pre = type === 'quote' ? 'QUO' : 'INV';
-  const ids = isSample(biz) ? DEMO.invoices.map(i => i.id) : [...ownInvoices(biz).map(i => i.id), (store.get(K.draft(biz), null) || {}).id || ''];
-  const max = ids.filter(i => String(i).startsWith(pre)).reduce((m, i) => Math.max(m, parseInt(String(i).slice(4), 10) || 0), 0);
+function nextId(type, biz, { withDraft = true } = {}) {
+  const pre = type === 'quote' ? 'QUO' : type === 'receipt' ? 'R' : 'INV';
+  const draftId = k => (withDraft ? (store.get(k, null) || {}).id || '' : '');
+  const ids = type === 'receipt' ? [...receiptDocs(biz).map(i => i.id), draftId(K.rdraft(biz))]
+    : isSample(biz) ? DEMO.invoices.map(i => i.id) : [...ownInvoices(biz).map(i => i.id), draftId(K.draft(biz))];
+  const max = ids.filter(i => String(i).startsWith(pre + '-')).reduce((m, i) => Math.max(m, parseInt(String(i).slice(pre.length + 1), 10) || 0), 0);
   return `${pre}-${String(max + 1).padStart(4, '0')}`;
 }
+/** The next free number: 'INV-0004', 'QUO-0002', 'R-0003' (a receipt draft on this phone keeps its number). */
+export const nextDocId = (type, biz = business.active(), o) => nextId(type, biz, o);
+const asReceipt = (d, biz) => ({ ...d, type: 'receipt', due: d.issued, status: 'paid', currency: cur(biz), paidBy: 'cash', paidOn: d.issued, email: '', phone: '', saleIds: [] });
 function recentClient() { return [...DEMO.clients].sort((a, b) => (a.last < b.last ? 1 : -1))[0]; }
-function sampleDraft() {
-  const c = recentClient(), today = jaToday();
+function sampleDraft(type = 'invoice') {
+  const c = recentClient(), today = jaToday(), sb = business.get('sample') || { sample: true, id: 'sample' };
   const svc = DEMO.services.find(s => s.name === c.service) || DEMO.services.find(s => s.name.startsWith(c.service)) || DEMO.services[0];
-  return { id: nextId('invoice', business.get('sample') || { sample: true, id: 'sample' }), type: 'invoice', client: c.name, issued: today, due: addDays(today, 7), status: 'draft',
-    items: [{ desc: svc.name, qty: 1, price: svc.price }], note: t(SAMPLE_NOTE), isNew: true };
+  const d = { id: nextId(type, sb), type, client: c.name, issued: today, due: addDays(today, 7), status: 'draft',
+    items: [{ desc: svc.name, qty: 1, price: svc.price }], note: t(SAMPLE_NOTE), isNew: true, payOnline: type === 'invoice' };
+  return type === 'receipt' ? { ...asReceipt(d, sb), note: t('Thank you for choosing us!') } : d;
 }
-function blankDraft(biz) {
+function blankDraft(biz, type = 'invoice') {
   const today = jaToday();
-  return { id: nextId('invoice', biz), type: 'invoice', client: '', issued: today, due: addDays(today, 7), status: 'draft', items: [],
-    note: t('Thank you for choosing {name}.', { name: biz.name }), isNew: true, own: true };
+  const d = { id: nextId(type, biz), type, client: '', issued: today, due: addDays(today, 7), status: 'draft', items: [],
+    note: t('Thank you for choosing {name}.', { name: biz.name }), isNew: true, own: true, payOnline: false };
+  return type === 'receipt' ? asReceipt(d, biz) : d;
+}
+/** A receipt being made: the one on this phone (its number kept, unless that number got used meanwhile), or a new one. */
+function receiptDraft(biz, buyer = '') {
+  const d = cleanOwn(store.get(K.rdraft(biz), null)), who = String(buyer || '').trim().slice(0, 80);
+  if (d && d.type === 'receipt' && !(who && d.client && d.client.toLowerCase() !== who.toLowerCase())) {
+    const st = { ...d, isNew: true, own: !isSample(biz), edited: true };
+    if (receiptDocs(biz).some(x => x.id === st.id)) st.id = nextId('receipt', biz, { withDraft: false });
+    if (who && !st.client) st.client = who;
+    return st;
+  }
+  const fresh = isSample(biz) ? sampleDraft('receipt') : blankDraft(biz, 'receipt');
+  if (d && d.type === 'receipt') fresh.id = nextId('receipt', biz, { withDraft: false });
+  if (who) { fresh.client = who; if (isSample(biz)) fresh.items = []; }
+  return fresh;
 }
 const sampleKey = st => (st.isNew ? 'invoice-draft' : `invoice-${st.id}`);
 function restoreSample(base) {
@@ -89,18 +148,28 @@ function restoreSample(base) {
   const type = base.isNew && (s.type === 'quote' || s.type === 'invoice') ? s.type : base.type;
   const dueIn = DUE_DAYS.includes(s.dueIn) ? s.dueIn : null;
   return { ...base, type, id: base.isNew ? nextId(type, { sample: true, id: 'sample' }) : base.id, client: String(s.client ?? base.client).slice(0, 80),
-    note: String(s.note ?? base.note).slice(0, 400), items: cleanItems(s.items), due: dueIn == null ? base.due : addDays(base.issued, dueIn), edited: true };
+    note: String(s.note ?? base.note).slice(0, 400), items: cleanItems(s.items), due: dueIn == null ? base.due : addDays(base.issued, dueIn),
+    payOnline: s.payOnline == null ? base.payOnline : !!s.payOnline, edited: true,
+    ...(base.type === 'receipt' ? { paidBy: PAID_KEYS.includes(s.paidBy) ? s.paidBy : base.paidBy, email: String(s.email ?? base.email ?? '').replace(/[\r\n]/g, '').slice(0, 120),
+      phone: String(s.phone ?? base.phone ?? '').replace(/[\r\n]/g, '').slice(0, 40), currency: /^[A-Z]{3}$/.test(String(s.currency || '')) ? s.currency : base.currency,
+      paidOn: isoOK(s.paidOn) ? s.paidOn : base.paidOn, issued: isoOK(s.paidOn) ? s.paidOn : base.issued, due: isoOK(s.paidOn) ? s.paidOn : base.due } : {}) };
 }
 /**
  * The invoice/quote for an id, or a fresh draft, for a business (default: the active one).
  * The sample salon: its sample invoices + edits saved on this phone. Any other business: its own invoices, or a blank draft.
  */
-export function invoiceState(id = '', biz = business.active()) {
+export function invoiceState(id = '', biz = business.active(), { type = '', buyer = '' } = {}) {
+  const want = String(id).toUpperCase();
+  if (/^R-\d{4}$/.test(want)) {
+    const r = receiptDocs(biz).find(x => x.id === want);
+    if (r) return r.sample ? restoreSample({ ...r, isNew: false }) : { ...r, isNew: false, own: true };
+  }
+  if (type === 'receipt' && !id) return receiptDraft(biz, buyer);
   if (isSample(biz)) {
-    const inv = DEMO.invoices.find(i => i.id === String(id).toUpperCase());
+    const inv = DEMO.invoices.find(i => i.id === want);
     if (!inv) return restoreSample(sampleDraft());
     return restoreSample({ id: inv.id, type: inv.status === 'quote' ? 'quote' : 'invoice', client: inv.client, issued: inv.issued, due: inv.due,
-      status: inv.status, items: inv.items.map(x => ({ desc: x.desc, qty: x.qty, price: x.price })), note: t(SAMPLE_NOTE), isNew: false });
+      status: inv.status, items: inv.items.map(x => ({ desc: x.desc, qty: x.qty, price: x.price })), note: t(SAMPLE_NOTE), isNew: false, payOnline: inv.status !== 'quote' });
   }
   const list = ownInvoices(biz);
   if (id) { const s = list.find(x => x.id === String(id).toUpperCase()); if (s) return { ...s, isNew: false, own: true }; }
@@ -112,6 +181,7 @@ const dueIn = st => Math.max(0, daysBetween(st.issued, st.due));
 const findClient = name => DEMO.clients.find(c => c.name.toLowerCase() === String(name).trim().toLowerCase());
 /** draft | made | sent | paid | overdue | quote, as the person and the client should see it today */
 function statusOf(st) {
+  if (st.type === 'receipt') return 'receipt';
   if (st.type === 'quote') return 'quote';
   if (st.status === 'paid') return 'paid';
   if (st.status !== 'draft' && st.due < jaToday()) return 'overdue';
@@ -137,29 +207,37 @@ export function suggestedItems(biz) {
 }
 /** The words and numbers of a document. */
 export function docModel(st, biz = business.active()) {
-  const sample = isSample(biz), fmt = fmtFor(biz), quote = st.type === 'quote';
+  const sample = isSample(biz), fmt = fmtDoc(st, biz), quote = st.type === 'quote', receipt = st.type === 'receipt';
   const items = st.items.filter(i => i.desc || i.price), sum = total(items), status = statusOf(st);
-  const word = quote ? 'Quote' : 'Invoice', client = st.client.trim(), c = findClient(client);
+  const word = wordOf(st.type), client = st.client.trim(), c = findClient(client);
   const cb = contactBits(biz);
   const from = [biz.area, cb.phone, cb.email].filter(Boolean);
   const dueText = st.due === st.issued ? 'On receipt' : longDate(st.due);
-  const payment = sample
-    ? { title: 'How to pay', lines: [['Pay by', 'Cash or bank transfer'], ...(cb.pay ? [] : [['Bank details', '[Owner to fill in: bank, branch and account number]']]), ['Reference', st.id]], text: cb.pay || '' }
-    : { title: 'How to pay', lines: [...(cb.pay ? [] : cb.phone ? [['Ask', cb.phone]] : []), ['Reference', st.id]], text: cb.pay || '', missing: !cb.pay };
+  const paidBy = PAID_BY[st.paidBy] || PAID_BY.cash;
+  const online = !receipt && !quote && !!st.payOnline;
+  const payment = receipt
+    ? { title: 'Payment', lines: [['Paid by', paidBy], ['Reference', st.id]], text: '' }
+    : sample
+      ? { title: 'How to pay', lines: [...(online ? [['Pay online', `${PAY_LINK(st.id)} (Sample)`]] : []), ['Pay by', 'Cash or bank transfer'], ...(cb.pay ? [] : [['Bank details', '[Owner to fill in: bank, branch and account number]']]), ['Reference', st.id]], text: cb.pay || '' }
+      : { title: 'How to pay', lines: [...(online ? [['Pay online', `${PAY_LINK(st.id)} (Sample)`]] : []), ...(cb.pay ? [] : cb.phone ? [['Ask', cb.phone]] : []), ['Reference', st.id]], text: cb.pay || '', missing: !cb.pay && !online };
+  const whop = (receipt && st.paidBy === 'whop') || online;
+  const base = cb.web ? `${cb.web} · Made with Meet Conroy` : 'Made with Meet Conroy · meetconroy.si';
   return {
-    sample, word, quote, status, client, items, sum,
+    sample, word, quote, receipt, status, client, items, sum, whop,
     title: client ? `${word} for ${client}` : word,
-    badge: status === 'paid' ? { label: 'Paid', tone: 'success' } : status === 'overdue' ? { label: 'Overdue', tone: 'danger' } : null,
+    badge: status === 'paid' || receipt ? { label: 'Paid', tone: 'success' } : status === 'overdue' ? { label: 'Overdue', tone: 'danger' } : null,
     from,
-    parties: [{ k: quote ? 'Prepared for' : 'Bill to', v: client || 'Client name', s: c ? c.phone : '', ph: !client },
-      { k: 'Issued', v: longDate(st.issued) }, { k: quote ? 'Valid until' : 'Due', v: dueText }],
+    parties: receipt
+      ? [{ k: 'Received from', v: client || 'Client name', s: st.phone || (c ? c.phone : ''), ph: !client }, { k: 'Paid on', v: longDate(st.paidOn || st.issued) }, { k: 'Paid by', v: paidBy }]
+      : [{ k: quote ? 'Prepared for' : 'Bill to', v: client || 'Client name', s: c ? c.phone : '', ph: !client },
+        { k: 'Issued', v: longDate(st.issued) }, { k: quote ? 'Valid until' : 'Due', v: dueText }],
     rows: items.map(it => [it.desc || 'Item', String(it.qty), fmt(it.price), fmt(lineTotal(it))]),
     subtotal: fmt(sum),
-    total: { label: quote ? 'Quote total' : status === 'paid' ? 'Total paid' : 'Total due', value: fmt(sum),
-      sub: quote ? t('Valid until {date}', { date: longDate(st.due) }) : status === 'paid' ? 'Paid. Thank you!' : st.due === st.issued ? 'Due on receipt' : t('Due {date}', { date: longDate(st.due) }) },
+    total: { label: quote ? 'Quote total' : receipt || status === 'paid' ? 'Total paid' : 'Total due', value: fmt(sum),
+      sub: quote ? t('Valid until {date}', { date: longDate(st.due) }) : receipt || status === 'paid' ? 'Paid. Thank you!' : st.due === st.issued ? 'Due on receipt' : t('Due {date}', { date: longDate(st.due) }) },
     payment,
     note: st.note.trim(),
-    footer: cb.web ? `${cb.web} · Made with Meet Conroy` : 'Made with Meet Conroy · meetconroy.si',
+    footer: whop ? `Payments by Whop · ${base}` : base,
   };
 }
 const themeFor = (biz, accent) => docTheme(docStyle({ ...biz, colors: { ...(biz.colors || {}), brand: accent || accentFor(biz) } }));
@@ -178,11 +256,84 @@ export async function invoicePDF(st, { business: biz = business.active(), accent
       { table: { head: ['Item', 'Qty', 'Price', 'Amount'], rows: m.rows, align: ['left', 'right', 'right', 'right'], widths: [3.4, .7, 1.45, 1.5] } },
       { summary: { rows: [['Subtotal', m.subtotal]], total: m.total, payment } },
       m.note ? { note: m.note } : null,
+      m.whop ? { note: WHOP_LINE, title: 'Payments by Whop' } : null,
     ],
     footer: m.footer,
   });
 }
 export const invoiceFilename = (st, biz = business.active()) => `${slug(biz.name)}-${st.id.toLowerCase()}.pdf`;
+
+/* ------------------------------------------------------------------ receipts: text, share links and a PNG picture */
+/** The receipt as plain text (WhatsApp, email, the share sheet). Names stay as typed; nothing here is HTML. */
+export function receiptText(st, biz = business.active()) {
+  const m = docModel(st, biz), fmt = fmtDoc(st, biz);
+  const out = [t('Receipt {id} from {business}', { id: st.id, business: biz.name }), `${t('Received from')}: ${m.client || '-'}`,
+    ...m.items.map(it => `${it.qty} × ${it.desc || t('Item')}: ${fmt(lineTotal(it))}`),
+    `${t('Total paid')}: ${fmt(m.sum)}`, `${t('Paid by')}: ${t(PAID_BY[st.paidBy] || PAID_BY.cash)} · ${longDate(st.paidOn || st.issued)}`];
+  if (st.paidBy === 'whop') out.push(t(WHOP_LINE));
+  if (m.sample) out.push(t('Sample data'));
+  return out.join('\n');
+}
+const SAFE_EMAIL = /^[^\s@<>()",;:?&=\\]+@[^\s@<>()",;:?&=\\]+\.[^\s@<>()",;:?&=\\]{2,}$/;
+/** wa.me and mailto: links for a receipt: every part encoded, CR and LF never in the address or the subject. */
+export function receiptLinks(st, biz = business.active()) {
+  const text = receiptText(st, biz), digits = String(st.phone || '').replace(/\D/g, '');
+  const subject = t('Receipt {id} from {business}', { id: st.id, business: biz.name }).replace(/[\r\n]+/g, ' ');
+  const email = String(st.email || '').replace(/[\r\n]/g, '').trim();
+  return {
+    whatsapp: `https://wa.me/${digits.length >= 7 ? digits : ''}?text=${encodeURIComponent(text)}`,
+    email: `mailto:${SAFE_EMAIL.test(email) ? encodeURIComponent(email).replace(/%40/g, '@') : ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`,
+    text, subject,
+  };
+}
+/** A 1080 × 1350 PNG of a receipt (or any document), drawn from the same model and colours as the PDF. → Blob */
+export async function receiptPNG(st, biz = business.active(), { accent } = {}) {
+  const m = docModel(st, biz), T = themeFor(biz, accent), fmt = fmtDoc(st, biz);
+  const W = 1080, H = 1350, P = 72, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const SANS = 'Helvetica, Arial, "Noto Sans", sans-serif', SERIF = '"Times New Roman", Times, serif';
+  const font = (w, px, fam = SANS) => { g.font = `${w} ${px}px ${fam}`; };
+  const clip = (s, max) => { let x = String(s ?? ''); if (g.measureText(x).width <= max) return x; while (x.length > 1 && g.measureText(x + '…').width > max) x = x.slice(0, -1); return x + '…'; };
+  const wrap = (s, max) => { const out = []; let cur = ''; String(s ?? '').split(/\s+/).forEach(w => { const n = cur ? `${cur} ${w}` : w; if (cur && g.measureText(n).width > max) { out.push(cur); cur = w; } else cur = n; }); if (cur) out.push(cur); return out; };
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+  const gr = g.createLinearGradient(0, 0, W, 0); T.sheen.forEach((s, i) => gr.addColorStop([0, .55, 1][i], s));
+  g.fillStyle = gr; g.fillRect(0, 0, W, 230); g.fillStyle = T.rule; g.fillRect(0, 230, W, 5);
+  g.fillStyle = T.onBand; font('bold', 46, SERIF); g.fillText(clip(String(biz.name || '').toUpperCase(), 600), P, 112);
+  if (m.from.length) { g.fillStyle = T.onBandSoft; font('normal', 25); g.fillText(clip(m.from.join('  ·  '), 600), P, 160); }
+  g.textAlign = 'right'; g.fillStyle = T.onBand; font('bold', 26); g.fillText(t(m.word).toUpperCase(), W - P, 104);
+  font('bold', 40); g.fillText(st.id, W - P, 154); g.textAlign = 'left';
+  let y = 318;
+  g.fillStyle = '#16151C'; font('bold', 48); g.fillText(clip(m.client ? t('{word} for {name}', { word: t(m.word), name: m.client }) : t(m.word), 700), P, y);
+  if (m.badge) { font('bold', 26); const bw = g.measureText(t(m.badge.label)).width + 40; g.fillStyle = '#E3F3EA'; g.fillRect(W - P - bw, y - 36, bw, 48); g.fillStyle = '#1C6B45'; g.textAlign = 'center'; g.fillText(t(m.badge.label), W - P - bw / 2, y - 3); g.textAlign = 'left'; }
+  if (m.sample) { y += 46; g.fillStyle = '#8A6A1F'; font('bold', 22); g.fillText(t('Sample data').toUpperCase(), P, y); }
+  y += 70;
+  const colW = (W - P * 2) / 3;
+  m.parties.forEach((p, i) => {
+    const x = P + i * colW;
+    g.fillStyle = '#6B6872'; font('bold', 20); g.fillText(clip(t(p.k).toUpperCase(), colW - 24), x, y);
+    g.fillStyle = '#16151C'; font('normal', 30); g.fillText(clip(p.ph ? t('Client') : (i === 2 && m.receipt ? t(p.v) : p.v), colW - 24), x, y + 42);
+  });
+  y += 100; g.fillStyle = '#E4E1DA'; g.fillRect(P, y, W - P * 2, 2); y += 46;
+  const rows = m.items, room = Math.max(1, Math.floor((H - 470 - y) / 58)), shown = rows.length > room ? rows.slice(0, room - 1) : rows;
+  shown.forEach(it => {
+    g.fillStyle = '#16151C'; font('normal', 30); g.fillText(clip(`${it.qty} × ${it.desc || t('Item')}`, W - P * 2 - 260), P, y);
+    g.textAlign = 'right'; font('bold', 30); g.fillText(fmt(lineTotal(it)), W - P, y); g.textAlign = 'left';
+    y += 58;
+  });
+  if (shown.length < rows.length) { g.fillStyle = '#6B6872'; font('normal', 26); g.fillText(t('{n} more lines are in the PDF.', { n: rows.length - shown.length }), P, y); y += 58; }
+  y += 10;
+  g.fillStyle = T.soft; g.fillRect(P, y, W - P * 2, 130); g.fillStyle = T.band; g.fillRect(P, y, 8, 130);
+  g.fillStyle = '#16151C'; font('bold', 26); g.fillText(t(m.total.label).toUpperCase(), P + 40, y + 56);
+  g.fillStyle = '#6B6872'; font('normal', 24); g.fillText(clip(t(m.total.sub), 420), P + 40, y + 96);
+  g.textAlign = 'right'; g.fillStyle = '#16151C'; font('bold', 56); g.fillText(m.total.value, W - P - 32, y + 86); g.textAlign = 'left';
+  y += 190;
+  g.fillStyle = '#6B6872'; font('normal', 26);
+  m.payment.lines.forEach(([k, v]) => { g.fillText(clip(`${t(k)}: ${k === 'Paid by' ? t(v) : v}`, W - P * 2), P, y); y += 40; });
+  if (m.whop) { y += 10; font('normal', 22); wrap(t(WHOP_LINE), W - P * 2).slice(0, 3).forEach(l => { g.fillText(l, P, y); y += 32; }); }
+  g.fillStyle = '#E4E1DA'; g.fillRect(P, H - 96, W - P * 2, 2);
+  g.fillStyle = '#8B8794'; font('normal', 22); g.fillText(clip(m.footer, W - P * 2), P, H - 56);
+  return canvasToBlob(c, 'image/png');
+}
 
 /** A small picture of the document for Library ("Made on this device"). */
 function thumbOf(st, biz, accent) {
@@ -193,31 +344,38 @@ function thumbOf(st, biz, accent) {
     const gr = g.createLinearGradient(0, 0, 240, 0); T.sheen.forEach((s, i) => gr.addColorStop([0, .55, 1][i], s));
     g.fillStyle = gr; g.fillRect(0, 0, 240, 52); g.fillStyle = T.rule; g.fillRect(0, 52, 240, 2);
     g.fillStyle = T.onBand; g.font = 'bold 13px "Times New Roman", serif'; g.fillText(String(biz.name).toUpperCase().slice(0, 22), 18, 32);
-    g.fillStyle = '#16151C'; g.font = 'bold 18px Helvetica, Arial, sans-serif'; g.fillText(st.type === 'quote' ? 'Quote' : 'Invoice', 18, 88);
+    g.fillStyle = '#16151C'; g.font = 'bold 18px Helvetica, Arial, sans-serif'; g.fillText(wordOf(st.type), 18, 88);
     g.fillStyle = '#E4E1DA'; for (let i = 0; i < 4; i++) g.fillRect(18, 120 + i * 26, 204, 1);
     g.fillStyle = '#CFC9BE'; for (let i = 0; i < 3; i++) g.fillRect(18, 104 + i * 26, 90 + (i * 37) % 60, 6);
     g.fillStyle = T.soft; g.fillRect(110, 220, 112, 46); g.fillStyle = T.band; g.fillRect(110, 220, 3, 46);
-    g.fillStyle = '#16151C'; g.font = 'bold 15px Helvetica, Arial, sans-serif'; g.textAlign = 'right'; g.fillText(fmtFor(biz)(total(st.items)), 214, 250);
+    g.fillStyle = '#16151C'; g.font = 'bold 15px Helvetica, Arial, sans-serif'; g.textAlign = 'right'; g.fillText(fmtDoc(st, biz)(total(st.items)), 214, 250);
     return c.toDataURL('image/jpeg', .82);
   } catch (e) { return undefined; }
 }
 
 /* ------------------------------------------------------------------ view */
 export async function mount(root, ctx) {
-  const biz = ctx.biz || business.active(), sample = isSample(biz), today = jaToday(), fmt = fmtFor(biz);
-  let st = invoiceState(ctx.params.get('id') || '', biz);
+  const biz = ctx.biz || business.active(), sample = isSample(biz), today = jaToday(), fmt = n => fmtDoc(st, biz)(n);
+  const qType = ctx.params.get('type'), fromMoney = ctx.params.get('from') === 'money', fromQ = fromMoney ? '&from=money' : '';
+  let st = invoiceState(ctx.params.get('id') || '', biz, { type: qType === 'receipt' ? 'receipt' : '', buyer: ctx.params.get('buyer') || '' });
+  if (st.isNew && st.type !== 'receipt' && (qType === 'quote' || qType === 'invoice') && st.type !== qType) { st.type = qType; st.id = nextId(qType, biz); }
+  if (st.isNew && st.type === 'invoice' && ctx.params.get('pay') === 'whop' && whopReady(biz.id)) st.payOnline = true;   // Money's "Invoice with a Whop pay link"
+  const R = st.type === 'receipt';
   let accent = accentFor(biz);
   const from = sample && st.isNew ? recentClient() : null;
-  const listedSample = sample && DEMO.invoices.find(i => i.id === st.id);
+  const listedSample = sample && (DEMO.invoices.find(i => i.id === st.id) || receiptDocs(biz).find(i => i.id === st.id));
   const own = ownInvoices(biz);
   const askedFor = ctx.params.get('id');
+  const signOf = () => (docCurrency(st, biz) === 'USD' && cur(biz) !== 'USD' ? 'US$' : currencySign(docCurrency(st, biz)));
   let shown = total(st.items);                  // the number the bar currently shows (tweened)
   const sampleThere = !sample && !!business.get('sample');
 
   const ago = iso => { const n = daysBetween(iso, today); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n > 1 ? `${n} days ago` : fmtDate(iso); };
   const pillHTML = () => { const [w, c] = STATUS[statusOf(st)] || STATUS.draft; return `<span class="pill ${c}" data-status>${w}</span>`; };
   const late = statusOf(st) === 'overdue' ? daysBetween(st.due, today) : 0;
-  const nudge = sample
+  const nudge = R
+    ? (st.isNew && !st.edited ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>${sample ? t('A receipt shows what they paid (sample). Add each thing they bought, then download it or send it from your phone.') : t('A receipt shows what they paid. Add each thing they bought, then download it or send it from your phone.')}</p></div>` : '')
+    : sample
     ? (st.isNew
       ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>${keepAsWritten(t('I started this from {name}’s visit {when} (sample). Change anything you like.', { name: from.name, when: t(ago(from.last)) }), [from.name])}</p></div>`
       : late > 0
@@ -250,29 +408,54 @@ export async function mount(root, ctx) {
   <div class="iv-layout">
     <section class="card card--raised iv-ed" aria-labelledby="iv-ed-h">
       <div class="iv-ed__top">
-        <h2 class="iv-ed__h" id="iv-ed-h"><span data-type-word>${st.type === 'quote' ? 'Quote' : 'Invoice'}</span> <span class="tnum" data-id translate="no">${esc(st.id)}</span></h2>
+        <h2 class="iv-ed__h" id="iv-ed-h"><span data-type-word>${wordOf(st.type)}</span> <span class="tnum" data-id translate="no">${esc(st.id)}</span></h2>
         ${pillHTML()}
       </div>
       ${nudge}
       ${st.isNew ? `<div class="seg iv-type" role="group" aria-label="Make a">
         <button type="button" data-type="invoice" aria-pressed="${st.type === 'invoice'}">${icon('receipt', { size: 18 })}Invoice</button>
-        <button type="button" data-type="quote" aria-pressed="${st.type === 'quote'}">${icon('file', { size: 18 })}Quote</button></div>` : ''}
+        <button type="button" data-type="quote" aria-pressed="${st.type === 'quote'}">${icon('file', { size: 18 })}Quote</button>
+        <button type="button" data-type="receipt" aria-pressed="${st.type === 'receipt'}">${icon('check-circle', { size: 18 })}Receipt</button></div>` : ''}
       <div class="iv-ed__grid">
         <div class="field">
-          <label class="label" for="iv-client">Client</label>
-          <div class="input-wrap">${icon('user')}<input class="input" id="iv-client" list="iv-clients" autocomplete="off" maxlength="80" value="${esc(st.client)}" placeholder="Who is it for?" translate="no"></div>
+          <label class="label" for="iv-client">${R ? 'Received from' : 'Client'}</label>
+          <div class="input-wrap">${icon('user')}<input class="input" id="iv-client" list="iv-clients" autocomplete="off" maxlength="80" value="${esc(st.client)}" placeholder="${R ? 'Who paid you?' : 'Who is it for?'}" translate="no"></div>
           <datalist id="iv-clients">${clientNames.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
         </div>
-        <div class="field">
+        ${R ? `<div class="field">
+          <label class="label" for="iv-paidon">Paid on</label>
+          <input class="input iv-paidon" id="iv-paidon" type="date" max="${today}" value="${esc(st.paidOn || st.issued)}">
+        </div>` : `<div class="field">
           <span class="label" id="iv-due-l" data-due-label>${st.type === 'quote' ? 'Valid for' : 'Due'}</span>
           <div class="chips iv-due" role="radiogroup" aria-labelledby="iv-due-l">
             ${DUE_DAYS.map(d => `<button type="button" class="chip" role="radio" data-due="${d}" aria-checked="${dueIn(st) === d}" tabindex="${dueIn(st) === d ? 0 : -1}">${d === 0 ? 'On receipt' : `${d} days`}</button>`).join('')}
           </div>
-        </div>
+        </div>`}
       </div>
+      ${R ? `<div class="iv-rcpt">
+        <div class="field">
+          <span class="label" id="iv-paidby-l">Paid by</span>
+          <div class="chips iv-paidby" role="radiogroup" aria-labelledby="iv-paidby-l">
+            ${PAID_KEYS.map(k => `<button type="button" class="chip" role="radio" data-paidby="${k}" aria-checked="${st.paidBy === k}" tabindex="${st.paidBy === k ? 0 : -1}"${st.saleIds && st.saleIds.length && k !== 'whop' ? ' disabled' : ''}>${k === 'whop' ? icon('card', { size: 16 }) : ''}${PAID_BY[k]}</button>`).join('')}
+          </div>
+        </div>
+        ${cur(biz) !== 'USD' ? `<div class="field">
+          <span class="label" id="iv-cur-l">Currency</span>
+          <div class="seg iv-cur" role="radiogroup" aria-labelledby="iv-cur-l">
+            <button type="button" role="radio" data-cur="${cur(biz)}" aria-checked="${docCurrency(st, biz) !== 'USD'}"${st.paidBy === 'whop' ? ' disabled' : ''}><bdi>${esc(curSign(biz))}</bdi> ${cur(biz)}</button>
+            <button type="button" role="radio" data-cur="USD" aria-checked="${docCurrency(st, biz) === 'USD'}"><bdi>US$</bdi> USD</button>
+          </div>
+          <p class="hint" data-cur-hint ${st.paidBy === 'whop' ? '' : 'hidden'}>Card payments through Whop are in US dollars.</p>
+        </div>` : ''}
+        <div class="iv-me__grid">
+          <div class="field"><label class="label" for="iv-r-email">Their email <span class="muted">(optional)</span></label><input class="input" id="iv-r-email" type="email" inputmode="email" autocomplete="off" maxlength="120" value="${esc(st.email || '')}" translate="no"></div>
+          <div class="field"><label class="label" for="iv-r-phone">Their phone or WhatsApp <span class="muted">(optional)</span></label><input class="input" id="iv-r-phone" inputmode="tel" autocomplete="off" maxlength="40" value="${esc(st.phone || '')}" translate="no"></div>
+        </div>
+        <p class="hint">Used only to send it from your phone.</p>
+      </div>` : ''}
 
       <div class="iv-items">
-        <div class="iv-items__head"><h3 class="iv-h">What you did</h3><span class="small muted tnum" data-count></span></div>
+        <div class="iv-items__head"><h3 class="iv-h">${R ? 'What they paid for' : 'What you did'}</h3><span class="small muted tnum" data-count></span></div>
         <ol class="iv-lines" role="list"></ol>
         <div class="iv-add">
           <p class="label" id="iv-add-l">${sample ? 'Add a service <span class="muted">· sample prices</span>' : 'Add an item <span class="muted">· from what you told me</span>'}</p>
@@ -283,13 +466,20 @@ export async function mount(root, ctx) {
         </div>
       </div>
 
+      ${R ? '' : `<div class="iv-whop" data-whop-row ${st.type === 'invoice' ? '' : 'hidden'}>
+        <div class="toggle-row">
+          <div><span class="label iv-whop__l" id="iv-whop-l">Let them pay online through Whop</span>${sample ? ' <span class="pill pill--caps">Sample</span>' : ''}
+            <p class="hint" id="iv-whop-s" data-whop-note ${st.payOnline ? '' : 'hidden'}>Paid through Whop. Meet Conroy's fee is 8% of what is paid.</p></div>
+          <button type="button" class="switch" role="switch" aria-checked="${!!st.payOnline}" aria-labelledby="iv-whop-l" aria-describedby="iv-whop-s" data-payonline><span class="switch__track"></span></button>
+        </div>
+      </div>`}
       <div class="field">
         <label class="label" for="iv-note">Note to your client</label>
         <textarea class="textarea iv-note" id="iv-note" rows="2" maxlength="400" translate="no">${esc(st.note)}</textarea>
       </div>
 
       <details class="iv-me">
-        <summary class="iv-me__sum"><span class="icon-tile">${icon('user')}</span><span class="iv-me__t"><strong>Your details on the ${st.type === 'quote' ? 'quote' : 'invoice'}</strong><span class="small muted">Phone, email and how clients pay you</span></span>${icon('chevron-down', { cls: 'iv-me__chev' })}</summary>
+        <summary class="iv-me__sum"><span class="icon-tile">${icon('user')}</span><span class="iv-me__t"><strong>Your details on the ${st.type === 'quote' ? 'quote' : R ? 'receipt' : 'invoice'}</strong><span class="small muted">Phone, email and how clients pay you</span></span>${icon('chevron-down', { cls: 'iv-me__chev' })}</summary>
         <div class="iv-me__body">
           <div class="iv-me__grid">
             <div class="field"><label class="label" for="iv-phone">Phone or WhatsApp</label><input class="input" id="iv-phone" inputmode="tel" autocomplete="tel" maxlength="40" value="${esc(cb.phone)}" translate="no"></div>
@@ -302,7 +492,7 @@ export async function mount(root, ctx) {
 
       <div class="iv-ed__foot">
         <p class="iv-saved${st.edited ? ' is-on' : ''}" role="status">${icon('check', { stroke: 2.6 })}<span>${st.edited ? 'Saved on this phone' : 'Changes save on this phone'}</span></p>
-        <button class="btn btn--quiet btn--sm" type="button" data-reset ${st.edited && (sample || st.isNew) ? '' : 'hidden'}>${icon('refresh')}${st.isNew ? 'Start over' : 'Undo my changes'}</button>
+        <button class="btn btn--quiet btn--sm" type="button" data-reset ${st.edited && (st.isNew || (sample && !st.own)) ? '' : 'hidden'}>${icon('refresh')}${st.isNew ? 'Start over' : 'Undo my changes'}</button>
         ${!sample ? `<button class="btn btn--quiet btn--sm" type="button" data-paid ${!st.isNew && st.type === 'invoice' ? '' : 'hidden'}>${icon(st.status === 'paid' ? 'refresh' : 'check-circle')}<span>${st.status === 'paid' ? 'Mark as not paid' : 'Mark as paid'}</span></button>` : ''}
       </div>
     </section>
@@ -316,11 +506,16 @@ export async function mount(root, ctx) {
         <div class="iv-stage"><figure class="pp" role="img"></figure></div>
       </section>
       <div class="iv-actions">
-        <div class="iv-actions__total"><span class="iv-actions__k" data-total-k>${st.type === 'quote' ? 'Quote total' : 'Total due'}</span><span class="iv-actions__n tnum" data-total>${fmt(shown)}</span></div>
+        <div class="iv-actions__total"><span class="iv-actions__k" data-total-k>${st.type === 'quote' ? 'Quote total' : R || st.status === 'paid' ? 'Total paid' : 'Total due'}</span><span class="iv-actions__n tnum" data-total>${fmt(shown)}</span></div>
         <span class="iv-dl">${dlButton({ label: 'Download PDF', variant: 'gold' })}</span>
       </div>
       <div class="iv-send">
-        <button class="btn btn--ghost btn--block iv-wa" type="button">${icon('message-share')}<span>Send on WhatsApp</span></button>
+        ${R ? `<span class="iv-png">${dlButton({ label: 'Download image', format: 'PNG', variant: 'ghost', block: true, name: `Receipt ${st.id} image` })}</span>
+        <div class="iv-rshare" role="group" aria-label="Send the receipt">
+          <button class="btn btn--ghost btn--sm iv-wa" type="button">${icon('message-share')}<span>WhatsApp</span></button>
+          <button class="btn btn--ghost btn--sm" type="button" data-r-mail>${icon('mail')}<span>Email</span></button>
+          ${canShareFiles() ? `<button class="btn btn--ghost btn--sm" type="button" data-r-share>${icon('share')}<span>Share</span></button>` : ''}
+        </div>` : `<button class="btn btn--ghost btn--block iv-wa" type="button">${icon('message-share')}<span>Send on WhatsApp</span></button>`}
         <p class="trust">${icon('shield')}<span>Made on your phone · We never send it from our servers</span></p>
       </div>
     </div>
@@ -366,8 +561,8 @@ export async function mount(root, ctx) {
         </div>
         <span class="iv-line__x" aria-hidden="true">${icon('close', { size: 14 })}</span>
         <div class="iv-price">
-          <span class="iv-price__cur" aria-hidden="true">${curSign(biz)}</span>
-          <label class="sr-only" for="iv-p${i}">Price for item ${i + 1}, in ${curSign(biz)}</label>
+          <span class="iv-price__cur" aria-hidden="true">${esc(signOf())}</span>
+          <label class="sr-only" for="iv-p${i}">Price for item ${i + 1}, in ${esc(signOf())}</label>
           <input class="input input--num" id="iv-p${i}" data-k="price" inputmode="decimal" autocomplete="off" value="${it.price ? fmtN(it.price) : ''}" placeholder="0">
         </div>
         <span class="iv-line__sum tnum" data-sum>${fmt(lineTotal(it))}</span>
@@ -398,15 +593,15 @@ export async function mount(root, ctx) {
       <div class="pp__body">
         <div class="pp__titlerow"><p class="pp__title">${m.client ? `${m.word} for <span translate="no">${esc(m.client)}</span>` : m.word}</p>${m.badge ? `<span class="pp__badge pp__badge--${m.badge.tone}">${m.badge.label}</span>` : ''}</div>
         ${sample ? '<p class="pp__chips"><span class="pp__chip pp__chip--sample">Sample data</span></p>' : ''}
-        <div class="pp__parties">${m.parties.map(p => `<div><p class="pp__k">${p.k}</p><p class="pp__v${p.ph ? ' pp__ph' : ''}"${p.k === 'Bill to' || p.k === 'Prepared for' ? ' translate="no"' : ''}>${esc(p.v)}</p>${p.s ? `<p class="pp__s tnum">${esc(p.s)}</p>` : ''}</div>`).join('')}</div>
+        <div class="pp__parties">${m.parties.map(p => `<div><p class="pp__k">${p.k}</p><p class="pp__v${p.ph ? ' pp__ph' : ''}"${p.k === 'Bill to' || p.k === 'Prepared for' || p.k === 'Received from' ? ' translate="no"' : ''}>${esc(p.v)}</p>${p.s ? `<p class="pp__s tnum">${esc(p.s)}</p>` : ''}</div>`).join('')}</div>
         <table class="pp__table">
           <thead><tr><th>Item</th><th class="pp__qty">Qty</th><th class="pp__price">Price</th><th class="pp__amt">Amount</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         <div class="pp__summary">
           <div class="pp__pay">
-            <p class="pp__k">How to pay</p>
-            ${pay.lines.map(([k, v]) => `<div class="pp__payrow"><span>${esc(k)}</span><strong${k === 'Reference' || k === 'Ask' ? ' translate="no"' : ''}>${esc(v)}</strong></div>`).join('')}
+            <p class="pp__k">${esc(pay.title)}</p>
+            ${pay.lines.map(([k, v]) => `<div class="pp__payrow"><span>${esc(k)}</span><strong${k === 'Reference' || k === 'Ask' || k === 'Pay online' ? ' translate="no"' : ''}>${esc(v)}</strong></div>`).join('')}
             ${pay.text ? `<p class="pp__paytext" translate="no">${esc(pay.text)}</p>` : pay.missing ? '<p class="pp__paytext pp__ph">Add how clients pay you, under Your details.</p>' : ''}
           </div>
           <div class="pp__totals">
@@ -415,40 +610,47 @@ export async function mount(root, ctx) {
           </div>
         </div>
         ${m.note ? `<p class="pp__note" translate="no">${esc(m.note)}</p>` : ''}
-        <footer class="pp__foot">${sample ? '<span class="pp__footsample">Sample data</span>' : ''}<span class="pp__footl">${esc(m.footer)}</span><span class="pp__pg tnum">Page 1 of ${pages()}</span></footer>
+        ${m.whop ? `<p class="pp__note pp__note--whop">${esc(WHOP_LINE)}</p>` : ''}
+        <footer class="pp__foot">${sample ? '<span class="pp__footsample">Sample data</span>' : ''}<span class="pp__footl">${m.footer.split(' · ').map(x => `<span>${esc(x)}</span>`).join(' · ')}</span><span class="pp__pg tnum">Page 1 of ${pages()}</span></footer>
       </div>`;
   }
   function renderPaper(flash = -1) {
     paper.innerHTML = paperHTML(flash);
-    const word = st.type === 'quote' ? t('quote') : t('invoice');
+    const word = st.type === 'quote' ? t('quote') : R ? t('receipt') : t('invoice');
     paper.setAttribute('aria-label', t('Preview of {word} {id} for {who}: {n} items, total {sum}.', { word, id: st.id, who: st.client.trim() || t('your client'), n: st.items.length, sum: fmt(total(st.items)) }));
   }
   function renderCount() {
     const n = st.items.length;
     $('[data-count]').textContent = `${n} item${n === 1 ? '' : 's'}`;
     dlBtn.disabled = n === 0; $('.iv-wa').disabled = n === 0;
+    root.querySelectorAll('.iv-png .dl, [data-r-mail], [data-r-share]').forEach(b => { b.disabled = n === 0; });
   }
   function renderRecent() {
     const sec = $('.iv-recent');
+    const money1 = s => fmtDoc(s, biz)(total(s.items));
     if (sample) {
+      const rs = receiptDocs(biz).map(r => (r.id === st.id ? st : r)).sort((a, b) => (a.id < b.id ? 1 : -1));
       sec.innerHTML = `<div class="section-head">
-          <div class="section-head__text"><p class="eyebrow">Recent · sample</p><h2 id="iv-rec-h">Your invoices &amp; quotes</h2></div>
-          ${st.isNew ? '' : `<a class="btn btn--quiet btn--sm" href="#invoice">${icon('plus')}New invoice</a>`}
+          <div class="section-head__text"><p class="eyebrow">Recent · sample</p><h2 id="iv-rec-h">Your invoices, quotes &amp; receipts</h2></div>
+          ${st.isNew ? '' : `<a class="btn btn--quiet btn--sm" href="#invoice${fromQ ? `?${fromQ.slice(1)}` : ''}">${icon('plus')}New invoice</a>`}
         </div>
-        <ul class="list iv-rec" role="list">${DEMO.invoices.map(inv => {
+        <ul class="list iv-rec" role="list">${rs.map(r => {
+          const s = r.sample ? invoiceState(r.id, biz) : r, [w, c] = STATUS.receipt;
+          return recRow(r.id, s.client, [r.id, money1(s), ago(s.paidOn || s.issued)], w, c, r.id === st.id, 'receipt');
+        }).join('')}${DEMO.invoices.map(inv => {
           const s = inv.id === st.id ? st : invoiceState(inv.id, biz), [w, c] = STATUS[statusOf(s)] || STATUS.draft, on = inv.id === st.id;
-          return recRow(inv.id, s.client, [inv.id, fmt(total(s.items)), ago(inv.issued)], w, c, on, inv.status === 'quote');
+          return recRow(inv.id, s.client, [inv.id, money1(s), ago(inv.issued)], w, c, on, inv.status === 'quote' ? 'quote' : 'invoice');
         }).join('')}</ul>`;
     } else {
       const list = ownInvoices(biz);
       const showNew = !st.isNew || list.some(x => x.id === st.id);
       sec.innerHTML = `<div class="section-head">
-          <div class="section-head__text"><p class="eyebrow">On this phone</p><h2 id="iv-rec-h">Your invoices &amp; quotes</h2></div>
-          ${showNew ? `<a class="btn btn--quiet btn--sm" href="#invoice?new=${Date.now().toString(36)}">${icon('plus')}New invoice</a>` : ''}
+          <div class="section-head__text"><p class="eyebrow">On this phone</p><h2 id="iv-rec-h">Your invoices, quotes &amp; receipts</h2></div>
+          ${showNew ? `<a class="btn btn--quiet btn--sm" href="#invoice?new=${Date.now().toString(36)}${fromQ}">${icon('plus')}New invoice</a>` : ''}
         </div>
         ${list.length ? `<ul class="list iv-rec" role="list">${list.map(s => {
           const [w, c] = STATUS[statusOf(s)] || STATUS.draft;
-          return recRow(s.id, s.client || 'No client yet', [s.id, fmt(total(s.items)), ago(s.issued)], w, c, s.id === st.id, s.type === 'quote');
+          return recRow(s.id, s.client || 'No client yet', [s.id, money1(s), ago(s.issued)], w, c, s.id === st.id, s.type);
         }).join('')}</ul>`
         : `<div class="iv-first">
             <span class="iv-first__ic" aria-hidden="true">${icon('receipt')}</span>
@@ -459,18 +661,19 @@ export async function mount(root, ctx) {
     }
     sec.querySelectorAll('[data-rec]').forEach(slot => {
       const id = slot.dataset.rec;
-      ctx.onCleanup(bindDownload(slot.querySelector('.dl'), () => fileFor(id === st.id ? st : invoiceState(id, biz)), { name: `${id.startsWith('QUO') ? 'Quote' : 'Invoice'} ${id}` }));
+      ctx.onCleanup(bindDownload(slot.querySelector('.dl'), () => fileFor(id === st.id ? st : invoiceState(id, biz)), { name: `${wordOf(id.startsWith('QUO') ? 'quote' : id.startsWith('R-') ? 'receipt' : 'invoice')} ${id}` }));
     });
   }
-  function recRow(id, client, sub, w, c, on, quote) {
+  function recRow(id, client, sub, w, c, on, type) {
+    const quote = type === 'quote';
     return `<li class="iv-rec__item${on ? ' is-on' : ''}">
-      <a class="list-row" href="#invoice?id=${esc(id)}"${on ? ' aria-current="page"' : ''}>
-        <span class="icon-tile">${icon(quote ? 'file' : 'receipt')}</span>
+      <a class="list-row" href="#invoice?id=${esc(id)}${fromQ}"${on ? ' aria-current="page"' : ''}>
+        <span class="icon-tile">${icon(quote ? 'file' : type === 'receipt' ? 'check-circle' : 'receipt')}</span>
         <span class="list-row__body"><span class="list-row__title" translate="no">${esc(client)}</span>
           <span class="list-row__sub tnum">${sub.map(x => `<span>${esc(x)}</span>`).join(' · ')}</span></span>
         <span class="list-row__trail"><span class="pill ${c}">${w}</span></span>
       </a>
-      <span class="iv-rec__dl" data-rec="${esc(id)}">${dlButton({ variant: 'icon', name: `${quote ? 'Quote' : 'Invoice'} ${id}`, format: 'PDF' })}</span>
+      <span class="iv-rec__dl" data-rec="${esc(id)}">${dlButton({ variant: 'icon', name: `${wordOf(type)} ${id}`, format: 'PDF' })}</span>
     </li>`;
   }
 
@@ -491,12 +694,15 @@ export async function mount(root, ctx) {
   function persist() {
     saveT = 0; st.edited = true;
     let ok;
-    if (sample) ok = store.set(sampleKey(st), { type: st.type, client: st.client, note: st.note, items: st.items, dueIn: dueIn(st) });
-    else if (st.isNew && !ownInvoices(biz).some(x => x.id === st.id)) ok = store.set(K.draft(biz), { id: st.id, type: st.type, client: st.client, issued: st.issued, due: st.due, note: st.note, items: st.items });
+    const rFields = { paidBy: st.paidBy, email: st.email, phone: st.phone, currency: st.currency, paidOn: st.paidOn };
+    if (R && st.isNew) ok = store.set(K.rdraft(biz), { id: st.id, type: 'receipt', client: st.client, issued: st.paidOn, note: st.note, items: st.items, saleIds: st.saleIds || [], ...rFields });
+    else if (R && !st.sample) ok = !!saveOwn(biz, st);
+    else if (sample) ok = store.set(sampleKey(st), { type: st.type, client: st.client, note: st.note, items: st.items, dueIn: dueIn(st), payOnline: !!st.payOnline, ...(R ? rFields : {}) });
+    else if (st.isNew && !ownInvoices(biz).some(x => x.id === st.id)) ok = store.set(K.draft(biz), { id: st.id, type: st.type, client: st.client, issued: st.issued, due: st.due, note: st.note, items: st.items, payOnline: !!st.payOnline });
     else ok = !!saveOwn(biz, st);
     saved.classList.remove('is-on'); void saved.offsetWidth; saved.classList.add('is-on');
     saved.querySelector('span').textContent = ok ? 'Saved on this phone' : 'Could not save on this phone';
-    if (sample || st.isNew) resetBtn.hidden = false;
+    if (st.isNew || (sample && !st.own)) resetBtn.hidden = false;
   }
   function changed({ paperFlash = -1, lines: relines = false, lineFlash = -1 } = {}) {
     if (relines) renderLines(lineFlash);
@@ -526,6 +732,8 @@ export async function mount(root, ctx) {
     const el = e.target;
     if (el.id === 'iv-client') { st.client = el.value; changed(); return; }
     if (el.id === 'iv-note') { st.note = el.value; changed(); return; }
+    if (el.id === 'iv-r-email') { st.email = el.value.replace(/[\r\n]/g, '').trim(); changed(); return; }
+    if (el.id === 'iv-r-phone') { st.phone = el.value.replace(/[\r\n]/g, '').trim(); changed(); return; }
     if (el.id === 'iv-phone' || el.id === 'iv-email' || el.id === 'iv-pay') {
       const c = biz.contact || (biz.contact = {});
       if (el.id === 'iv-phone') c.phone = el.value.trim();
@@ -539,6 +747,12 @@ export async function mount(root, ctx) {
     if (el.dataset.k === 'price') it.price = num(el.value);
     li.querySelector('[data-sum]').textContent = fmt(lineTotal(it));
     changed();
+  }, sig);
+  root.addEventListener('change', e => {
+    if (e.target.id !== 'iv-paidon') return;
+    const v = e.target.value;
+    if (!isoOK(v) || v > today) { e.target.value = st.paidOn; toast('Pick the day they paid (today or before).', { icon: 'info' }); return; }
+    st.paidOn = st.issued = st.due = v; changed();
   }, sig);
   root.addEventListener('focusin', e => {          // amount fields: the plain number, selected, so typing replaces it
     const el = e.target; if (el.dataset?.k !== 'price') return;
@@ -585,11 +799,24 @@ export async function mount(root, ctx) {
     }
     const due = e.target.closest('[data-due]');
     if (due) { pickDue(due); return; }
+    const pb = e.target.closest('[data-paidby]');
+    if (pb) { pickPaidBy(pb); return; }
+    const cu = e.target.closest('[data-cur]');
+    if (cu && !cu.disabled) { setCurrency(cu.dataset.cur); return; }
+    if (e.target.closest('[data-payonline]')) { togglePayOnline(); return; }
+    if (e.target.closest('[data-r-mail]')) { keepReceipt(); location.href = receiptLinks(st, biz).email; return; }
+    if (e.target.closest('[data-r-share]')) { shareDevice(); return; }
     const type = e.target.closest('[data-type]');
+    if (type && type.getAttribute('aria-pressed') !== 'true' && (R || type.dataset.type === 'receipt')) {
+      clearTimeout(saveT); if (saveT) persist(); saveT = 0;
+      ctx.navigate(type.dataset.type === 'receipt' ? `#invoice?type=receipt${fromQ}` : `#invoice?new=${Date.now().toString(36)}&type=${type.dataset.type}${fromQ}`);
+      return;
+    }
     if (type && type.getAttribute('aria-pressed') !== 'true') {
       st.type = type.dataset.type; st.id = nextId(st.type, biz);
+      const wr = $('[data-whop-row]'); if (wr) wr.hidden = st.type !== 'invoice';
       root.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b === type));
-      $('[data-type-word]').textContent = st.type === 'quote' ? 'Quote' : 'Invoice';
+      $('[data-type-word]').textContent = wordOf(st.type);
       $('[data-id]').textContent = st.id;
       $('[data-due-label]').textContent = st.type === 'quote' ? 'Valid for' : 'Due';
       $('[data-total-k]').textContent = st.type === 'quote' ? 'Quote total' : 'Total due';
@@ -598,8 +825,8 @@ export async function mount(root, ctx) {
     }
     if (e.target.closest('[data-reset]')) {
       clearTimeout(saveT); saveT = 0;
-      if (sample) store.remove(sampleKey(st)); else store.remove(K.draft(biz));
-      ctx.navigate(st.isNew ? '#invoice?new=' + Date.now().toString(36) : `#invoice?id=${st.id}&r=${Date.now().toString(36)}`);
+      if (R && st.isNew) store.remove(K.rdraft(biz)); else if (sample) store.remove(sampleKey(st)); else store.remove(K.draft(biz));
+      ctx.navigate(st.isNew ? `#invoice?new=${Date.now().toString(36)}${R ? '&type=receipt' : ''}${fromQ}` : `#invoice?id=${st.id}&r=${Date.now().toString(36)}${fromQ}`);
       toast(st.isNew ? 'Started a fresh draft' : 'Back to the saved sample', { tone: 'success' });
       return;
     }
@@ -615,8 +842,68 @@ export async function mount(root, ctx) {
       return;
     }
     if (e.target.closest('[data-peek]')) { business.setActive('sample'); return; }
-    if (e.target.closest('.iv-wa')) openWhatsApp();
+    if (e.target.closest('.iv-wa')) { if (R) { keepReceipt(); window.open(receiptLinks(st, biz).whatsapp, '_blank', 'noopener'); } else openWhatsApp(); }
   }, sig);
+
+  /* ---------------------------------------------------------------- receipts: paid by, currency, keep, share */
+  const payChips = [...root.querySelectorAll('[data-paidby]')];
+  function pickPaidBy(chip) {
+    if (chip.disabled) return;
+    st.paidBy = chip.dataset.paidby;
+    payChips.forEach(c => { const on = c === chip; c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; });
+    if (st.paidBy === 'whop') st.currency = 'USD';
+    const local = root.querySelector(`[data-cur="${cur(biz)}"]`);
+    if (local) local.disabled = st.paidBy === 'whop';
+    const h = $('[data-cur-hint]'); if (h) h.hidden = st.paidBy !== 'whop';
+    syncCurrency();
+    changed({ lines: true });
+  }
+  payChips.forEach((c, i) => c.addEventListener('keydown', e => {
+    const rtl = document.documentElement.dir === 'rtl';
+    let d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+    if (rtl && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) d = -d;
+    e.preventDefault();
+    for (let k = 1; k <= payChips.length; k++) { const n = payChips[(i + d * k + payChips.length * 4) % payChips.length]; if (!n.disabled) { n.focus(); pickPaidBy(n); break; } }
+  }, sig));
+  function syncCurrency() {
+    root.querySelectorAll('[data-cur]').forEach(b => { const on = b.dataset.cur === docCurrency(st, biz); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  }
+  function setCurrency(code) {
+    if (st.paidBy === 'whop' && code !== 'USD') return;
+    st.currency = code === 'USD' ? 'USD' : cur(biz);
+    syncCurrency(); changed({ lines: true });
+  }
+  async function togglePayOnline() {
+    const sw = $('[data-payonline]'); if (!sw) return;
+    if (!st.payOnline && !sample && !whopReady(biz.id)) {
+      const okNow = await openGetPaid({ bizId: biz.id });
+      if (!okNow || !root.isConnected) return;
+    }
+    st.payOnline = !st.payOnline;
+    sw.setAttribute('aria-checked', st.payOnline);
+    const note = $('[data-whop-note]'); if (note) note.hidden = !st.payOnline;
+    announce(st.payOnline ? t('Pay online through Whop is on.') : t('Pay online through Whop is off.'));
+    changed();
+  }
+  /** A new receipt sent by text (WhatsApp or email) is kept on this phone too. */
+  function keepReceipt() {
+    if (!R || st.sample || !st.items.length) return;
+    clearTimeout(saveT); saveT = 0;
+    if (st.isNew && receiptDocs(biz).some(x => x.id === st.id)) { st.id = nextId('receipt', biz, { withDraft: false }); $('[data-id]').textContent = st.id; }
+    const rec = saveOwn(biz, st);
+    if (rec && st.isNew) afterKept();
+  }
+  function afterKept() {
+    st.isNew = false; store.remove(R ? K.rdraft(biz) : K.draft(biz));
+    $('.iv-type')?.setAttribute('hidden', ''); resetBtn.hidden = true;
+    const pb = $('[data-paid]'); if (pb && st.type === 'invoice') pb.hidden = false;
+    $('[data-status]').outerHTML = pillHTML(); renderRecent();
+  }
+  async function shareDevice() {
+    const f = await fileFor(st), file = new File([f.data], f.filename, { type: f.mime });
+    keepReceipt();
+    try { if (canShareFiles() && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: `${t('Receipt')} ${st.id}`, text: receiptText(st, biz) }); } catch (e) {}
+  }
 
   const dueChips = [...root.querySelectorAll('[data-due]')];
   function pickDue(chip) {
@@ -631,32 +918,36 @@ export async function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- downloads (item 140): real files, kept for Library */
   const fileFor = async s => ({ filename: invoiceFilename(s, biz), mime: 'application/pdf', data: await invoicePDF(s, { business: biz, accent }) });
-  const keep = async (s, r) => {
-    if (sample || !r || !r.blob) return;
-    // this business's own invoice: keep it (Your invoices), remember its items, and add the file to Library
+  const keep = async (s, r, kind = 'pdf') => {
+    if (!r || !r.blob) return;
+    const receipt = s.type === 'receipt';
+    if (sample && !(receipt && !s.sample)) return;             // the sample salon's sample documents stay samples
+    // this business's own document: keep it (Your invoices), remember its items, and add the file to Library
     if (s === st) { clearTimeout(saveT); saveT = 0; }
+    if (receipt && s.isNew && receiptDocs(biz).some(x => x.id === s.id)) { s.id = nextId('receipt', biz, { withDraft: false }); if (s === st) $('[data-id]').textContent = s.id; }
     const rec = saveOwn(biz, s); if (rec && s === st) { st.status = rec.status; st.made = rec.made; }
-    const mem = store.get(K.items(biz), []), list = (Array.isArray(mem) ? mem : []).filter(x => x && x.desc);
-    s.items.filter(i => i.desc).forEach(i => { const k = i.desc.toLowerCase(); const at = list.findIndex(x => x.desc.toLowerCase() === k); if (at >= 0) list.splice(at, 1); list.unshift({ desc: i.desc, price: i.price }); });
-    store.set(K.items(biz), list.slice(0, 12));
-    try {
-      await addMade({ businessId: biz.id, kind: 'doc', title: `${s.type === 'quote' ? 'Quote' : 'Invoice'} ${s.id}${s.client.trim() ? ` · ${s.client.trim()}` : ''}`, ext: 'pdf', mime: 'application/pdf', thumb: thumbOf(s, biz, accent) }, r.blob);
-    } catch (e) {}
+    if (!sample) {
+      const mem = store.get(K.items(biz), []), list = (Array.isArray(mem) ? mem : []).filter(x => x && x.desc);
+      s.items.filter(i => i.desc).forEach(i => { const k = i.desc.toLowerCase(); const at = list.findIndex(x => x.desc.toLowerCase() === k); if (at >= 0) list.splice(at, 1); list.unshift({ desc: i.desc, price: i.price }); });
+      store.set(K.items(biz), list.slice(0, 12));
+      try {
+        await addMade({ businessId: biz.id, kind: kind === 'png' ? 'image' : 'doc', title: `${wordOf(s.type)} ${s.id}${s.client.trim() ? ` · ${s.client.trim()}` : ''}`, ext: kind, mime: kind === 'png' ? 'image/png' : 'application/pdf', thumb: thumbOf(s, biz, accent) }, r.blob);
+      } catch (e) {}
+    }
     if (s === st) {
-      // downloaded = kept: from now on this is a saved invoice (edits update it; Mark as paid is here)
-      if (st.isNew && ownInvoices(biz).some(x => x.id === st.id)) {
-        st.isNew = false; store.remove(K.draft(biz));
-        $('.iv-type')?.setAttribute('hidden', ''); resetBtn.hidden = true;
-        const pb = $('[data-paid]'); if (pb && st.type === 'invoice') pb.hidden = false;
-      }
-      $('[data-status]').outerHTML = pillHTML(); renderRecent();
+      // downloaded = kept: from now on this is a saved document (edits update it; Mark as paid is here)
+      if (st.isNew && (receipt ? receiptDocs(biz) : ownInvoices(biz)).some(x => x.id === st.id)) afterKept();
+      else { $('[data-status]').outerHTML = pillHTML(); renderRecent(); }
     }
   };
-  ctx.onCleanup(bindDownload(dlBtn, () => fileFor(st), { name: `${st.type === 'quote' ? 'Quote' : 'Invoice'} ${st.id}`, onSaved: r => keep(st, r) }));
+  ctx.onCleanup(bindDownload(dlBtn, () => fileFor(st), { name: `${wordOf(st.type)} ${st.id}`, onSaved: r => keep(st, r) }));
+  const pngBtn = $('.iv-png .dl');
+  if (pngBtn) ctx.onCleanup(bindDownload(pngBtn, async () => ({ filename: invoiceFilename(st, biz).replace(/\.pdf$/, '.png'), mime: 'image/png', data: await receiptPNG(st, biz, { accent }) }),
+    { name: `${t('Receipt')} ${st.id}`, onSaved: r => keep(st, r, 'png') }));
 
   /* ---------------------------------------------------------------- Send on WhatsApp: explain the share sheet */
   function openWhatsApp() {
-    const word = st.type === 'quote' ? 'quote' : 'invoice', who = st.client.trim() || 'your client', first = who.split(' ')[0];
+    const word = st.type === 'quote' ? 'quote' : 'invoice', who = st.client.trim() || 'your client', first = who.split(' ')[0];   // receipts: receiptLinks()
     const snap = { ...st, items: st.items.map(x => ({ ...x })) };
     const pdf = invoicePDF(snap, { business: biz, accent });   // start making it now, so the share is instant
     pdf.catch(() => {});

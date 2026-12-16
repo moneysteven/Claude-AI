@@ -40,7 +40,17 @@
 // QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b]   only the static + round 2 (+ round 3) checks
+// Money (docs/CHANGES-2026-12-16.md, --r2=money): #money in every route × width pass; the Storefront top without the fee
+// line while "Meet Conroy fee (8%)" still explains each sale; locked on arrival (no balance, payout or card markup in the
+// page); no code → "Keep Money private"; the PIN pad every time (5 wrong → the 30 s wait); the password for password
+// accounts; it locks again on leave, after 2 minutes (a fake clock), in the background, on a business switch and on
+// [Lock now]; no 13-19 digit card-number-like run on the page; nothing in storage; US$9 and 8% in cents; receipts that
+// add up; typed "<img onerror>" as text in Money, Quotes & Invoices, PDFs and CSVs; the fraud notice that Escape can't
+// close; Get paid's tick box; the link maker (US$8.99 refused, US$8.28, "Coming when Whop allows it", copy, QR, stop);
+// receipts (Back says Money, R-0001, PDF, PNG, wa.me, mailto); today's ZIP; Pay online in the invoice PDF; freeze and
+// card details; refunds behind the code; "Download all my data"; Arabic + Day and Night layouts. --r2=money-b runs
+// tools/qa-money-b.js (Build B) when it exists.
 // Round 2 B: a QR stress step (every shape combo + 60 seeded Surprise me looks × 8 kinds of content must read straight
 // on at 1024 and 640 px, and scanCheck must agree; --no-qr-stress skips it), and every language in the picker has a
 // switched-on dictionary covering every source string (tools/build_dict.js --all --check).
@@ -83,7 +93,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'qa');
 const DL_DIR = path.join(OUT, 'downloads');
-const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];
+const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'money', 'health', 'account', 'my-data'];
 /** CHANGES 0.1: never in anything a person sees or hears */
 const BANNED_WORDS = /\bfree\b|\bno[- ]cost\b|\bfree of charge\b/i;
 const FORBIDDEN_HASH = /^(settings|sidebar|customize|upgrade|downloads|comment-)/;
@@ -2103,7 +2113,8 @@ async function round2Flows(browser, base, url) {
     console.log(`\n# ${where}`);
     try {
       await go('store');
-      check(await page.$eval('#view', e => /Meet Conroy fee: 8% of each sale/.test(e.textContent) && /Meet Conroy fee \(8%\)/.test(e.textContent)), where, 'the fee line shows 8%');
+      // CHANGES-2026-12-16 D4: the fee line left the top of the Storefront; the fee is still explained for each sale
+      check(await page.evaluate(() => !document.querySelector('.st-hero__fee') && !/Meet Conroy fee: 8% of each sale/.test(document.querySelector('.st-hero')?.textContent || '') && /Meet Conroy fee \(8%\)/.test(document.querySelector('#view').textContent)), where, 'no fee line at the top; "Meet Conroy fee (8%)" still explains each sale');
       await page.locator('.v-store [data-add]').first().click(); await openSheet(page);
       await page.fill('#stf-title', 'QA Pricing Guide');
       await page.fill('#stf-price', '8.99');
@@ -2171,6 +2182,472 @@ async function round2Flows(browser, base, url) {
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
     const c2 = d2(); check(!c2.length, where, c2.length ? `console / network: ${[...new Set(c2)].join(' | ')}` : 'console clean');
     await ctx2.close();
+  }
+}
+
+/* ------------------------------------------------------------------ Money, payments by Whop (CHANGES-2026-12-16, Build A) */
+const zlib = require('zlib');
+const pdfUnesc = s => s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (_, c) => ({ n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', '(': '(', ')': ')', '\\': '\\' }[c] ?? String.fromCharCode(parseInt(c, 8))));
+/** The words a PDF prints (jsPDF compresses its page streams): inflate each stream, read the strings shown with Tj / TJ. */
+function pdfText(buf) {
+  const src = buf.toString('latin1'), out = [], re = /stream\r?\n/g;
+  for (let m; (m = re.exec(src));) {
+    const start = m.index + m[0].length, end = src.indexOf('endstream', start); if (end < 0) break;
+    const raw = Buffer.from(src.slice(start, end).replace(/\r?\n$/, ''), 'latin1');
+    let s = ''; try { s = zlib.inflateSync(raw).toString('latin1'); } catch (e) { s = raw.toString('latin1'); }
+    for (const x of s.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj|\[((?:\\.|[^\]\\])*)\]\s*TJ/g)) {
+      out.push(x[1] != null ? pdfUnesc(x[1]) : [...x[2].matchAll(/\(((?:\\.|[^\\)])*)\)/g)].map(y => pdfUnesc(y[1])).join(''));
+    }
+    re.lastIndex = end;
+  }
+  return out.join(' ').replace(/\s+/g, ' ');
+}
+/**
+ * Money (#money, js/money.js, js/views/money.js): the code is asked every time the balance and card open; nothing from
+ * the balance, payouts or card is in the page before that; it locks again on leave / 2 minutes / background / business
+ * switch / Lock now; no card-number-like run anywhere; US$9 and 8% in cents; receipts add up; typed text is escaped in
+ * screens, PDFs and CSVs; the fraud notice blocks; the link maker; receipts (PDF, PNG, WhatsApp, email); today's ZIP;
+ * Pay online on an invoice; the card; refunds; "Download all my data"; Arabic + Day. --r2=money runs only these.
+ */
+async function moneyFlows(browser, base, url) {
+  const PIN = '582039', PW = 'Tamarind lantern river 47', XSS = '<img src=x onerror=alert(1)>', FORMULA = '=1+2 Formula Test';
+  const CARD_RUN = /\b(?:\d[ -]?){13,19}\b/;
+  const why = e => e.message.split('\n').filter((l, i) => i === 0 || /intercepts pointer events|not visible|not enabled|not stable|waiting for (locator|selector)/.test(l)).slice(0, 4).join(' / ');
+  const origin = base.replace(/\/$/, '');
+  const JSZip = (() => { try { return require(path.join(ROOT, 'vendor', 'jszip.min.js')); } catch (e) { return null; } })();
+  const figures = page => page.evaluate(() => {
+    const h = document.querySelector('#view')?.innerHTML || '';
+    return { bal: /184\.20/.test(h), last4: /4821/.test(h), avail: /\bAvailable\b/.test(h), balEl: !!document.querySelector('[data-mo-balance]'),
+      payEl: !!document.querySelector('[data-mo-payouts]'), cardEl: !!document.querySelector('[data-mo-card]'), lock: !!document.querySelector('#view [data-mo-lock]') };
+  });
+  const isLocked = f => !f.bal && !f.last4 && !f.avail && !f.balEl && !f.payEl && !f.cardEl && f.lock;
+  const isOpen = f => f.bal && f.last4 && f.balEl && f.payEl && f.cardEl && !f.lock;
+  const lockedAgain = async page => { await page.waitForFunction(() => !!document.querySelector('#view [data-mo-lock]'), null, { timeout: 5000 }).catch(() => {}); return isLocked(await figures(page)); };
+  const storageLeak = page => page.evaluate(() => {
+    const out = [];
+    for (const st of [localStorage, sessionStorage]) for (let i = 0; i < st.length; i++) {
+      const k = st.key(i), v = st.getItem(k) || '';
+      if (/184\.20|18420|4821/.test(v) || (/money/i.test(k) && /unlock/i.test(v)) || /money.*unlock|unlock.*money/i.test(k)) out.push(k);
+    }
+    return out;
+  });
+  const cardRun = page => page.evaluate(src => { const re = new RegExp(src); const m = (document.body.innerText || '').match(re); return m ? m[0] : ''; }, CARD_RUN.source);
+  const padOpen = page => page.waitForSelector('.sheet-layer.is-open .pin', { timeout: 6000 }).then(() => page.waitForTimeout(450)).then(() => true, () => false);
+  const typePin = async (page, v) => { await typeOnPad(page, v, '.sheet-layer.is-open'); };
+  const unlockPin = async page => {
+    if (!await padOpen(page)) return false;
+    await typePin(page, PIN);
+    return page.waitForSelector('#view [data-mo-balance]', { timeout: 6000 }).then(() => true, () => false);
+  };
+  const viewText = page => page.$eval('#view', e => e.innerText.replace(/\s+/g, ' '));
+  // a toast sits over the bottom of the screen for a few seconds (a hovered one stays): let it go before the next tap
+  const toastsGone = async page => { await page.mouse.move(1, 1); await page.waitForFunction(() => !document.querySelector('#toasts .toast'), null, { timeout: 8000 }).catch(() => {}); };
+
+  /* ---------- 1440, the sample salon: locked on arrival, the code every time, re-locks, card, refunds, receipts, My data */
+  {
+    const where = 'Money @1440';
+    console.log(`\n# ${where}`);
+    const ctx = await newContext(browser, 1440);
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    const page = await ctx.newPage(); const drain = watch(page, base);
+    let dialogs = 0; page.on('dialog', d => { dialogs++; d.dismiss().catch(() => {}); });
+    const go = async route => { await page.goto(url(route), { waitUntil: 'networkidle' }); await viewReady(page, route.split('?')[0]); await page.waitForTimeout(500); };
+    const hashGo = async route => { await page.evaluate(r => { location.hash = r; }, route); await viewReady(page, route.split('?')[0]); await page.waitForTimeout(450); };
+    try {
+      // the Storefront top: no fee line there; the fee is still explained where payments are
+      await go('store');
+      const st = await page.evaluate(() => ({ span: !!document.querySelector('.st-hero__fee'), top: /Meet Conroy fee: 8% of each sale/.test(document.querySelector('.st-hero')?.textContent || ''),
+        split: /Meet Conroy fee \(8%\)/.test(document.querySelector('#view').textContent), money: !!document.querySelector('#view a[href^="#money"]') }));
+      check(!st.span && !st.top && st.split && st.money, where, `Storefront: no fee line at the top; "Meet Conroy fee (8%)" still explains each sale; [Open Money] is there (${JSON.stringify(st)})`);
+
+      // locked on arrival (A3); the Whop line and the fraud reminder; the sidebar link (A18, A19)
+      await go('money');
+      const f0 = await figures(page);
+      check(isLocked(f0), where, `locked on arrival: no balance, payouts or card markup in the page, only the lock panel (${JSON.stringify(f0)})`);
+      const hdr = await page.evaluate(() => ({ whop: !!document.querySelector('.mo-hero .mo-whopline'), fraud: !!document.querySelector('.mo-hero .mo-fraud'),
+        how: (document.querySelector('.mo-how')?.textContent || '').replace(/\s+/g, ' '), cur: document.querySelector('.sidebar [data-nav="money"]')?.getAttribute('aria-current'),
+        lockWhop: !!document.querySelector('#mo-p-locked .mo-lock__whop') }));
+      check(hdr.whop && hdr.fraud && hdr.lockWhop, where, 'the Whop line and the fraud reminder are at the top of Money; the lock panel names Whop too');
+      check(/8% of each sale/.test(hdr.how) && /US\$9/.test(hdr.how) && /Whop, Inc\./.test(hdr.how) && /\[Owner to fill in/.test(hdr.how), where, '"How payments work" explains the 8% fee, US$9, Whop\'s fee as [Owner to fill in] and names Whop, Inc.');
+      check(hdr.cur === 'page', where, `the sidebar "Money" link is current on #money (aria-current="${hdr.cur}")`);
+
+      // US$9 and 8% in cents; receipts with several lines add up (in the app's own module)
+      const math = await page.evaluate(async ([x, f]) => {
+        const M = await import('/js/money.js'); const bad = [];
+        for (let p = 900; p <= 250000; p += 37) { const s = M.feeSplit(p); if (!Number.isInteger(s.feeCents) || s.feeCents !== Math.round(p * 8 / 100) || s.feeCents + s.afterFeeCents !== p) bad.push(p); }
+        const r = M.makeReceipt({ buyer: x, paidBy: 'cash', items: [{ desc: 'Wash and set', qty: 2, unitCents: 450050 }, { desc: x, qty: 3, unitCents: 1999 }, { desc: 'Edge up', qty: 1, unitCents: 1 }] });
+        const r2 = M.makeReceipt({ buyer: f, paidBy: 'bank', items: [{ desc: 'Deposit', qty: 1, unitCents: 2500 }] });
+        const l = M.makeLink({ title: x, priceCents: 1200, billing: 'one_time' });
+        return { bad: bad.slice(0, 5), s9: M.feeSplit(900), s40: M.feeSplit(4000), c899: M.checkPrice('8.99'), c9: M.checkPrice('9.00'), c1999: M.checkPrice('19.99'), c9005: M.checkPrice('9.005'),
+          l899: M.makeLink({ title: 'Too low', priceCents: 899 }).ok, promo: M.makePromo({ code: 'QALOW', percentOff: 60 }),
+          rc: r.ok ? { id: r.receipt.id, total: r.receipt.totalCents, lines: r.receipt.items.length } : { err: r.message }, rc2: r2.ok ? r2.receipt.id : r2.message, link: l.ok ? l.link.id : l.message,
+          lines41: M.makeReceipt({ buyer: 'Too many', paidBy: 'cash', items: Array.from({ length: 41 }, () => ({ desc: 'x', qty: 1, unitCents: 100 })) }).ok };
+      }, [XSS, FORMULA]);
+      check(!math.bad.length && math.s9.feeCents === 72 && math.s9.afterFeeCents === 828 && math.s40.afterFeeCents === 3680, where, math.bad.length ? `8% math is off for ${math.bad.join(', ')} cents` : '8% in whole cents: US$9 → US$0.72 fee, US$8.28 left; US$40 → US$36.80; fee + rest = price for 6,700 prices');
+      check(!math.c899.ok && math.c899.error === 'min' && math.c9.ok && math.c9.cents === 900 && math.c1999.cents === 1999 && !math.c9005.ok && !math.l899, where, 'US$8.99 refused (min), US$9.00 → 900 cents, 19.99 → 1999 cents, 9.005 refused; makeLink refuses 899 cents');
+      check(!math.promo.ok && math.promo.error === 'below-min', where, `a promo code that takes a US$9 product below US$9 is refused ("${math.promo.message || ''}")`);
+      check(math.rc.total === 2 * 450050 + 3 * 1999 + 1 && math.rc.lines === 3 && !math.lines41, where, `a receipt with 3 lines adds up in cents (${math.rc.total}); 41 lines are refused`);
+
+      // escaping (A12): the typed name in Money, as text, never as markup; no dialog
+      await hashGo('tools'); await hashGo('money');
+      const esc1 = await page.evaluate(x => ({ img: !!document.querySelector('#view img[src="x"], #view [onerror]'), rc: [...document.querySelectorAll('#view .mo-rcpt .mo-item__t [translate="no"]')].some(e => e.textContent === x),
+        link: [...document.querySelectorAll('#view .mo-link .mo-item__t')].some(e => e.textContent === x) }), XSS);
+      check(!esc1.img && esc1.rc && esc1.link && !dialogs, where, `a typed "<img onerror>" shows as text in Money's receipts and links, no element, no dialog (${JSON.stringify(esc1)})`);
+      if (math.rc.id) {
+        const f = await grab(page, () => page.click(`#view [data-rcpt="${math.rc.id}"] [data-rdl="pdf"]`), where, `Money · receipt ${math.rc.id} PDF`, 'pdf');
+        if (f) { const tx = pdfText(f.buf); check(/onerror=alert\(1\)/.test(tx) && /receipt/i.test(tx) && /total paid/i.test(tx), where, `the receipt PDF prints the typed name as plain text, says "Receipt" and "Total paid" (${tx.length} characters read)`); }
+        const g = await grab(page, () => page.click(`#view [data-rcpt="${math.rc.id}"] [data-rdl="png"]`), where, `Money · receipt ${math.rc.id} PNG`, 'png');
+        if (g) { const sz = pngSize(g.buf); check(sz && sz[0] === 1080 && sz[1] === 1350, where, `the receipt image is ${sz ? sz.join(' × ') : '?'} px`); }
+      }
+      await hashGo('invoice');
+      const esc2 = await page.evaluate(x => ({ img: !!document.querySelector('#view img[src="x"], #view [onerror]'), shown: (document.querySelector('.iv-recent')?.textContent || '').includes(x) }), XSS);
+      check(!esc2.img && esc2.shown && !dialogs, where, 'Quotes & Invoices lists the receipt with the typed name as text');
+
+      // no code set (A6): "Keep Money private" → [Open without a code] → the warning bar → [Lock now]
+      await hashGo('money');
+      await page.click('#mo-t-locked');
+      const np = await page.waitForSelector('.sheet-layer.is-open .mo-nocode', { timeout: 6000 }).then(() => true, () => false);
+      const npT = np ? await page.$eval('.sheet-layer.is-open .mo-nocode', e => ({ set: !!e.querySelector('[data-set]'), none: !!e.querySelector('[data-none]'), title: e.querySelector('.sheet__title')?.textContent.trim() })) : {};
+      check(np && npT.set && npT.none && npT.title === 'Keep Money private', where, `no code yet: "Keep Money private" offers [Set my app PIN] and [Open without a code] (${JSON.stringify(npT)})`);
+      if (np) {
+        await page.waitForTimeout(400); await page.click('.sheet-layer.is-open [data-none]');
+        const in0 = await page.waitForSelector('#view [data-mo-balance]', { timeout: 6000 }).then(() => true, () => false);
+        const warn = await page.$('#view .mo-warn');
+        check(in0 && !!warn, where, 'Open without a code: the balance shows, with the "No code on this device" bar');
+        check(!(await storageLeak(page)).length, where, 'nothing from the balance or card, and no unlock flag, is in localStorage or sessionStorage');
+        await page.click('#view [data-act="lock-now"]');
+        check(await lockedAgain(page), where, '[Lock now] locks it: the figures are gone from the page');
+      }
+
+      // with the app PIN (A4): the pad, 5 wrong → the 30-second wait, the right PIN → the figures
+      await page.evaluate(async p => (await import('/js/pin.js')).set(p, { email: 'qa-owner@example.com' }), PIN);
+      await page.click('#view [data-unlock]');
+      if (await padOpen(page)) {
+        for (let i = 0; i < 5; i++) await typePin(page, '000000');
+        const wait = await page.waitForFunction(() => /Try again in \d+ seconds/.test(document.querySelector('.sheet-layer.is-open .pin')?.textContent || ''), null, { timeout: 6000 }).then(() => true, () => false);
+        check(wait, where, '5 wrong PINs: "Too many tries. Try again in 30 seconds."');
+        check(isLocked(await figures(page)), where, 'still locked behind the wait');
+        await closeSheets(page);
+        await page.evaluate(async () => (await import('/js/pin.js')).clearTries());
+      } else problem(where, '[Unlock] did not open the PIN pad');
+      await page.click('#view [data-unlock]');
+      const in1 = await unlockPin(page);
+      const f1 = await figures(page);
+      check(in1 && isOpen(f1) && /US\$184\.20/.test(await viewText(page)) && /•••• 4821/.test(await viewText(page)), where, 'the right PIN shows the balance (US$184.20) and the card (•••• 4821)');
+      const run1 = await cardRun(page);
+      check(!run1, where, run1 ? `a card-number-like run of digits is on the page: "${run1}"` : 'no 13-19 digit card-number-like run anywhere on the page');
+      check(!(await storageLeak(page)).length, where, 'after the PIN, storage still holds no figures, no card digits, no unlock flag');
+      const lockedW = await page.evaluate(() => ({ pay: !!document.querySelector('[data-mo-payouts] .mo-whopline') && !!document.querySelector('[data-mo-payouts] .mo-fraud'), bal: /Owner to fill in/.test(document.querySelector('[data-mo-balance]')?.textContent || '') }));
+      check(lockedW.pay && lockedW.bal, where, 'the payouts card carries the Whop line and the fraud reminder; Whop\'s processing fee says [Owner to fill in]');
+
+      // the card (A15): freeze → confirm → Frozen; card details show no digits beyond the last four
+      await page.click('#view [data-act="freeze"]'); await openSheet(page);
+      await page.click('.sheet-layer.is-open [data-yes]');
+      const frozen = await page.waitForFunction(() => /Frozen/.test(document.querySelector('#view [data-card-status]')?.textContent || ''), null, { timeout: 5000 }).then(() => true, () => false);
+      check(frozen, where, 'Freeze card → Confirm → the card says "Frozen"');
+      await closeSheets(page);
+      await page.click('#view [data-act="card-details"]'); await openSheet(page);
+      const det = await page.$eval('.sheet-layer.is-open .sheet', e => e.innerText);
+      const runs = (det.match(/\d{4,}/g) || []).filter(x => x !== '4821');
+      check(!runs.length && !CARD_RUN.test(det) && /4821/.test(det) && /Whop/.test(det), where, runs.length ? `card details show other digits: ${runs.join(', ')}` : 'card details: the last four only, and Whop\'s own secure screen for the rest');
+      await closeSheets(page);
+
+      // re-locks (A5): leaving and coming back asks again; a business switch; the app in the background
+      await hashGo('tools');
+      await page.evaluate(() => { location.hash = '#money?tab=locked'; }); await viewReady(page, 'money'); await page.waitForTimeout(300);
+      check(await lockedAgain(page), where, 'leaving Money (to Tools) locks it: back on #money?tab=locked the figures are gone');
+      check(await padOpen(page), where, 'the code is asked again on the way back in (the pad opens)');
+      await typePin(page, PIN);
+      check(await page.waitForSelector('#view [data-mo-balance]', { timeout: 6000 }).then(() => true, () => false), where, 'the PIN opens it again');
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'));
+      });
+      check(await lockedAgain(page), where, 'the app going to the background locks it (visibilitychange → hidden)');
+      await page.click('#view [data-unlock]');
+      if (await unlockPin(page)) {
+        await page.evaluate(async () => { const b = await import('/js/business.js'); b.add({ name: 'QA Second Shop', stage: 'running', currency: 'USD', country: 'US' }); });
+        await viewReady(page, 'money'); await page.waitForTimeout(400);
+        const sw = await lockedAgain(page);
+        await page.evaluate(async () => (await import('/js/business.js')).setActive('sample'));
+        await viewReady(page, 'money'); await page.waitForTimeout(400);
+        check(sw && await lockedAgain(page) && !await page.$('.sheet-layer.is-open'), where, 'switching business locks it (back on the sample it stays locked, and the remount does not pop the pad)');
+      } else problem(where, 'could not unlock before the business switch');
+
+      // a refund while locked (A16): the code first, then the sheet; a part refund's amount is checked
+      await toastsGone(page);
+      await page.click('#mo-t-paid'); await page.waitForTimeout(250);
+      // an older sale (today's stay for "Receipts for today's sales" below)
+      const saleId = await page.$$eval('#view [data-sale] [data-sl="refund"]', bs => (bs.length ? bs[bs.length - 1].closest('[data-sale]').dataset.sale : '')).catch(() => '');
+      await page.click(`#view [data-sale="${saleId}"] [data-sl="refund"]`);
+      const codeFirst = await padOpen(page);
+      check(codeFirst && !await page.$('.sheet-layer.is-open #mo-rf-form'), where, 'Refund while locked: the code is asked first');
+      if (codeFirst) {
+        await typePin(page, PIN);
+        const rf = await page.waitForSelector('.sheet-layer.is-open #mo-rf-form', { timeout: 6000 }).then(() => true, () => false);
+        check(rf && await page.evaluate(() => document.querySelector('#mo-p-paid')?.hidden === false || !document.querySelector('#mo-p-paid')?.hasAttribute('hidden')), where, 'then the refund sheet, and the person stays on Get paid');
+        if (rf) {
+          await page.waitForTimeout(400);
+          const rfW = await page.$eval('.sheet-layer.is-open .sheet', e => !!e.querySelector('.mo-whopline'));
+          check(rfW, where, 'the refund sheet names Whop');
+          await page.click('.sheet-layer.is-open [data-rf="part"]');
+          await page.fill('#mo-rf-amt', '99999'); await page.click('.sheet-layer.is-open [data-go]'); await page.waitForTimeout(250);
+          const e1 = await page.$eval('#mo-rf-amt-e', e => e.textContent.trim());
+          check(/Use an amount from US\$0\.01 up to US\$/.test(e1), where, `a part refund above the sale is refused ("${e1}")`);
+          await page.click('.sheet-layer.is-open [data-rf="all"]'); await page.click('.sheet-layer.is-open [data-go]');
+          const done = await page.waitForFunction(id => /Refunded \(Sample\)/.test(document.querySelector(`#view [data-sale="${id}"]`)?.textContent || ''), saleId, { timeout: 5000 }).then(() => true, () => false);
+          check(done, where, 'Refund all → the sale says "Refunded (Sample)"');
+        }
+      }
+      await closeSheets(page);
+
+      // receipts for today's sales (A13): different buyers → one each; a sale already on a receipt says "Has R-…"; a ZIP
+      await page.click('#view .mo-quick [data-act="today"]'); await openSheet(page);
+      const td = await page.evaluate(() => { const s = document.querySelector('.sheet-layer.is-open .mo-today');
+        return { on: s.querySelectorAll('input[type=checkbox]:checked').length, all: s.querySelector('[data-all]').disabled, has: /Has R-\d{4}/.test(s.textContent) }; });
+      check(td.on >= 3 && td.all && td.has, where, `today's sales: ${td.on} ticked, "One receipt for all of them" off for different buyers, "Has R-…" on a sale with a receipt`);
+      await page.click('.sheet-layer.is-open [data-td-make]');
+      await page.waitForSelector('.sheet-layer.is-open [data-td-done] .dl', { timeout: 6000 }).catch(() => {});
+      const z = await grab(page, () => page.click('.sheet-layer.is-open [data-td-done] .dl'), where, "Receipts for today's sales · ZIP", 'zip');
+      if (z && JSZip) {
+        const zip = await JSZip.loadAsync(z.buf), files = Object.values(zip.files).filter(f => !f.dir);
+        const sizes = await Promise.all(files.map(f => f.async('uint8array').then(u => u.length)));
+        check(files.length === td.on && files.every(f => /\.pdf$/.test(f.name)) && sizes.every(n => n > 3000), where, `the ZIP holds ${files.length} receipt PDFs (${files.map(f => f.name).join(', ')})`);
+      }
+      await closeSheets(page);
+
+      // the sales CSV and "Download all my data" (A17, A12 CSV)
+      await toastsGone(page);
+      await grab(page, () => page.click('#view [data-dl="sales"]'), where, 'Money · sales CSV', 'csv');
+      await go('my-data');
+      await page.click('.v-my-data [data-prepare]');
+      if (await page.waitForSelector('.v-my-data .dl', { timeout: 20000 }).then(() => true, () => false)) {
+        const md = await grab(page, () => page.click('.v-my-data .dl'), where, 'My data · Download ZIP', 'zip');
+        if (md && JSZip) {
+          const zip = await JSZip.loadAsync(md.buf), names = Object.keys(zip.files);
+          const texts = await Promise.all(Object.values(zip.files).filter(f => !f.dir && /\.(csv|json|md|txt)$/i.test(f.name)).map(async f => [f.name, await f.async('string')]));
+          const has = re => names.some(n => re.test(n));
+          check(has(/money\/payment-links\.csv$/) && has(/money\/receipts\.csv$/), where, 'the ZIP has money/payment-links.csv and money/receipts.csv');
+          const leak = texts.filter(([, x]) => /184\.20|4821/.test(x)).map(([n]) => n);
+          check(!leak.length, where, leak.length ? `the ZIP carries balance or card figures: ${leak.join(', ')}` : 'no file in the ZIP holds the balance (184.20) or the card (4821)');
+          const rcsv = texts.find(([n]) => /money\/receipts\.csv$/.test(n))?.[1] || '';
+          check(rcsv.includes(`'${FORMULA}`) && rcsv.includes(XSS), where, 'receipts.csv: a name starting with "=" is made formula-safe; the typed "<img>" is kept as plain text');
+        }
+      } else problem(where, 'My data: "Prepare my download" did not finish');
+      check(!dialogs, where, 'no dialog fired anywhere');
+      const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+      const swViews = (sw.match(/\.\.\.\[([^\]]*)\]\s*\.flatMap/) || [])[1] || '';
+      check(/'js\/money\.js'/.test(sw) && /'money'/.test(swViews) && /css\/views\/\$\{v\}\.css/.test(sw), where, 'sw.js caches js/money.js, js/views/money.js and css/views/money.css');
+    } catch (e) { problem(where, `could not finish: ${why(e)}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- 375, a starter business: the fraud notice first, Get paid, the link maker, a receipt, Pay online */
+  {
+    const where = 'Money @375 (starter)';
+    console.log(`\n# ${where}`);
+    const ctx = await bizContext(browser, 375, 'starting');
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    const page = await ctx.newPage(); const drain = watch(page, base);
+    let dialogs = 0; page.on('dialog', d => { dialogs++; d.dismiss().catch(() => {}); });
+    const go = async route => { await page.goto(url(route), { waitUntil: 'networkidle' }); await viewReady(page, route.split('?')[0]); await page.waitForTimeout(500); };
+    try {
+      await go('money');
+      check(await page.$eval('#view [data-mo-setup]', e => !e.hidden && /Set up Whop to get paid/.test(e.textContent)), where, 'a starter business sees "Set up Whop to get paid"');
+      await page.click('#view .mo-quick [data-act="link"]');
+      const fn = await page.waitForSelector('.sheet-layer.is-open .mo-fraudnote', { timeout: 6000 }).then(() => true, () => false);
+      check(fn, where, '[Make a payment link] opens the fraud notice first');
+      if (fn) {
+        await page.waitForTimeout(450);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+        await page.mouse.click(8, 8); await page.waitForTimeout(400);
+        const still = await page.evaluate(() => ({ open: !!document.querySelector('.sheet-layer.is-open .mo-fraudnote'), x: !!document.querySelector('.sheet-layer.is-open .mo-fraudnote .sheet__close'),
+          line: /Fraudulent activity is strictly prohibited/.test(document.querySelector('.mo-fraudnote')?.textContent || '') }));
+        check(still.open && !still.x && still.line, where, `Escape and a tap outside leave the fraud notice open; no close button (${JSON.stringify(still)})`);
+        await page.click('.sheet-layer.is-open .mo-fraudnote [data-agree]');
+        const gp = await page.waitForSelector('.sheet-layer.is-open .mo-gp', { timeout: 6000 }).then(() => true, () => false);
+        if (gp) {
+          await page.waitForTimeout(450);
+          const off = await page.$eval('.sheet-layer.is-open .mo-gp [data-continue]', b => b.disabled);
+          const words = await page.$eval('.sheet-layer.is-open .mo-gp', e => e.textContent.replace(/\s+/g, ' '));
+          await page.click('.sheet-layer.is-open .mo-gp .mo-getpaid__agree');
+          const on = await page.$eval('.sheet-layer.is-open .mo-gp [data-continue]', b => !b.disabled);
+          check(off && on, where, 'Get paid with Whop: [Continue] stays off until "I understand and agree." is ticked');
+          check(/Whop, Inc\./.test(words) && /8% Meet Conroy fee/.test(words) && /US\$9/.test(words), where, 'Get paid with Whop names Whop, Inc., the 8% fee and the US$9 lowest price');
+          await page.click('.sheet-layer.is-open .mo-gp [data-continue]');
+        } else problem(where, 'Get paid with Whop did not open after the notice');
+      }
+      // the link maker (A10)
+      const lk = await page.waitForSelector('.sheet-layer.is-open .mo-lk', { timeout: 8000 }).then(() => true, () => false);
+      check(lk, where, 'after agreeing, the link maker opens');
+      if (lk) {
+        await page.waitForTimeout(450);
+        await page.fill('#mo-lk-title', 'Lavender candle');
+        await page.fill('#mo-lk-price', '8.99'); await page.click('.sheet-layer.is-open [data-make]'); await page.waitForTimeout(300);
+        const r1 = await page.evaluate(() => ({ open: !!document.querySelector('.sheet-layer.is-open .mo-lk'), msg: document.getElementById('mo-lk-price-e')?.textContent.trim(), inv: document.getElementById('mo-lk-price')?.getAttribute('aria-invalid') }));
+        check(r1.open && r1.inv === 'true' && /US\$9/.test(r1.msg), where, `US$8.99 is refused ("${r1.msg}")`);
+        await page.fill('#mo-lk-price', '9.00'); await page.waitForTimeout(150);
+        const lkT = await page.evaluate(() => { const s = document.querySelector('.sheet-layer.is-open .mo-lk'), fee = s.querySelector('.mo-feenote'), price = s.querySelector('#mo-lk-price');
+          return { get: s.querySelector('[data-get]').textContent, feeAbove: !!(fee && price && (fee.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING)), fee: fee?.textContent || '',
+            soon: [...s.querySelectorAll('.mo-soon li')].map(l => l.textContent.replace(/\s+/g, ' ').trim()), whop: !!s.querySelector('.mo-whopline') }; });
+        check(/US\$8\.28/.test(lkT.get), where, `at US$9: "${lkT.get.trim()}"`);
+        check(lkT.feeAbove && /8%/.test(lkT.fee) && lkT.whop, where, 'the 8% fee note sits above the price; the sheet names Whop');
+        check(lkT.soon.length === 2 && lkT.soon.every(s => /Coming when Whop allows it/.test(s)), where, `pause and pick-how-many say "Coming when Whop allows it" (${lkT.soon.join(' | ')})`);
+        await page.click('.sheet-layer.is-open [data-make]');
+        const made = await page.waitForSelector('#view .mo-link', { timeout: 6000 }).then(() => true, () => false);
+        check(made, where, 'US$9.00 is accepted and the link is listed');
+        if (made) {
+          await page.waitForTimeout(500);
+          const lurl = await page.$eval('#view .mo-link .mo-url', e => 'https://' + e.textContent.trim());
+          await page.click('#view .mo-link [data-lk="copy"]'); await page.waitForTimeout(300);
+          const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+          check(clip === lurl, where, `Copy puts the link on the clipboard (${clip})`);
+          await page.click('#view .mo-link [data-lk="qr"]'); await openSheet(page);
+          await page.waitForSelector('.sheet-layer.is-open [data-art]:not([aria-busy])', { timeout: 10000 }).catch(() => {});
+          await grab(page, () => page.click('.sheet-layer.is-open [data-qdl="png"]'), where, 'payment link QR · PNG', 'png');
+          await toastsGone(page);
+          await grab(page, () => page.click('.sheet-layer.is-open [data-qdl="svg"]'), where, 'payment link QR · SVG', 'svg');
+          await closeSheets(page);
+          await page.click('#view .mo-link [data-lk="more"]'); await openSheet(page);
+          await page.click('.sheet-layer.is-open [data-stop]'); await page.waitForTimeout(500);
+          await page.click('.sheet-layer.is-open [data-yes]');
+          const stopped = await page.waitForFunction(() => /Stopped/.test(document.querySelector('#view .mo-link')?.textContent || ''), null, { timeout: 5000 }).then(() => true, () => false);
+          check(stopped, where, 'Stop this link → Confirm → the link says "Stopped"');
+          await closeSheets(page);
+        }
+      }
+
+      // a receipt (A11): Back says Money, R-0001, 3 lines that add up, PDF, PNG, WhatsApp, email
+      await page.click('#view .mo-quick a[href*="type=receipt"]');
+      await viewReady(page, 'invoice'); await page.waitForTimeout(700);
+      const rv = await page.evaluate(() => ({ back: document.getElementById('topbar-back')?.textContent.trim(), href: document.getElementById('topbar-back')?.getAttribute('href'), no: /R-0001/.test(document.querySelector('#view').textContent) }));
+      check(rv.back === 'Money' && rv.href === '#money' && rv.no, where, `the receipt maker: Back says "${rv.back}" (${rv.href}); the number is R-0001`);
+      await page.fill('#iv-client', XSS);
+      for (let i = await page.$$eval('.iv-line', l => l.length); i < 3; i++) { await page.click('#view [data-add="blank"]'); await page.waitForTimeout(150); }
+      const lines = [['Lavender candle', '1200'], ['Gift wrap', '350.50'], ['Delivery', '75']];
+      for (let i = 0; i < 3; i++) { await page.fill(`#iv-d${i}`, lines[i][0]); await page.fill(`#iv-p${i}`, lines[i][1]); }
+      await page.click('.iv-line[data-i="0"] [data-q="1"]');
+      await page.waitForFunction(() => /2,825\.50/.test(document.querySelector('[data-total]')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});   // the total counts up
+      const tot = await page.$eval('[data-total]', e => e.textContent.trim());
+      check(/2,825\.50/.test(tot), where, `three lines (2 × 1,200 + 350.50 + 75) add up to ${tot}`);
+      await page.fill('#iv-r-phone', '+1 876 555 0101'); await page.fill('#iv-r-email', 'devon@example.com'); await page.waitForTimeout(300);
+      const pdf = await grab(page, () => page.click('.iv-dl .dl'), where, 'Receipt R-0001 · PDF', 'pdf');
+      if (pdf) { const tx = pdfText(pdf.buf); check(/receipt/i.test(tx) && /total paid/i.test(tx) && /R-0001/.test(tx) && tx.includes(XSS), where, 'the PDF says "Receipt", "Total paid", R-0001, and prints the typed name as plain text'); }
+      const png = await grab(page, () => page.click('.iv-png .dl'), where, 'Receipt R-0001 · PNG', 'png');
+      if (png) { const sz = pngSize(png.buf); check(sz && sz[0] === 1080 && sz[1] === 1350, where, `the receipt image is ${sz ? sz.join(' × ') : '?'} px`); }
+      await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(String(u)); return null; }; });
+      await page.click('#view .iv-wa'); await page.waitForTimeout(300);
+      const wa = await page.evaluate(() => window.__opened[0] || '');
+      check(/^https:\/\/wa\.me\/18765550101\?text=[^\s]+$/.test(wa) && /R-0001/.test(decodeURIComponent(wa.split('text=')[1] || '')), where, `WhatsApp opens wa.me with the number and the encoded receipt (${wa.slice(0, 60)}…)`);
+      const mail = await page.evaluate(async () => { const I = await import('/js/views/invoice.js'); const b = (await import('/js/business.js')).active();
+        const st = I.invoiceState('R-0001', b) || {}; return I.receiptLinks({ ...st, email: 'devon@example.com\r\nBcc: someone@example.com', client: 'Devon\r\nBcc: x@example.com' }, b).email; });
+      check(/^mailto:/.test(mail) && !/[\r\n]/.test(mail) && !/%0[AD]/i.test(mail.split('&body=')[0]), where, 'email opens mailto: with no CR or LF outside the body (no extra headers)');
+      await page.evaluate(() => { location.hash = '#money'; }); await viewReady(page, 'money'); await page.waitForTimeout(450);
+      const back = await page.evaluate(x => ({ row: [...document.querySelectorAll('#view .mo-rcpt')].some(r => /R-0001/.test(r.textContent) && r.textContent.includes(x)), img: !!document.querySelector('#view img[src="x"], #view [onerror]') }), XSS);
+      check(back.row && !back.img && !dialogs, where, 'Money lists R-0001 with the typed name as text; no dialog');
+
+      // an invoice with "Let them pay online through Whop" (A14)
+      await page.click('#view .mo-quick [data-act="invoice"]');
+      await viewReady(page, 'invoice'); await page.waitForTimeout(700);
+      const po = await page.$eval('[data-payonline]', b => b.getAttribute('aria-checked')).catch(() => null);
+      check(po === 'true', where, `from Money, a new invoice has "Let them pay online through Whop" on (${po})`);
+      await page.fill('#iv-client', 'Shanice P.');
+      if (!(await page.$$('.iv-line')).length) { await page.click('#view [data-add="blank"]'); await page.waitForTimeout(150); }
+      await page.fill('#iv-d0', 'Twelve candles'); await page.fill('#iv-p0', '4800'); await page.waitForTimeout(300);
+      const ip = await grab(page, () => page.click('.iv-dl .dl'), where, 'Invoice with a Whop pay link · PDF', 'pdf');
+      if (ip) { const tx = pdfText(ip.buf); check(/Pay online/.test(tx) && /whop/i.test(tx), where, 'the invoice PDF has the "Pay online" line and names Whop'); }
+    } catch (e) { problem(where, `could not finish: ${why(e)}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- 375: two minutes without use (a fake clock), and a browser that can't keep a PIN */
+  {
+    const where = 'Money @375 (idle, no storage)';
+    console.log(`\n# ${where}`);
+    const ctx = await newContext(browser, 375);
+    await ctx.addInitScript(() => {                                     // private browsing: the PIN test write fails
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === 'mc-pin-test') throw new DOMException('blocked', 'SecurityError'); return set.call(this, k, v); };
+    });
+    const page = await ctx.newPage(); const drain = watch(page, base);
+    try {
+      await page.clock.install();
+      await page.goto(url('money?tab=locked'), { waitUntil: 'networkidle' }); await viewReady(page, 'money'); await page.waitForTimeout(500);
+      const ns = await page.waitForSelector('.sheet-layer.is-open .mo-nocode', { timeout: 6000 }).then(() => true, () => false);
+      const nsT = ns ? await page.$eval('.sheet-layer.is-open .mo-nocode', e => e.textContent.replace(/\s+/g, ' ')) : '';
+      check(ns && /can.t keep a PIN/.test(nsT), where, 'arriving on Balance and card asks at once; storage blocked: it explains and carries on');
+      if (ns) {
+        await page.waitForTimeout(400); await page.click('.sheet-layer.is-open [data-go]');
+        check(await page.waitForSelector('#view [data-mo-balance]', { timeout: 6000 }).then(() => true, () => false), where, 'Continue opens it (no one is locked out)');
+        await page.clock.fastForward(110000);
+        check(isOpen(await figures(page)), where, 'still open after 1 minute 50 seconds');
+        await page.clock.fastForward(11000);
+        check(await lockedAgain(page), where, 'locked again after 2 minutes without use; the figures are gone');
+      }
+    } catch (e) { problem(where, `could not finish: ${why(e)}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- 375: a password account (CRM-only accounts use a password instead of the PIN) */
+  {
+    const where = 'Money @375 (password)';
+    console.log(`\n# ${where}`);
+    const ctx = await newContext(browser, 375);
+    const page = await ctx.newPage(); const drain = watch(page, base);
+    try {
+      await page.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home');
+      const set = await page.evaluate(async pw => { const P = await import('/js/password.js'); return P.set(pw, { email: 'qa-owner@example.com' }); }, PW);
+      check(set && set.ok, where, `a password is set for this account (${JSON.stringify(set)})`);
+      await page.evaluate(() => { location.hash = '#money'; }); await viewReady(page, 'money'); await page.waitForTimeout(400);
+      check(/Type your password/.test(await page.$eval('#view [data-mo-lock]', e => e.textContent)), where, 'the lock panel says "Type your password"');
+      await page.click('#mo-t-locked');
+      const pw = await page.waitForSelector('.sheet-layer.is-open .pw__input', { timeout: 6000 }).then(() => true, () => false);
+      check(pw && !await page.$('.sheet-layer.is-open .pin'), where, '[Unlock] asks for the password (no PIN pad)');
+      if (pw) {
+        await page.waitForTimeout(400);
+        for (let i = 0; i < 5; i++) {
+          await page.fill('.sheet-layer.is-open .pw__input', `wrong password number ${i}`); await page.keyboard.press('Enter');
+          await page.waitForFunction(() => !document.querySelector('.sheet-layer.is-open .pw.is-busy'), null, { timeout: 10000 }).catch(() => {});
+          await page.waitForTimeout(80);
+        }
+        const wait = await page.waitForFunction(() => /Try again in \d+ seconds/.test(document.querySelector('.sheet-layer.is-open .pw')?.textContent || ''), null, { timeout: 6000 }).then(() => true, () => false);
+        check(wait, where, '5 wrong passwords: the same 30-second wait');
+        await closeSheets(page);
+        await page.evaluate(async () => (await import('/js/password.js')).clearTries());
+        await page.click('#view [data-unlock]');
+        await page.waitForSelector('.sheet-layer.is-open .pw__input', { timeout: 6000 }); await page.waitForTimeout(400);
+        await page.fill('.sheet-layer.is-open .pw__input', PW); await page.keyboard.press('Enter');
+        check(await page.waitForSelector('#view [data-mo-balance]', { timeout: 10000 }).then(() => true, () => false), where, 'the right password opens Balance and card');
+      }
+    } catch (e) { problem(where, `could not finish: ${why(e)}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- Arabic + Day at 375, Night at 768: every tab fits, named, 44 px targets, no "AI" */
+  for (const [w, look] of [[375, 'ar-day'], [768, 'night']]) {
+    const where = `Money @${w} (${look === 'ar-day' ? 'Arabic, Day' : 'Night'})`;
+    console.log(`\n# ${where}`);
+    const ctx = await newContext(browser, w); const page = await ctx.newPage(); const drain = watch(page, base);
+    try {
+      await page.goto(url('money'), { waitUntil: 'networkidle' }); await viewReady(page, 'money');
+      if (look === 'ar-day') { await page.evaluate(async () => { await (await import('/js/ui.js')).setTheme('day'); await (await import('/js/i18n.js')).setLang('ar'); }); await page.waitForTimeout(700); await viewReady(page, 'money'); }
+      const tabs = [['paid', null], ['locked', async () => { await page.waitForSelector('.sheet-layer.is-open [data-none]', { timeout: 6000 }); await page.waitForTimeout(400); await page.click('.sheet-layer.is-open [data-none]'); await page.waitForSelector('#view [data-mo-balance]', { timeout: 6000 }); }], ['more', null]];
+      for (const [tab, after] of tabs) {
+        await page.click(`#mo-t-${tab}`); if (after) await after(); await page.waitForTimeout(400);
+        const a = await page.evaluate(auditSrc());
+        const ai = await page.evaluate(() => (/\bAI\b/.test(document.querySelector('#view').innerText) ? 'AI' : ''));
+        const bad = [...a.overflow, ...a.noName.map(x => `no name: ${x}`), ...a.small.map(x => `small: ${x}`), ...a.words.map(x => `word: ${x.text}`), ...(a.sw > w ? [`page ${a.sw}px wide`] : []), ...(ai ? ['"AI" in customer copy'] : [])];
+        check(!bad.length, where, bad.length ? `${tab}: ${bad.slice(0, 6).join(' | ')}` : `${tab}: fits, every control named, 44 px targets, no banned word, no "AI"`);
+      }
+      if (look === 'ar-day') check(await page.evaluate(() => document.documentElement.dir === 'rtl'), where, 'right to left');
+    } catch (e) { problem(where, `could not finish: ${why(e)}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
   }
 }
 
@@ -2489,6 +2966,13 @@ async function round2Flows(browser, base, url) {
 
     /* ============ 2d. round 2 integration flows */
     await round2Flows(browser, base, url);
+    if (want('money')) await moneyFlows(browser, base, url);
+    // Build B's own checks (Conroy money cards, Night or Day on the first screens): tools/qa-money-b.js, when it exists
+    const bQA = path.join(__dirname, 'qa-money-b.js');
+    if (want('money-b')) {
+      if (fs.existsSync(bQA)) await require(bQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
+      else console.log('\n  (tools/qa-money-b.js not found: Build B checks skipped)');
+    }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */
     for (const w of R2ONLY ? [] : [375, 1440]) {

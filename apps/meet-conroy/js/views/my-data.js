@@ -25,6 +25,7 @@ import * as brain from '../brain.js';
 import { DEMO as DEMO_DATA, jaToday } from '../data.js';
 import * as crm from '../crm.js';
 import * as accounts from '../accounts.js';
+import * as money from '../money.js';
 
 export const meta = { title: 'Download all my data' };
 
@@ -446,6 +447,8 @@ export async function mount(root, ctx) {
       `  ${pad('<business>/auto-post/', 26)}Your own Auto Post posts and drafts, if any.`,
       `  ${pad('<business>/notes/', 26)}Your Smart Notes in full, if any.`,
       `  ${pad('<business>/crm/', 26)}CRM & Accounting, if you use it: your team, customers, deals, tasks, money in and expenses.`,
+      `  ${pad('<business>/money/', 26)}Money: your payment links, receipts and Whop set-up.`,
+      `  ${pad('', 26)}Your Whop balance, payouts and card are kept by Whop. Download them from Whop.`,
       ...(S ? ['',
         'THE SAMPLE SALON',
         `${S.name} is the built-in sample business. Its folder also holds its demo week:`,
@@ -489,6 +492,23 @@ export async function mount(root, ctx) {
         if ((org.income || []).length) add('businesses', `${F}/crm/money-in.csv`, csv(org.income.map(e => ({ Date: e.date || '', What: e.desc || '', [`Amount (${cur})`]: e.amount }))));
         if ((org.tasks || []).length) add('businesses', `${F}/crm/tasks.csv`, csv(org.tasks.map(x => ({ Task: x.title, Who: crm.person(org, x.ownerId)?.name || '', Due: x.due || '', Done: x.done ? 'yes' : 'no' }))));
       }
+      // Money (js/money.js, 16 Dec 2026): payment links, receipts and the Whop set-up. No card data and no balances:
+      // those are kept by Whop (README).
+      try {
+        const links = money.listLinks({ bizId: p.id }).filter(l => !l.fromStore), rcpts = money.listReceipts({ bizId: p.id }), setUp = money.whopSetUp(p.id);
+        if (links.length) {
+          add('businesses', `${F}/money/payment-links.csv`, csv(links.map(l => ({ Title: l.title, 'Price (US$)': (l.priceCents / 100).toFixed(2), 'How often': money.billingWords(l),
+            'Can be sold': l.limit == null ? 'No limit' : l.limit, Ends: l.endsOn || '', Status: l.status, Sold: l.sold, Link: l.url, Made: String(l.made).slice(0, 10), Sample: l.sample ? 'yes' : 'no' }))));
+          add('businesses', `${F}/money/payment-links.json`, json(links));
+        }
+        if (rcpts.length) {
+          add('businesses', `${F}/money/receipts.csv`, csv(rcpts.flatMap(r => r.items.map(i => ({ Receipt: r.id, 'Paid on': r.paidOn, 'Received from': r.buyer, 'Paid by': money.PAID_BY_WORDS[r.paidBy] || r.paidBy,
+            Currency: r.currency, Item: i.desc, Qty: i.qty, Price: (i.unitCents / 100).toFixed(2), 'Line total': (i.qty * i.unitCents / 100).toFixed(2), 'Whop sales': r.saleIds.join(' '), Sample: r.sample ? 'yes' : 'no' })))));
+          add('businesses', `${F}/money/receipts.json`, json(rcpts));
+        }
+        if (setUp || p.sample) add('businesses', `${F}/money/whop-set-up.json`, json({ stage: money.whopStage(p.id), ...(setUp || {}),
+          note: 'Whop, Inc. keeps your ID check, bank details, balance, payouts and card. Download them from Whop.' }));
+      } catch (e) {}
     });
     if (!S) return out;
 

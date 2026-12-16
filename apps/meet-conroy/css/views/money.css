@@ -1,0 +1,186 @@
+/* #money · Money, payments by Whop. Owned by Build A (docs/CHANGES-2026-12-16.md D1). Page rules are scoped under
+   .v-money; the sheets (opened from Money, Storefront, Quotes & Invoices or Conroy) use .mo-sheet / .mo-* at the top level,
+   and js/money.js makes sure this file is loaded before it opens one. Tokens only, so Day and Night both work. */
+
+/* ---------------------------------------------------------------- hero */
+.v-money .mo-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:10px;container-type:inline-size;
+  padding:clamp(6px,2.6vw,24px) 0 clamp(8px,2vw,18px)}
+.v-money .mo-hero__glow{position:absolute;z-index:-1;top:calc(-1 * (var(--topbar-h) + 8px));left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);height:460px;pointer-events:none;overflow:hidden}
+.v-money .mo-hero__glow .ambient{inset:0 -10% auto;height:100%}
+.v-money .mo-hero__eyes{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.v-money .mo-title{--em:8;--hmax:3.4rem;font-size:min(var(--hmax),calc(100cqi / var(--em)));line-height:1.03;white-space:nowrap}
+.v-money .mo-title .mask{padding-bottom:.08em;margin-bottom:-.08em}
+@media (min-width:1024px){.v-money .mo-title{--hmax:4.1rem}}
+.v-money .mo-whopline,.mo-sheet .mo-whopline,.v-money .mo-fraud,.mo-sheet .mo-fraud{display:flex;align-items:flex-start;gap:8px;margin:0;max-width:72ch;font-size:var(--small);line-height:1.5;color:var(--muted)}
+.v-money .mo-whopline svg,.mo-sheet .mo-whopline svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
+.v-money .mo-fraud svg,.mo-sheet .mo-fraud svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--warn)}
+.v-money .mo-fraud,.mo-sheet .mo-fraud{color:var(--text);font-weight:600}
+
+/* ---------------------------------------------------------------- set-up card + quick actions */
+.v-money .mo-setup{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;margin-top:8px;border-color:var(--gold-line)}
+.v-money .mo-setup[hidden]{display:none}
+.v-money .mo-setup__t{flex:1 1 220px;min-width:0}
+.v-money .mo-setup__h{margin:0 0 2px;font:800 1.125rem/1.3 var(--font-body)}
+.v-money .mo-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 22px}
+.v-money .mo-quick__b{min-height:56px;height:auto;padding:10px 14px;justify-content:flex-start;text-align:start;white-space:normal;line-height:1.25}
+.v-money .mo-quick__b svg{flex:none;width:20px;height:20px}
+@media (min-width:768px){.v-money .mo-quick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ---------------------------------------------------------------- tabs + layout */
+.v-money .mo-layout{display:grid;gap:22px;align-items:start}
+.v-money .mo-main{min-width:0;display:flex;flex-direction:column;gap:18px}
+.v-money .mo-tabs{overflow-x:auto;scrollbar-width:none}
+.v-money .mo-tabs::-webkit-scrollbar{display:none}
+.v-money .mo-tabs .tab{flex:1 1 0;min-width:0;padding:6px 10px;white-space:normal;text-align:center;line-height:1.15}
+.v-money .mo-tabs .tab svg{flex:none;width:16px;height:16px}
+.v-money .mo-panel{display:flex;flex-direction:column;gap:22px;min-width:0}
+.v-money .mo-panel[hidden]{display:none}
+.v-money .mo-panel:focus-visible{outline:2.5px solid var(--focus);outline-offset:6px;border-radius:var(--radius-sm)}
+.v-money .mo-how{display:flex;flex-direction:column;gap:10px}
+.v-money .mo-how__h{margin:0;font:800 1.25rem/1.25 var(--font-body)}
+.v-money .mo-how__list{display:flex;flex-direction:column;gap:8px;margin:0;padding-inline-start:1.25em;line-height:1.5}
+.v-money .mo-how__whop{display:flex;gap:8px;margin:4px 0 0;font-size:var(--small);color:var(--muted);line-height:1.5}
+.v-money .mo-how__whop svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
+/* phones and tablets: "How payments work" sits under Get paid only */
+@media (max-width:1279px){.v-money[data-tab="locked"] .mo-how,.v-money[data-tab="more"] .mo-how{display:none}}
+/* laptops: the panels beside a sticky side card */
+@media (min-width:1280px){
+  .v-money .mo-layout{grid-template-columns:minmax(0,1fr) 340px}
+  .v-money .mo-how{position:sticky;top:calc(var(--topbar-h) + 16px)}
+}
+
+/* ---------------------------------------------------------------- sections and rows */
+.v-money .mo-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
+.v-money .mo-sec__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px}
+.v-money .mo-sec__h{margin:0;font:800 1.1875rem/1.25 var(--font-body)}
+.v-money .mo-sec__act{display:flex;flex-wrap:wrap;gap:8px}
+.v-money .mo-h3{margin:6px 0 0;font:800 1rem/1.3 var(--font-body)}
+.v-money .mo-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.v-money .mo-item{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+@media (min-width:600px){.v-money .mo-item{grid-template-columns:minmax(0,1fr) fit-content(45%)}.v-money .mo-item__tags{justify-content:flex-end}}
+.v-money .mo-item__main{min-width:0;display:flex;flex-direction:column;gap:3px}
+.v-money .mo-item__t{margin:0;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.v-money .mo-item__s{margin:0;font-size:var(--small);color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.v-money .mo-item__amt{font-weight:800;white-space:nowrap}
+.v-money .mo-item__tags{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:6px;min-width:0}
+.v-money .mo-item__tags:empty{display:none}
+.v-money .mo-item__act{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px}
+.v-money .mo-item__warn{display:flex;gap:6px;margin:4px 0 0;font-size:var(--small);color:var(--warn);font-weight:600;line-height:1.45}
+.v-money .mo-item__warn svg{flex:none;width:16px;height:16px;margin-top:2px}
+.v-money .mo-item__link{display:inline;padding:10px 0;font:inherit;color:inherit;text-align:start;text-decoration:underline;text-decoration-color:var(--gold-line);text-underline-offset:3px;cursor:pointer}   /* 44 px tall with its padding */
+.v-money .mo-url,.v-money .mo-code,.mo-sheet .mo-code{font:600 .8125rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere;unicode-bidi:plaintext}
+.v-money .mo-code,.mo-sheet .mo-code{color:var(--text);letter-spacing:.04em}
+.v-money .mo-empty{display:flex;align-items:flex-start;gap:10px;margin:0;padding:14px 16px;border-radius:var(--radius-sm);background:var(--char);border:1px dashed var(--line-strong);color:var(--muted);line-height:1.5}
+.v-money .mo-empty svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--gold-text)}
+.v-money .mo-note,.v-money .mo-sample{display:flex;gap:8px;margin:0;font-size:var(--small);color:var(--muted);line-height:1.5}
+.v-money .mo-note svg,.v-money .mo-sample svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
+.v-money .mo-more{align-self:flex-start}
+.v-money .mo-inv{border-radius:var(--radius-sm);background:var(--char);border:1px solid var(--line)}
+.v-money .mo-chev{flex:none;width:18px;height:18px;color:var(--muted)}
+[dir="rtl"] .v-money .mo-chev{transform:scaleX(-1)}
+.v-money .mo-owner{color:var(--warn);font-weight:700}
+
+/* ---------------------------------------------------------------- the locked part */
+.v-money .mo-lock{display:flex;flex-direction:column;align-items:center;gap:12px;padding:clamp(26px,6vw,44px) clamp(18px,5vw,36px);text-align:center;
+  border-radius:var(--radius);background:var(--char);border:1px solid var(--line)}
+.v-money .mo-lock__icon{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--gold-soft);color:var(--gold-text);box-shadow:inset 0 0 0 1px var(--gold-line)}
+.v-money .mo-lock__h{margin:0;font:800 1.25rem/1.3 var(--font-body)}
+.v-money .mo-lock__p{margin:0;max-width:46ch;color:var(--muted);line-height:1.55}
+.v-money .mo-lock__whop{display:flex;gap:8px;max-width:56ch;margin:6px 0 0;color:var(--muted);text-align:start;line-height:1.5}
+.v-money .mo-lock__whop svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
+.v-money .mo-open{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.v-money .mo-open__t{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;font-size:var(--small)}
+.v-money .mo-open__t svg{width:18px;height:18px;color:var(--success)}
+.v-money .mo-warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;padding:10px 14px;border-radius:var(--radius-sm);background:var(--warn-soft);color:var(--text);font-weight:600;font-size:var(--small)}
+.v-money .mo-warn svg{flex:none;width:18px;height:18px;color:var(--warn)}
+.v-money .mo-warn span{flex:1 1 160px}
+.v-money .mo-grid{display:grid;gap:18px}
+@media (min-width:768px){.v-money .mo-grid{grid-template-columns:1fr 1fr;align-items:start}}
+.v-money .mo-grid>.card{display:flex;flex-direction:column;gap:12px;min-width:0}
+.v-money .mo-bal__big{display:grid;gap:12px;margin:0}
+.v-money .mo-bal__big>div{display:flex;flex-direction:column;gap:2px}
+.v-money .mo-bal__big dt{font-size:var(--small);color:var(--muted);font-weight:700}
+.v-money .mo-bal__big dd{margin:0;font:800 1.5rem/1.15 var(--font-body)}
+.v-money .mo-bal__big>div:first-child dd{font-size:2rem}
+.v-money .mo-bal__big p{margin:0}
+.v-money .mo-kv dd{white-space:nowrap}
+.v-money .mo-pay__method{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
+.v-money .mo-face{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:18px;aspect-ratio:1.586;max-width:360px;padding:20px 22px;border-radius:18px;
+  background:linear-gradient(135deg,var(--char-3),var(--char) 70%);border:1px solid var(--gold-line);box-shadow:var(--shadow-sm);color:var(--text);transition:opacity var(--med),filter var(--med)}
+.v-money .mo-face.is-frozen{opacity:.62;filter:saturate(.3)}
+.v-money .mo-face__brand{font:800 .875rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-text)}
+.v-money .mo-face__num,.mo-sheet .mo-face__num{font:800 1.5rem/1 var(--font-body);letter-spacing:.12em;direction:ltr;unicode-bidi:isolate}
+.v-money .mo-face__row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}
+.v-money .mo-spent{margin:0;line-height:1.5}
+.v-money .mo-meter{height:8px;border-radius:var(--radius-pill);background:var(--char-3);overflow:hidden}
+.v-money .mo-meter span{display:block;height:100%;border-radius:inherit;background:var(--metal)}
+.v-money .mo-card__act{display:flex;flex-wrap:wrap;gap:8px}
+.v-money .mo-steps{display:flex;flex-direction:column;gap:8px;margin:0;padding-inline-start:1.25em;line-height:1.5}
+.v-money .mo-more__lead{margin:0;color:var(--muted);line-height:1.55;max-width:60ch}
+.v-money .mo-list--more{border-top:0;gap:6px}
+.v-money .mo-more__row{gap:10px;border-radius:var(--radius-sm);background:var(--char);border:1px solid var(--line);min-height:56px}
+.v-money .mo-more__row .pill{flex:none}
+
+/* ---------------------------------------------------------------- sheets (top level: they live in the sheet layer) */
+.mo-sheet .mo-err{min-height:0;margin:4px 0 0;font-size:var(--small);font-weight:700;color:var(--danger-text, var(--danger))}
+.mo-sheet .mo-err:empty{display:none}
+.mo-sheet .mo-err[data-tone="warn"]{color:var(--warn)}
+.mo-sheet .mo-owner{color:var(--warn);font-weight:700}
+.mo-sheet .mo-soonrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0}
+.mo-sheet .mo-seg{max-width:360px}
+.mo-sheet form,.mo-sheet .mo-today,.mo-sheet .mo-getpaid,.mo-sheet .mo-share,.mo-sheet .mo-qr{display:flex;flex-direction:column;gap:14px}
+.mo-sheet .mo-money{position:relative}
+.mo-sheet .mo-money__cur{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--muted);pointer-events:none}
+.mo-sheet .mo-money .input{padding-inline-start:52px}
+.mo-sheet .mo-get{margin:6px 0 0;font-weight:700;color:var(--text);line-height:1.45}
+.mo-sheet .mo-get:empty{display:none}
+.mo-sheet .mo-feenote{display:flex;gap:8px;margin:0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--gold-soft);font-size:var(--small);line-height:1.5}
+.mo-sheet .mo-feenote svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
+.mo-sheet .mo-maker__two{display:grid;gap:14px}
+@media (min-width:560px){.mo-sheet .mo-maker__two{grid-template-columns:1fr 1fr}}
+.mo-sheet .mo-soon{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.mo-sheet .mo-soon li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--char);color:var(--muted)}
+.mo-sheet .mo-several{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:var(--radius-sm);border:1px dashed var(--line-strong)}
+.mo-sheet .mo-several p{margin:0;line-height:1.5}
+.mo-sheet .mo-several__btns{display:flex;flex-wrap:wrap;gap:8px}
+.mo-sheet .mo-share__msg{margin:0;padding:12px 16px;border-radius:18px 18px 18px 6px;background:var(--char-3);border:1px solid var(--line);font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.mo-sheet .mo-share__btns{display:flex;flex-direction:column;gap:8px}
+.mo-sheet .mo-qr__art{display:grid;place-items:center;aspect-ratio:1;max-width:320px;width:100%;margin:0 auto;padding:12px;border-radius:var(--radius);background:#fff}
+.mo-sheet .mo-qr__art svg{width:100%;height:auto}
+.mo-sheet .mo-qr__dl{display:flex;flex-wrap:wrap;gap:8px}
+.mo-sheet .mo-qr__dl .btn{flex:1 1 140px}
+.mo-sheet .mo-qr code{overflow-wrap:anywhere;unicode-bidi:plaintext}
+.mo-fraudnote .mo-fraudnote__line{margin:0;padding:12px 14px;border-radius:var(--radius-sm);background:var(--warn-soft);line-height:1.5}
+.mo-gp .mo-getpaid__lead{margin:0;font-size:var(--small);color:var(--muted);line-height:1.55}
+.mo-gp .mo-getpaid__list{display:flex;flex-direction:column;gap:10px;margin:0;padding-inline-start:1.25em;line-height:1.5}
+.mo-gp .mo-getpaid__more{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--char);line-height:1.5}
+.mo-gp .mo-getpaid__more[hidden]{display:none}
+.mo-gp .mo-getpaid__more p{margin:0}
+.mo-gp .mo-getpaid__row{display:flex;gap:8px}
+.mo-gp .mo-getpaid__row .btn{flex:1 1 0}
+/* a checkbox that is a real <input> (keyboard and screen readers) drawn as the house box */
+.mo-check{position:relative;display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:6px 0;cursor:pointer;line-height:1.45}
+.mo-check input{position:absolute;opacity:0;width:26px;height:26px;margin:0;cursor:pointer}
+.mo-check__box{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line-strong);background:var(--char);color:transparent;
+  transition:background-color var(--fast),border-color var(--fast),color var(--fast)}
+.mo-check__box svg{width:16px;height:16px}
+.mo-check input:checked+.mo-check__box{background:var(--gold);border-color:var(--gold);color:var(--on-gold, var(--ink))}
+.mo-check input:focus-visible+.mo-check__box{outline:2.5px solid var(--focus);outline-offset:3px}
+.mo-check input:disabled+.mo-check__box{opacity:.45}
+.mo-check.is-off{cursor:default;color:var(--muted)}
+.mo-check__t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.mo-today .mo-today__list{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;border:0;min-width:0}
+.mo-today .mo-today__list[hidden],.mo-today .field[hidden],.mo-today .mo-today__done[hidden]{display:none}
+.mo-today .mo-radios{display:flex;flex-direction:column;gap:6px}
+.mo-today .mo-radio{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.mo-today .mo-radio input{width:22px;height:22px;accent-color:var(--gold);margin:0}
+.mo-today .mo-radio input:disabled+span{color:var(--muted)}
+.mo-today .mo-today__done{display:flex;flex-direction:column;gap:14px}
+.mo-today .mo-today__ok{display:flex;gap:10px;margin:0;font-weight:700;line-height:1.5}
+.mo-today .mo-today__ok svg{flex:none;width:20px;height:20px;color:var(--success)}
+.mo-sheet .mo-code-in{text-transform:uppercase;letter-spacing:.06em}
+
+@media (prefers-reduced-motion:reduce){
+  .v-money .mo-face{transition:none}
+  .mo-check__box{transition:none}
+}

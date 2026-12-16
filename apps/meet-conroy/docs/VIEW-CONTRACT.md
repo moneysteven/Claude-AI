@@ -47,6 +47,7 @@ own sheet/overlay class).
 | `account` | Account | – | Home | – | |
 | `my-data` | Download all my data | – | Account | – | |
 | `store` | Storefront | Library | Library | – | Whop seller side (CHANGES §7). Sidebar: More › Storefront. |
+| `money` | Money | Tools | Tools (`?from=` none) | – | CHANGES-2026-12-16 (§16). Payments by Whop: `#money?tab=paid\|locked\|more`. Sidebar: More › Money (above Storefront). `invoice` lists `backFrom: ['money']`: `#invoice?…&from=money` puts "Money" on Back. |
 | `crm` | CRM & Accounting | Tools | Tools | – | Round 3 (CHANGES-2026-12-12 §R3.4). Sidebar: More › CRM & Accounting; a wide tile in Tools. A CRM-only business (`kind: 'crm'`) opens on it. `#crm?tab=deals` picks a tab. |
 
 `#welcome?add=1` opens Welcome to add another business (the route stays `welcome`; read `ctx.params.get('add')`).
@@ -432,6 +433,10 @@ drafts `mc-welcome-draft` / `mc-welcome-add-draft` / `mc-welcome-acct-draft`. A 
 (CHANGES-2026-12-13.md, §14.8c): `mc-pw` (per account: a PBKDF2 hash, never the password; never in "Download all my
 data"; not per business, so removing a business never touches it), session `mc-pw-open` + `mc-pw-bg`. None of them holds
 a tax login, a PIN, a password or a code.
+Money (CHANGES-2026-12-16, §16): `mc-money-links-<businessId>`, `mc-money-sample-<businessId>` (sample states only:
+refunded sale ids, frozen yes or no, promo codes, stopped links), `mc-whop-ok-<businessId>` (`{ notice, agreed, at }`),
+receipts inside `mc-invoices-<businessId>`, and the receipt draft `mc-receipt-draft-<businessId>`. Never stored: whether
+Money is unlocked, any balance, payout, card or transaction figure, any card number.
 Prefix yours with your view id: `ui.store.set('conroy-draft', text)`. Anything that belongs to one business is stored
 per business: `ui.store.set(`invoice-draft-${ctx.biz.id}`, …)`.
 
@@ -953,3 +958,142 @@ text in a template's markup; never a sentence glued from pieces around a `${}`. 
 them with a caps label (`'SELL: …'`, like `RULE_PARTS`) or keep them in one template literal with a `${}` in it. Bare names
 of sample people are left out of `content/strings.en.json` (tools/extract_strings.js reads the sample salon's clients and
 its CRM team and customers as names).
+
+## 16. Money section (CHANGES-2026-12-16.md, Build A)
+
+`#money` (js/views/money.js, css/views/money.css, class prefix `mo-`) and its module `js/money.js`. Meet Conroy is not a
+financial app: every money screen names Whop, Inc. (`money.WHOP_LINE`) and the preview makes no Whop calls (sample data
+with the "Sample" pill). The fee is explained in one place, "How payments work" in Money, and where a price is set
+(Storefront's price step, the link maker, Get paid with Whop). The Storefront top has no fee line (D4).
+
+**Ways in:** sidebar More › Money · Storefront's [Open Money] (payment links, Payouts card) · `#invoice?type=receipt&from=money`
+and back · Tools tile and Home "Get paid" (Build B) · "Open in Money" on Conroy's money cards (Build B).
+
+**Receipts are a document type in Quotes & Invoices** (`R-0001` per business, the same counter as the real app):
+`#invoice?type=receipt` (`&from=money` for Back, `&buyer=` to prefill). `js/views/invoice.js` exports what Money uses:
+`receiptDocs(biz)`, `saveDoc(biz, doc)`, `nextDocId(type, biz)`, `invoiceState(id, biz)`, `invoicePDF`, `receiptPNG(st, biz)`
+(1080 × 1350), `receiptText`, `receiptLinks(st, biz)` (`{ whatsapp, email, text, subject }`), `docCurrency`, `ownInvoices`.
+Invoices have the switch "Let them pay online through Whop" (`payOnline`; `&pay=whop` turns it on once Whop is set up),
+which adds a "Pay online" line to the PDF. Money's sheets load `css/views/money.css` themselves (`ensureCSS`), so they
+look right when opened from Storefront, Quotes & Invoices or Conroy.
+
+**The lock.** The "Balance and card" tab asks for the code every time it opens and locks again on leave, 2 minutes
+without use, the background, a business switch and [Lock now]; the unlocked state is in memory only, and the panel holds
+no balance, payout or card markup until then (docs/SECURITY.md §1.3d). Arriving on `#money?tab=locked` asks at once; a
+remount (business switch, new language) shows the lock panel and waits. Event on `document`: `'mc:money'`,
+detail `{ unlocked: true, how }` | `{ unlocked: false, why }` | `{ setUp: true }` (Whop set-up changed).
+
+**`js/money.js` (Build A).**
+- Amounts are integer cents. `bizId` defaults to `business.active().id`.
+- Every function returns a value; none throws.
+- English strings come back untranslated, and the caller passes them through `t()`.
+
+```js
+// constants and helpers
+export const FEE_PCT;                 // 8, from WHOP.feePct
+export const MIN_PRICE_CENTS;         // 900, from WHOP.minPriceUSD
+export const WHOP_LINE;               // 'Payments, identity checks and payouts are provided by Whop, Inc., an independent company. Meet Conroy does not hold, transfer or store your money.'
+export const FRAUD_LINE;              // 'Fraudulent activity is strictly prohibited. Any attempt to commit fraud will result in serious repercussions.'
+export function fmtUSD(cents)         // → 'US$40.00'
+export function feeSplit(priceCents)  // → { priceCents, feeCents, afterFeeCents }   feeCents = Math.round(priceCents * 8 / 100)
+export function checkPrice(raw)       // raw '40' | '40.50' | 40 → { ok: true, cents } | { ok: false, error: 'empty'|'nan'|'min'|'max', message }
+export function isSampleBiz(bizId)    // → boolean
+
+// Whop set-up (D3.1)
+export function whopReady(bizId)      // → boolean (always true for the sample salon)
+export function openGetPaid()         // → Promise<boolean>  fraud notice if not yet accepted, then Get paid with Whop; true once agreed
+
+// the lock (D2)
+export function lockState()           // → { unlocked: boolean, how: 'pin'|'password'|'bio'|'none'|null }
+export function unlockMoney({ reason = '' } = {})   // → Promise<boolean>; already unlocked: touches the timer, resolves true at once
+export function lockMoney(why = 'manual')           // why: 'manual'|'leave'|'idle'|'background'|'business'
+export function touchMoney()                        // restarts the 2-minute idle timer (no-op while locked)
+// event on document: 'mc:money', detail { unlocked: true, how } | { unlocked: false, why }
+
+// payment links (open)
+export function listLinks({ bizId } = {})           // → Link[] newest first
+export function makeLink({ title, priceCents, billing = 'one_time', limit = null, endsOn = null, by = 'you' })
+                                                    // → { ok: true, link } | { ok: false, error: 'title'|'price'|'billing'|'limit'|'ends'|'not-ready', field, message }
+export function stopLink(id)                        // → boolean
+export function linkActions(id)                     // → { copy: () => Promise<boolean>, share: () => void, qr: () => void } | null
+export function openLinkMaker(prefill = {})         // → Promise<Link|null>  (the full sheet; prefill has makeLink's fields)
+// Link = { id, title, priceCents, billing: 'one_time'|'monthly', limit: number|null, endsOn: 'YYYY-MM-DD'|null, url,
+//          status: 'active'|'ended'|'sold-out'|'stopped', sold: number, made: ISO, by: 'you'|'conroy', sample: boolean, fromStore: boolean }
+
+// products and sales (open to read)
+export function listProducts()                      // → [{ id, title, priceCents }]  Storefront products, for name matching
+export function listSales({ day = null, limit = 50 } = {})   // day 'YYYY-MM-DD' (Jamaica) → Sale[] newest first
+export function findSale(text)                      // → Sale | null  (an id, or the newest sale whose buyer name starts with text)
+// Sale = { id, buyer, items: [{ title, qty, unitCents }], totalCents, feeCents, afterFeeCents,
+//          status: 'paid'|'waiting'|'refunded'|'part-refunded'|'disputed', paidAt: ISO, linkId: string|null, receiptId: string|null }
+
+// receipts (open)
+export function listReceipts({ bizId } = {})        // → Receipt[] newest first
+export function makeReceipt({ buyer, items, paidBy, paidOn, currency, email = '', phone = '', saleIds = [], note = '', by = 'you' })
+   // buyer 1..80 chars; items 1..40 of { desc 1..120, qty 1..99, unitCents >= 0 }; paidBy 'whop'|'cash'|'bank'|'other';
+   // paidOn 'YYYY-MM-DD'; currency 'USD' or the business currency (saleIds force 'whop' and 'USD')
+   // → { ok: true, receipt } | { ok: false, error: 'buyer'|'items'|'paidBy'|'paidOn'|'email'|'phone'|'sales', field, message }
+export function receiptsForSales(saleIds, { combine = false } = {})
+   // → { ok: true, receipts: Receipt[] } | { ok: false, error: 'empty'|'buyers'|'has-receipt', message }
+export async function receiptFile(id, { format = 'pdf' } = {})   // format 'pdf'|'png' → { filename, mime, data: Blob }
+export async function receiptsZip(ids)                           // → { filename, mime: 'application/zip', data: Blob }
+export function shareReceipt(id, channel)                        // channel 'whatsapp'|'email'|'device' → void
+export function openReceipt(id)                                  // → void  (navigates to #invoice?id=<id>&from=money)
+// Receipt = { id: 'R-0001', buyer, email, phone, items: [{ desc, qty, unitCents }], currency, totalCents, paidBy, paidOn, saleIds, note, made: ISO, by }
+
+// promo codes (open)
+export function makePromo({ code, percentOff = null, amountOffCents = null, endsOn = null, appliesTo = null })
+   // → { ok: true, promo } | { ok: false, error: 'code'|'amount'|'below-min'|'ends', field, message }
+
+// behind the code: each returns { ok: false, error: 'locked' } while locked
+export function balance()             // → { ok: true, sample, connected, currency: 'USD', availableCents, pendingCents, onItsWayCents,
+                                      //     monthSoldCents, monthFeeCents, monthAfterFeeCents, asOf: ISO }
+export function payouts()             // → { ok: true, sample, connected, list: [{ id, amountCents, status: 'paid'|'on-its-way'|'failed', date }] }
+export function card()                // → { ok: true, sample, card: null | { status: 'active'|'frozen'|'unavailable', last4, expMonth, expYear,
+                                      //     monthLimitCents, spentThisMonthCents } }   (exactly these keys; never more digits)
+export function cardTransactions({ limit = 20 } = {})   // → { ok: true, sample, list: [{ id, merchant, amountCents, date, status: 'done'|'pending'|'declined' }] }
+export function setCardFrozen(frozen)                   // → { ok: true, card } | { ok: false, error: 'locked'|'no-card' }
+export function refund(saleId, { amountCents = null, reason = '' } = {})   // null = refund all → { ok: true, sale } | { ok: false, error: 'locked'|'not-found'|'amount'|'status', message }
+export function withdraw({ amountCents })               // → { ok: true, sample: true } (nothing paid out) | { ok: false, error: 'locked'|'amount', message }
+```
+
+**Callers show a Confirm first.** These functions do not ask: `makeLink`, `stopLink`, `makeReceipt`,
+`receiptsForSales`, `makePromo`, `setCardFrozen`, `refund` and `withdraw`. The Money view's own sheets and B's
+Conroy cards are those confirms.
+
+**`js/lock.js` (Build A; one new export appended, nothing else in the file changes).**
+
+```js
+export function askCode({ title = t('Unlock Money'), lead = '', accountId = password.currentId() } = {})
+// → Promise<{ ok: boolean, how: 'pin'|'password'|'bio'|'none'|null }>
+// Always asks (unlike confirmLock). Password account → password box; else PIN pad (+ Face ID / fingerprint key when
+// unlock.isEnabled(accountId)); same waits (afterWrong / pwWrong, resumeTries / resumePwTries); Forgot PIN / password.
+// No code set → "Keep Money private" sheet ([Set my app PIN] → openPinOn, [Open without a code] → { ok: true, how: 'none' }).
+// pin.available() false → explains, [Continue] → { ok: true, how: 'none' }. Closed or Escape → { ok: false, how: null }.
+```
+
+**`js/theme-tiles.js` (Build B; Account and Welcome use it, A does not).**
+
+```js
+export function themeTilesHTML({ id = 'theme', heading = 'Night or Day', headingTag = 'h3', headingClass = '', compact = false } = {})
+// → markup: <div class="theme-tiles[ theme-tiles--compact]" data-theme-tiles><{headingTag} id="{id}-h">…</…>
+//   <div class="theme-tiles__opts" role="radiogroup" aria-labelledby="{id}-h"> two <button class="theme-opt theme-opt--night|day"
+//   type="button" role="radio" aria-checked data-theme="night|day"> (labels "Night" / "Easy on the eyes", "Day" / "Clear in the sun")
+export function wireThemeTiles(groupEl, { getTheme, setTheme, reduceMotion, signal })
+// → { sync() }  roving tabindex, arrows (Left/Right swapped in RTL), click; wipe from the tile (plain swap when reduced
+//   motion); announces t('Day theme on') / t('Night theme on'); listens to 'mc:theme' and 'mc:ground' (paints
+//   --theme-night, --theme-night-2, --theme-day on groupEl through groundColors).
+```
+
+**Also exported by `js/money.js`** (used by Money, Storefront and My data; Build B may read them): `MAX_PRICE_CENTS`,
+`IDLE_MS` (120000), `splitSale(priceUSD)` and `parsePrice(raw)` (Storefront's, moved here), `PRICE_MESSAGES`,
+`SMALL_PRICE_WARNING`, `SAMPLE_PRODUCTS`, `SAMPLE_SALES`, `MONEY_SAMPLE`, `sampleReceiptDocs`, `whopStage(bizId)`
+(`'none'|'notice'|'agreed'|'sample'`), `whopSetUp(bizId)`, `listCustomers()`, `salesRows()` (CSV rows), `STATUS_WORDS`,
+`billingWords(link)`, `PAID_BY_WORDS`, `receiptShareLinks(id)`, `listPromos()`, `setPromoActive(code, on)`,
+`removePromo(code)`, `promoWords(promo)`, `answerDispute(saleId, { accept, text })`, `confirmSheet({ title, eyebrow, body,
+confirm, cancel, danger, icon })` → `Promise<boolean>`, `soonWords` ("Coming when Whop allows it"), `fmtIn(cents, currency)`,
+`dayText(iso)`, `daysLeft(iso)`. Every function takes an optional `bizId`.
+
+**Checks:** `node tools/qa.js --r2=money` (A list in CHANGES-2026-12-16 "QA checks to add"); `--r2=money-b` runs
+`tools/qa-money-b.js` (Build B) when it exists. `#money` is in every route × width pass and in the string crawl.
+

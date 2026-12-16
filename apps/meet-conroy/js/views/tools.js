@@ -3,6 +3,8 @@
 //   Business Card → #card · Client List → sheet + CSV · Quotes & Invoices → #invoice · Expense & Sales Log → sheet + CSV
 //   Daily Target → sheet + PDF · QR Codes → #qr
 // Round 3 (CHANGES-2026-12-12 §R3.4): a wide CRM & Accounting tile under the six → #crm (the company's seats when it has one).
+// 16 December 2026 (CHANGES-2026-12-16 D6.4): the seventh tool, Money (payment links, receipts, balance and card, by Whop),
+// one wide tile under the six → #money. The headline counts seven.
 // The sample salon shows its sample data (labelled Sample). Any other business gets its own starter tools, prefilled from
 // its profile: its real card and QR code in the tiles, and a client list, a log and a daily target it fills in itself
 // (kept on this phone, per business). The one orchestrated moment: the toolkit assembles (tiles rise, 40 ms apart) and
@@ -122,6 +124,14 @@ export async function mount(root, ctx) {
       art: `<div class="ta-qr"><span class="ta-qr__c ta-qr__c--tl"></span><span class="ta-qr__c ta-qr__c--tr"></span><span class="ta-qr__c ta-qr__c--bl"></span><span class="ta-qr__c ta-qr__c--br"></span><span class="ta-qr__plate"><span class="ta-qr__code"></span></span><span class="ta-qr__beam"></span></div>` },
   ];
   const dlHTML = tl => (tl.dl ? dlButton({ variant: 'icon', name: tl.title, format: tl.fmts.join(' or ') }) : '');
+  // the seventh tool: Money (payments by Whop), one wide tile under the six → #money (CHANGES-2026-12-16 D6.4)
+  const moneyTile = () => `<a class="card card--raised card--interactive circuit tl-money" href="#money">
+    <span class="tl-money__ic" aria-hidden="true">${icon('money', { size: 28 })}</span>
+    <span class="tl-money__text"><span class="tl-money__eyes"><span class="eyebrow eyebrow--gold">Payments by Whop</span>${sample ? '<span class="pill pill--caps">Sample</span>' : ''}</span>
+      <span class="tl-money__t">Money</span>
+      <span class="tl-money__d">Payment links, receipts, balance and card. By Whop.</span></span>
+    <span class="tl-money__go" aria-hidden="true">${icon('arrow-right')}</span>
+  </a>`;
   // round 3: CRM & Accounting, one wide tile (the team, customers, deals, tasks and the books) → #crm
   function crmTile() {
     let org = null; try { org = biz.blank ? null : crm.get(id); } catch (e) {}
@@ -142,7 +152,7 @@ export async function mount(root, ctx) {
   <header class="tl-hero">
     <div class="tl-hero__glow" aria-hidden="true"><div class="ambient ambient--gold"></div></div>
     <div class="tl-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond">Business tools</p>${sample ? '<span class="pill pill--caps">Sample</span>' : `<span class="pill pill--gold tl-for" translate="no">${esc(bizName)}</span>`}</div>
-    <h1 class="display tl-title"><span class="mask"><span>SIX TOOLS.</span></span><span class="mask"><span class="gold">ALL YOURS.</span></span></h1>
+    <h1 class="display tl-title"><span class="mask"><span>SEVEN TOOLS.</span></span><span class="mask"><span class="gold">ALL YOURS.</span></span></h1>
     <p class="tl-lede">${sample ? 'Cards, invoices, lists and codes. Make them on your phone, download them and send them anywhere.'
       : 'Cards, invoices, lists and codes, already set up with your business. Make them on your phone and send them anywhere.'}</p>
     <ul class="tl-promises" role="list">
@@ -173,6 +183,8 @@ export async function mount(root, ctx) {
       <span class="tl__go" aria-hidden="true">${icon('arrow-up-right')}</span>
     </li>`).join('')}
   </ul>
+
+  ${moneyTile()}
 
   ${crmTile()}
 

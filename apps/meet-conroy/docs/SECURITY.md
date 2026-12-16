@@ -120,6 +120,39 @@ can't enforce anything between people. The rules below are about not making mist
 - **Why:** in the real CRM, staff type customer names and notes, and the owner downloads them; a formula in a cell
   could send data away or run a command when the file is opened ("CSV injection").
 
+### 1.3d The Money lock, and card details (CHANGES-2026-12-16.md D2, D7)
+- **What:** Money (`#money`) has an open part (payment links, sales, receipts, invoices, promo codes, customers) and a
+  locked part, "Balance and card" (the Whop balance, payouts, withdraw, the Whop card, refunds and disputes).
+  - **The code every time.** The locked part asks for the person's code each time it opens (`lock.askCode()`): the
+    password for a password account, otherwise the app PIN pad, with the Face ID / fingerprint key when it is on. Wrong
+    tries get the same waits as the app lock (30 s, 5 min, 15 min, then only "Forgot PIN?" at 20).
+  - **Locks again** on leaving the screen where it was opened, after 2 minutes without use, when the app goes to the
+    background, on a business switch and on [Lock now] (`js/money.js`, `lockMoney`).
+  - **In memory only.** Whether Money is unlocked is never written to `localStorage` or `sessionStorage`, so a reload
+    starts locked. Until it is unlocked, the "Balance and card" panel holds only the lock panel: no balance, payout or
+    card markup is in the page at all. The functions behind the code (`balance`, `payouts`, `card`, `refund`,
+    `withdraw`…) return `{ ok: false, error: 'locked' }` while locked.
+  - **No code set:** "Keep Money private" offers [Set my app PIN] or [Open without a code]; the second shows a warning
+    bar. A browser that can't keep a PIN explains and opens. No one is locked out of their own money screens.
+  - **Card details:** the preview shows a sample card with the last four digits (`•••• 4821`) only. No full card
+    number, CVC or card PIN exists anywhere in the app: not in code, storage, downloads, logs or anything sent to
+    Conroy. In the real app the full details are shown only inside Whop's own secure display, never by our server.
+  - **No Whop calls in the preview:** no Whop frames and no network calls to Whop. Every figure, link and Whop screen
+    is sample data marked "Sample", and every money screen says Whop, Inc. provides payments, identity checks and
+    payouts.
+  - **What "Download all my data" adds:** `money/payment-links.csv|json`, `money/receipts.csv|json`,
+    `money/whop-set-up.json`. Never balances, payouts or card data.
+  - **Escaping:** link titles, buyer names, item descriptions, notes, promo codes and dispute text are escaped in
+    screens (`esc()`), printed as plain text in PDFs and PNGs, guarded in CSVs (`csv()`), and encoded in wa.me and
+    mailto links (CR and LF stripped from addresses and subjects).
+- **Why:** a phone is often handed to someone else or left unlocked on a counter; the balance and the card are the
+  parts a thief or a nosy relative would look for.
+- **How we check:** `tools/qa.js --r2=money` checks that it is locked on arrival with none of the figures in the page;
+  that the PIN is asked again after leaving; that it locks after 2 minutes (a fake clock), in the background, on a
+  business switch and on [Lock now]; that no 13-19 digit run is on the page; that storage holds no figure, card digit
+  or unlock flag; that a typed `<img onerror>` stays text in Money, Quotes & Invoices, the PDF and the CSV; and that
+  "Download all my data" holds no balance or card digits.
+
 ### 1.4 Storage full is handled
 - **What:** every storage write is wrapped so a full or blocked storage never breaks the app.
 - **Why:** phones run out of space, private windows block storage, and pictures are large.

@@ -19,6 +19,13 @@
 // "Ask Conroy for more ideas" (three products to sell). Both have local fallbacks.
 // Storage (per business, ui.store → localStorage, never throws): store-products-<id>, store-accent-<id>.
 // Product files picked from the phone go into the made-store (js/made.js) so they are kept on this device.
+//
+// 16 Dec 2026 (docs/CHANGES-2026-12-16.md D4): the "Meet Conroy fee: 8% of each sale" line at the top (.st-hero__fee) is
+// gone; the fee stays wherever payments are explained: the Whop card and steps, "Each sale, explained" (price, fee,
+// Whop's fee, you get), the price step of Add a product, the sales stats and CSV, the Payouts card, js/data.js WHOP,
+// Purchases and Conroy. Payment links, receipts, balance, payouts and the Whop card are in Money (#money, js/money.js);
+// "Connect Whop" opens Money's "Get paid with Whop" (fraud notice first). The sample data and the 8% / US$9 helpers now
+// live in js/money.js (one source for both screens).
 import { dlButton, runDownload, showPreview } from '../ui.js';
 import { csv, slug, fetchBlob, qrSVG, qrPNG, fmtBytes, platform } from '../downloads.js';
 import { listMade, getMadeBlob, addMade } from '../made.js';
@@ -30,6 +37,8 @@ import { BOOKS, bookPDF } from './purchases.js';
 import { WHOP } from '../data.js';
 import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t)
 import { rulesFor } from '../advice.js';
+import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage } from '../money.js';
+export { splitSale, parsePrice };
 
 export const meta = { title: 'Storefront' };
 
@@ -48,50 +57,13 @@ const STATUS = {
   draft: { label: 'Draft', cls: 'pill--quiet' },
 };
 
-/* The sample salon's store (SAMPLE: made-up products, buyers and sales for the demo). */
-const SAMPLE_PRODUCTS = [
-  // Tasha's own title and a Studio cover: the painted "Salon Pricing Playbook" cover says "Sample seller" on it and
-  // belongs to the book she BOUGHT (Purchases), so her store never shows the same book as someone else's.
-  { id: 'sp-playbook', sample: true, title: 'Salon Pricing Workbook', kind: 'E-book', format: 'PDF', price: 12, status: 'live', accent: '#1D6B60',
-    desc: 'Set prices that pay you properly, and say them with confidence. Three short chapters and a fill-in price worksheet for every service.',
-    cover: { type: 'studio', layout: 'sunset' },
-    file: { source: 'gen', gen: 'playbook', name: 'salon-pricing-workbook-sample.pdf', ext: 'pdf', mime: 'application/pdf' } },
-  { id: 'sp-aftercare', sample: true, title: 'Silk Press Aftercare Guide', kind: 'Guide', format: 'PDF', price: 9, status: 'live', accent: '#9A3F62',
-    desc: 'Keep a silk press sleek for longer. Simple routines for the first night, rainy days and wash day, plus a hair diary to fill in.',
-    cover: { type: 'studio', layout: 'editorial' },
-    file: { source: 'gen', gen: 'aftercare', name: 'silk-press-aftercare-guide-sample.pdf', ext: 'pdf', mime: 'application/pdf' } },
-  { id: 'sp-pricelist', sample: true, title: 'Salon Price List Templates', kind: 'Template', format: 'PDF', price: 15, status: 'draft', accent: '#2E5E8C',
-    desc: 'A clean price list and booking cards you can fill in, print or share on WhatsApp.',
-    cover: { type: 'studio', layout: 'luxe' },
-    file: { source: 'gen', gen: 'pricelist', name: 'salon-price-list-templates-sample.pdf', ext: 'pdf', mime: 'application/pdf' } },
-];
-const SAMPLE_SALES = [
-  { id: 's9', buyer: 'Rochelle T.', product: 'sp-playbook', ago: 0, status: 'waiting' },
-  { id: 's8', buyer: 'Monique B.', product: 'sp-aftercare', ago: 0, status: 'paid' },
-  { id: 's7', buyer: 'Kadian L.', product: 'sp-playbook', ago: 1, status: 'paid' },
-  { id: 's6', buyer: 'Tamika D.', product: 'sp-aftercare', ago: 2, status: 'paid' },
-  { id: 's5', buyer: 'Sasha-Gaye H.', product: 'sp-playbook', ago: 3, status: 'paid' },
-  { id: 's4', buyer: 'Danielle F.', product: 'sp-playbook', ago: 5, status: 'paid' },
-  { id: 's3', buyer: 'Abigail S.', product: 'sp-aftercare', ago: 6, status: 'paid' },
-  { id: 's2', buyer: 'Chantal R.', product: 'sp-playbook', ago: 9, status: 'paid' },
-  { id: 's1', buyer: 'Kimberley W.', product: 'sp-playbook', ago: 12, status: 'paid' },
-];
+/* The sample salon's store (SAMPLE: made-up products, buyers and sales for the demo): SAMPLE_PRODUCTS and SAMPLE_SALES
+   are in js/money.js, so Storefront and Money show the same ones. */
 
 /* ------------------------------------------------------------------ money: cents, so 8% never drifts */
+// splitSale(price) -> { price, fee, you } in cents and parsePrice(raw) -> { value } | { value?, error } are js/money.js's.
 const toCents = v => Math.round(Number(v) * 100);
-/** What one sale splits into (cents). Whop's own fee is unknown, so "you" is before it. */
-export function splitSale(price) { const c = toCents(price); const fee = Math.round(c * FEE_PCT / 100); return { price: c, fee, you: c - fee }; }
 const money = c => `US$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-/** Read a typed price: { value } or { value?, error: 'empty'|'nan'|'min'|'max' } */
-export function parsePrice(raw) {
-  const s = String(raw ?? '').trim().replace(/^(US)?\s*\$/i, '').replace(/[,\s]/g, '');
-  if (!s) return { error: 'empty' };
-  if (!/^\d+(\.\d{1,2})?$|^\.\d{1,2}$/.test(s)) return { error: 'nan' };
-  const v = Math.round(Number(s) * 100) / 100;
-  if (v < MIN_PRICE) return { value: v, error: 'min' };
-  if (v > 100000) return { value: v, error: 'max' };
-  return { value: v };
-}
 const PRICE_MSG = {
   empty: 'Add a price in US dollars, like 12.',
   nan: 'Use numbers only, like 12 or 12.50.',
@@ -124,7 +96,7 @@ export async function mount(root, ctx) {
   const { data, ui, icon, esc, t, DEMO } = ctx;
   const biz = ctx.biz;
   const isSample = ctx.business.isSample(biz);
-  const connected = isSample;                                          // the demo store; the real app: Whop sign-in
+  const connected = isSample;                                          // the demo store; others: Money's Get paid with Whop
   const storeSlug = slug(biz.name);
   const today = data.jaToday();
   const desktop = () => platform() === 'desktop';
@@ -190,11 +162,15 @@ export async function mount(root, ctx) {
       </div>
       <button class="btn btn--ghost btn--sm" type="button" data-whop>Details</button>` : `
       <span class="st-whop__mark st-whop__mark--off" aria-hidden="true">${icon('store')}</span>
-      <div class="st-whop__text">
+      ${whopStage(biz.id) === 'agreed' ? `<div class="st-whop__text">
+        <p class="st-whop__h">Whop set-up started</p>
+        <p class="st-whop__sub">Waiting for your ID check with Whop (Sample). Payments, checkout and payouts run on Whop.</p>
+      </div>
+      <a class="btn btn--ghost btn--sm" href="#money">Open Money</a>` : `<div class="st-whop__text">
         <p class="st-whop__h">Not connected to Whop yet</p>
         <p class="st-whop__sub">Connect your Whop account to sell. Payments, checkout and payouts run on Whop.</p>
       </div>
-      <button class="btn btn--solid btn--sm" type="button" data-whop>Connect Whop</button>`;
+      <button class="btn btn--solid btn--sm" type="button" data-whop>Connect Whop</button>`}`;
   }
 
   function statsHTML() {
@@ -323,7 +299,8 @@ export async function mount(root, ctx) {
           <button class="btn btn--ghost btn--sm" type="button" data-qr="${esc(p.id)}">${icon('qr')}<span>QR code</span></button>
         </span></li>`;
     }).join('')}</ul>
-    <p class="st-links__note">${icon('info')}<span>Sample links for the demo. Real links come from Whop when you connect your store.</span></p>`;
+    <p class="st-links__note">${icon('info')}<span>Sample links for the demo. Real links come from Whop when you connect your store.</span></p>
+    <p class="st-links__money">${icon('money')}<span>All your payment links, receipts, balance and card are in Money.</span><a class="btn btn--ghost btn--sm" href="#money">Open Money</a></p>`;
   }
 
   function coChipsHTML() {
@@ -389,7 +366,6 @@ export async function mount(root, ctx) {
           : 'Turn what you know into guides, templates and short courses people can buy any time. Payments and payouts run on Whop.'}</p>
         <div class="st-hero__act">
           <button class="btn btn--gold btn--lg" type="button" data-add>${icon('plus', { stroke: 2.2 })}<span>Add a product</span></button>
-          <span class="st-hero__fee">${icon('shield')}<span>Meet Conroy fee: 8% of each sale</span></span>
         </div>
       </div>
       <div class="st-window" aria-hidden="true" data-window>${windowHTML()}</div>
@@ -472,6 +448,7 @@ export async function mount(root, ctx) {
           ${isSample ? `<dt>Earned so far (sample)</dt><dd class="tnum">${money(totals.you)}</dd><dt>Whop's processing fee</dt><dd class="st-owner">[Owner to fill in]</dd>` : '<dt>Earned so far</dt><dd class="tnum">US$0.00</dd>'}
         </dl>
         <p class="small muted">${isSample ? 'Earned so far is after the 8% Meet Conroy fee and before Whop\'s processing fee.' : 'Your first payout shows up here after your first paid sale.'}</p>
+        <a class="btn btn--ghost btn--sm st-payouts__money" href="#money?tab=locked">${icon('lock')}<span>Open Money</span></a>
       </section>
     </div>
 
@@ -688,6 +665,11 @@ export async function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- Whop connection sheet */
   function openWhop() {
+    if (!connected) {                       // Money's set-up: the fraud notice first, then "Get paid with Whop" (plan v2 §8.16)
+      if (whopStage(biz.id) === 'agreed') { ctx.toast(t("Sample: in the real app, Whop's secure screens open next to check your ID."), { icon: 'info' }); return; }
+      openGetPaid({ bizId: biz.id }).then(ok => { const c = root.querySelector('[data-whopcard]'); if (ok && c && c.isConnected) c.innerHTML = whopHTML(); });
+      return;
+    }
     const body = document.createElement('div');
     body.className = 'st-whopsheet';
     body.innerHTML = connected ? `
@@ -698,8 +680,7 @@ export async function mount(root, ctx) {
         <dt>Whop's processing fee</dt><dd class="st-owner">[Owner to fill in]</dd>
         <dt>Payouts</dt><dd class="st-owner">[Owner to fill in: schedule]</dd>
       </dl>
-      <p class="muted">This is the sample store for the demo, so no real money moves. In the real app you sign in with Whop once, and your products, payment links, sales and payouts show up here.</p>
-      <p class="st-owner">[Owner to fill in: Whop sign-in (OAuth) for the real app]</p>` : `
+      <p class="muted">This is the sample store for the demo, so no real money moves. In the real app you set up Whop once, and your products, payment links, sales and payouts show up here and in Money.</p>` : `
       <ol class="st-whopsheet__steps" role="list">
         <li><span class="st-step__n" aria-hidden="true">1</span><span>Sign in to Whop, or make a Whop account.</span></li>
         <li><span class="st-step__n" aria-hidden="true">2</span><span>Allow Meet Conroy to set up your products and payment links.</span></li>

@@ -45,6 +45,7 @@ import * as country from '../country.js';
 import * as accounts from '../accounts.js';
 import * as crm from '../crm.js';
 import { rulesFor } from '../advice.js';
+import { themeTilesHTML, wireThemeTiles } from '../theme-tiles.js';
 
 export const meta = { title: 'Account', remountOnBusiness: false };
 
@@ -123,11 +124,7 @@ export async function mount(root, ctx) {
           <button class="btn btn--quiet btn--sm acc-ground__reset" type="button" data-ground-reset hidden>${icon('refresh')}<span>Logo black</span></button></div>
         <p class="acc-sub acc-ground__how">Press and move on the circle to try a colour. Lift to choose. Only the background changes.</p>
       </div>
-      <h3 class="acc-look__sub" id="acc-theme-h">Night or Day</h3>
-      <div class="acc-theme__opts" role="radiogroup" aria-labelledby="acc-theme-h">
-        ${themeTile('night', 'Night', 'moon', 'Easy on the eyes')}
-        ${themeTile('day', 'Day', 'sun', 'Clear in the sun')}
-      </div>
+      ${themeTilesHTML({ id: 'acc-theme', headingClass: 'acc-look__sub' })}
       <p class="acc-sub acc-theme__note">${icon('check-circle')}<span>Saved on this device. Change it any time.</span></p>
     </section>
 
@@ -184,17 +181,6 @@ export async function mount(root, ctx) {
       <div class="acc-about__word" aria-hidden="true" translate="no"><span>MEETCONROY</span></div>
     </section>
   </div>`;
-
-  function themeTile(id, label, ic, sub) {
-    return `<button class="acc-opt acc-opt--${id}" type="button" role="radio" aria-checked="false" data-theme="${id}">
-      <span class="acc-opt__prev" aria-hidden="true">
-        <span class="acc-opt__bar"><span class="acc-opt__c"></span><span class="acc-opt__l acc-opt__l--s"></span></span>
-        <span class="acc-opt__l"></span><span class="acc-opt__l acc-opt__l--m"></span>
-        <span class="acc-opt__btn"></span>
-      </span>
-      <span class="acc-opt__lab"><span class="acc-opt__ic">${icon(ic)}</span><span class="acc-opt__txt"><strong>${label}</strong><span>${sub}</span></span><span class="acc-opt__tick">${icon('check', { stroke: 3 })}</span></span>
-    </button>`;
-  }
 
   fitCaps(root.querySelector('.acc-hero__title'));
   const acc = root.querySelector('.acc');
@@ -712,47 +698,9 @@ export async function mount(root, ctx) {
     cw.querySelector('.cw__btn')?.focus({ preventScroll: true });
   }, { signal: ctx.signal });
   ctx.onCleanup(() => { cw.destroy(); applyGround(); });          // never leave a preview behind
-  // the Night/Day mini previews wear the chosen ground (live while the finger moves)
-  const paintTiles = g => {
-    const { night, day } = groundColors(g);
-    acc.style.setProperty('--acc-night', night.ink); acc.style.setProperty('--acc-night-2', night.char2);
-    acc.style.setProperty('--acc-day', day.ink);
-  };
-  paintTiles(getGround());
-  document.addEventListener('mc:ground', e => paintTiles(e.detail || getGround()), { signal: ctx.signal });
-
-  /* ---------------------------------------------------------------- appearance: Night / Day */
-  const tiles = [...root.querySelectorAll('[role="radio"][data-theme]')];
-  const sync = () => {
-    const th = ctx.getTheme();
-    tiles.forEach(b => { const on = b.dataset.theme === th; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
-  };
-  sync();
-  document.addEventListener('mc:theme', sync, { signal: ctx.signal });
-  const applyTheme = (th, from) => {
-    if (th === ctx.getTheme()) return;
-    const swap = () => { ctx.setTheme(th); sync(); };
-    const R = document.documentElement, view = document.getElementById('view');
-    const say = () => ui.announce(th === 'day' ? t('Day theme on') : t('Night theme on'));
-    if (ctx.reduceMotion || !document.startViewTransition) { swap(); say(); return; }
-    const r = from.getBoundingClientRect();
-    R.style.setProperty('--acc-wx', `${Math.round(r.left + r.width / 2)}px`);
-    R.style.setProperty('--acc-wy', `${Math.round(r.top + r.height / 2)}px`);
-    R.classList.add('acc-wipe');
-    if (view) view.style.viewTransitionName = 'none';           // one snapshot (the whole page) so the circle wipes everything
-    let vt;
-    try { vt = document.startViewTransition(swap); } catch (e) { swap(); }
-    const done = () => { R.classList.remove('acc-wipe'); if (view) view.style.viewTransitionName = ''; };
-    if (vt) vt.finished.then(done, done); else done();
-    say();
-  };
-  tiles.forEach((b, i) => {
-    b.addEventListener('click', () => applyTheme(b.dataset.theme, b), { signal: ctx.signal });
-    b.addEventListener('keydown', e => {
-      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!k) return;
-      e.preventDefault(); const n = tiles[(i + k + tiles.length) % tiles.length]; n.focus(); applyTheme(n.dataset.theme, n);
-    }, { signal: ctx.signal });
-  });
+  /* ---------------------------------------------------------------- appearance: Night / Day (js/theme-tiles.js, shared with Welcome) */
+  // the mini previews wear the chosen ground (live while the finger moves); arrows, the wipe and the announcement live there too
+  wireThemeTiles(root.querySelector('.acc-look [data-theme-tiles]'), { getTheme: ctx.getTheme, setTheme: ctx.setTheme, reduceMotion: ctx.reduceMotion, signal: ctx.signal });
 
   /* ================================================================ security: the app PIN + Face ID / fingerprint */
   const secEl = root.querySelector('[data-sec]');

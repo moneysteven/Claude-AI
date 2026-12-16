@@ -19,8 +19,6 @@
 .v-store .st-hero__lede{max-width:44ch}
 .v-store .st-hero__act{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:6px}
 .v-store .st-hero__act .btn--gold svg{width:20px;height:20px}
-.v-store .st-hero__fee{display:inline-flex;align-items:center;gap:8px;font:700 var(--small)/1.35 var(--font-body);color:var(--muted)}
-.v-store .st-hero__fee svg{flex:none;width:16px;height:16px;color:var(--gold-text)}
 @media (max-width:639px){.v-store .st-hero__act .btn--gold{flex:1 1 100%}}
 @media (min-width:1024px){
   .v-store .st-hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px}
@@ -456,3 +454,9 @@ body.day .v-store .st-phone__frame{box-shadow:0 0 0 1px rgba(0,0,0,.12),0 40px 7
 
 /* other languages: the quoted question may wrap */
 :root:not([lang="en"]) .v-store .st-q{white-space:normal}
+
+/* 16 Dec 2026: the way to Money (payment links, receipts, balance, card) */
+.v-store .st-links__money{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;font-size:var(--small);color:var(--muted)}
+.v-store .st-links__money>svg{flex:none;width:18px;height:18px;color:var(--gold-text)}
+.v-store .st-links__money>span{flex:1 1 200px;min-width:0}
+.v-store .st-payouts__money{align-self:flex-start;margin-top:4px}

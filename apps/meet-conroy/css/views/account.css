@@ -135,47 +135,9 @@
 .v-account .acc-ground__reset svg{width:16px;height:16px}
 .v-account .acc-ground__how{max-width:46ch}
 .v-account .acc-look__sub{margin:22px 0 12px;padding-top:18px;border-top:1px solid var(--line);font:800 1.0625rem/1.3 var(--font-body)}
-.v-account .acc-theme__opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.v-account .acc-opt{position:relative;display:flex;flex-direction:column;gap:12px;padding:10px 10px 12px;border-radius:20px;text-align:start;
-  border:1px solid var(--line-strong);background:var(--char-2);
-  transition:border-color var(--fast),box-shadow var(--med) var(--ease),transform var(--fast) var(--ease)}
-.v-account .acc-opt:hover{border-color:var(--gold-line)}
-.v-account .acc-opt:active,.v-account .acc-opt.is-pressed{transform:scale(.97)}
-.v-account .acc-opt:focus-visible{border-radius:20px}
-.v-account .acc-opt[aria-checked="true"]{border-color:transparent;background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--metal) border-box;box-shadow:0 14px 34px -16px rgba(226,184,94,.6)}
-/* the mini previews are artwork: each always shows its own theme, on the ground the person picked */
-.v-account .acc-opt__prev{position:relative;display:flex;flex-direction:column;gap:7px;height:96px;padding:12px;border-radius:13px;overflow:hidden;transition:background-color .12s linear}
-.v-account .acc-opt--night .acc-opt__prev{background-color:var(--acc-night,#0C0D13);background-image:radial-gradient(70% 80% at 80% 10%,rgba(185,140,255,.28),transparent 70%),radial-gradient(60% 70% at 15% 90%,rgba(79,180,255,.22),transparent 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.v-account .acc-opt--day .acc-opt__prev{background-color:var(--acc-day,#F7F5F0);background-image:radial-gradient(70% 80% at 80% 10%,rgba(201,160,78,.22),transparent 70%);box-shadow:inset 0 0 0 1px rgba(22,21,28,.10)}
-.v-account .acc-opt__bar{display:flex;align-items:center;gap:7px}
-.v-account .acc-opt__c{width:16px;height:16px;border-radius:50%;background:conic-gradient(from 210deg,#F3D58C,#E2B85E 18%,#9C6B34 38%,#E2B85E 55%,#F3D58C 70%,#9C6B34 86%,#F3D58C);
-  -webkit-mask:radial-gradient(circle,transparent 42%,#000 46%);mask:radial-gradient(circle,transparent 42%,#000 46%)}
-.v-account .acc-opt__l{display:block;height:6px;width:74%;border-radius:6px}
-.v-account .acc-opt__l--s{width:34%}
-.v-account .acc-opt__l--m{width:52%}
-.v-account .acc-opt--night .acc-opt__l{background:rgba(245,243,238,.78)}
-.v-account .acc-opt--night .acc-opt__l--m,.v-account .acc-opt--night .acc-opt__l--s{background:rgba(171,167,184,.6)}
-.v-account .acc-opt--day .acc-opt__l{background:rgba(22,21,28,.78)}
-.v-account .acc-opt--day .acc-opt__l--m,.v-account .acc-opt--day .acc-opt__l--s{background:rgba(92,88,106,.5)}
-.v-account .acc-opt__btn{margin-top:auto;height:14px;width:58%;border-radius:999px;background:linear-gradient(135deg,#F3D58C 0%,#E2B85E 38%,#9C6B34 72%,#E2B85E 100%)}
-.v-account .acc-opt__lab{display:flex;align-items:center;gap:10px;min-width:0;padding:0 4px}
-.v-account .acc-opt__ic{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--char-3);color:var(--gold-text)}
-.v-account .acc-opt__ic svg{width:18px;height:18px}
-.v-account .acc-opt__txt{display:flex;flex-direction:column;min-width:0;flex:1}
-.v-account .acc-opt__txt strong{font-size:1rem;line-height:1.25}
-.v-account .acc-opt__txt span{font-size:.8125rem;color:var(--muted);line-height:1.3}
-.v-account .acc-opt__tick{position:absolute;inset-inline-end:16px;top:16px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
-  background:var(--metal);color:#0C0D13;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:0;transform:scale(.4);transition:opacity var(--fast),transform var(--med) var(--spring)}
-.v-account .acc-opt__tick svg{width:15px;height:15px}
-.v-account .acc-opt[aria-checked="true"] .acc-opt__tick{opacity:1;transform:none}
-.v-account .acc-opt[aria-checked="true"] .acc-opt__ic{background:var(--metal);color:var(--on-gold)}
+/* the Night / Day tiles themselves are shared with Welcome: css/components.css (.theme-tiles, .theme-opt*, html.theme-wipe) */
 .v-account .acc-theme__note{display:flex;align-items:center;gap:8px;margin-top:14px}
 .v-account .acc-theme__note svg{width:16px;height:16px;flex:none;color:var(--gold-text)}
-@media (max-width:380px){.v-account .acc-opt__txt span{display:none}}
-/* the theme wipe: a circle of the new theme grows from the tile you tapped (View Transitions, whole page) */
-html.acc-wipe::view-transition-old(root){animation:none}
-html.acc-wipe::view-transition-new(root){animation:accWipe .6s cubic-bezier(.6,0,.2,1) both}
-@keyframes accWipe{from{clip-path:circle(0 at var(--acc-wx,50%) var(--acc-wy,50%))}to{clip-path:circle(150vmax at var(--acc-wx,50%) var(--acc-wy,50%))}}
 
 /* ================================================================ security */
 .v-account .acc-unlock{display:flex;align-items:center;gap:14px;min-height:64px}
@@ -381,7 +343,6 @@ body.day .acc-sheet .acc-rm__who{background:var(--char-3)}
 @media (prefers-reduced-motion:reduce){
   .v-account .acc-about__brain{opacity:.35;transform:translate(-50%,-50%)}
   .v-account .acc-biz.is-fresh::after{display:none}
-  html.acc-wipe::view-transition-new(root){animation:none}
 }
 
 /* ================================================================ Remove business: keep everything or delete everything (CHANGES 9) */

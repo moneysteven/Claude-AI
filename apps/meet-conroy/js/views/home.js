@@ -110,6 +110,7 @@ const RAIL_IDS = ['promo-silk-press', 'promo-clip', 'inv-0041', 'promo-silk-pres
 /** The quick actions under the Ask bar (both homes). */
 const QUICK = [
   ['#invoice', 'receipt', 'New invoice'],
+  ['#money', 'money', 'Get paid'],                    // payment links, receipts, balance and card, by Whop (CHANGES-2026-12-16 D6.4)
   ['#create', 'sparkle', 'Make a promo'],
   ['#notes', 'note', 'Smart note'],
   ['#autopost', 'autopost', 'Schedule a post'],

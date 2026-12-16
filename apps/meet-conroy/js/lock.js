@@ -1446,3 +1446,172 @@ function confirmPin() {
     };
   });
 }
+
+/* ================================================================== Money: ask for the code every time (CHANGES-2026-12-16 D2) */
+/**
+ * askCode({ title, lead, accountId }) → Promise<{ ok: boolean, how: 'pin'|'password'|'bio'|'none'|null }>
+ * js/money.js unlockMoney() is the only caller: the Money section's balance, payouts, Whop card, refunds and disputes.
+ * Unlike confirmLock() it ALWAYS asks (there is no "already open" state to skip it), whoever opens Money: the person or
+ * Conroy. The open state is js/money.js's, in memory only.
+ *   - A CRM account with a password: the password box (password.verify), the same waits as the lock (pwWrong,
+ *     resumePwTries), "Forgot password?", and the Face ID / fingerprint button when this account switched it on.
+ *   - Any other account with the app PIN: the PIN pad (pin.verify), the same waits (afterWrong, resumeTries: 5 wrong →
+ *     30 s, 10 → 5 min, 15 → 15 min, 20 → only "Forgot PIN?" by email), and the Face ID / fingerprint key when
+ *     unlock.isEnabled(accountId). The key never starts by itself; the PIN always works beside it.
+ *   - Face ID / fingerprint only (lockKind() 'face'): one button and [Try again] (and "Use another way", as the lock).
+ *   - No code set: "Keep Money private" → [Set my app PIN] (openPinOn, then the new PIN is asked once) or
+ *     [Open without a code] → { ok: true, how: 'none' }. A CRM account that wants a password: [Create my password].
+ *   - This browser can't keep a PIN (pin.available() false): it says so, and [Continue] → { ok: true, how: 'none' }.
+ *   - Closed, or Escape → { ok: false, how: null }. Nobody is ever locked out of their own money screen.
+ */
+export function askCode({ title = t('Unlock Money'), lead = '', accountId = password.currentId() } = {}) {
+  if (password.isSet(accountId)) return askPassword({ title, lead, accountId });
+  if (pin.isSet()) return askPin({ title, lead, accountId });
+  if (unlock.isEnabled(accountId)) return askBio({ title, lead, accountId });
+  if (!pin.available()) return askNoStorage();
+  return askNoCode({ title, accountId });
+}
+const NO = Object.freeze({ ok: false, how: null });
+function askPin({ title, lead, accountId }) {
+  return new Promise(resolve => {
+    const bio = bioInfo(accountId);
+    const { s, pad, body } = padSheet({ title, eyebrow: t('Money'), lead: lead || t('Type your app PIN to see your balance and card.'), forgot: true, bio });
+    let res = NO, forgot = false;
+    s.closed.then(() => { if (!forgot) resolve(res); });
+    resumeTries(pad, { onEnd: () => pad.focus() });
+    pad.onFull = async v => {
+      pad.busy(true);
+      const r = await pin.verify(v);
+      if (!s.sheet.isConnected) return;
+      pad.busy(false);
+      if (r.ok) { res = { ok: true, how: 'pin' }; pad.success(); s.close('done'); return; }
+      if (afterWrong(pad, r, { onEnd: () => pad.focus() }) === 'blocked') body.querySelector('[data-forgot]')?.focus();
+    };
+    pad.onBio = async () => {
+      if (pad.state === 'block' || pad.state === 'busy') return;
+      const waiting = () => pad.state === 'wait';
+      if (!waiting()) pad.say(t('Checking…'));
+      const r = await unlock.unlock({ accountId });
+      if (!s.sheet.isConnected) return;
+      if (r.ok) { pin.clearTries(); res = { ok: true, how: 'bio' }; pad.success(); s.close('done'); return; }
+      if (!waiting()) pad.say(r.code === 'cancelled' ? t('No problem. Type your PIN, or try again.')
+        : r.code === 'frame' ? `${t(unlock.APP_MESSAGE)} ${t('Type your PIN for now.')}` : t(r.message));
+    };
+    body.querySelector('[data-forgot]')?.addEventListener('click', () => {
+      forgot = true; s.close('forgot');
+      s.closed.then(async () => {
+        const changed = await openForgot();
+        if (changed) pinChangedToast(t('PIN changed.'));
+        resolve(changed ? { ok: true, how: 'pin' } : NO);
+      });
+    });
+  });
+}
+function askPassword({ title, lead, accountId }) {
+  return new Promise(resolve => {
+    const { s, form, btn } = pwSheet({ title, eyebrow: t('Money'), lead: lead || t('Type your password to see your balance and card.'), button: t('Unlock'), forgot: true });
+    const box = passwordBox({ mode: 'current', email: password.email(accountId), label: () => t('Password') });
+    box.controls.push(btn);
+    form.querySelector('[data-boxes]').appendChild(box.el);
+    const bio = bioInfo(accountId);
+    let bioBtn = null;
+    if (bio) {
+      bioBtn = document.createElement('button');
+      bioBtn.type = 'button'; bioBtn.className = 'btn btn--ghost btn--block';
+      bioBtn.innerHTML = `${icon(bio.icon)}<span>${esc(bio.label())}</span>`;
+      btn.after(bioBtn);
+    }
+    let res = NO, forgot = false;
+    s.closed.then(() => { box.destroy(); if (!forgot) resolve(res); });
+    resumePwTries(box, accountId, { onEnd: () => box.focus() });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (box.state !== 'idle') { if (box.state === 'block') form.querySelector('[data-forgot]')?.focus(); return; }
+      if (!box.value) { box.say(t('Type your password.'), 'bad'); box.focus(); return; }
+      box.busy(true);
+      const r = await password.verify(box.value, { accountId });
+      if (!s.sheet.isConnected) return;
+      box.busy(false);
+      if (r.ok) { res = { ok: true, how: 'password' }; box.hide(); s.close('done'); return; }
+      if (r.waiting && r.waitUntil) { box.wait(r.waitUntil, { onEnd: () => box.focus() }); return; }
+      const how = pwWrong(box, r, { onEnd: () => box.focus() });
+      if (how === 'blocked') form.querySelector('[data-forgot]')?.focus(); else if (how === 'wrong') box.focus();
+    });
+    bioBtn?.addEventListener('click', async () => {
+      if (box.state === 'block' || box.state === 'busy') return;
+      const waiting = () => box.state === 'wait';
+      if (!waiting()) box.say(t('Checking…'));
+      const r = await unlock.unlock({ accountId });
+      if (!s.sheet.isConnected) return;
+      if (r.ok) { password.clearTries?.(accountId); res = { ok: true, how: 'bio' }; s.close('done'); return; }
+      if (!waiting()) box.say(r.code === 'cancelled' ? t('No problem. Type your password, or try again.')
+        : r.code === 'frame' ? `${t(unlock.APP_MESSAGE)} ${t('Type your password for now.')}` : t(r.message));
+    });
+    form.querySelector('[data-forgot]')?.addEventListener('click', () => {
+      forgot = true; s.close('forgot');
+      s.closed.then(async () => {
+        const changed = await openForgot({ kind: 'password', accountId });
+        if (changed) changedToast(t('Password changed.'), { kind: 'password', accountId });
+        resolve(changed ? { ok: true, how: 'password' } : NO);
+      });
+    });
+  });
+}
+function askBio({ title, lead, accountId }) {
+  return new Promise(resolve => {
+    const info = bioInfo(accountId);
+    const body = document.createElement('div');
+    body.className = 'pin-flow';
+    body.innerHTML = `<p class="pin-step__lead pin-step__lead--center">${esc(lead || t('Use Face ID or your fingerprint to see your balance and card.'))}</p>
+      <button class="btn btn--gold btn--lg btn--block" type="button" data-bio>${icon(info.icon)}<span>${esc(info.label())}</span></button>
+      <p class="pin__msg" role="status" aria-live="polite"></p>
+      <button class="btn btn--quiet btn--block" type="button" data-other>${esc(t('Use another way'))}</button>
+      <div class="lock__alt card" hidden data-alt>
+        <p>${esc(t("In the real app, this asks for your phone's passcode or your Meet Conroy password. This prototype has no password, so you can go straight in."))}</p>
+        <button class="btn btn--solid btn--block" type="button" data-continue>${esc(t('Continue'))}</button></div>`;
+    const s = openSheet({ title, eyebrow: t('Money'), body, size: 'sm', className: 'pin-sheet', initialFocus: '[data-bio]' });
+    let res = NO;
+    s.closed.then(() => resolve(res));
+    const go = body.querySelector('[data-bio]'), msg = body.querySelector('.pin__msg');
+    go.addEventListener('click', async () => {
+      go.disabled = true; msg.textContent = t('Checking…');
+      const r = await unlock.unlock({ accountId });
+      if (!s.sheet.isConnected) return;
+      go.disabled = false;
+      if (r.ok) { res = { ok: true, how: 'bio' }; s.close('done'); return; }
+      msg.textContent = r.code === 'cancelled' ? t('No problem. Tap to try again, or use another way.') : r.code === 'frame' ? `${t(unlock.APP_MESSAGE)} ${t('Use another way for now.')}` : t(r.message);
+      go.querySelector('span').textContent = t('Try again');
+    });
+    body.querySelector('[data-other]').addEventListener('click', e => { body.querySelector('[data-alt]').hidden = false; e.currentTarget.hidden = true; body.querySelector('[data-continue]').focus(); });
+    body.querySelector('[data-continue]').addEventListener('click', () => { res = { ok: true, how: 'none' }; s.close('done'); });
+  });
+}
+function askNoCode({ title, accountId }) {
+  return new Promise(resolve => {
+    const wantsPw = password.wanted(accountId);
+    const body = `<p class="pin-step__lead">${esc(wantsPw ? t("Your balance and Whop card open with your password. You don't have one yet.") : t("Your balance and Whop card open with your app PIN. You don't have one yet."))}</p>`;
+    const foot = `<button class="btn btn--gold btn--lg btn--block" type="button" data-set>${icon('lock')}<span>${esc(wantsPw ? t('Create my password') : t('Set my app PIN'))}</span></button>
+      <button class="btn btn--quiet btn--block" type="button" data-none>${esc(t('Open without a code'))}</button>`;
+    const s = openSheet({ title: t('Keep Money private'), eyebrow: t('Money'), body, foot, size: 'sm', className: 'pin-sheet mo-nocode', initialFocus: '[data-set]' });
+    let next = null;
+    s.foot.querySelector('[data-set]').addEventListener('click', () => { next = 'set'; s.close('set'); });
+    s.foot.querySelector('[data-none]').addEventListener('click', () => { next = 'none'; s.close('none'); });
+    s.closed.then(async () => {
+      if (next === 'none') return resolve({ ok: true, how: 'none' });
+      if (next !== 'set') return resolve(NO);
+      const made = wantsPw ? await openPasswordCreate({ accountId }) : await openPinOn();
+      if (!made) return resolve(NO);
+      resolve(await askCode({ title, accountId }));               // the new code, once
+    });
+  });
+}
+function askNoStorage() {
+  return new Promise(resolve => {
+    let res = NO;
+    const s = openSheet({ title: t('Money'), eyebrow: t('Keep Money private'), size: 'sm', className: 'pin-sheet mo-nocode', initialFocus: '[data-go]',
+      body: `<p class="pin-step__lead">${esc(t("This browser can't keep a PIN (private browsing or blocked storage), so Money opens without one. The installed app always can."))}</p>`,
+      foot: `<button class="btn btn--gold btn--lg btn--block" type="button" data-go>${esc(t('Continue'))}</button>` });
+    s.foot.querySelector('[data-go]').addEventListener('click', () => { res = { ok: true, how: 'none' }; s.close('done'); });
+    s.closed.then(() => resolve(res));
+  });
+}

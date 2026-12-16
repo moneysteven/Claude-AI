@@ -212,6 +212,9 @@ export const WHOP = Object.freeze({
   linkFormat: '[Owner to fill in: the real payment-link URL format]',
   madeWithLine: '[Owner to fill in: keep or remove on paid storefronts]',
   sampleLinkHost: 'whop.example',                                    // reserved example domain for sample links
+  // Whop facts not yet confirmed (docs/CHANGES-2026-12-16.md, [Confirm with Whop]): null hides the line that needs them.
+  // receiptEmail: 'Whop also emails the buyer its own receipt.' once Whop confirms it.
+  facts: Object.freeze({ receiptEmail: null }),
 });
 
 // Real local media used by the shell and views (sizes in bytes, measured from the files).

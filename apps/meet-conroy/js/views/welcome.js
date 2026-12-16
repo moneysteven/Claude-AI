@@ -42,6 +42,7 @@
 // (idle → listening → thinking → a gold glint when Conroy has read you). Nothing waits in front of a tap.
 import { langInfo, openLanguageSheet, t } from '../i18n.js';
 import { colorWheel } from '../color-wheel.js';
+import { themeTilesHTML, wireThemeTiles } from '../theme-tiles.js';
 import { getGround, setGround } from '../ground.js';
 import { ask } from '../ai.js';
 import { VOICE } from '../house-style.js';
@@ -619,8 +620,11 @@ export function mount(root, ctx) {
                   <span class="wl-lang__chev" aria-hidden="true">${icon('chevron-down', { size: 18 })}</span>
                 </button>
               </div>
-              <div class="wl-mine__cw"></div>
-              <p class="wl-mine__hint">Press and move on the circle to try a colour. Only the background changes.</p>
+              <div class="wl-mine__look">
+                <div class="wl-mine__cw"></div>
+                ${themeTilesHTML({ id: 'wl-theme', headingTag: 'p', headingClass: 'eyebrow', compact: true })}
+              </div>
+              <p class="wl-mine__hint">Press and move on the circle to try a colour. Night or Day sets how light the app is.</p>
             </div>
           </section>
 
@@ -926,6 +930,8 @@ export function mount(root, ctx) {
   });
   root.querySelector('.wl-mine__cw').append(cw);
   ctx.onCleanup(() => cw.destroy());
+  // Night or Day, beside Background (CHANGES-2026-12-16 D6): the same tiles and the same setting as Account > Appearance
+  wireThemeTiles(root.querySelector('.wl-mine [data-theme-tiles]'), { getTheme: ctx.getTheme, setTheme: ctx.setTheme, reduceMotion: ctx.reduceMotion, signal: ctx.signal });
 
   /* ---------------------------------------------------------------- 1 · open another account: its email first */
   const acctForm = root.querySelector('[data-acct-form]');

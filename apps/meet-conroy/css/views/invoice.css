@@ -40,11 +40,26 @@
 .v-invoice .iv-nudge p{flex:1 1 200px;min-width:0;font-size:.9688rem;line-height:1.45}
 .v-invoice .iv-nudge strong{color:var(--text)}
 .v-invoice .iv-nudge__go{margin-left:auto}
-.v-invoice .iv-type{max-width:340px}
+.v-invoice .iv-type{max-width:460px}
 .v-invoice .iv-type button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .v-invoice .iv-type svg{width:18px;height:18px;color:var(--gold-text)}
 .v-invoice .iv-ed__grid{display:grid;gap:18px}
 .v-invoice .iv-due{gap:8px}
+/* receipts (16 Dec 2026): paid on, paid by, currency, their email and phone */
+.v-invoice .iv-paidon{max-width:220px}
+.v-invoice .iv-rcpt{display:flex;flex-direction:column;gap:14px}
+.v-invoice .iv-paidby{gap:8px}
+.v-invoice .iv-paidby .chip{display:inline-flex;align-items:center;gap:6px}
+.v-invoice .iv-paidby .chip svg{color:var(--gold-text)}
+.v-invoice .iv-paidby .chip:disabled{opacity:.45;cursor:not-allowed}
+.v-invoice .iv-cur{max-width:300px}
+.v-invoice .iv-cur>button:disabled{opacity:.45;cursor:not-allowed}
+.v-invoice .iv-rcpt .hint{margin:0}
+/* invoices: "Let them pay online through Whop" */
+.v-invoice .iv-whop{padding:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.v-invoice .iv-whop .toggle-row>div{min-width:0}
+.v-invoice .iv-whop__l{display:inline;margin:0}
+.v-invoice .iv-whop .hint{margin:4px 0 0}
 
 /* line items: rows with hairlines (no boxes in boxes) */
 .v-invoice .iv-items{display:flex;flex-direction:column;gap:12px}
@@ -234,6 +249,9 @@ body.day .v-invoice .iv-actions__n.is-bump{animation-name:ivBumpDay}
 @keyframes ivBumpDay{0%{transform:scale(1)}35%{transform:scale(1.07);color:var(--gold-text)}100%{transform:scale(1)}}
 .v-invoice .iv-dl{flex:none}
 .v-invoice .iv-send{display:flex;flex-direction:column;gap:12px}
+.v-invoice .iv-rshare{display:flex;flex-wrap:wrap;gap:8px}
+.v-invoice .iv-rshare .btn{flex:1 1 120px}
+.v-invoice .pp__note--whop{font-size:.92em;color:var(--pp-mut)}
 @media (min-width:1024px){
   .v-invoice .iv-actions{position:static;padding:12px 12px 12px 22px}
   .v-invoice .iv-actions__n{font-size:1.75rem}

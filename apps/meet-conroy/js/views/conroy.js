@@ -17,6 +17,11 @@
 //   - the draft in the composer saves itself per business; the chat is kept per business
 //   - mic: no real microphone in the preview, so listening is simulated (type, or tap a phrase: it is sent at once)
 //   - deep links: #conroy?voice=1 starts listening · #conroy?ask=<text> fills the composer · #conroy?past=1 opens Past conversations
+//   - money (docs/CHANGES-2026-12-16.md D5, js/conroy-money.js): "Make a payment link…", "Send Tasha a receipt…", "What's my
+//     balance?", "Freeze my card", "Refund that order", "Withdraw my money", "Make a promo code…" become a card under
+//     Conroy's message (payments by Whop). Nothing is made, sent, refunded, paid out or frozen until Confirm; the balance
+//     and the Whop card need the code first, are never stored or sent to the Smart model, and turn into "Locked. Ask
+//     again to see it." when Money locks. Conroy never writes a card number (scrubbed), and a typed one is never sent.
 //
 // For the home builder (#brain): the hero mark of #brain should carry `view-transition-name: conroy-brain` so the
 // morph from this chat lands on it.
@@ -25,7 +30,8 @@ import { icon } from '../icons.js';
 import * as data from '../data.js';
 import { esc, store, announce, openSheet, openDownloadSheet, haptic, reduceMotion, setShell, dlButton, bindDownload, keepAsWritten, toast } from '../ui.js';
 import { makePDF, makeZip, slug, MIME } from '../downloads.js';
-import { ask, lastError } from '../ai.js';
+import { ask, lastError, available as aiAvailable } from '../ai.js';
+import * as cm from '../conroy-money.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
 import { hasOwnName, get as getBusiness } from '../business.js';
@@ -793,6 +799,7 @@ export function mount(root, ctx) {
       const d = dayOf(m.at);
       if (d !== lastDay) { html += dividerHTML(d, m.seed); lastDay = d; }
       html += messageHTML(m, i === S.thread.length - 1);
+      if (m.money) html += cm.moneyCardHTML(m.money);            // its money card (D5) right under the message
     });
     thread.innerHTML = html;
   }
@@ -814,6 +821,7 @@ export function mount(root, ctx) {
       const tmp = document.createElement('template'); tmp.innerHTML = messageHTML(m, S.thread[S.thread.length - 1] === m).trim();
       const nu = tmp.content.firstElementChild;
       li.replaceWith(nu);
+      if (m.money) { thread.querySelector(`[data-money-card="${CSS.escape(m.money.id)}"]`)?.remove(); nu.insertAdjacentHTML('afterend', cm.moneyCardHTML(m.money)); }
       if (!reduce) { nu.querySelectorAll('.cx-draft').forEach((c, i) => { c.style.setProperty('--i', i); c.classList.add('is-pop'); }); nu.querySelector('.cx-quick')?.classList.add('is-pop'); nu.querySelector('.cx-links')?.classList.add('is-pop'); }
       return;
     }
@@ -877,7 +885,8 @@ export function mount(root, ctx) {
     const st = store.get(KEY_THREAD, null);
     if (st && st.v === 2 && Array.isArray(st.msgs)) {
       const ok = st.msgs.filter(m => m && (m.from === 'owner' || m.from === 'conroy') && (typeof m.text === 'string' || m.hello) && Number.isFinite(m.at))
-        .map(m => ({ ...m, text: m.text || '', status: 'done', drafts: Array.isArray(m.drafts) ? m.drafts.filter(d => d && typeof d.caption === 'string') : [] }));
+        .map(m => ({ ...m, text: m.text || '', status: 'done', drafts: Array.isArray(m.drafts) ? m.drafts.filter(d => d && typeof d.caption === 'string') : [],
+          money: m.money ? cm.restoreCard(m.money, `c${m.id}`) : undefined }));
       if (ok.length || st.fresh) return { id: st.thread || brain.newThreadId(), msgs: ok };
     }
     if (sample) return { id: SEED_THREAD, msgs: seedThread() };
@@ -905,8 +914,9 @@ export function mount(root, ctx) {
     seedThread().forEach(m => brain.logMessage('sample', { role: m.from === 'owner' ? 'owner' : 'conroy', text: m.text, thread: SEED_THREAD, at: new Date(m.at).toISOString() }));
   }
   function saveThread(fresh = false) {
-    const msgs = S.thread.filter(m => m.status === 'done').slice(-60).map(({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo }) =>
-      ({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo }));
+    const msgs = S.thread.filter(m => m.status === 'done').slice(-60).map(({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo, money }) =>
+      ({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo,
+        money: money ? cm.persistCard(money) : undefined }));   // never a figure, a last four, a buyer's email or phone (D5)
     store.set(KEY_THREAD, { v: 2, thread: S.threadId, msgs, fresh: fresh || !msgs.length });
   }
 
@@ -944,7 +954,7 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- privacy prompt (8.23): phone numbers, emails, card numbers */
   function sensitive(tx) {
-    if (/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,4}\b/.test(tx)) return 'what looks like a card number';
+    if (/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,4}\b/.test(tx) || cm.hasCardNumber(tx)) return 'what looks like a card number';
     if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(tx)) return 'an email address';
     if (/(\+?1[\s-]?)?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}\b/.test(tx)) return 'a phone number';
     return null;
@@ -952,9 +962,15 @@ export function mount(root, ctx) {
   let pendingPrivate = null;
   function askPrivacy(text, what) {
     pendingPrivate = text;
-    $('[data-pv-what]').textContent = `This message has ${what} in it. Send it to Conroy anyway?`;
+    // a card number is never sent (CHANGES-2026-12-16 D5): "Send without it" takes it out first
+    const card = what === 'what looks like a card number';
+    $('[data-pv-what]').textContent = card ? t('This message has what looks like a card number in it. I never need your card number. Whop keeps it safe.')
+      : `This message has ${what} in it. Send it to Conroy anyway?`;
+    const go = privacy.querySelector('[data-act="pv-send"]');
+    go.querySelector('span') ? (go.querySelector('span').textContent = card ? t('Send without it') : t('Send anyway')) : (go.textContent = card ? t('Send without it') : t('Send anyway'));
+    go.dataset.strip = card ? '1' : '';
     privacy.hidden = false; dock.classList.add('has-privacy');
-    requestAnimationFrame(() => privacy.querySelector('[data-act="pv-send"]').focus());
+    requestAnimationFrame(() => go.focus());
   }
   function closePrivacy() { privacy.hidden = true; dock.classList.remove('has-privacy'); pendingPrivate = null; }
 
@@ -1008,7 +1024,7 @@ export function mount(root, ctx) {
       'LANGUAGE: they may write in Jamaican Patois or any language. Understand it fully. Never correct their words and never translate them back to them. Answer in the language set below.',
       S.build ? 'MODE: Build mode is ON. They want a bigger job done: you may use up to 200 words, lay out steps, and give up to 3 caption drafts.'
         : 'MODE: Lowest usage mode. Keep answers under 70 words. One caption draft at most.',
-      `FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers, except this one: ${ENTERPRISE_FACT}. The Meet Conroy seller fee is 8% and the smallest product price on a storefront is US$9. Money looks like ${moneyIn(4500, bizCurrency())} (${bizCurrency()}), or US$9 on the storefront.`,
+      `FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers, except this one: ${ENTERPRISE_FACT}. The Meet Conroy seller fee is 8% and the smallest product price on a storefront is US$9. Money looks like ${moneyIn(4500, bizCurrency())} (${bizCurrency()}), or US$9 on the storefront. Conroy prepares money actions as cards the person confirms. He never says a card number.`,
       // how Conroy advises (CHANGES 2026-12-12 §R3.3): digital first, a real salesperson, honest, register when the money
       // comes, country-aware; then this business's country and what Conroy knows about its income
       rulesFor(biz),
@@ -1017,7 +1033,7 @@ export function mount(root, ctx) {
       'CAPTIONS: when they ask for a social media post, caption or promo, write each ready-to-post caption between a line [[CAPTION]] and a line [[/CAPTION]]. Under 280 characters, no emoji, at most 2 hashtags. If a price is unknown write [YOUR PRICE]. Put a one-line intro before the caption.',
       // the Studio style (CHANGES 0.8): every caption Conroy writes follows the house style's words block, silently
       `STUDIO STYLE for every caption, post or message you draft: ${String(BLOCKS.copy || '').replace(/^##[^\n]*\n+/, '').replace(/\s*\n\s*/g, ' ').trim()}`,
-      'APP: Things they can open in the app: Quotes & Invoices (makes a PDF on the phone to send on WhatsApp), Auto Post (schedules posts), Create (promos, videos, 3D), Business health check, Business Card, QR codes, Smart Notes, Storefront (sell on Whop), Library, and Conroy\'s Brain (what you remember). Everything they make can be downloaded, and downloading never uses their plan.',
+      'APP: Things they can open in the app: Quotes & Invoices (makes a PDF on the phone to send on WhatsApp), Auto Post (schedules posts), Create (promos, videos, 3D), Business health check, Business Card, QR codes, Smart Notes, Storefront (sell on Whop), Money (payments by Whop: payment links, receipts, balance, payouts and the Whop card), Library, and Conroy\'s Brain (what you remember). Everything they make can be downloaded, and downloading never uses their plan.',
       todayLine(),
     ];
     if (sample) {
@@ -1087,6 +1103,40 @@ export function mount(root, ctx) {
     return out;
   }
 
+  /** Conroy never writes a card number (D5): anything that looks like one is taken out of what he says. */
+  function clean(p) {
+    return { ...p, body: cm.scrubCardNumbers(p.body), drafts: p.drafts.map(cm.scrubCardNumbers), partial: p.partial == null ? p.partial : cm.scrubCardNumbers(p.partial) };
+  }
+  /**
+   * A money request → Conroy's short line ("… It runs through Whop.") + a card under it. → true when it handled the turn.
+   * Local words first (conroy-money.js moneyIntent); the Smart model only when they find nothing and the message names a
+   * money word, and it is sent the person's own words only (no balance, sales, card or client data).
+   */
+  async function moneyReply(text, msg, ctl) {
+    if (!cm.hasMoneyWords(text) && !/\b(?:how\s+much\s+(?:money\s+)?(?:do\s+)?(?:i|mi)\s+(?:have|got|av)|withdraw|cash\s*out|money\s+back|wha(?:t|'s)?\s+mi\s+(?:have|av))\b/i.test(text)) return false;
+    const M = await cm.ready();
+    if (!M) { cm.notReady(); return false; }
+    let intent = null;
+    try { intent = cm.moneyIntent(text); } catch (e) { console.error(e); intent = null; }
+    const aiOn = await aiAvailable().catch(() => false);
+    if (!intent && aiOn && cm.hasMoneyWords(text) && !ctl.signal.aborted) {
+      msg.stage = 'thinking'; V().presence('thinking'); V().update(msg);
+      intent = await cm.smartMoneyIntent(text, { signal: ctl.signal });
+    }
+    if (!intent || ctl.signal.aborted) return false;
+    const card = cm.newCard(intent, { id: `c${msg.id}`, bizId: biz.id });
+    Object.assign(msg, { text: cm.leadFor(intent.action), money: card, demo: !aiOn, live: false, drafts: [], chips: [], links: [], status: 'done' });
+    delete msg.stage; delete msg.partialDraft;
+    S.busy = false; S.ctl = null;
+    const v = V(), pin = v.nearBottom();
+    v.update(msg, { final: true }); v.syncGo(); v.presence('idle');
+    if (pin) requestAnimationFrame(() => V().toEnd());
+    v.announce([msg.demo ? t('Conroy, demo reply: {text}', { text: msg.text }) : t('Conroy: {text}', { text: msg.text }), t('A card with Confirm and Cancel follows.')].join(' '));
+    saveThread();
+    if (brain.isOn()) brain.logMessage(biz.id, { role: 'conroy', text: msg.text, thread: S.threadId });   // the line only, never the card
+    return true;
+  }
+
   async function reply(text) {
     const release = hold();
     const threadId = S.threadId;                         // the answer belongs to the chat it was asked in
@@ -1095,6 +1145,9 @@ export function mount(root, ctx) {
     S.thread.push(msg); V().append(msg);
     requestAnimationFrame(() => V().toEnd());
     const ctl = new AbortController(); S.ctl = ctl;
+    // money first (CHANGES-2026-12-16 D5): a payment link, a receipt, the balance, the Whop card, a refund, a payout or a
+    // promo code becomes a card the person checks and confirms. Local words first; the Smart model only reads their words.
+    if (await moneyReply(text, msg, ctl)) { release(); return; }
     const run = brain.startRun({ businessId: biz.id, kind: 'chat', label: t('Answering "{q}"', { q: clip(text, 40) }) });
     S.runId = run; V().syncBrain();
     const stage = p => { msg.stage = p; V().presence(p); if (msg.status === 'thinking') V().update(msg); };
@@ -1123,17 +1176,17 @@ export function mount(root, ctx) {
           if (ctl.signal.aborted) return;
           streamed = whole; begin();
           const v = V(), pin = v.nearBottom();
-          const p = parseLive(whole);
+          const p = clean(parseLive(whole));
           msg.text = p.body; msg.drafts = p.drafts.map(c => ({ kind: 'caption', caption: c })); msg.partialDraft = p.partial; msg.live = true;
           v.update(msg); v.pulse(); if (pin) v.toEnd(false);
         },
       });
       if (typeof answer === 'string' && answer.trim()) {
         begin();
-        const p = parseLive(answer);
+        const p = clean(parseLive(answer));
         Object.assign(msg, { text: p.body, drafts: p.drafts.map(c => ({ kind: 'caption', caption: c })), partialDraft: null, live: true });
       } else if (ctl.signal.aborted || lastError()?.code === 'cancelled') {
-        const p = parseLive(streamed);
+        const p = clean(parseLive(streamed));
         Object.assign(msg, { text: p.body, drafts: p.drafts.map(c => ({ kind: 'caption', caption: c })), partialDraft: null, stopped: true, live: !!p.body });
       } else {
         // 5. no AI here (or it failed): the local reply, at once
@@ -1811,14 +1864,42 @@ export function mount(root, ctx) {
     else if (act === 'reg-done') answerReg('done');
     else if (act === 'reg-later') answerReg('later');
     else if (act === 'unsave') { const m = S.thread.find(x => x.id === el.dataset.mid); if (m) unsave(m); }
-    else if (act === 'pv-send') { const tx = pendingPrivate; closePrivacy(); send(tx, { confirmed: true, voice: S.listening }); }
+    else if (act === 'pv-send') {
+      let tx = pendingPrivate; const strip = el.dataset.strip === '1'; closePrivacy();
+      if (strip) { tx = cm.scrubCardNumbers(tx); announce(t('I took the card number out.')); }
+      send(tx, { confirmed: true, voice: S.listening });
+    }
     else if (act === 'pv-edit') { const tx = pendingPrivate; closePrivacy(); input.value = tx || input.value; autosize(); syncGo(); input.focus(); }
+    else if (act.startsWith('money-')) {
+      if (act === 'money-confirm') return;                 // Confirm submits its card's form (below)
+      const li = el.closest('[data-money-card]'), card = moneyCard(li);
+      if (card) cm.handleMoneyAct(act, li, { el, card, bizId: biz.id, changed: () => saveThread() });
+    }
     else if (act === 'copy' || act === 'autopost' || act === 'dl-draft') {
       const { m, d, i } = findDraft(el); if (!d) return;
       if (act === 'copy') copyText(d.caption, el);
       else if (act === 'autopost') sendToAutoPost(m, i, d);
       else openDraftDownload(m, d);
     }
+  }, sig);
+
+  /* ---------------------------------------------------------------- money cards (CHANGES-2026-12-16 D5) */
+  function moneyCard(li) { const id = li?.dataset.moneyCard; return id ? S.thread.find(m => m.money && m.money.id === id)?.money || null : null; }
+  // Confirm (and Enter in a field) submits the card's form: nothing happens before it
+  root.addEventListener('submit', e => {
+    const form = e.target.closest('[data-money-form]'); if (!form) return;
+    e.preventDefault();
+    const li = form.closest('[data-money-card]'), card = moneyCard(li);
+    const btn = form.querySelector('[data-act="money-confirm"]');
+    if (card && btn && !btn.disabled) cm.handleMoneyAct('money-confirm', li, { el: btn, card, bizId: biz.id, changed: () => saveThread() });
+  }, sig);
+  // typing in a card: its summary line and Confirm follow; what was typed is kept with the chat (D5: typed fields only)
+  root.addEventListener('input', e => { const li = e.target.closest?.('[data-money-card]'); if (li) cm.onCardInput(li, moneyCard(li), e); }, sig);
+  root.addEventListener('change', e => { const li = e.target.closest?.('[data-money-card]'); if (li) { cm.onCardInput(li, moneyCard(li), e); saveThread(); } }, sig);
+  // Money locked again (leaving, 2 minutes, background, business switch, Lock now): balance and card answers go
+  document.addEventListener('mc:money', e => {
+    if (e.detail?.unlocked !== false) return;
+    if (cm.lockCards(thread, S.thread.map(m => m.money).filter(Boolean))) saveThread();
   }, sig);
 
   // the sticky bar shows Conroy's face (the small brain door) once the hero mark has scrolled away (phones)
@@ -1839,6 +1920,11 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- first paint + the one orchestrated moment */
   renderThread();
+  // money cards in this chat need js/money.js to draw: load it, then draw them properly
+  if (S.thread.some(m => m.money) && !cm.loaded()) cm.ready().then(M => {
+    if (!M || !root.isConnected) return;
+    S.thread.forEach(m => { if (!m.money) return; const li = thread.querySelector(`[data-money-card="${CSS.escape(m.money.id)}"]`); if (li) cm.paint(li, m.money, { focus: false }); });
+  });
   placeRegCard();
   thread.querySelectorAll(':scope > li').forEach((li, i) => li.style.setProperty('--i', Math.min(i, 5)));
   const launching = document.documentElement.classList.contains('launch-on');

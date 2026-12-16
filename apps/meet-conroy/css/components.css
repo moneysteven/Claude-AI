@@ -958,6 +958,7 @@ body.day .sheet .eyebrow--gold{color:var(--gold-deep)}             /* sheet eyeb
 [dir="rtl"] .switch[aria-checked="true"] .switch__track::after{transform:translateX(-24px)}
 [dir="rtl"] .sidebar__link[aria-current="page"]{background:linear-gradient(270deg,rgba(226,184,94,.14),rgba(226,184,94,.04))}
 [dir="rtl"] .marquee{direction:ltr}
+[dir="rtl"] .select{background-position:left 14px center}   /* the arrow sits on the padded side (padding-inline-end) */
 html[dir="rtl"].launch-on .sidebar{transform:translateX(30px)}
 @media (min-width:1024px){[dir="rtl"] .toasts{left:calc(50% - var(--sidebar-w) / 2)}html[dir="rtl"].no-chrome .toasts{left:50%}}
 /* a business name keeps its own direction inside a right-to-left page (it is the person's text, translate="no") */
@@ -1013,6 +1014,74 @@ body.day .cx-step__items{background:var(--char-3)}
 .cx-step__it-x{font-size:.9375rem;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.cx-step.is-now .cx-step__label{animation:none;background:none;-webkit-text-fill-color:currentColor;color:var(--electric)}.cx-step.is-now .cx-step__dot::after,.cx-proc__dot{animation:none}}
 .cx-proc-sheet .sheet__foot .btn svg:last-child{margin-left:auto}
+
+/* ---------------- Night or Day: the theme tiles (js/theme-tiles.js), shared by Account > Appearance and Welcome step 1 (CHANGES-2026-12-16 D6) */
+.theme-tiles__opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.theme-opt{position:relative;display:flex;flex-direction:column;gap:12px;padding:10px 10px 12px;border-radius:20px;text-align:start;
+  border:1px solid var(--line-strong);background:var(--char-2);
+  transition:border-color var(--fast),box-shadow var(--med) var(--ease),transform var(--fast) var(--ease)}
+.theme-opt:hover{border-color:var(--gold-line)}
+.theme-opt:active,.theme-opt.is-pressed{transform:scale(.97)}
+.theme-opt:focus-visible{border-radius:20px}
+.theme-opt[aria-checked="true"]{border-color:transparent;background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--metal) border-box;box-shadow:0 14px 34px -16px rgba(226,184,94,.6)}
+/* the mini previews are artwork: each always shows its own theme, on the ground the person picked */
+.theme-opt__prev{position:relative;display:flex;flex-direction:column;gap:7px;height:96px;padding:12px;border-radius:13px;overflow:hidden;transition:background-color .12s linear}
+.theme-opt--night .theme-opt__prev{background-color:var(--theme-night,#0C0D13);background-image:radial-gradient(70% 80% at 80% 10%,rgba(185,140,255,.28),transparent 70%),radial-gradient(60% 70% at 15% 90%,rgba(79,180,255,.22),transparent 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.theme-opt--day .theme-opt__prev{background-color:var(--theme-day,#F7F5F0);background-image:radial-gradient(70% 80% at 80% 10%,rgba(201,160,78,.22),transparent 70%);box-shadow:inset 0 0 0 1px rgba(22,21,28,.10)}
+.theme-opt__bar{display:flex;align-items:center;gap:7px}
+.theme-opt__c{width:16px;height:16px;border-radius:50%;background:conic-gradient(from 210deg,#F3D58C,#E2B85E 18%,#9C6B34 38%,#E2B85E 55%,#F3D58C 70%,#9C6B34 86%,#F3D58C);
+  -webkit-mask:radial-gradient(circle,transparent 42%,#000 46%);mask:radial-gradient(circle,transparent 42%,#000 46%)}
+.theme-opt__l{display:block;height:6px;width:74%;border-radius:6px}
+.theme-opt__l--s{width:34%}
+.theme-opt__l--m{width:52%}
+.theme-opt--night .theme-opt__l{background:rgba(245,243,238,.78)}
+.theme-opt--night .theme-opt__l--m,.theme-opt--night .theme-opt__l--s{background:rgba(171,167,184,.6)}
+.theme-opt--day .theme-opt__l{background:rgba(22,21,28,.78)}
+.theme-opt--day .theme-opt__l--m,.theme-opt--day .theme-opt__l--s{background:rgba(92,88,106,.5)}
+.theme-opt__btn{margin-top:auto;height:14px;width:58%;border-radius:999px;background:linear-gradient(135deg,#F3D58C 0%,#E2B85E 38%,#9C6B34 72%,#E2B85E 100%)}
+.theme-opt__lab{display:flex;align-items:center;gap:10px;min-width:0;padding:0 4px}
+.theme-opt__ic{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--char-3);color:var(--gold-text)}
+.theme-opt__ic svg{width:18px;height:18px}
+.theme-opt__txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.theme-opt__txt strong{font-size:1rem;line-height:1.25}
+.theme-opt__txt span{font-size:.8125rem;color:var(--muted);line-height:1.3}
+.theme-opt__tick{position:absolute;inset-inline-end:16px;top:16px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  background:var(--metal);color:#0C0D13;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:0;transform:scale(.4);transition:opacity var(--fast),transform var(--med) var(--spring)}
+.theme-opt__tick svg{width:15px;height:15px}
+.theme-opt[aria-checked="true"] .theme-opt__tick{opacity:1;transform:none}
+.theme-opt[aria-checked="true"] .theme-opt__ic{background:var(--metal);color:var(--on-gold)}
+@media (max-width:380px){.theme-opt__txt span{display:none}}
+/* compact (Welcome step 1, beside Background): one pill the height of the colour circle's, two halves, each a round preview
+   of its theme on the chosen ground + its word. The heading stays for screen readers; the hint under it names the choice. */
+.theme-tiles--compact{min-width:0;container-type:inline-size}
+.theme-tiles--compact .theme-tiles__h{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.theme-tiles--compact .theme-tiles__opts{gap:4px;height:100%;min-height:60px;padding:4px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--char-2)}
+.theme-tiles--compact .theme-opt{flex-direction:row;align-items:center;justify-content:center;gap:0;min-width:0;min-height:50px;padding:3px 6px;border-radius:var(--radius-pill);
+  border-color:transparent;background:none;text-align:center}
+.theme-tiles--compact .theme-opt:hover{border-color:var(--gold-line)}
+.theme-tiles--compact .theme-opt:focus-visible{border-radius:var(--radius-pill)}
+.theme-tiles--compact .theme-opt[aria-checked="true"]{border-color:transparent;background:linear-gradient(var(--char-3),var(--char-3)) padding-box,var(--metal) border-box;box-shadow:0 8px 22px -14px rgba(226,184,94,.7)}
+.theme-tiles--compact :is(.theme-opt__prev,.theme-opt__tick,.theme-opt__txt span){display:none}
+.theme-tiles--compact .theme-opt__lab{flex-direction:column;justify-content:center;gap:2px;padding:0;min-width:0}
+.theme-tiles--compact .theme-opt__txt{flex:none;align-items:center;max-width:100%}
+.theme-tiles--compact .theme-opt__txt strong{font-size:.8125rem;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
+.theme-tiles--compact .theme-opt[aria-checked="true"] .theme-opt__txt strong{color:var(--text)}
+.theme-tiles--compact .theme-opt__ic{width:24px;height:24px;transition:background-color .12s linear}
+.theme-tiles--compact .theme-opt__ic svg{width:14px;height:14px}
+.theme-tiles--compact .theme-opt--night .theme-opt__ic,.theme-tiles--compact .theme-opt--night[aria-checked="true"] .theme-opt__ic{background:var(--theme-night,#0C0D13);color:#E2B85E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.theme-tiles--compact .theme-opt--day .theme-opt__ic,.theme-tiles--compact .theme-opt--day[aria-checked="true"] .theme-opt__ic{background:var(--theme-day,#F7F5F0);color:#8A5F2E;box-shadow:inset 0 0 0 1px rgba(22,21,28,.16)}
+.theme-tiles--compact .theme-opt[aria-checked="true"] .theme-opt__ic{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 0 2px var(--gold)}
+@container (min-width:230px){
+  .theme-tiles--compact .theme-opt__lab{flex-direction:row;gap:8px}
+  .theme-tiles--compact .theme-opt__ic{width:40px;height:40px}
+  .theme-tiles--compact .theme-opt__ic svg{width:20px;height:20px}
+  .theme-tiles--compact .theme-opt__txt strong{font-size:.9375rem}
+}
+/* the theme wipe: a circle of the new theme grows from the tile you tapped (View Transitions, whole page) */
+html.theme-wipe::view-transition-old(root){animation:none}
+html.theme-wipe::view-transition-new(root){animation:themeWipe .6s cubic-bezier(.6,0,.2,1) both}
+@keyframes themeWipe{from{clip-path:circle(0 at var(--theme-wx,50%) var(--theme-wy,50%))}to{clip-path:circle(150vmax at var(--theme-wx,50%) var(--theme-wy,50%))}}
+@media (prefers-reduced-motion:reduce){html.theme-wipe::view-transition-new(root){animation:none}.theme-opt,.theme-opt__tick{transition:none}}
 
 /* ---------------- other languages (CHANGES 0.3). English never matches these rules, so it keeps exactly the designed look.
    Every other language runs longer ("Entfernen", "Сохранить всё", "Biashara yako"): a label wraps onto a second, balanced line

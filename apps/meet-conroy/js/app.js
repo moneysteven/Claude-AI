@@ -25,7 +25,8 @@ export const ROUTES = {
   create: { title: 'Create', tab: 'create', nav: 'create' },
   library: { title: 'Library', tab: 'library', nav: 'library', fab: true },
   tools: { title: 'Tools', tab: 'tools', nav: 'tools', fab: true },
-  invoice: { title: 'Quotes & Invoices', tab: 'tools', nav: 'tools', back: 'tools' },
+  invoice: { title: 'Quotes & Invoices', tab: 'tools', nav: 'tools', back: 'tools', backFrom: ['money'] },
+  money: { title: 'Money', tab: 'tools', nav: 'money', back: 'tools' },
   card: { title: 'Business Card', tab: 'tools', nav: 'tools', back: 'tools' },
   qr: { title: 'QR Codes', tab: 'tools', nav: 'tools', back: 'tools' },
   crm: { title: 'CRM & Accounting', tab: 'tools', nav: 'crm', back: 'tools' },
@@ -102,7 +103,7 @@ async function route({ force = false } = {}) {
   if (historyStack.length > 50) historyStack.shift();
 
   const base = ROUTES[p.id];
-  setShellState(p.id, base);                     // tab pill + sidebar move right away (live, not snapshotted)
+  setShellState(p.id, base, p.params);           // tab pill + sidebar move right away (live, not snapshotted)
 
   const skelTimer = setTimeout(() => { if (my === token && current) showSkeleton(); }, 140);
   let mod;
@@ -115,7 +116,7 @@ async function route({ force = false } = {}) {
   if (my !== token) return;
 
   const meta = { ...base, ...(mod.meta || {}) };
-  setShellState(p.id, meta);
+  setShellState(p.id, meta, p.params);
   const animate = !firstRender && !ui.reduceMotion() && !R.classList.contains('launch-on');
 
   // the old screen fades out over the new one (a ghost: ids and data-view removed, inert), then goes
@@ -243,7 +244,10 @@ function errorView(id) {
 }
 
 /* ------------------------------------------------------------------ shell state */
-function setShellState(id, meta) {
+/* meta.backFrom: routes that may open this one and get Back to themselves (?from=money, 16 Dec 2026); else meta.back. */
+function setShellState(id, meta, params = null) {
+  const from = params && params.get ? params.get('from') : null;
+  const backTo = from && Array.isArray(meta.backFrom) && meta.backFrom.includes(from) && ROUTES[from] ? from : meta.back;
   // bottom tabs
   const tab = meta.tab;
   tabbar.querySelectorAll('[data-tab]').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -255,14 +259,14 @@ function setShellState(id, meta) {
   R.classList.toggle('no-chrome', meta.chrome === 'none');
   R.classList.toggle('no-tabbar', meta.tabbar === false);
   R.classList.toggle('has-fab', !!meta.fab);
-  R.classList.toggle('has-back', !!(meta.back && ROUTES[meta.back]));
+  R.classList.toggle('has-back', !!(backTo && ROUTES[backTo]));
   R.classList.remove('fab-off');                   // views may hide it for a moment with ui.setFab(false)
   R.style.removeProperty('--toast-lift');          // …or lift toasts over their own bottom bar: ui.setShell({ toastLift })
   // back link
-  if (meta.back && ROUTES[meta.back]) {
-    back.hidden = false; back.href = '#' + meta.back;
-    back.querySelector('span').textContent = ROUTES[meta.back].title;
-    back.setAttribute('aria-label', `Back to ${ROUTES[meta.back].title}`);
+  if (backTo && ROUTES[backTo]) {
+    back.hidden = false; back.href = '#' + backTo;
+    back.querySelector('span').textContent = ROUTES[backTo].title;
+    back.setAttribute('aria-label', `Back to ${ROUTES[backTo].title}`);
     brand.hidden = true;
   } else { back.hidden = true; brand.hidden = false; }
 }
