@@ -11,7 +11,8 @@ import { Alert, Button, Dialog, PasswordField, TextField } from '../design';
 import { t } from '../lib/i18n';
 import { isFresh, tokenClaims } from '../lib/reauth';
 import { useRobotCheck } from './RobotCheck';
-import { supabase } from '../lib/supabase';
+import { passwordSignIn, supabase } from '../lib/supabase';
+import { formatTime } from '../lib/format';
 import { recordRight, recordWrong, waitLeft, waitWords } from '../lib/tries';
 import { useAuth } from './AuthProvider';
 
@@ -80,11 +81,15 @@ function FreshForm({ onDone }: { onDone: () => void }) {
       return setError(t('captcha.wait'));
     }
     const before = tokenClaims(session?.access_token)?.session_id;
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
+    const r = await passwordSignIn(email, password, captchaToken);
     robot.reset(); // each answer works once
     setBusy(false);
     setPassword('');
-    if (err) {
+    if (!r.ok) {
+      if (r.error === 'locked') return setError(r.until ? t('auth.locked', { time: formatTime(r.until) }) : t('auth.lockedSoon'));
+      if (r.error === 'captcha') return setError(t('auth.errCaptcha'));
+      if (r.error === 'too_many') return setError(t('auth.errTooMany'));
+      if (r.error !== 'wrong') return setError(navigator.onLine ? t('auth.errOther') : t('fresh.offline'));
       const next = await recordWrong(email);
       return setError(next > 0 ? t('tries.wait', { time: waitWords(next) }) : t('fresh.wrongPassword'));
     }

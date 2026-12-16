@@ -66,6 +66,42 @@ export function passkeysOnServer(): Promise<boolean> {
   return passkeyCheck;
 }
 
+export type PasswordSignIn =
+  | { ok: true }
+  | { ok: false; error: 'wrong' | 'captcha' | 'too_many' | 'offline' | 'other' }
+  | { ok: false; error: 'locked'; until: string | null };
+
+/**
+ * Sign in with a password through the `sign-in` Edge Function (security
+ * v3, feature 4), which counts wrong passwords and locks the address for
+ * 15 minutes after the fifth in 15 minutes. On success the function hands
+ * back Supabase Auth's sign-in, which is kept here as usual.
+ */
+export async function passwordSignIn(email: string, password: string, captchaToken?: string): Promise<PasswordSignIn> {
+  let res: Response;
+  try {
+    res = await fetch(`${base}/functions/v1/sign-in`, {
+      method: 'POST',
+      headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'content-type': 'application/json', 'x-client-info': 'scholarhelm-app' },
+      body: JSON.stringify({ email, password, ...(captchaToken ? { captcha_token: captchaToken } : {}) }),
+    });
+  } catch {
+    return { ok: false, error: navigator.onLine ? 'other' : 'offline' };
+  }
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; error?: string; until?: string | null };
+  if (res.ok && body.access_token && body.refresh_token) {
+    const { error } = await auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
+    return error ? { ok: false, error: 'other' } : { ok: true };
+  }
+  switch (body.error) {
+    case 'locked': return { ok: false, error: 'locked', until: body.until ?? null };
+    case 'invalid_credentials': return { ok: false, error: 'wrong' };
+    case 'captcha_failed': return { ok: false, error: 'captcha' };
+    case 'too_many': return { ok: false, error: 'too_many' };
+    default: return { ok: false, error: 'other' };
+  }
+}
+
 /**
  * Ask Supabase Auth to email a password-reset link. Sent without the
  * sign-in library's PKCE step on purpose: the emailed link then works on

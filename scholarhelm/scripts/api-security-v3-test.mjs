@@ -3,6 +3,7 @@
 //   mfa ›      authenticator app, backup codes, removing it
 //   reset ›    password reset by emailed link (local mail catcher), the
 //              hidden email code, the same answer for unknown emails
+//   lockout ›  our own account lockout through the `sign-in` Edge Function
 //
 // Run with:  ./scripts/test-api.sh   (it reads the local keys for you)
 // Needs psql on PATH (to give one fake account a staff role and to look
@@ -292,6 +293,68 @@ async function main() {
       await mail(u.email);
       check(!(await mail(`nobody-${stamp}@example.test`).then((x) => x, () => null)), 'reset: no email is sent to an unknown address');
     }
+  }
+
+  // ================================================================ lockout
+  {
+    const signInFn = async (email, pw) => {
+      const t0 = Date.now();
+      const r = await call('/functions/v1/sign-in', { method: 'POST', token: ANON, body: { email, password: pw } });
+      return { ...r, ms: Date.now() - t0 };
+    };
+    const u = await makeUser('lock');
+    const unknown = `api-v3-nobody-${stamp}@example.test`;
+    const subjectOf = (e) => crypto.createHash('sha256').update(e.trim().toLowerCase()).digest('hex');
+    const clear = (e) => sql(`delete from private.sign_in_failures where subject = '\\x${subjectOf(e)}'; delete from private.account_locks where subject = '\\x${subjectOf(e)}'`);
+    clear(u.email); clear(unknown);
+
+    let r = await signInFn(u.email, password);
+    check(r.status === 200 && Boolean(r.json?.access_token) && Boolean(r.json?.refresh_token), 'lockout: the right password signs in through the function', show(r));
+    const before = r.json; // a sign-in made before the lock
+
+    const real = [], none = [];
+    for (let i = 1; i <= 5; i++) {
+      real.push(await signInFn(u.email, `Wrong-pass-${i}-2027`));
+      none.push(await signInFn(unknown, `Wrong-pass-${i}-2027`));
+    }
+    check(real.slice(0, 4).every((x) => x.status === 400 && x.json?.error === 'invalid_credentials'), 'lockout: four wrong passwords are just wrong', real.map(show).join(' | '));
+    const until = Date.parse(real[4].json?.until ?? '');
+    check(real[4].status === 429 && real[4].json?.error === 'locked' && until - Date.now() > 14 * 60_000 && until - Date.now() <= 15 * 60_000 + 5_000,
+      'lockout › fifth wrong password locks for 15 minutes', show(real[4]));
+    r = await signInFn(u.email, password);
+    check(r.status === 429 && r.json?.error === 'locked' && !r.json?.access_token, 'lockout: while locked, even the right password is refused', show(r));
+    r = await signIn(u.email);
+    check(r.status >= 400 && !r.json?.access_token, 'lockout: and straight to Supabase Auth too (the free token hook refuses it)', show(r));
+    r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: before.refresh_token } });
+    check(r.status === 200 && Boolean(r.json?.access_token), 'lockout: a sign-in made before the lock carries on', show(r));
+
+    const shape = (x) => JSON.stringify({ status: x.status, error: x.json?.error, keys: Object.keys(x.json ?? {}).sort() });
+    check(real.every((x, i) => shape(x) === shape(none[i])), 'lockout › unknown email gets the same answer (each of the five tries)',
+      `${real.map(shape).join(' ')} vs ${none.map(shape).join(' ')}`);
+    check([...real, ...none].every((x) => x.ms >= 390), 'lockout: and takes at least the same time (400 ms)', [...real, ...none].map((x) => x.ms).join(','));
+    r = await signInFn(unknown, 'Anything-2027');
+    check(r.status === 429 && r.json?.error === 'locked', 'lockout: the unknown address stays locked like a real one', show(r));
+
+    // When the 15 minutes are over (moved on here), the right password works and the count starts again.
+    sql(`update private.account_locks set locked_until = now() - interval '1 second' where subject = '\\x${subjectOf(u.email)}'`);
+    r = await signInFn(u.email, password);
+    check(r.status === 200 && Boolean(r.json?.access_token), 'lockout: after 15 minutes the right password works again', show(r));
+    check(sql(`select count(*) from private.sign_in_failures where subject = '\\x${subjectOf(u.email)}'`) === '0', 'lockout: and the count starts again');
+
+    // The known gap: wrong passwords sent straight to Supabase Auth are not counted (that needs the paid hook).
+    for (let i = 1; i <= 5; i++) await signIn(u.email, `Direct-wrong-${i}-2027`);
+    r = await signInFn(u.email, password);
+    check(r.status === 200, 'lockout: wrong passwords sent straight to Supabase Auth are not counted (known gap, docs/THREAT-MODEL.md)', show(r));
+
+    r = await call('/functions/v1/sign-in', { method: 'POST', token: ANON, body: { email: u.email, password }, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/131.0 Mobile' } });
+    const ua = r.json?.access_token ? sql(`select user_agent from auth.sessions where id = '${claims(r.json.access_token).session_id}'`) : '';
+    check(/Pixel 7/.test(ua), 'lockout: the sign-in keeps the phone\'s own browser name (for "Devices signed in")', ua);
+    r = await call('/functions/v1/sign-in', { method: 'POST', token: ANON, body: { email: 'not-an-email', password: 'x' } });
+    check(r.status === 400 && r.json?.error === 'invalid_input', 'lockout: nonsense input is refused', show(r));
+    r = await call('/rest/v1/sign_in_failures', { token: before.access_token });
+    const r2 = await rpc('sign_in_record', { p_email: u.email, p_ok: true }, before.access_token);
+    check(r.status >= 400 && r2.status >= 400, 'lockout: the browser cannot read the attempts or clear its own count', `${show(r)} | ${show(r2)}`);
+    clear(u.email); clear(unknown);
   }
 
   // mfa › parent can choose not to use it

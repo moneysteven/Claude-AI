@@ -350,6 +350,17 @@ export const EN = {
   'captcha.failed': 'The robot check could not load. Check your signal, then reload the page.',
   'captcha.wait': 'Wait for the robot check to finish, then try again.',
 
+  // Locked accounts card (security v3, feature 4)
+  'locks.title': 'Locked accounts',
+  'locks.intro': 'Accounts locked for 15 minutes after 5 wrong passwords. Unlock one only when you know it is the right person asking.',
+  'locks.none': 'No accounts are locked.',
+  'locks.until': 'Locked until {time}',
+  'locks.unlock': 'Unlock',
+  'locks.unlockName': 'Unlock {name}',
+  'locks.unlocked': '{name} can sign in again.',
+  'locks.failed': 'We could not unlock this account. Please try again.',
+  'locks.loadFailed': 'We could not load the locked accounts.',
+
   // Password reset by emailed link (security v3, feature 2)
   'reset.title': 'Reset your password',
   'reset.intro': "We'll email you a link to choose a new password.",
@@ -469,6 +480,12 @@ export const EN = {
   'auth.errWrong': "That email and password don't match. Check them and try again, or reset your password.",
   'auth.errOffline': "You're offline. Check your signal and try again.",
   'auth.errOther': 'We could not sign you in just now. Please try again.',
+  'auth.lockedTitle': 'Account locked for 15 minutes',
+  'auth.locked': 'Too many wrong passwords. For your safety, this account is locked. Try again after {time}.',
+  'auth.lockedSoon': 'Too many wrong passwords. For your safety, this account is locked for 15 minutes.',
+  'auth.lockedHelp': 'Forgot your password? You can reset it while you wait, or ask your school office to unlock the account sooner.',
+  'auth.lockedHelpStudent': 'Ask your form teacher or the school office to unlock the account.',
+  'auth.errCaptcha': 'The robot check did not go through. Wait for it to finish, then try again.',
   'auth.outEverywhere': 'You signed out on all your devices.',
   'auth.outExpired': 'Your session ended. Please sign in again.',
   'table.open': 'Open',

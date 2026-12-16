@@ -376,6 +376,18 @@
     // },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
+    // ScholarHelm (security v3, feature 4): the free "custom access token"
+    // hook refuses a password sign-in while the account is locked, even one
+    // sent straight to /token. Hosted: Dashboard > Authentication > Hooks >
+    // Customize Access Token (JWT) Claims > Postgres > private >
+    // hook_custom_access_token (docs/OWNER-SETUP-SECURITY.md, section 4).
+    "hook": {
+      "custom_access_token": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/private/hook_custom_access_token"
+      }
+    },
+
     // "hook": {
     //   "before_user_created": {
     //     "enabled": true,
@@ -496,6 +508,7 @@
   // or fingerprint, function `unlock`) before it has a fresh token.
   "functions": {
     "pin": { "verify_jwt": false },
+    "sign-in": { "verify_jwt": false },
     "unlock": { "verify_jwt": false },
     "upload": { "verify_jwt": false }
   },

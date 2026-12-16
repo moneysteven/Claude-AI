@@ -10,7 +10,8 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
 import { useRobotCheck } from './RobotCheck';
-import { supabase } from '../lib/supabase';
+import { passwordSignIn, supabase } from '../lib/supabase';
+import { formatTime } from '../lib/format';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
 import { studentSignInEmail } from '../lib/studentEmail';
 import { AuthLayout } from './AuthLayout';
@@ -107,6 +108,7 @@ export function SignIn() {
   const [studentNumber, setStudentNumber] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [locked, setLocked] = useState<string | null>(null); // the account is locked: when to try again
   const [fieldError, setFieldError] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -198,6 +200,7 @@ export function SignIn() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setLocked(null);
     const errs: Record<string, string> = {};
     let loginEmail: string | null = null;
     if (mode === 'email') {
@@ -227,17 +230,21 @@ export function SignIn() {
       return;
     }
     setSharedDevice(shared);
-    const { error: err } = await supabase.auth.signInWithPassword({ email: loginEmail, password, options: { captchaToken } });
+    const r = await passwordSignIn(loginEmail, password, captchaToken);
     robot.reset(); // each answer works once
     setBusy(false);
-    if (!err) void recordRight(loginEmail);
-    if (err) {
-      const next = err.status === 400 ? await recordWrong(loginEmail) : 0;
-      if (err.status === 429) setError(t('auth.errTooMany'));
-      else if (err.status === 400) setError(`${mode === 'student'
+    if (r.ok) void recordRight(loginEmail);
+    else {
+      const next = r.error === 'wrong' ? await recordWrong(loginEmail) : 0;
+      setLocked(null);
+      if (r.error === 'locked') {
+        setLocked(r.until ? t('auth.locked', { time: formatTime(r.until) }) : t('auth.lockedSoon'));
+      } else if (r.error === 'too_many') setError(t('auth.errTooMany'));
+      else if (r.error === 'wrong') setError(`${mode === 'student'
         ? t('auth.errStudent')
         : t('auth.errWrong')}${next > 0 ? ` ${t('tries.wait', { time: waitWords(next) })}` : ''}`);
-      else if (!navigator.onLine) setError(t('auth.errOffline'));
+      else if (r.error === 'captcha') setError(t('auth.errCaptcha'));
+      else if (r.error === 'offline' || !navigator.onLine) setError(t('auth.errOffline'));
       else setError(t('auth.errOther'));
       setPassword('');
       passwordRef.current?.focus();
@@ -310,6 +317,11 @@ export function SignIn() {
       </div>
       {robot.element}
       {error && <Alert tone="error" title={t('auth.notSignedIn')}>{error}</Alert>}
+      {locked && (
+        <Alert tone="warning" title={t('auth.lockedTitle')}>
+          <span data-locked="">{locked}</span> {mode === 'email' ? t('auth.lockedHelp') : t('auth.lockedHelpStudent')}
+        </Alert>
+      )}
       <Button type="submit" full icon={LogIn} busy={busy} className="min-h-[52px]">
         {t('auth.signInButton')}
       </Button>

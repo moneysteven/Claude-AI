@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { getThrough, signInWithEmail, totp } from './helpers';
+import { chooseRole, getThrough, signInWithEmail, totp } from './helpers';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const shotDir = `${here}../../docs/design/security-v3`;
@@ -159,4 +159,37 @@ test('shots › password reset by link (feature 2)', async ({ browser }) => {
     await shot(t.page, 'reset-code-first', scheme);
     await t.ctx.close();
   }
+});
+
+// ------------------------------------------------------------ feature 4
+test('shots › account lockout (feature 4)', async ({ browser }) => {
+  test.setTimeout(600_000);
+  const PARENT = 'demo.parent39@demohigh.example';
+  const subject = `extensions.digest(lower('${PARENT}'), 'sha256')`;
+  const clearLock = () => sql(`delete from private.sign_in_failures where subject = ${subject}; delete from private.account_locks where subject = ${subject}`);
+  for (const scheme of SCHEMES) {
+    clearLock();
+    sql(`insert into private.sign_in_failures (subject, user_id)
+         select ${subject}, (select id from auth.users where email = '${PARENT}') from generate_series(1, 4)`);
+    const { ctx, page } = await phone(browser, scheme);
+    await page.goto('/sign-in');
+    await chooseRole(page, 'Parent');
+    if (!(await page.getByLabel('Email', { exact: true }).isVisible())) await page.getByRole('button', { name: 'Continue with Email' }).click();
+    await page.getByLabel('Email', { exact: true }).fill(PARENT);
+    await page.getByLabel('Password', { exact: true }).fill('Not-the-right-password-2027');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.locator('[data-locked]')).toBeVisible({ timeout: 15_000 });
+    await page.locator('[data-locked]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(page, 'lockout-sign-in', scheme);
+    await ctx.close();
+
+    const admin = await phone(browser, scheme);
+    await signInWithEmail(admin.page, 'demo.admin@demohigh.example');
+    await getThrough(admin.page);
+    await admin.page.goto('/people');
+    await expect(admin.page.locator('[data-locked-accounts]')).toBeVisible({ timeout: 15_000 });
+    await shot(admin.page, 'lockout-admin-card', scheme);
+    await admin.ctx.close();
+  }
+  clearLock();
 });

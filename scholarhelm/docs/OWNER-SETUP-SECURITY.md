@@ -144,3 +144,20 @@ The build then shows the robot check on the sign-in, forgot-password and confirm
 2. Forgot password: the same box shows, and the reset email still arrives.
 3. Open the browser's console (computer): there must be no red "Content Security Policy" or "Trusted Types" errors. If there are, switch CAPTCHA off again in 3b at once (so people can sign in) and tell Steven Scale Solutions: the robot check's own script could not be tested against the app's Trusted Types rules on the build computer, because Cloudflare could not be reached from it.
 4. To turn it off: switch off CAPTCHA in Supabase first, then remove the site key from the build settings.
+
+## 4. Account lockout (5 wrong passwords, 15 minutes)
+
+Built into the app; free. Sources (15 December 2026, search results): [Supabase: Auth Hooks](https://supabase.com/docs/guides/auth/auth-hooks) (the custom access token hook is on the Free and Pro plans; the password verification hook only on Teams and Enterprise), [Supabase: Custom Access Token Hook](https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook).
+
+1. Push the database changes (`supabase db push`) and deploy the new function without the gateway token check (it is called before anyone is signed in):
+
+   ```
+   supabase functions deploy sign-in --no-verify-jwt
+   ```
+
+   If you set `APP_ORIGINS` for the other functions (Edge Functions, **Secrets**), it applies here too.
+2. Switch on the hook: Supabase dashboard, **Authentication**, **Hooks** (sometimes **Auth Hooks**), **Add hook**, **Customize Access Token (JWT) Claims**. Type: **Postgres**. Schema: `private`. Function: `hook_custom_access_token`. **Create** (or **Save**). It refuses a password sign-in while the account is locked, even one that skips the app. All other sign-ins are unchanged.
+3. Check it: sign in to the app as yourself (it works). In a private window, type a wrong password five times for a demo or test account: the fifth says "Account locked for 15 minutes ... Try again after (time)". As a school admin, **People** shows a **Locked accounts** card with **Unlock**.
+4. Check Supabase's own limit after the first busy morning: **Authentication**, **Rate Limits**, "sign-ups and sign-ins" (30 per 5 minutes per address by default). The app's sign-ins now reach Supabase Auth through the function, which passes on each person's own address. If people at different homes see "Too many sign-in tries from this network" at the same time, Supabase is counting the function's address instead: raise that limit and tell Steven Scale Solutions.
+5. What it does not stop (be aware): someone with the public key can still send passwords straight to Supabase Auth; those tries are not counted (only the paid Teams plan's password hook can count them). The robot check (section 3) and Supabase's per-address limit slow them. A password guessed that way still cannot be used while the account is locked.
+6. Tell school offices: a locked person can wait 15 minutes, reset their password by email, or ask the office to unlock them (People, Locked accounts, Unlock). Unlock only when you know it is really them asking. Every unlock is in the audit log.

@@ -9,6 +9,7 @@ import { waLink } from '../../lib/whatsapp';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { t } from '../../lib/i18n';
+import { LockedAccounts } from './LockedAccounts';
 
 export type PeopleKind = 'students' | 'staff' | 'parents';
 interface Person { id: string; name: string; detail: string | null; extra: string | null }
@@ -74,6 +75,7 @@ export default function People() {
           <Button type="submit" icon={Search} className="min-h-[52px]!">Find</Button>
         </form>
         {done && <Alert tone={done.ok ? 'success' : 'error'} title={done.ok ? t('devices.adminDoneTitle') : t('devices.notDone')}>{done.text}</Alert>}
+        {active?.school && <LockedAccounts school={active.school.id} />}
         <Card>
           <Loadable state={state} lines={4}>
             {(rows) => rows.length === 0 ? <EmptyState icon={icon} title={t('people.nobody')} /> : wide ? (

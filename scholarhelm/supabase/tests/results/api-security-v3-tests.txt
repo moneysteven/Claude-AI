@@ -39,8 +39,22 @@ ok - reset: the new password works and the old one does not
 ok - reset: a link works once
 ok - reset › same answer for unknown email (Supabase Auth)
 ok - reset: no email is sent to an unknown address
+ok - lockout: the right password signs in through the function
+ok - lockout: four wrong passwords are just wrong
+ok - lockout › fifth wrong password locks for 15 minutes
+ok - lockout: while locked, even the right password is refused
+ok - lockout: and straight to Supabase Auth too (the free token hook refuses it)
+ok - lockout: a sign-in made before the lock carries on
+ok - lockout › unknown email gets the same answer (each of the five tries)
+ok - lockout: and takes at least the same time (400 ms)
+ok - lockout: the unknown address stays locked like a real one
+ok - lockout: after 15 minutes the right password works again
+ok - lockout: and the count starts again
+ok - lockout: wrong passwords sent straight to Supabase Auth are not counted (known gap, docs/THREAT-MODEL.md)
+ok - lockout: nonsense input is refused
+ok - lockout: the browser cannot read the attempts or clear its own count
 ok - mfa › parent can choose not to use it (not required, no code)
 ok - mfa: the parent reaches their children with no authenticator
 ok - mfa: deleting an account with an authenticator still works (the guard allows it)
 
-Security v3 API tests: 44 passed, 0 failed
+Security v3 API tests: 58 passed, 0 failed

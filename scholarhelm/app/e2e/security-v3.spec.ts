@@ -243,6 +243,7 @@ test.describe.serial('reset', () => {
     const url = new URL(link!);
     await page.goto(`${url.pathname}${url.search}`);
     await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByLabel('New password', { exact: true })).toBeVisible({ timeout: 15_000 });
     expect(page.url()).not.toContain('token_hash'); // the link is taken out of the address bar
     // The app's password rules apply (15 characters or more).
     await page.getByLabel('New password', { exact: true }).fill('Fourteen-chars');
@@ -292,5 +293,55 @@ test.describe.serial('reset', () => {
     await askForReset(page, PARENT);
     expect(await page.locator('[data-reset-sent]').innerText()).toBe(knownText);
     expect(await newestMail(unknown, 4)).toBeNull();
+  });
+});
+
+// =================================================================== lockout
+test.describe.serial('lockout', () => {
+  const PARENT = 'demo.parent38@demohigh.example';
+  const subject = `extensions.digest(lower('${PARENT}'), 'sha256')`;
+  const clearLock = () => sql(`delete from private.sign_in_failures where subject = ${subject}; delete from private.account_locks where subject = ${subject}`);
+  test.beforeAll(clearLock);
+  test.afterAll(clearLock);
+
+  test('locked message shows try-again time', async ({ page }) => {
+    test.setTimeout(120_000);
+    // Four wrong passwords already, from somewhere else in the last 15 minutes.
+    sql(`insert into private.sign_in_failures (subject, user_id)
+         select ${subject}, (select id from auth.users where email = '${PARENT}') from generate_series(1, 4)`);
+    await page.goto('/sign-in');
+    await chooseRole(page, 'Parent');
+    if (!(await page.getByLabel('Email', { exact: true }).isVisible())) await page.getByRole('button', { name: 'Continue with Email' }).click();
+    await page.getByLabel('Email', { exact: true }).fill(PARENT);
+    await page.getByLabel('Password', { exact: true }).fill('Not-the-right-password-2027');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    // The fifth: locked, with the time to try again (Jamaica time, 15 minutes on).
+    await expect(page.getByText('Account locked for 15 minutes')).toBeVisible({ timeout: 15_000 });
+    const until = sql(`select to_char(locked_until at time zone 'America/Jamaica', 'FMHH12:MI ') || lower(to_char(locked_until at time zone 'America/Jamaica', 'AM'))
+                         from private.account_locks where subject = ${subject}`);
+    await expect(page.locator('[data-locked]')).toHaveText(`Too many wrong passwords. For your safety, this account is locked. Try again after ${until}.`);
+    // Even the right password now waits for the lock.
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.locator('[data-locked]')).toContainText(until);
+    await expect(page).toHaveURL(/sign-in/);
+  });
+
+  test('admin sees and unlocks own school only', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
+    await getThrough(page);
+    await page.goto('/people');
+    const card = page.locator('[data-locked-accounts]');
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    const name = sql(`select first_name || ' ' || last_name from public.profiles where email = '${PARENT}'`);
+    await card.getByRole('button', { name: `Unlock ${name}` }).click();
+    await expect(card.getByText(`${name} can sign in again.`)).toBeVisible();
+    expect(sql(`select count(*) from private.account_locks where subject = ${subject} and unlocked_at is null`)).toBe('0');
+    // And the parent signs in again with the right password.
+    await page.context().clearCookies();
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await signInWithEmail(page, PARENT);
+    await getThrough(page);
   });
 });

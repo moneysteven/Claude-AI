@@ -1,6 +1,6 @@
 # ScholarHelm JA: server functions (API)
 
-Written 15 December 2026 from `supabase/migrations/` (the last definition of each function wins). There are **116** functions in `public` plus the request guard, and **4** Edge Functions (`send-push`; step 3 added `pin` and `upload`, sign-in v2 `unlock`; step 3's `reset` was retired by security v3, see the sections at the end). The original plan, with numbering, is `docs/stage-2/SERVER-FUNCTIONS.md`; this page lists what exists now.
+Written 15 December 2026 from `supabase/migrations/` (the last definition of each function wins). There are **116** functions in `public` plus the request guard, and **5** Edge Functions (`send-push`; step 3 added `pin` and `upload`, sign-in v2 `unlock`, security v3 `sign-in`; step 3's `reset` was retired by security v3, see the sections at the end). The original plan, with numbering, is `docs/stage-2/SERVER-FUNCTIONS.md`; this page lists what exists now.
 
 ## How every function works
 
@@ -179,8 +179,9 @@ There is no online payment function, webhook or provider. Payments are recorded 
 | `pin` | phone app | see "Phone PIN" below | | | Step 3. Built and tested (Deno and API). |
 | `upload` | app, signed in | see "Uploads" below | | | Step 3. Built and tested (Deno and API). |
 | `unlock` | app, signed in | see "Sign-in v2" below | | | 15 December 2026. Built and tested (Deno and API). |
+| `sign-in` | sign-in page and the password check (no token) | see "Password sign-in with lockout" below | | | Security v3, feature 4. Built and tested (Deno, API, Playwright). |
 
-The Stage 2 plan's other Edge Functions (sign-in with lockout, CSV import, staff invites, student password reset, child data export, Ministry invite, create school) are **not built**.
+The Stage 2 plan's other Edge Functions (CSV import, staff invites, student password reset, child data export, Ministry invite, create school) are **not built**.
 
 ## Test coverage of this list
 
@@ -337,3 +338,27 @@ Setting up and confirming the authenticator is Supabase Auth's own (`/auth/v1/fa
 - `rls.aal2()` is now `rls.code_aal2() or rls.on_trusted_phone() or rls.backup_code_session()`.
 - A trigger on `auth.mfa_factors` refuses Supabase Auth's own `DELETE /auth/v1/factors/{id}` for a verified factor (it needs only a code). Unfinished set-ups and deleting a whole account still work. On a project where the trigger cannot be made, the migration says so (see `docs/OWNER-SETUP-SECURITY.md`).
 - Tables `private.mfa_backup_codes` and `private.backup_code_sessions`: RLS on, no browser grants.
+
+### Password sign-in with lockout (Edge Function `sign-in`, feature 4)
+
+`POST /functions/v1/sign-in` `{email, password, captcha_token?}` with the public key in `apikey` (gateway JWT check off). The app calls it for every password sign-in (`passwordSignIn` in `app/src/lib/supabase.ts`) and keeps the sign-in it returns with `setSession`.
+
+| Result | Meaning |
+|---|---|
+| 200, Supabase Auth's sign-in (`access_token`, `refresh_token`, `user`, ...) | Right password; the count for this address is cleared. |
+| 400 `{error:'invalid_credentials'}` | Wrong password, or no account with this address (the same answer). |
+| 429 `{error:'locked', until}` | The fifth wrong password in 15 minutes, or a try while locked: locked until `until` (15 minutes from the fifth). The same for an address with no account. |
+| 400 `{error:'captcha_failed'}` | The Turnstile answer was missing or refused (CAPTCHA on). Not counted. |
+| 429 `{error:'too_many'}` | Supabase Auth's own per-address limit. Not counted. |
+| 400 `invalid_input`, 502/503 `unavailable` | Bad input; Supabase Auth or the database did not answer. |
+
+Every answer but a sign-in takes at least 400 ms. The function passes the person's internet address (`cf-connecting-ip`, else the first `x-forwarded-for`) on to Supabase Auth as `X-Forwarded-For`.
+
+| Function | Who | Returns | Errors |
+|---|---|---|---|
+| `sign_in_check(p_email)` | service key only | `{locked, until}` | `invalid_input` |
+| `sign_in_record(p_email, p_ok)` | service key only | `{locked, failures, until?}`; a right password clears the count; the fifth wrong one in 15 minutes locks the address (and its account) for 15 minutes and writes `security_alert` to the audit log | `invalid_input` |
+| `locked_accounts(p_school)` | school admin of that school, with the code | `[{user_id, name, role, locked_at, locked_until}]` for accounts of that school (staff, families, students) locked now | `not_allowed` |
+| `unlock_account(p_school, p_user)` | school admin of that school, with the code | `true`; clears the lock and the count, writes `update` on `private.account_locks` to the audit log | `not_allowed` (not an admin there), `not_found` (not of that school, or not locked), `rate_limited` (over 30 an hour) |
+
+Counts and locks are kept per SHA-256 of the email address in `private.sign_in_failures` and `private.account_locks` (row security on, no browser grants). The free **custom access token hook** `private.hook_custom_access_token` refuses a password sign-in (429) while the account is locked, also one sent straight to `/auth/v1/token`; all other tokens pass with their claims unchanged. Wrong passwords sent straight to `/auth/v1/token` are not counted (only Supabase's paid password hook could see them).

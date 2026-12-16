@@ -102,4 +102,47 @@ ok 71 - reset: the old reset code counter is gone
 ok 72 - reset: nor can it be recorded
 ok 73 - reset: the old cancel function is gone
 ok 74 - reset: the PIN code waits still work
-1..74
+ok 75 - lockout: not locked to start with
+ok 76 - lockout: four wrong passwords
+ok 77 - lockout: four wrong passwords do not lock
+ok 78 - lockout › fifth wrong password locks for 15 minutes (same address, any spacing or capitals)
+ok 79 - lockout: locked for 15 minutes
+ok 80 - lockout: the lock knows the account, for the school admin
+ok 81 - lockout: written to the audit log
+ok 82 - lockout: four wrong tries each, for an unknown address and a real one
+ok 83 - lockout › unknown email gets the same answer (locked after five, like a real account)
+ok 84 - lockout: the unknown address is locked too
+{"locked": false, "failures": 1}
+{"locked": false, "failures": 0}
+ok 85 - lockout: a right password clears the count
+ok 86 - lockout: only tries in the last 15 minutes count
+ok 87 - lockout: an empty address is refused
+ok 88 - lockout: the token hook refuses a password sign-in while locked (even straight to Supabase Auth)
+ok 89 - lockout: other kinds of token (codes, refresh) are left alone
+ok 90 - lockout: an account that is not locked signs in as usual, claims unchanged
+ok 91 - lockout: Supabase Auth can run the hook
+ok 92 - lockout › attempts table not readable from browser (signed out)
+ok 93 - lockout: nor signed in
+ok 94 - lockout: nor the locks table
+ok 95 - lockout: row security on both tables
+ok 96 - lockout: only the server can count or check
+ok 97 - lockout: the hook is not callable from the browser
+ok 98 - lockout: reading the attempts table is refused
+
+ok 99 - lockout: school A sees its own locked parent, not school B's
+ok 100 - lockout: another school's list is refused
+ok 101 - lockout: an account of another school cannot be unlocked through your own school
+ok 102 - lockout: nor through the other school
+
+ok 103 - lockout › admin sees and unlocks own school only (sees)
+ok 104 - lockout: with the role
+ok 105 - lockout › admin sees and unlocks own school only (unlocks)
+ok 106 - lockout: the list is empty again
+ok 107 - lockout: unlocking twice says not locked
+ok 108 - lockout: the account can sign in again
+ok 109 - lockout: the unlock is in the audit log
+
+ok 110 - lockout: a teacher cannot see the list
+
+ok 111 - lockout: an admin without the code cannot either
+1..111

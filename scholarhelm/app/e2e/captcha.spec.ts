@@ -53,7 +53,10 @@ function watchErrors(page: Page): string[] {
 }
 
 /** The robot check's answer that the app sent with a Supabase Auth request. */
-const sentToken = (r: Request) => (r.postDataJSON() as { gotrue_meta_security?: { captcha_token?: string } } | null)?.gotrue_meta_security?.captcha_token;
+const sentToken = (r: Request) => {
+  const b = r.postDataJSON() as { captcha_token?: string; gotrue_meta_security?: { captcha_token?: string } } | null;
+  return b?.captcha_token ?? b?.gotrue_meta_security?.captcha_token; // sign-in function, or Supabase Auth itself
+};
 
 test('captcha › widget shown on sign-in and forgot password', async ({ page }) => {
   test.setTimeout(120_000);
@@ -75,7 +78,7 @@ test('captcha › widget shown on sign-in and forgot password', async ({ page })
   await expect(widget.locator('iframe[src^="https://challenges.cloudflare.com/"]'), errors.join('\n')).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Email', { exact: true }).fill('demo.parent36@demohigh.example');
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  const signIn = page.waitForRequest((r) => r.url().includes('/auth/v1/token') && r.method() === 'POST');
+  const signIn = page.waitForRequest((r) => r.url().includes('/functions/v1/sign-in') && r.method() === 'POST');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   expect(sentToken(await signIn)).toBe(DUMMY_TOKEN);
   await getThrough(page);

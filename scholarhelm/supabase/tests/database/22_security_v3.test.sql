@@ -244,5 +244,86 @@ select throws_ok($$select public.code_try_record('reset', 'someone', false)$$, '
 select hasnt_function('public', 'reset_code_cancel', array['text'], 'reset: the old cancel function is gone');
 select lives_ok($$select public.code_try_check('pin', 'demo-device')$$, 'reset: the PIN code waits still work');
 
+-- =====================================================================
+-- lockout (feature 4)
+-- =====================================================================
+reset role;
+-- The Edge Function calls these with the service key.
+select is((public.sign_in_check('parent_b@demo.invalid') ->> 'locked')::boolean, false, 'lockout: not locked to start with');
+select is((select count(*)::int from (select public.sign_in_record('parent_b@demo.invalid', false) from generate_series(1, 4)) x), 4, 'lockout: four wrong passwords');
+select is((public.sign_in_check('parent_b@demo.invalid') ->> 'locked')::boolean, false, 'lockout: four wrong passwords do not lock');
+select is((public.sign_in_record(' Parent_B@demo.invalid ', false) ->> 'locked')::boolean, true,
+  'lockout › fifth wrong password locks for 15 minutes (same address, any spacing or capitals)');
+select ok((public.sign_in_check('parent_b@demo.invalid') ->> 'until')::timestamptz between now() + interval '14 minutes 59 seconds' and now() + interval '15 minutes 1 second',
+  'lockout: locked for 15 minutes');
+select is((select user_id from private.account_locks where subject = private.sign_in_subject('parent_b@demo.invalid')), tests.uid('parent_b'),
+  'lockout: the lock knows the account, for the school admin');
+select ok(exists (select 1 from public.audit_log where actor_user_id = tests.uid('parent_b') and action = 'security_alert'
+  and note like 'Account locked for 15 minutes%'), 'lockout: written to the audit log');
+-- An address with no account counts and locks exactly the same way.
+select is((select count(*)::int from (select public.sign_in_record('nobody-here@demo.invalid', false), public.sign_in_record('parent_a2@demo.invalid', false)
+  from generate_series(1, 4)) x), 4, 'lockout: four wrong tries each, for an unknown address and a real one');
+select is(public.sign_in_record('nobody-here@demo.invalid', false) - 'until', public.sign_in_record('parent_a2@demo.invalid', false) - 'until',
+  'lockout › unknown email gets the same answer (locked after five, like a real account)');
+select is((public.sign_in_check('nobody-here@demo.invalid') ->> 'locked')::boolean, true, 'lockout: the unknown address is locked too');
+-- A right password clears the count (only when not locked).
+select public.sign_in_record('parent_a1@demo.invalid', false);
+select public.sign_in_record('parent_a1@demo.invalid', true);
+select is((select count(*)::int from private.sign_in_failures where subject = private.sign_in_subject('parent_a1@demo.invalid')), 0,
+  'lockout: a right password clears the count');
+-- Failures older than 15 minutes do not count.
+insert into private.sign_in_failures (subject, failed_at)
+select private.sign_in_subject('old-tries@demo.invalid'), now() - interval '16 minutes' from generate_series(1, 4);
+select is((public.sign_in_record('old-tries@demo.invalid', false) ->> 'locked')::boolean, false, 'lockout: only tries in the last 15 minutes count');
+select throws_ok($$select public.sign_in_record(null, false)$$, 'PT400', null, 'lockout: an empty address is refused');
+
+-- The hook: no new password sign-in while locked, by any route.
+select is(private.hook_custom_access_token(jsonb_build_object('user_id', tests.uid('parent_b'), 'authentication_method', 'password', 'claims', '{"sub":"x"}'::jsonb)) -> 'error' ->> 'http_code',
+  '429', 'lockout: the token hook refuses a password sign-in while locked (even straight to Supabase Auth)');
+select is(private.hook_custom_access_token(jsonb_build_object('user_id', tests.uid('parent_b'), 'authentication_method', 'totp', 'claims', '{"sub":"x"}'::jsonb)),
+  '{"claims": {"sub": "x"}}'::jsonb, 'lockout: other kinds of token (codes, refresh) are left alone');
+select is(private.hook_custom_access_token(jsonb_build_object('user_id', tests.uid('parent_a1'), 'authentication_method', 'password', 'claims', '{"sub":"y"}'::jsonb)),
+  '{"claims": {"sub": "y"}}'::jsonb, 'lockout: an account that is not locked signs in as usual, claims unchanged');
+select ok(has_function_privilege('supabase_auth_admin', 'private.hook_custom_access_token(jsonb)', 'execute'), 'lockout: Supabase Auth can run the hook');
+
+-- lockout › attempts table not readable from browser
+select ok(not has_table_privilege('anon', 'private.sign_in_failures', 'select'), 'lockout › attempts table not readable from browser (signed out)');
+select ok(not has_table_privilege('authenticated', 'private.sign_in_failures', 'select,insert,update,delete'), 'lockout: nor signed in');
+select ok(not has_table_privilege('authenticated', 'private.account_locks', 'select,insert,update,delete'), 'lockout: nor the locks table');
+select ok((select relrowsecurity from pg_class where oid = 'private.sign_in_failures'::regclass)
+      and (select relrowsecurity from pg_class where oid = 'private.account_locks'::regclass), 'lockout: row security on both tables');
+select ok(not has_function_privilege('anon', 'public.sign_in_record(text, boolean)', 'execute')
+      and not has_function_privilege('authenticated', 'public.sign_in_record(text, boolean)', 'execute')
+      and not has_function_privilege('authenticated', 'public.sign_in_check(text)', 'execute'), 'lockout: only the server can count or check');
+select ok(not has_function_privilege('authenticated', 'private.hook_custom_access_token(jsonb)', 'execute'), 'lockout: the hook is not callable from the browser');
+set local role authenticated;
+select throws_ok('select count(*) from private.sign_in_failures', '42501', null, 'lockout: reading the attempts table is refused');
+reset role;
+
+-- lockout › admin sees and unlocks own school only
+select tests.login('admin_a');
+select is((select array_agg((x ->> 'user_id')::uuid) from jsonb_array_elements(public.locked_accounts(tests.uid('school_a'))) x), array[tests.uid('parent_a2')],
+  'lockout: school A sees its own locked parent, not school B''s');
+select throws_ok(format('select public.locked_accounts(%L)', tests.uid('school_b')), 'PT403', 'not_allowed', 'lockout: another school''s list is refused');
+select throws_ok(format('select public.unlock_account(%L, %L)', tests.uid('school_a'), tests.uid('parent_b')), 'PT404', 'not_found',
+  'lockout: an account of another school cannot be unlocked through your own school');
+select throws_ok(format('select public.unlock_account(%L, %L)', tests.uid('school_b'), tests.uid('parent_b')), 'PT403', 'not_allowed',
+  'lockout: nor through the other school');
+reset role; select tests.login('admin_b');
+select is((public.locked_accounts(tests.uid('school_b')) -> 0 ->> 'user_id')::uuid, tests.uid('parent_b'), 'lockout › admin sees and unlocks own school only (sees)');
+select is(public.locked_accounts(tests.uid('school_b')) -> 0 ->> 'role', 'parent', 'lockout: with the role');
+select ok(public.unlock_account(tests.uid('school_b'), tests.uid('parent_b')), 'lockout › admin sees and unlocks own school only (unlocks)');
+select is(jsonb_array_length(public.locked_accounts(tests.uid('school_b'))), 0, 'lockout: the list is empty again');
+select throws_ok(format('select public.unlock_account(%L, %L)', tests.uid('school_b'), tests.uid('parent_b')), 'PT404', null, 'lockout: unlocking twice says not locked');
+reset role;
+select is((public.sign_in_check('parent_b@demo.invalid') ->> 'locked')::boolean, false, 'lockout: the account can sign in again');
+select ok(exists (select 1 from public.audit_log where school_id = tests.uid('school_b') and actor_user_id = tests.uid('admin_b')
+  and row_id = tests.uid('parent_b')::text and note = 'Account unlocked by a school admin'), 'lockout: the unlock is in the audit log');
+select tests.login('teacher_b');
+select throws_ok(format('select public.locked_accounts(%L)', tests.uid('school_b')), 'PT403', 'not_allowed', 'lockout: a teacher cannot see the list');
+reset role; select tests.login('admin_b', 'aal1');
+select throws_ok(format('select public.locked_accounts(%L)', tests.uid('school_b')), 'PT403', 'not_allowed', 'lockout: an admin without the code cannot either');
+reset role;
+
 select * from finish();
 rollback;
