@@ -582,6 +582,10 @@ begin
     insert into public.permission_slips (school_id, class_id, title, details, event_on, reply_by, created_by) values
       (ps, c1b, 'Visit to the fire station (DEMO)', 'A short walk with the class. Back before lunch.', today + 7, today + 4, pt);
   end if;
+  -- A released term report for Kemar (DEMO comment).
+  insert into public.report_cards (school_id, student_id, term_id, status, form_teacher_comment, published_at, published_by)
+  select s, st.id, pg_temp.u('term1'), 'published', 'A steady term (DEMO comment). Kemar works well in groups and should keep reading every night.', now(), t1
+    from public.students st where st.school_id = s and st.student_number = 'DHS-0001';
   -- Meeting times (DEMO): four 15-minute times next week.
   insert into public.meeting_slots (school_id, teacher_id, starts_at, minutes, place)
   select s, t1, ((today + 6)::timestamp + time '15:00' + make_interval(mins => g * 15)) at time zone 'America/Jamaica', 15, 'Room 7A (DEMO)'

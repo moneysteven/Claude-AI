@@ -131,5 +131,60 @@ select lives_ok(format('select public.cancel_meeting_booking(%L)', (select id fr
 select tests.login('parent_a2');
 select ok(public.book_meeting((select id from slot1), tests.uid('student_a1')) is not null, 'meetings: a cancelled time can be booked again');
 
+-- =====================================================================
+-- summary › weekly card per child
+-- =====================================================================
+select tests.login('parent_a1');
+select is(jsonb_array_length(public.weekly_summary() -> 'children'), 1, 'summary › weekly card per child');
+select is(public.weekly_summary() -> 'children' -> 0 ->> 'student_id', tests.uid('student_a1')::text, 'summary: the card is for the parent''s own child');
+select ok(public.weekly_summary() -> 'children' -> 0 ? 'attendance' and public.weekly_summary() -> 'children' -> 0 ? 'homework'
+          and public.weekly_summary() -> 'children' -> 0 ? 'marks' and public.weekly_summary() -> 'children' -> 0 ? 'merits'
+          and public.weekly_summary() -> 'children' -> 0 ? 'attention', 'summary: attendance, homework, marks, merits and needs-attention');
+select ok(not (public.weekly_summary() -> 'children' -> 0 -> 'attention' ? 'slip'), 'summary: a permission slip already answered does not need the parent');
+reset role;
+delete from public.permission_slip_replies where student_id = tests.uid('student_a1');
+select tests.login('parent_a1');
+select ok(public.weekly_summary() -> 'children' -> 0 -> 'attention' ? 'slip', 'summary: an unanswered permission slip needs the parent');
+select tests.login('parent_b');
+select ok(not (public.weekly_summary()::text like '%' || tests.uid('student_a1')::text || '%'), 'summary: another family''s child is never in it');
+select tests.login('teacher_a1');
+select is(jsonb_array_length(public.weekly_summary() -> 'children'), 0, 'summary: staff get no family cards');
+
+-- =====================================================================
+-- report › parent sees released term report only
+-- =====================================================================
+select tests.login('parent_a1');
+select throws_ok(format('select public.term_report(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT404', null,
+  'report: a draft report is not shown to the family');
+select throws_ok(format('select public.save_report_card(%L, %L, %L)', tests.uid('student_a1'), tests.uid('term_a'), 'Lovely.'), 'PT403', null,
+  'report: a parent cannot write the report');
+select tests.login('teacher_a2');
+select throws_ok(format('select public.save_report_card(%L, %L, %L)', tests.uid('student_a1'), tests.uid('term_a'), 'Not my class.'), 'PT403', null,
+  'report: only the form teacher or admin writes it');
+select tests.login('teacher_a1');
+select lives_ok(format('select public.save_report_card(%L, %L, %L)', tests.uid('student_a1'), tests.uid('term_a'), 'A steady term. Keep reading every night.'),
+  'report: the form teacher saves a draft');
+select is(public.term_report(tests.uid('student_a1'), tests.uid('term_a')) ->> 'status', 'draft', 'report: the teacher sees the draft');
+select is(public.report_class_list(tests.uid('class_7a'), tests.uid('term_a')) -> 0 ? 'status', true, 'report: the form class list shows each report''s state');
+select tests.login('parent_a1');
+select throws_ok(format('select public.term_report(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT404', null,
+  'report: still hidden from the family while it is a draft');
+select tests.login('teacher_a1');
+select lives_ok(format('select public.save_report_card(%L, %L, %L, true)', tests.uid('student_a1'), tests.uid('term_a'), 'A steady term. Keep reading every night.'),
+  'report: the form teacher releases it');
+select tests.login('parent_a1');
+select is(public.term_report(tests.uid('student_a1'), tests.uid('term_a')) ->> 'comment', 'A steady term. Keep reading every night.',
+  'report › parent sees released term report only');
+select ok(jsonb_typeof(public.term_report(tests.uid('student_a1'), tests.uid('term_a')) -> 'subjects') = 'array', 'report: subjects and marks are on it');
+select throws_ok(format('select public.term_report(%L, %L)', tests.uid('student_a2'), tests.uid('term_a')), 'PT403', null,
+  'report: a parent cannot read another family''s report');
+select tests.login('student_a1');
+select is(public.term_report(tests.uid('student_a1'), tests.uid('term_a')) ->> 'status', 'published', 'report: the student reads their own released report');
+select tests.login('parent_b');
+select throws_ok(format('select public.term_report(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT403', null,
+  'report: another school''s family cannot read it');
+reset role;
+select ok(exists (select 1 from public.notifications where user_id = tests.uid('parent_a1') and kind = 'term_report'), 'report: the family is told when it is released');
+
 select * from finish();
 rollback;

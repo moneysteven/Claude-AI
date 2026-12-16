@@ -1,5 +1,5 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
+import { Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
 import { Button, Card, ListRow, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { ROLE_LABEL, type Role } from '../../lib/types';
@@ -30,13 +30,14 @@ export function schoolLifeRows(role: Role | undefined): { to: string; title: str
     { to: '/summary', title: t('life.summary'), detail: t('life.summaryDetail') },
     { to: '/slips', title: t('life.slips'), detail: family ? t('life.slipsDetailFamily') : t('life.slipsDetailStaff') },
     { to: '/meetings', title: t('life.meetings'), detail: family ? t('life.meetingsDetailFamily') : t('life.meetingsDetailStaff') },
+    { to: '/progress', title: t('life.progress'), detail: t('life.progressDetail') },
     { to: '/report', title: t('life.report'), detail: family ? t('life.reportDetailFamily') : t('life.reportDetailStaff') },
     { to: '/search', title: t('life.search'), detail: t('life.searchDetail') },
   ];
   return rows.filter((r) => allowed.includes(r.to));
 }
 
-const LIFE_ICON = { '/calendar': CalendarDays, '/summary': Newspaper, '/slips': FileSignature, '/meetings': UsersIcon, '/report': FileText, '/search': SearchIcon } as const;
+const LIFE_ICON = { '/calendar': CalendarDays, '/summary': Newspaper, '/progress': Send, '/slips': FileSignature, '/meetings': UsersIcon, '/report': FileText, '/search': SearchIcon } as const;
 
 const ACADEMIC_ICON = { '/sba': ClipboardList, '/study': BookOpenCheck, '/merits': Award, '/early-warning': TriangleAlert } as const;
 

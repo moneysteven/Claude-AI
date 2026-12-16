@@ -134,3 +134,52 @@ test.describe.serial('step 4b meetings', () => {
     await noSeriousA11yProblems(page);
   });
 });
+
+test.describe.serial('step 4b summary and report', () => {
+  test('summary › weekly card per child', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/more');
+    await page.getByRole('link', { name: /Weekly summary/ }).click();
+    const kids = Number(sql(`select count(*) from public.guardian_links g join auth.users u on u.id = g.guardian_user_id where u.email = 'demo.parent@demohigh.example' and g.deleted_at is null`));
+    await expect(page.locator('[data-week-card]')).toHaveCount(kids);
+    const first = page.locator('[data-week-card]').first();
+    for (const label of ['Attendance', 'Homework', 'Merit points', 'Marks']) await expect(first.getByText(label, { exact: true })).toBeVisible();
+    // The unanswered DEMO permission slip needs the parent.
+    await expect(page.getByRole('link', { name: 'A permission slip is waiting for your answer' }).first()).toBeVisible();
+    await noSeriousA11yProblems(page);
+    await page.getByRole('button', { name: 'Previous week' }).click();
+    await expect(page.locator('[data-week-card]')).toHaveCount(kids);
+  });
+
+  test('summary › teacher sends progress to parent', async ({ page }) => {
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
+    await getThrough(page);
+    await page.goto('/more');
+    await page.getByRole('link', { name: /Send progress to parents/ }).click();
+    const before = Number(sql(`select count(*) from public.progress_reports`));
+    await page.getByRole('button', { name: /^Send .*'s report$/ }).first().click();
+    await page.getByRole('button', { name: 'Yes, send' }).click();
+    await expect(page.getByText(/^Sent to .*'s parents\.$/)).toBeVisible();
+    expect(Number(sql(`select count(*) from public.progress_reports`))).toBe(before + 1);
+    expect(Number(sql(`select count(*) from public.notifications where kind = 'progress_report' and created_at > now() - interval '2 minutes'`))).toBeGreaterThan(0);
+  });
+
+  test('report › parent reads the released report with a print view', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/report');
+    await page.getByLabel('Child').selectOption({ label: 'Kemar Demofamily' }).catch(() => undefined);
+    const report = page.locator('[data-report]');
+    await expect(report).toContainText('Report for Christmas term');
+    await expect(report).toContainText('A steady term (DEMO comment)');
+    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible();
+    await noSeriousA11yProblems(page);
+    // The other child's report is not released: the family sees "not ready".
+    if (await page.getByLabel('Child').isVisible()) {
+      const other = (await page.getByLabel('Child').locator('option').allTextContents()).find((x) => !x.startsWith('Kemar'))!;
+      await page.getByLabel('Child').selectOption({ label: other });
+      await expect(page.getByText("This term's report is not ready yet. The school will tell you when it is.")).toBeVisible();
+    }
+  });
+});
