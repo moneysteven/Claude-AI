@@ -294,12 +294,14 @@ begin
     (s, 'Staff briefing (DEMO)', 'Short staff briefing tomorrow at 7:40 am in the staff room.', 'staff', now() - interval '3 hours', admin_u);
   insert into public.notices (school_id, title, body, audience, class_id, publish_at, created_by)
   values (s, '7A library visit (DEMO)', '7A visits the library on Wednesday during period 3. Bring your library card.', 'class', class_ids[1], now() - interval '5 hours', teacher[1]);
-  insert into public.calendar_events (school_id, title, starts_at, ends_at, all_day, audience, created_by) values
-    (s, 'End of term (DEMO date)', '2026-12-18 08:00-05', '2026-12-18 12:00-05', true, 'everyone', admin_u),
-    (s, 'Term starts (DEMO date)', '2027-01-06 08:00-05', '2027-01-06 15:00-05', true, 'everyone', admin_u),
-    (s, 'Parent-teacher meeting (DEMO date)', '2027-01-21 16:00-05', '2027-01-21 18:00-05', false, 'parents', admin_u),
-    (s, 'Sports day (DEMO date)', '2027-02-19 08:00-05', '2027-02-19 15:00-05', true, 'everyone', admin_u),
-    (s, 'Mid-term exams begin (DEMO date)', '2027-03-01 08:00-05', '2027-03-01 15:00-05', true, 'students', admin_u);
+  insert into public.calendar_events (school_id, title, starts_at, ends_at, all_day, audience, created_by, kind) values
+    (s, 'End of term (DEMO date)', '2026-12-18 08:00-05', '2026-12-18 12:00-05', true, 'everyone', admin_u, 'event'),
+    (s, 'Christmas concert (DEMO date)', '2026-12-17 17:00-05', '2026-12-17 19:00-05', false, 'everyone', admin_u, 'event'),
+    (s, 'Christmas holiday (DEMO dates)', '2026-12-21 08:00-05', '2027-01-05 15:00-05', true, 'everyone', admin_u, 'holiday'),
+    (s, 'Term starts (DEMO date)', '2027-01-06 08:00-05', '2027-01-06 15:00-05', true, 'everyone', admin_u, 'event'),
+    (s, 'Parent-teacher meeting (DEMO date)', '2027-01-21 16:00-05', '2027-01-21 18:00-05', false, 'parents', admin_u, 'meeting'),
+    (s, 'Sports day (DEMO date)', '2027-02-19 08:00-05', '2027-02-19 15:00-05', true, 'everyone', admin_u, 'sports'),
+    (s, 'Mid-term exams begin (DEMO date)', '2027-03-01 08:00-05', '2027-03-01 15:00-05', true, 'students', admin_u, 'exam');
 
   -- Fees (DEMO amounts, not a real school's fees). Every pupil owes the
   -- school fee. Kemar has paid part of it, Jaheim all of it. Receipts

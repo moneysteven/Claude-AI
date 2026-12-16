@@ -1,9 +1,9 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
+import { CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
 import { Button, Card, ListRow, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { ROLE_LABEL, type Role } from '../../lib/types';
-import { ACADEMICS } from '../../lib/nav';
+import { ACADEMICS, SCHOOL_LIFE } from '../../lib/nav';
 import { useSchoolKind } from '../../lib/schoolKind';
 import { t } from '../../lib/i18n';
 
@@ -21,6 +21,23 @@ export function academicRows(role: Role | undefined, primary = false): { to: str
   return rows.filter((r) => allowed.includes(r.to) && !(primary && r.to === '/sba' && role !== 'parent'));
 }
 
+/** Step 4b: the School life rows a role can use, in order. */
+export function schoolLifeRows(role: Role | undefined): { to: string; title: string; detail: string }[] {
+  const allowed: string[] = role && role in SCHOOL_LIFE ? SCHOOL_LIFE[role as keyof typeof SCHOOL_LIFE] : [];
+  const family = role === 'student' || role === 'parent';
+  const rows = [
+    { to: '/calendar', title: t('life.calendar'), detail: t('life.calendarDetail') },
+    { to: '/summary', title: t('life.summary'), detail: t('life.summaryDetail') },
+    { to: '/slips', title: t('life.slips'), detail: family ? t('life.slipsDetailFamily') : t('life.slipsDetailStaff') },
+    { to: '/meetings', title: t('life.meetings'), detail: family ? t('life.meetingsDetailFamily') : t('life.meetingsDetailStaff') },
+    { to: '/report', title: t('life.report'), detail: family ? t('life.reportDetailFamily') : t('life.reportDetailStaff') },
+    { to: '/search', title: t('life.search'), detail: t('life.searchDetail') },
+  ];
+  return rows.filter((r) => allowed.includes(r.to));
+}
+
+const LIFE_ICON = { '/calendar': CalendarDays, '/summary': Newspaper, '/slips': FileSignature, '/meetings': UsersIcon, '/report': FileText, '/search': SearchIcon } as const;
+
 const ACADEMIC_ICON = { '/sba': ClipboardList, '/study': BookOpenCheck, '/merits': Award, '/early-warning': TriangleAlert } as const;
 
 export function More() {
@@ -37,6 +54,15 @@ export function More() {
             <div className="divide-y divide-line">
               {academics.map((r) => (
                 <ListRow key={r.to} to={r.to} icon={ACADEMIC_ICON[r.to as keyof typeof ACADEMIC_ICON]} title={r.title} detail={r.detail} />
+              ))}
+            </div>
+          </Card>
+        )}
+        {schoolLifeRows(active?.role).length > 0 && (
+          <Card title={t('life.title')}>
+            <div className="divide-y divide-line">
+              {schoolLifeRows(active?.role).map((r) => (
+                <ListRow key={r.to} to={r.to} icon={LIFE_ICON[r.to as keyof typeof LIFE_ICON]} title={r.title} detail={r.detail} />
               ))}
             </div>
           </Card>

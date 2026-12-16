@@ -91,6 +91,14 @@ export const ACADEMICS: Record<'student' | 'parent' | 'teacher' | 'school_admin'
   school_admin: ['/merits', '/early-warning'],
 };
 
+/** Step 4b: the School life pages each role may open (a card in More / Me). */
+export const SCHOOL_LIFE: Record<'student' | 'parent' | 'teacher' | 'school_admin', string[]> = {
+  student: ['/calendar'],
+  parent: ['/calendar'],
+  teacher: ['/calendar'],
+  school_admin: ['/calendar'],
+};
+
 /** Every route a role may open (tabs plus pages reached from them). */
 export function allowedPaths(role: Role): string[] {
   const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications', '/broadcast'];
@@ -101,7 +109,8 @@ export function allowedPaths(role: Role): string[] {
     parent: ['/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
     student: ['/marks', '/bus', ...ACADEMICS.student],
   };
-  return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? [])])];
+  const life = role in SCHOOL_LIFE ? SCHOOL_LIFE[role as keyof typeof SCHOOL_LIFE] : [];
+  return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? []), ...life])];
 }
 
 /** Is this path the tab itself or a page under it? */
