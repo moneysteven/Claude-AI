@@ -64,7 +64,7 @@ export default function People() {
     setBusy(false);
     setCodeFor(null);
     if (error) { setDone({ ok: false, text: friendlyError(error) }); return; }
-    const r = data as { name: string; login: string; code: string; expires_at: string };
+    const r = data as { setup_id: string; name: string; login: string; code: string; expires_at: string };
     setNewCode({ ...r, kind: kind === 'students' ? 'student' : 'parent', ok: true,
       student_number: kind === 'students' ? (p.detail ?? '').split(' · ').pop() ?? null : null });
   }

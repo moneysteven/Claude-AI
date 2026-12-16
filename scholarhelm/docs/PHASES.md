@@ -424,6 +424,7 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 3. **Excel (.xlsx) files in the people import.** Read on the admin's computer with one small pinned zip library (fflate 0.8.3, MIT) and our own reading of the sheet XML and the shared text list. Limits: file 2 MB, unpacked 8 MB an entry and 20 MB in all (stops as soon as it passes), 2,000 zip entries, 50 sheets, 1,000 rows, 50 columns; a DOCTYPE or ENTITY is refused; a formula cell refuses the whole file; cells starting with = + - @, tab or carriage return are still refused by the server in free-text columns; the same fresh sign-in check before accounts are made.
 4. **Parents and their children in one import file.** A parent row's Children column can name a student in the same file. The whole file is checked first; students are made first, then parents; if any account cannot be made, every account made in that call is undone (`accounts_undo`), so an import is all or nothing. The import screen's wording says so.
 5. **Term report as a PDF.** "Download PDF" beside "Print" for parents and for staff who teach the child (or the admin); a fresh sign-in first (the existing "Confirm it's you"), released reports only, every download in the audit log. The PDF is written by a small PDF writer in the app (`app/src/lib/pdf.ts`, no package): real text in the fonts every PDF reader has, A4, more pages when needed, "Demo data - not real" on demo reports, and who downloaded it and when. Students read and print only. The print view stays.
+6. **Sending set-up codes.** "Share by WhatsApp" on each code and each import slip: a free wa.me link with the first name, the code, the set-up address and the last day, nothing else about the person. Email through Resend from the `send-setup-code` Edge Function, only to the address the account signs in with, off until the owner sets `RESEND_API_KEY` and `SETUP_EMAIL_FROM`; while off the button is hidden and the screen says codes are handed over in person, by WhatsApp or on a printed slip. No SMS. The code is never logged.
 
 **Acceptance tests (step 4c)**
 - `slips › answer needs a signature` (pgTAP, API)
@@ -458,6 +459,16 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 - `report › the PDF has real text, not a picture` (unit)
 - `report › parent downloads the term report as a PDF` (Playwright)
 - `report › a student reads and prints but has no download` (Playwright)
+- `codes › WhatsApp message has the first name and code, no surname or email` (unit)
+- `codes › a student message names the school code, not the student number` (unit)
+- `codes › email is off until the owner sets the Resend key` (API, Deno)
+- `codes › email answers email_off while it is off` (API)
+- `codes › the email can go only to the address the account signs in with` (API)
+- `codes › a wrong code cannot be emailed` (API)
+- `codes › students have no email: refused` (API)
+- `codes › another school's admin cannot email the code` (API)
+- `codes › the code is never written to the audit log` (API)
+- `codes › share the set-up code by WhatsApp; email hidden while off` (Playwright)
 - `calendar › dots are the brand green (Day)` and `(Night)`: the dot uses the brand green token, at least 3:1 against the card (Playwright)
 
 ---

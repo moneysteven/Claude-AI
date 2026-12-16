@@ -106,6 +106,46 @@ test.describe.serial('step 4c import', () => {
   });
 });
 
+test.describe.serial('step 4c set-up codes', () => {
+  test.beforeAll(removeE2eAccounts);
+  test.afterAll(removeE2eAccounts);
+
+  test('codes › share the set-up code by WhatsApp; email hidden while off', async ({ page }) => {
+    const email = `share.e2e${Date.now() % 100000}@demo.example`;
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
+    await getThrough(page);
+    await page.goto('/people');
+    await page.getByRole('link', { name: 'Invite a parent' }).click();
+    await page.getByLabel('Child').fill('DHS-0003');
+    await page.getByRole('button', { name: 'Find' }).click();
+    await page.getByRole('button', { name: /Mockley, Tyrese/ }).click();
+    await page.getByLabel('First name').fill('Shanice');
+    await page.getByLabel('Last name').fill('Mockley');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel(/Mobile number/).fill('+1 876 555 0143');
+    await page.getByLabel('Relationship').selectOption('guardian');
+    await page.getByRole('button', { name: 'Make set-up code' }).click();
+    const shown = page.locator('[data-setup-code]');
+    await expect(shown).toBeVisible({ timeout: 20_000 });
+    const code = (await shown.textContent())!.trim();
+    const wa = page.getByRole('link', { name: 'Share by WhatsApp: the set-up code for Shanice Mockley' });
+    await expect(wa).toBeVisible();
+    const href = (await wa.getAttribute('href'))!;
+    expect(href.startsWith('https://wa.me/18765550143?text=')).toBe(true);
+    const text = decodeURIComponent(href.split('?text=')[1]!);
+    expect(text).toContain('Hello Shanice,');
+    expect(text).toContain(code);
+    expect(text).toContain('/set-up');
+    expect(text).not.toContain('Mockley');
+    expect(text).not.toContain(email);
+    expect((await wa.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Email is off here (no Resend key): no button, and the screen says how codes are handed over.
+    await expect(page.locator('[data-hand-over]')).toHaveText(/handed over in person, by WhatsApp or on a printed slip/);
+    await expect(page.locator('[data-email-code]')).toHaveCount(0);
+    await noSeriousA11yProblems(page);
+  });
+});
+
 test.describe('step 4c report download', () => {
   test('report › parent downloads the term report as a PDF', async ({ page }) => {
     await signInWithEmail(page, 'demo.parent@demohigh.example');

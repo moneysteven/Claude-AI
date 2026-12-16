@@ -177,6 +177,50 @@ async function reportDownload() {
   check(r.status !== 200, 'report: the download is POST only (API)', show(r));
 }
 
+async function setupCodes() {
+  const school = ctx.school;
+  const n = String(stamp % 100000).padStart(5, '0');
+  let r = await fn('create_accounts', { school_id: school, source: 'invite',
+    people: [{ kind: 'parent', first_name: 'Pearl', last_name: 'Apisharecode', email: `api-step4c-pearl-${stamp}@example.test`, children: 'DHS-0001', relationship: 'aunt' }] }, ctx.admin.token);
+  const a = r.json?.accounts?.[0];
+  for (const x of r.json?.accounts ?? []) made.push(sql(`select id from auth.users where email = '${x.login}'`));
+  check(r.status === 200 && /^[0-9a-f-]{36}$/.test(a?.setup_id ?? '') && a?.code, 'codes: the made account carries its set-up id (API)', show(r));
+  r = await fn('create_accounts', { school_id: school, source: 'import',
+    people: [{ kind: 'student', first_name: 'Sam', last_name: 'Apisharecode', student_number: `API-${n}9`, class: '7A' }] }, ctx.admin.token);
+  const st = r.json?.accounts?.[0];
+  for (const x of r.json?.accounts ?? []) made.push(sql(`select id from auth.users where email = '${x.login}'`));
+
+  r = await fn('send-setup-code', { action: 'status' }, ctx.admin.token);
+  check(r.status === 200 && r.json?.email === false, 'codes › email is off until the owner sets the Resend key (API)', show(r));
+  r = await fn('send-setup-code', { action: 'status' });
+  check(r.status === 401, 'codes: signed out, the status is not given (API)', show(r));
+  r = await fn('send-setup-code', { action: 'email', setup_id: a?.setup_id, code: a?.code }, ctx.admin.token);
+  check(r.status === 503 && r.json?.error === 'email_off', 'codes › email answers email_off while it is off (API)', show(r));
+  r = await fn('send-setup-code', { action: 'email', setup_id: a?.setup_id, code: 'not a code' }, ctx.admin.token);
+  check(r.status === 400, 'codes: a badly shaped code is refused before anything else (API)', show(r));
+
+  r = await rpc('setup_code_for_email', { p_setup: a?.setup_id, p_code: a?.code }, ctx.admin.token);
+  check(r.status === 200 && r.json?.email === `api-step4c-pearl-${stamp}@example.test` && r.json?.first_name === 'Pearl',
+    'codes › the email can go only to the address the account signs in with (API)', show(r));
+  const wrong = (a?.code ?? '').startsWith('A') ? 'BBBBB-BBBBB' : 'AAAAA-AAAAA';
+  r = await rpc('setup_code_for_email', { p_setup: a?.setup_id, p_code: wrong }, ctx.admin.token);
+  check(r.status === 403, 'codes › a wrong code cannot be emailed (API)', show(r));
+  r = await rpc('setup_code_for_email', { p_setup: st?.setup_id, p_code: st?.code }, ctx.admin.token);
+  check(r.status === 400, 'codes › students have no email: refused (API)', show(r));
+  r = await rpc('setup_code_for_email', { p_setup: a?.setup_id, p_code: a?.code }, ctx.parent2?.token ?? ANON);
+  check(r.status === 401 || r.status === 403, 'codes: a parent cannot email a code (API)', show(r));
+  if (ctx.otherSchool) {
+    const other = await person('otheradmin', ctx.otherSchool, 'school_admin');
+    r = await rpc('setup_code_for_email', { p_setup: a?.setup_id, p_code: a?.code }, other.token);
+    check(r.status === 403, 'codes › another school\'s admin cannot email the code (API)', show(r));
+  }
+  const raw = (a?.code ?? '').replace('-', '');
+  check(sql(`select count(*) from public.audit_log where coalesce(new_data::text, '') || coalesce(note, '') ilike '%${raw}%'`) === '0',
+    'codes › the code is never written to the audit log (API)');
+  check(sql(`select count(*) from public.audit_log where row_id = '${a?.setup_id}' and note = 'Set-up code sent by email'`) === '1',
+    'codes: the email check is audit-logged (API)');
+}
+
 async function main() {
   ctx.school = sql(`select id from public.schools where short_code = 'DHS' and is_demo`);
   if (!ctx.school) throw new Error('Load the demo first (./scripts/load-demo.sh).');
@@ -185,6 +229,8 @@ async function main() {
   await slips();
   await oneFileImport();
   await reportDownload();
+  ctx.otherSchool = sql(`select id from public.schools where is_demo and short_code <> 'DHS' order by short_code limit 1`);
+  await setupCodes();
 }
 
 async function cleanup() {

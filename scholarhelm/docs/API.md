@@ -429,6 +429,21 @@ A used code never works again. `people_new_setup_code(p_school, p_user)` (school
 
 Families and students get `not_allowed` from `staff_search`, `homework_handins`, `report_class_list` and the staff lists.
 
+### Sending set-up codes (step 4c)
+
+WhatsApp needs no server: the app builds a `https://wa.me/<number>?text=...` link (or `https://wa.me/?text=...` with no number) holding the first name, the code, the set-up address and the last day.
+
+Edge Function `send-setup-code` (gateway JWT check off; it checks the person itself), POST JSON:
+
+| Body | Who | Answer |
+|---|---|---|
+| `{action: 'status'}` | any signed-in person (checked with Supabase Auth) | `{email: boolean}`: true only when `RESEND_API_KEY`, `SETUP_EMAIL_FROM` and an https address in `APP_ORIGINS` are set. 401 `not_signed_in` without a valid token |
+| `{action: 'email', setup_id, code}` | the school admin, with their own token | 400 `invalid_input` for a badly shaped id or code; 503 `email_off` while off; otherwise asks `setup_code_for_email` as the admin, then sends one plain-text email through `https://api.resend.com/emails`: 200 `{sent: true}` or 502 `email_not_sent` |
+
+`setup_code_for_email(p_setup, p_code)` (authenticated): school admin of that set-up's school, fresh sign-in, 60 an hour; refuses students and hidden student addresses (`invalid_input`), and a used, voided, expired or wrong code (`not_allowed`); writes "Set-up code sent by email" to the audit log (never the code) and returns `{email, first_name, school, expires_at}`, the address the account signs in with. So the email can go to nobody else.
+
+`create_accounts` now also returns `setup_id` for each account made (`people_new_setup_code` already did).
+
 ### Hidden roles off on the server
 
 `private.role_switches` holds `driver` and `ministry_viewer`, both off. While off, `rls.role_enabled` is false, every driver and Ministry function answers `not_allowed`, and their read rules match nothing. The test runners switch them on for the older tests that check how they work, and off again at the end.

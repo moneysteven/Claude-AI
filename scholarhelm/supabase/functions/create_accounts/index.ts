@@ -58,7 +58,7 @@ async function handle(req: Request): Promise<Response> {
       return reply(req, 502, { error: 'import_undone', row: a.row });
     }
     made.push({ setup: a.setup_id, user: id });
-    accounts.push({ row: a.row, name: a.name, kind: a.kind, ok: true, login: a.login, code: a.code, expires_at: a.expires_at,
+    accounts.push({ row: a.row, setup_id: a.setup_id, name: a.name, kind: a.kind, ok: true, login: a.login, code: a.code, expires_at: a.expires_at,
                     class: a.class, student_number: a.student_number });
   }
   return reply(req, 200, { accounts });

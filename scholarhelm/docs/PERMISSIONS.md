@@ -48,7 +48,7 @@ Key: **R** read, **W** change (always through a server function), **own** themse
 | Privacy: consent, data requests | no | R, W own | no | R school; W work the request |
 | Audit log | no | no | no | R school through `audit_search` (each search logged) |
 | Notifications | R, W own | R, W own | R, W own | R, W own |
-| Accounts and set-up codes (step 4) | W own password with own code | W own password with own code | W own password with own code | W create parents, students and staff (invite or import, fresh sign-in), W new code; R the code once, on screen or printed slip |
+| Accounts and set-up codes (step 4) | W own password with own code | W own password with own code | W own password with own code | W create parents, students and staff (invite or import, fresh sign-in), W new code; R the code once, on screen or printed slip; share it by WhatsApp (the admin sends it); email it (step 4c, when switched on) only to the address the account signs in with, never to a student, after a fresh sign-in |
 | School calendar (step 4b) | R own school (own audience) | R child's school | R school | R, W events (term dates, holidays, exams, events) |
 | Permission slips (step 4b, signed since 4c) | no | R child's slips and own signed answers; W Yes or No for own child, signed (name, parent or guardian line, drawing or typed name) | R, W send to classes taught; R who answered with each signature; W one reminder | R school, with signatures; W send to any class |
 | Parent and teacher meetings (step 4b) | no | R open times at their child's school; W book with their child's teachers only (one per slot, one per teacher per child), cancel own | R, W own slots; R own bookings; W cancel | no (a school admin who also teaches uses the teacher side) |

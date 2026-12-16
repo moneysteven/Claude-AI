@@ -38,4 +38,16 @@ export const STEP4C_EN = {
   'rep.downloadHelp': 'You are asked to confirm it is you first. Each download is recorded.',
   'rep.downloaded': 'The report is saved as a PDF.',
   'rep.downloadNotDone': 'Not downloaded',
+  // Sending set-up codes
+  'code.whatsAppLabel': 'Share by WhatsApp: the set-up code for {name}',
+  'code.whatsAppText': 'Hello {first}, your ScholarHelm JA set-up code is {code}. Open {link}, enter the email address you gave the school and the code, then choose a password. The code works once, until {date}.',
+  'code.whatsAppStudentText': 'Hello {first}, your ScholarHelm JA set-up code is {code}. Open {link}, choose Student, enter your school code {school}, your student number and the code, then choose a password. The code works once, until {date}.',
+  'code.whatsAppHelp': 'WhatsApp opens with the message filled in. Only the first name, the code and the set-up address are in it. You choose the chat and press send.',
+  'code.handOver': 'Codes are handed over in person, by WhatsApp or on a printed slip. Email is not set up for this school yet.',
+  'code.email': 'Send by email',
+  'code.emailLabel': 'Send by email: the set-up code for {name}',
+  'code.emailHelp': 'The email goes only to the address this account signs in with.',
+  'code.emailSent': 'The code was sent by email to the address this account signs in with.',
+  'code.emailOff': 'Email is not set up. Hand the code over in person, by WhatsApp or on a printed slip.',
+  'code.emailNotSent': 'The email could not be sent. Hand the code over in person, by WhatsApp or on a printed slip.',
 } as const;

@@ -226,5 +226,41 @@ reset role;
 select is((select count(*)::int from public.audit_log where action = 'export' and table_name = 'report_cards' and actor_user_id = tests.uid('parent_a1')), 2,
   'report › each download is in the audit log');
 
+-- ---------------------------------------------------------------
+-- Set-up codes by email: only to the account's own address
+-- ---------------------------------------------------------------
+reset role;
+insert into private.account_setups (id, school_id, kind, login_email, first_name, last_name, user_id, code_hash, source, expires_at, created_by)
+values ('5e7c0de0-0000-4000-8000-000000000001', tests.uid('school_a'), 'parent', 'codes.parent@example.test', 'Coral', 'Testfamily',
+        tests.uid('parent_a2'), private.setup_code_hash('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE23456'), 'new_code', now() + interval '7 days', tests.uid('admin_a')),
+       ('5e7c0de0-0000-4000-8000-000000000002', tests.uid('school_a'), 'student', 'x1@sa.students.scholarhelm.invalid', 'Sol', 'Testfamily',
+        tests.uid('student_a1'), private.setup_code_hash('5e7c0de0-0000-4000-8000-000000000002', 'ABCDE23456'), 'new_code', now() + interval '7 days', tests.uid('admin_a'));
+select tests.login('admin_a');
+select is(public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'abcde-23456') ->> 'email', 'codes.parent@example.test',
+  'codes › the email can go only to the address the account signs in with');
+select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE-23457')$$, 'PT403', null,
+  'codes › a wrong code cannot be emailed');
+select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000002', 'ABCDE-23456')$$, 'PT400', null,
+  'codes › students have no email: refused');
+select tests.login('admin_a', 'aal2', '10 minutes');
+select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE-23456')$$, 'PT403', 'reauth_required',
+  'codes: emailing a code needs a fresh sign-in');
+select tests.login('admin_b');
+select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE-23456')$$, 'PT403', null,
+  'codes › another school''s admin cannot email the code');
+select tests.login('teacher_a1');
+select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE-23456')$$, 'PT403', null,
+  'codes: a teacher cannot email a code');
+reset role;
+update private.account_setups set used_at = now() where id = '5e7c0de0-0000-4000-8000-000000000001';
+select tests.login('admin_a');
+select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE-23456')$$, 'PT403', null,
+  'codes: a used code cannot be emailed');
+reset role;
+select is((select count(*)::int from public.audit_log where row_id = '5e7c0de0-0000-4000-8000-000000000001' and note = 'Set-up code sent by email'), 1,
+  'codes: the email check is audit-logged');
+select is((select count(*)::int from public.audit_log where coalesce(new_data::text, '') || coalesce(note, '') ilike '%ABCDE%'), 0,
+  'codes › the code is never written to the audit log');
+
 select * from finish();
 rollback;

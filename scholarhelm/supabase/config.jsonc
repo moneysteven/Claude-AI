@@ -509,6 +509,7 @@
   "functions": {
     "create_accounts": { "verify_jwt": false },
     "pin": { "verify_jwt": false },
+    "send-setup-code": { "verify_jwt": false },
     "set-up": { "verify_jwt": false },
     "sign-in": { "verify_jwt": false },
     "unlock": { "verify_jwt": false },
