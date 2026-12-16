@@ -93,7 +93,7 @@ export function PasswordStrength({ password, context }: { password: string; cont
         ))}
       </div>
       <p className="text-caption">
-        <span className="font-semibold">Strength: {c.label}.</span> {c.tips[0] ?? 'Good choice.'}
+        <span className="font-semibold">{t('sPasswordScreens.strength')} {c.label}.</span> {c.tips[0] ?? 'Good choice.'}
       </p>
     </div>
   );
@@ -152,13 +152,13 @@ export function NewPasswordForm({ onDone }: { onDone: () => void }) {
   return (
     <>
     <form onSubmit={submit} noValidate className="space-y-4">
-      <PasswordField label="New password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)}
+      <PasswordField label={t('sPasswordScreens.newPassword')} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)}
         help={t('password.rule')} error={errs.pw} />
       <PasswordStrength password={pw} context={context} />
-      <PasswordField label="Type it again" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={errs.pw2} />
-      {error && <Alert tone="error" title="Password not changed">{error}</Alert>}
+      <PasswordField label={t('setup.password2')} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={errs.pw2} />
+      {error && <Alert tone="error" title={t('sPasswordScreens.passwordNotChanged')}>{error}</Alert>}
       <Button type="submit" full icon={KeyRound} busy={busy}>
-        Save new password
+        {t('sPasswordScreens.saveNewPassword')}
       </Button>
     </form>
     {fresh.dialog}

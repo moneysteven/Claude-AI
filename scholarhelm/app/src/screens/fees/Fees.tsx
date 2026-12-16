@@ -12,6 +12,7 @@ import { formatDay, formatMoney, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
+import { t } from '../../lib/i18n';
 
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'cheque' | 'card_in_person' | 'online';
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
@@ -51,35 +52,35 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Charged" value={formatMoney(Number(s.charged))} />
-        <Stat label="Paid" value={formatMoney(Number(s.paid))} tone="ok" />
-        <Stat label="To pay" value={formatMoney(Math.max(0, Number(s.balance)))} tone={Number(s.balance) > 0 ? 'warn' : 'ok'} />
+        <Stat label={t('sFees.charged')} value={formatMoney(Number(s.charged))} />
+        <Stat label={t('sFees.paid')} value={formatMoney(Number(s.paid))} tone="ok" />
+        <Stat label={t('sFees.toPay')} value={formatMoney(Math.max(0, Number(s.balance)))} tone={Number(s.balance) > 0 ? 'warn' : 'ok'} />
       </div>
-      <Card title="Charges">
-        {s.charges.length === 0 ? <p className="text-ink-600">No fees charged.</p> : (
+      <Card title={t('sFees.charges')}>
+        {s.charges.length === 0 ? <p className="text-ink-600">{t('sFees.noFeesCharged')}</p> : (
           <ul className="divide-y divide-line">
             {s.charges.map((c) => (
               <li key={c.id} className="flex justify-between gap-3 py-2">
-                <span>{c.name}{c.due_on && <span className="block text-caption text-ink-600">Due {formatDay(c.due_on)}</span>}</span>
+                <span>{c.name}{c.due_on && <span className="block text-caption text-ink-600">{t('sFees.due')} {formatDay(c.due_on)}</span>}</span>
                 <span className="font-semibold">{formatMoney(Number(c.amount_jmd))}</span>
               </li>
             ))}
           </ul>
         )}
       </Card>
-      <Card title="Payments">
-        {s.payments.length === 0 ? <p className="text-ink-600">No payments recorded yet.</p> : (
+      <Card title={t('sFees.payments')}>
+        {s.payments.length === 0 ? <p className="text-ink-600">{t('sFees.noPaymentsRecordedYet')}</p> : (
           <ul className="divide-y divide-line">
             {s.payments.map((p) => (
               <li key={p.id} className="space-y-1 py-2">
                 <div className="flex justify-between gap-3">
                   <span className={p.voided ? 'line-through' : undefined}>
                     {formatDay(p.received_on)} · {METHOD_LABEL[p.method]}
-                    <span className="block text-caption text-ink-600">Receipt <span className="sh-mono">{p.receipt_number}</span></span>
+                    <span className="block text-caption text-ink-600">{t('sFees.receipt')} <span className="sh-mono">{p.receipt_number}</span></span>
                   </span>
                   <span className={`font-semibold ${p.voided ? 'line-through' : ''}`}>{formatMoney(Number(p.amount_jmd))}</span>
                 </div>
-                {p.voided && <p className="text-caption"><Badge kind="neutral">Voided</Badge> {p.void_reason}</p>}
+                {p.voided && <p className="text-caption"><Badge kind="neutral">{t('sFees.voided')}</Badge> {p.void_reason}</p>}
                 {canVoid && !p.voided && <VoidPayment id={p.id} receipt={p.receipt_number} onDone={onChanged} />}
               </li>
             ))}
@@ -105,14 +106,14 @@ function VoidPayment({ id, receipt, onDone }: { id: string; receipt: string; onD
   }
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>Void receipt {receipt}</Button>
+      <Button variant="ghost" onClick={() => setOpen(true)}>{t('sFees.voidReceipt')} {receipt}</Button>
       <Dialog open={open} title={`Void receipt ${receipt}?`} onClose={() => setOpen(false)}
         actions={<>
-          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="danger" busy={busy} disabled={reason.trim().length < 3} onClick={go}>Void it</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
+          <Button variant="danger" busy={busy} disabled={reason.trim().length < 3} onClick={go}>{t('sFees.voidIt')}</Button>
         </>}>
-        <p className="mb-3">The payment stays on record, marked voided. Your reason is saved in the audit log and the principal is told. Record the correct payment afterwards.</p>
-        <TextField label="Reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} error={error} />
+        <p className="mb-3">{t('sFees.thePaymentStaysOn')}</p>
+        <TextField label={t('sFees.reason')} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} error={error} />
       </Dialog>
     </>
   );
@@ -145,22 +146,22 @@ function RecordPayment({ studentId, onDone }: { studentId: string; onDone: () =>
   }
 
   return (
-    <Card title="Record a payment">
+    <Card title={t('sFees.recordAPayment')}>
       <form className="space-y-4" onSubmit={save}>
-        <TextField label="Amount (J$)" inputMode="decimal" required value={amount} pattern="[0-9]+(\.[0-9]{1,2})?"
+        <TextField label={t('sFees.amountJ')} inputMode="decimal" required value={amount} pattern="[0-9]+(\.[0-9]{1,2})?"
           onChange={(e) => setAmount(e.target.value)} help="Numbers only, for example 3000" />
         <div className="space-y-1">
-          <label htmlFor="pay-method" className="mb-1 block px-1 text-caption font-semibold text-ink-600">How it was paid</label>
+          <label htmlFor="pay-method" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sFees.howItWasPaid')}</label>
           <select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={inputClass}>
             {(['cash', 'bank_transfer', 'cheque', 'card_in_person'] as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
           </select>
         </div>
-        <TextField label="Receipt number" value={receipt} maxLength={30} onChange={(e) => setReceipt(e.target.value)}
+        <TextField label={t('sFees.receiptNumber')} value={receipt} maxLength={30} onChange={(e) => setReceipt(e.target.value)}
           help="Leave blank and the app numbers it in order, or type the number from the school's receipt book." />
-        <DateField label="Day it was paid" required value={day} max={todayJm()} onChange={(e) => setDay(e.target.value)} />
-        {error && <Alert tone="error" title="Not recorded">{error}</Alert>}
-        {saved && <Alert tone="success" title="Payment recorded">{saved}</Alert>}
-        <Button type="submit" busy={busy} icon={Receipt}>Record payment</Button>
+        <DateField label={t('sFees.dayItWasPaid')} required value={day} max={todayJm()} onChange={(e) => setDay(e.target.value)} />
+        {error && <Alert tone="error" title={t('sFees.notRecorded')}>{error}</Alert>}
+        {saved && <Alert tone="success" title={t('sFees.paymentRecorded')}>{saved}</Alert>}
+        <Button type="submit" busy={busy} icon={Receipt}>{t('sFees.recordPayment')}</Button>
       </form>
     </Card>
   );
@@ -198,28 +199,28 @@ function NewFeeItem({ onDone }: { onDone: () => void }) {
   if (!open) {
     return (
       <div className="space-y-2">
-        {result && <Alert tone="success" title="Fee added">{result}</Alert>}
-        <Button variant="secondary" onClick={() => { setOpen(true); setResult(null); }}>Add a fee</Button>
+        {result && <Alert tone="success" title={t('sFees.feeAdded')}>{result}</Alert>}
+        <Button variant="secondary" onClick={() => { setOpen(true); setResult(null); }}>{t('sFees.addAFee')}</Button>
       </div>
     );
   }
   return (
     <form className="space-y-4" onSubmit={save}>
-      <TextField label="Name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} help="The name parents will see" />
-      <TextField label="Amount (J$)" inputMode="decimal" required value={amount} pattern="[0-9]+(\.[0-9]{1,2})?" onChange={(e) => setAmount(e.target.value)} />
+      <TextField label={t('people.colName')} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} help="The name parents will see" />
+      <TextField label={t('sFees.amountJ')} inputMode="decimal" required value={amount} pattern="[0-9]+(\.[0-9]{1,2})?" onChange={(e) => setAmount(e.target.value)} />
       <div className="space-y-1">
-        <label htmlFor="fee-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Who pays it</label>
+        <label htmlFor="fee-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sFees.whoPaysIt')}</label>
         <select id="fee-grade" value={grade} onChange={(e) => setGrade(e.target.value)} className={inputClass}>
-          <option value="">Every student</option>
-          {Array.from({ length: 13 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>Grade {g} only</option>)}
+          <option value="">{t('sFees.everyStudent')}</option>
+          {Array.from({ length: 13 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>{t('sFees.grade')} {g} {t('sFees.only')}</option>)}
         </select>
       </div>
-      <DateField label="Due date (optional)" value={due} onChange={(e) => setDue(e.target.value)} />
-      <Alert tone="info" title="Charged straight away">Every enrolled student in the group is charged as soon as you save.</Alert>
-      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+      <DateField label={t('sFees.dueDateOptional')} value={due} onChange={(e) => setDue(e.target.value)} />
+      <Alert tone="info" title={t('sFees.chargedStraightAway')}>{t('sFees.everyEnrolledStudentIn')}</Alert>
+      {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
       <div className="flex gap-2">
-        <Button type="submit" busy={busy}>Save and charge</Button>
-        <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button type="submit" busy={busy}>{t('sFees.saveAndCharge')}</Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
       </div>
     </form>
   );
@@ -235,21 +236,21 @@ function FeesOffice() {
   useWidePage(wide);
   return (
     <>
-      <PageHeader title="Fees" subtitle="Payments taken at the school office" />
+      <PageHeader title={t('quick.fees')} subtitle="Payments taken at the school office" />
       <Loadable state={state} lines={4}>
         {(d) => (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Stat label="Charged" value={formatMoney(Number(d.totals.charged))} />
-              <Stat label="Paid" value={formatMoney(Number(d.totals.paid))} tone="ok" />
-              <Stat label="Students owing" value={d.totals.owing_students} tone={d.totals.owing_students ? 'warn' : 'ok'} />
+              <Stat label={t('sFees.charged')} value={formatMoney(Number(d.totals.charged))} />
+              <Stat label={t('sFees.paid')} value={formatMoney(Number(d.totals.paid))} tone="ok" />
+              <Stat label={t('sFees.studentsOwing')} value={d.totals.owing_students} tone={d.totals.owing_students ? 'warn' : 'ok'} />
             </div>
-            <Card title="Fees this year">
-              {d.items.length === 0 ? <p className="text-ink-600">No fees set up yet.</p> : (
+            <Card title={t('sFees.feesThisYear')}>
+              {d.items.length === 0 ? <p className="text-ink-600">{t('sFees.noFeesSetUp')}</p> : (
                 <ul className="divide-y divide-line">
                   {d.items.map((i) => (
                     <li key={i.id} className="flex justify-between gap-3 py-2">
-                      <span>{i.name}<span className="block text-caption text-ink-600">{i.grade_level ? `Grade ${i.grade_level}` : 'Every student'} · {i.charged_count} charged</span></span>
+                      <span>{i.name}<span className="block text-caption text-ink-600">{i.grade_level ? `Grade ${i.grade_level}` : 'Every student'} · {i.charged_count} {t('sFees.charged2')}</span></span>
                       <span className="font-semibold">{formatMoney(Number(i.amount_jmd))}</span>
                     </li>
                   ))}
@@ -257,12 +258,12 @@ function FeesOffice() {
               )}
               {isAdmin && <div className="mt-4"><NewFeeItem onDone={state.reload} /></div>}
             </Card>
-            <Card title="Students">
+            <Card title={t('sFees.students')}>
               <form role="search" className="mb-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-                <TextField className="flex-1" label="Find a student by name or number" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
-                <Button type="submit" icon={Search} className="min-h-[52px]!">Find</Button>
+                <TextField className="flex-1" label={t('sFees.findAStudentBy')} value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
+                <Button type="submit" icon={Search} className="min-h-[52px]!">{t('invite.find')}</Button>
               </form>
-              {d.students.length === 0 ? <EmptyState icon={Search} title="No students found" /> : wide ? (
+              {d.students.length === 0 ? <EmptyState icon={Search} title={t('sFees.noStudentsFound')} /> : wide ? (
                 <DataTable caption="Students and what they owe" bare
                   columns={[{ key: 'name', label: 'Student' }, { key: 'class', label: 'Class' }, { key: 'number', label: 'Student number' }, { key: 'owes', label: 'Owes', align: 'right' }]}
                   rows={d.students.map((s) => ({
@@ -281,7 +282,7 @@ function FeesOffice() {
                   ))}
                 </div>
               )}
-              {d.more && <p className="mt-3 text-caption text-ink-600">Showing the 100 who owe most. Search to find others.</p>}
+              {d.more && <p className="mt-3 text-caption text-ink-600">{t('sFees.showingThe100Who')}</p>}
             </Card>
           </div>
         )}
@@ -331,14 +332,13 @@ function FamilyFees() {
   const family = useRpc<{ children: Child[] }>('home_family');
   return (
     <>
-      <PageHeader title="Fees" />
+      <PageHeader title={t('quick.fees')} />
       <div className="space-y-6">
-        <Alert tone="info" title="How to pay">
-          Pay at the bursary by cash, cheque, bank transfer or card. Ask for a receipt. It shows here once the bursary records it.
-          Paying in the app is not available.
+        <Alert tone="info" title={t('sFees.howToPay')}>
+          {t('sFees.payAtTheBursary')}
         </Alert>
         <Loadable state={family}>
-          {(d) => d.children.length === 0 ? <EmptyState icon={Wallet} title="No children linked yet" /> : (
+          {(d) => d.children.length === 0 ? <EmptyState icon={Wallet} title={t('family.noChildren')} /> : (
             <div className="space-y-8">{d.children.map((c) => <ChildFees key={c.id} child={c} />)}</div>
           )}
         </Loadable>
@@ -354,8 +354,8 @@ export default function Fees() {
   if (office) return <FeesOffice />;
   return (
     <>
-      <PageHeader title="Fees" />
-      <EmptyState icon={Wallet} title="Fees are handled by the school office" />
+      <PageHeader title={t('quick.fees')} />
+      <EmptyState icon={Wallet} title={t('sFees.feesAreHandledBy')} />
     </>
   );
 }

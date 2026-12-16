@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Button } from './controls';
 import { Illustration, type IlloKind } from './bold';
+import { t } from '../lib/i18n';
 
 /** Which hand-drawn picture an empty screen shows (step 2b), from the icon it was given. */
 function kindFor(icon: LucideIcon): IlloKind {
@@ -55,7 +56,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       <p className="max-w-sm text-ink">{message}</p>
       {onRetry && (
         <Button variant="secondary" icon={RotateCw} onClick={onRetry}>
-          Try again
+          {t('sStates.tryAgain')}
         </Button>
       )}
     </div>
@@ -89,7 +90,7 @@ function SavedCopyNote({ at, onRetry }: { at: number; onRetry: () => void }) {
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control bg-warn-50 px-3 py-2 text-caption font-semibold text-ink">
       <span className="flex items-center gap-2"><WifiOff aria-hidden="true" className="size-4" />{savedCopyText(at)}</span>
-      <Button variant="ghost" onClick={onRetry}>Try again</Button>
+      <Button variant="ghost" onClick={onRetry}>{t('sStates.tryAgain')}</Button>
     </div>
   );
 }

@@ -1,17 +1,18 @@
 import { BrandMark, Card, PageHeader } from '../../design';
 import { useAppStatus } from '../../shell/DemoBanner';
+import { t } from '../../lib/i18n';
 
 export default function About() {
   const status = useAppStatus();
   return (
     <>
-      <PageHeader title="About" />
+      <PageHeader title={t('sAbout.about')} />
       <Card>
         <div className="space-y-3">
           <BrandMark />
-          <p>Attendance, homework, messages and bus safety for Jamaican schools.</p>
-          <p>Made by Steven Lewis, Steven Scale Solutions.</p>
-          <p className="text-caption text-ink-600">Version {import.meta.env.VITE_APP_VERSION ?? '0.4.0'} · {status?.live_mode ? 'Live' : 'Demo mode: fake data only'}</p>
+          <p>{t('sAbout.attendanceHomeworkMessagesAnd')}</p>
+          <p>{t('sAbout.madeByStevenLewis')}</p>
+          <p className="text-caption text-ink-600">{t('sAbout.version')} {import.meta.env.VITE_APP_VERSION ?? '0.4.0'} · {status?.live_mode ? 'Live' : 'Demo mode: fake data only'}</p>
         </div>
       </Card>
     </>

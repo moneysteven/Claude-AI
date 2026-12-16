@@ -14,6 +14,7 @@ import { useRpc } from '../../lib/useRpc';
 import { readCache } from '../../lib/offlineCache';
 import type { Child } from '../home/FamilyHome';
 import { INCIDENT_STATUS, type IncidentStatus } from '../alerts/Alerts';
+import { t } from '../../lib/i18n';
 
 /** The school's own list of incident types, set by the school admin in School settings. */
 function useIncidentTypes(): string[] | null {
@@ -42,9 +43,9 @@ const inputClass = 'min-h-[52px] w-full rounded-control border border-ink-500 bg
 function PupilSelect({ id, pupils, value, onChange }: { id: string; pupils: Pupil[]; value: string; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="mb-1 block px-1 text-caption font-semibold text-ink-600">Pupil</label>
+      <label htmlFor={id} className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.pupil')}</label>
       <select id={id} required value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
-        <option value="" disabled>Choose a pupil</option>
+        <option value="" disabled>{t('sWelfare.chooseAPupil')}</option>
         {pupils.map((p) => <option key={p.student_id} value={p.student_id}>{p.name} ({p.class})</option>)}
       </select>
     </div>
@@ -83,17 +84,17 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
   }
 
   return (
-    <Card title="Report an incident">
+    <Card title={t('sWelfare.reportAnIncident')}>
       <form className="space-y-4" onSubmit={save}>
         <PupilSelect id="inc-pupil" pupils={pupils} value={student} onChange={setStudent} />
-        <TextField label="When it happened" type="datetime-local" required value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)}
+        <TextField label={t('sWelfare.whenItHappened')} type="datetime-local" required value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)}
           help={/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(when) ? `${formatDay(when.slice(0, 10))}, ${formatTime(when.slice(11, 16))}` : undefined} />
         <div className="space-y-1">
-          <label htmlFor="inc-cat" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Type</label>
+          <label htmlFor="inc-cat" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.type')}</label>
           {types && types.length === 0 ? (
             <>
               <input id="inc-cat" required minLength={2} maxLength={40} value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass} />
-              <p className="text-caption text-ink-600">Your school has not set its list of types yet, so type one in.</p>
+              <p className="text-caption text-ink-600">{t('sWelfare.yourSchoolHasNot')}</p>
             </>
           ) : (
             <select id="inc-cat" required value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
@@ -102,19 +103,19 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
           )}
         </div>
         <div className="space-y-1">
-          <label htmlFor="inc-desc" className="mb-1 block px-1 text-caption font-semibold text-ink-600">What happened</label>
+          <label htmlFor="inc-desc" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.whatHappened')}</label>
           <textarea id="inc-desc" required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)}
             className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
-          <p className="text-caption text-ink-600">Facts only. Parents never see this text; the school writes a separate summary if it shares one.</p>
+          <p className="text-caption text-ink-600">{t('sWelfare.factsOnlyParentsNever')}</p>
         </div>
         <div className="space-y-1">
-          <label htmlFor="inc-act" className="mb-1 block px-1 text-caption font-semibold text-ink-600">What you did (optional)</label>
+          <label htmlFor="inc-act" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.whatYouDidOptional')}</label>
           <textarea id="inc-act" rows={2} maxLength={1000} value={action} onChange={(e) => setAction(e.target.value)}
             className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
         </div>
-        {error && <Alert tone="error" title="Not sent">{error}</Alert>}
-        {saved && <Alert tone="success" title="Incident reported">The school office will review it.</Alert>}
-        <Button type="submit" busy={busy} disabled={!student || description.trim().length < 3}>Send report</Button>
+        {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
+        {saved && <Alert tone="success" title={t('sWelfare.incidentReported')}>{t('sWelfare.theSchoolOfficeWill')}</Alert>}
+        <Button type="submit" busy={busy} disabled={!student || description.trim().length < 3}>{t('sWelfare.sendReport')}</Button>
       </form>
     </Card>
   );
@@ -155,17 +156,17 @@ function CounsellorNotes() {
   }
 
   return (
-    <Card title="Counsellor notes (confidential)">
+    <Card title={t('sWelfare.counsellorNotesConfidential')}>
       <div className="space-y-4">
-        <Alert tone="warning" title="Confidential">
-          Only counsellors can read these. Opening a pupil's notes is recorded. Never shown to parents or students.
+        <Alert tone="warning" title={t('sWelfare.confidential')}>
+          {t('sWelfare.onlyCounsellorsCanRead')}
         </Alert>
         <PupilSelect id="cn-pupil" pupils={pupils} value={student} onChange={(v) => { setStudent(v); setNotes(null); }} />
-        <Button icon={Lock} busy={busy && notes === null} disabled={!student} onClick={open}>Open notes</Button>
-        {error && <Alert tone="error" title="Not available">{error}</Alert>}
+        <Button icon={Lock} busy={busy && notes === null} disabled={!student} onClick={open}>{t('sWelfare.openNotes')}</Button>
+        {error && <Alert tone="error" title={t('sWelfare.notAvailable')}>{error}</Alert>}
         {notes && (
           <>
-            {notes.length === 0 ? <p className="text-ink-600">No notes yet for this pupil.</p> : (
+            {notes.length === 0 ? <p className="text-ink-600">{t('sWelfare.noNotesYetFor')}</p> : (
               <ul className="divide-y divide-line">
                 {notes.map((n) => (
                   <li key={n.note_id} className="space-y-1 py-3">
@@ -176,10 +177,10 @@ function CounsellorNotes() {
               </ul>
             )}
             <form className="space-y-2" onSubmit={add}>
-              <label htmlFor="cn-text" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Add a note</label>
+              <label htmlFor="cn-text" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.addANote')}</label>
               <textarea id="cn-text" required rows={4} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)}
                 className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
-              <Button type="submit" busy={busy} disabled={!text.trim()}>Save note</Button>
+              <Button type="submit" busy={busy} disabled={!text.trim()}>{t('sWelfare.saveNote')}</Button>
             </form>
           </>
         )}
@@ -206,15 +207,15 @@ function StaffWelfare() {
   const names = new Map((pupils.data ?? []).map((p) => [p.student_id, p.name]));
   return (
     <>
-      <PageHeader title="Welfare" subtitle="Incidents and pastoral care" />
+      <PageHeader title={t('sWelfare.welfare')} subtitle="Incidents and pastoral care" />
       <div className="space-y-6">
         <Loadable state={pupils} lines={3}>
           {(list) => list.length === 0
-            ? <EmptyState icon={ClipboardList} title="No pupils linked to you">You can report incidents about pupils you teach.</EmptyState>
+            ? <EmptyState icon={ClipboardList} title={t('sWelfare.noPupilsLinkedTo')}>{t('sWelfare.youCanReportIncidents')}</EmptyState>
             : <ReportIncident pupils={list} onDone={() => setTick((t) => t + 1)} />}
         </Loadable>
-        <Card title="Incidents you reported">
-          {!mine ? null : mine.length === 0 ? <p className="text-ink-600">None yet.</p> : (
+        <Card title={t('sWelfare.incidentsYouReported')}>
+          {!mine ? null : mine.length === 0 ? <p className="text-ink-600">{t('sWelfare.noneYet')}</p> : (
             <ul className="divide-y divide-line">
               {mine.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-3 py-2">
@@ -237,7 +238,7 @@ function ChildWelfare({ child }: { child: Child }) {
   return (
     <Card title={`${child.first_name} ${child.last_name}`}>
       <Loadable state={state} lines={1}>
-        {(rows) => rows.length === 0 ? <p className="text-ink-600">Nothing from the school.</p> : (
+        {(rows) => rows.length === 0 ? <p className="text-ink-600">{t('sWelfare.nothingFromTheSchool')}</p> : (
           <ul className="divide-y divide-line">
             {rows.map((r) => (
               <li key={r.incident_id} className="space-y-1 py-3">
@@ -271,12 +272,12 @@ function FamilyWelfare() {
   const kids = family.data?.children ?? (family.error ? null : early);
   return (
     <>
-      <PageHeader title="Notes from the school" subtitle="About behaviour, wellbeing or incidents" />
+      <PageHeader title={t('sWelfare.notesFromTheSchool')} subtitle="About behaviour, wellbeing or incidents" />
       {kids ? (
-        kids.length === 0 ? <EmptyState icon={HeartHandshake} title="No children linked yet" /> : (
+        kids.length === 0 ? <EmptyState icon={HeartHandshake} title={t('family.noChildren')} /> : (
           <div className="space-y-6">
             {kids.map((c) => <ChildWelfare key={c.id} child={c} />)}
-            <p className="text-caption text-ink-600">To talk about a note, message the form teacher in Messages.</p>
+            <p className="text-caption text-ink-600">{t('sWelfare.toTalkAboutA')}</p>
           </div>
         )
       ) : (

@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { relativeTime } from '../../lib/format';
 import { allowedPaths } from '../../lib/nav';
 import { friendlyError, supabase } from '../../lib/supabase';
+import { t } from '../../lib/i18n';
 
 /** Older server alerts point at /admin/... pages; they all live under Alerts now. */
 export function adminLink(link: string): string {
@@ -24,18 +25,18 @@ function LockScreenAlerts() {
   }, [ready]);
   if (!pushConfigured()) {
     return (
-      <Card title="Alerts on the lock screen">
-        <p className="text-ink-600">Not set up yet. New alerts show here in the app. The school can also share notices on WhatsApp. Text messages (SMS) are switched off.</p>
+      <Card title={t('sNotifications.alertsOnTheLock')}>
+        <p className="text-ink-600">{t('sNotifications.notSetUpYet')}</p>
       </Card>
     );
   }
   return (
-    <Card title="Alerts on the lock screen">
+    <Card title={t('sNotifications.alertsOnTheLock')}>
       {!pushSupported() ? (
-        <p className="text-ink-600">This browser cannot show lock-screen alerts. On iPhone, add the app to the Home Screen first.</p>
+        <p className="text-ink-600">{t('sNotifications.thisBrowserCannotShow')}</p>
       ) : (
         <div className="space-y-3">
-          <Toggle label="Show alerts on this phone's lock screen" help="The lock screen shows only “You have a new alert”, never names or details."
+          <Toggle label={t('sNotifications.showAlertsOnThis')} help="The lock screen shows only “You have a new alert”, never names or details."
             checked={Boolean(on)} onChange={async (v) => {
               if (busy) return;
               setBusy(true);
@@ -50,7 +51,7 @@ function LockScreenAlerts() {
               }
               setBusy(false);
             }} />
-          {problem && <Alert tone="warning" title="Not switched on">{problem}</Alert>}
+          {problem && <Alert tone="warning" title={t('sNotifications.notSwitchedOn')}>{problem}</Alert>}
         </div>
       )}
     </Card>
@@ -86,17 +87,17 @@ export default function Notifications() {
 
   return (
     <>
-      <PageHeader title="Alerts" action={rows?.some((r) => !r.read_at) ? <Button variant="secondary" onClick={readAll}>Mark all read</Button> : undefined} />
+      <PageHeader title={t('shell.alerts')} action={rows?.some((r) => !r.read_at) ? <Button variant="secondary" onClick={readAll}>{t('family.markAllRead')}</Button> : undefined} />
       <div className="mb-4"><LockScreenAlerts /></div>
       {error ? <ErrorState message={error} onRetry={() => setTick((t) => t + 1)} /> : !rows ? <Skeleton /> : rows.length === 0 ? (
-        <EmptyState icon={Bell} title="No alerts yet" />
+        <EmptyState icon={Bell} title={t('sNotifications.noAlertsYet')} />
       ) : (
         <Card>
           <div className="divide-y divide-line">
             {rows.map((r) => (
               <ListRow key={r.id} icon={Bell} to={linkFor(r.link)} title={r.title}
                 detail={`${r.body ? `${r.body} · ` : ''}${relativeTime(r.created_at)}`}
-                trailing={r.read_at ? undefined : <Badge kind="pending">New</Badge>} />
+                trailing={r.read_at ? undefined : <Badge kind="pending">{t('pill.new')}</Badge>} />
             ))}
           </div>
         </Card>

@@ -10,6 +10,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDay } from '../../lib/format';
 import { DEFAULT_SCALE, letterFor, type GradeBand } from '../../lib/grades';
 import { friendlyError, supabase } from '../../lib/supabase';
+import { t } from '../../lib/i18n';
 
 interface Summary {
   attendance_percent: number | null;
@@ -28,12 +29,12 @@ export function ReportView({ r, bands }: { r: Report; bands: GradeBand[] }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.attendance_percent ?? '–'}{s.attendance_percent != null && '%'}</p><p className="text-caption text-ink-600">At school</p></div>
-        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_absent ?? 0}</p><p className="text-caption text-ink-600">Days absent</p></div>
-        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_late ?? 0}</p><p className="text-caption text-ink-600">Days late</p></div>
+        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.attendance_percent ?? '–'}{s.attendance_percent != null && '%'}</p><p className="text-caption text-ink-600">{t('sProgress.atSchool')}</p></div>
+        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_absent ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysAbsent')}</p></div>
+        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_late ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysLate')}</p></div>
       </div>
-      {s.subjects.length === 0 ? <p className="text-ink-600">No marks released yet this term.</p> : (
-        <ul className="divide-y divide-line" aria-label="Subjects">
+      {s.subjects.length === 0 ? <p className="text-ink-600">{t('sProgress.noMarksReleasedYet')}</p> : (
+        <ul className="divide-y divide-line" aria-label={t('marks.subjectsTitle')}>
           {s.subjects.map((x) => (
             <li key={x.name} className="py-3">
               <div className="flex items-baseline justify-between gap-3">
@@ -47,7 +48,7 @@ export function ReportView({ r, bands }: { r: Report; bands: GradeBand[] }) {
       )}
       {r.note && (
         <div className="rounded-control bg-helm/5 p-3">
-          <p className="text-caption font-semibold text-helm">Note from {r.teacher_name}</p>
+          <p className="text-caption font-semibold text-helm">{t('sProgress.noteFrom')} {r.teacher_name}</p>
           <p className="mt-1 whitespace-pre-line">{r.note}</p>
         </div>
       )}
@@ -94,14 +95,14 @@ function ParentProgress() {
 
   if (error) return <ErrorState message={error} />;
   if (!kids) return <Skeleton lines={5} />;
-  if (kids.length === 0) return <EmptyState icon={Users} title="No children linked yet" />;
+  if (kids.length === 0) return <EmptyState icon={Users} title={t('family.noChildren')} />;
   const kid = kids[Math.min(ix, kids.length - 1)]!;
   const mine = reports.filter((r) => r.student_id === kid.id);
   const latest = mine[0];
   return (
     <div className="space-y-5">
       {kids.length > 1 && (
-        <div role="tablist" aria-label="Child" className="sh-seg">
+        <div role="tablist" aria-label={t('marks.child')} className="sh-seg">
           {kids.map((k, i) => <button key={k.id} role="tab" type="button" aria-selected={i === ix} onClick={() => { setIx(i); setOpen(null); }}>{k.first_name}</button>)}
         </div>
       )}
@@ -110,23 +111,23 @@ function ParentProgress() {
         <h2 className="text-[28px] font-bold leading-tight">{kid.first_name} {kid.last_name}</h2>
       </div>
       {latest ? (
-        <section aria-label="Latest progress report" className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
-          <p className="text-caption text-ink-600">Latest report · {formatDay(latest.created_at)} · from {latest.teacher_name}</p>
+        <section aria-label={t('sProgress.latestProgressReport')} className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
+          <p className="text-caption text-ink-600">{t('sProgress.latestReport')} {formatDay(latest.created_at)} {t('sProgress.from')} {latest.teacher_name}</p>
           <div className="mt-3"><ReportView r={latest} bands={bands} /></div>
         </section>
       ) : (
         <div className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
-          <p className="font-semibold">No progress report yet</p>
-          <p className="mt-1 text-ink-600">When {kid.first_name}'s teacher sends one, it shows here and you get a notification.</p>
+          <p className="font-semibold">{t('sProgress.noProgressReportYet')}</p>
+          <p className="mt-1 text-ink-600">{t('sProgress.when')} {kid.first_name}{t('sProgress.sTeacherSendsOne')}</p>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <ButtonLink to="/messages" variant="secondary" icon={MessageSquare}>Message the teacher</ButtonLink>
-        <ButtonLink to="/marks" variant="secondary">Every mark</ButtonLink>
+        <ButtonLink to="/messages" variant="secondary" icon={MessageSquare}>{t('sProgress.messageTheTeacher')}</ButtonLink>
+        <ButtonLink to="/marks" variant="secondary">{t('sProgress.everyMark')}</ButtonLink>
       </div>
       {mine.length > 1 && (
         <section aria-labelledby="earlier">
-          <h2 id="earlier" className="mb-2 px-1 text-title-sm font-semibold">Earlier reports</h2>
+          <h2 id="earlier" className="mb-2 px-1 text-title-sm font-semibold">{t('sProgress.earlierReports')}</h2>
           <ul className="sh-card overflow-hidden rounded-card border border-transparent bg-white shadow-card">
             {mine.slice(1).map((r, i) => (
               <li key={r.id} className={i ? 'border-t border-line' : ''}>
@@ -204,25 +205,25 @@ function TeacherProgress() {
 
   if (error) return <ErrorState message={error} />;
   if (!classes) return <Skeleton lines={5} />;
-  if (classes.length === 0) return <EmptyState icon={Users} title="You don't have a class yet">The school office sets which class is yours.</EmptyState>;
+  if (classes.length === 0) return <EmptyState icon={Users} title={t('sProgress.youDonTHave')}>{t('sProgress.theSchoolOfficeSets')}</EmptyState>;
   const cls = classes.find((c) => c.id === classId);
   return (
     <div className="space-y-5">
       {classes.length > 1 && (
-        <div role="tablist" aria-label="Class" className="sh-seg">
+        <div role="tablist" aria-label={t('timetable.class')} className="sh-seg">
           {classes.map((c) => <button key={c.id} role="tab" type="button" aria-selected={c.id === classId} onClick={() => setClassId(c.id)}>{c.name}</button>)}
         </div>
       )}
-      <section aria-label="Send progress" className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
+      <section aria-label={t('sProgress.sendProgress')} className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
         <p className="text-caption font-semibold uppercase tracking-wide text-ink-600">{cls?.name}</p>
-        <h2 className="text-[22px] font-bold leading-tight">Tell parents how their child is doing</h2>
-        <p className="mt-1 text-ink-600">Each parent gets their own child's attendance, each subject's mark and your latest comment. Only released marks are included.</p>
-        <label htmlFor="pr-note" className="mb-1 mt-4 block px-1 text-caption font-semibold text-ink-600">A note for every parent (optional)</label>
+        <h2 className="text-[22px] font-bold leading-tight">{t('sProgress.tellParentsHowTheir')}</h2>
+        <p className="mt-1 text-ink-600">{t('sProgress.eachParentGetsTheir')}</p>
+        <label htmlFor="pr-note" className="mb-1 mt-4 block px-1 text-caption font-semibold text-ink-600">{t('sProgress.aNoteForEvery')}</label>
         <textarea id="pr-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder="For example: Reading week starts Monday. Please read with your child each night."
+          placeholder={t('sProgress.forExampleReadingWeek')}
           className="sh-control w-full rounded-control border border-line bg-white/80 p-3" />
         <div className="mt-4">
-          <Button full icon={Send} onClick={() => { setResult(null); setConfirm({}); }} disabled={!children?.length}>Send progress to parents</Button>
+          <Button full icon={Send} onClick={() => { setResult(null); setConfirm({}); }} disabled={!children?.length}>{t('sProgress.sendProgressToParents')}</Button>
         </div>
         {result && <div className="mt-3"><Alert tone={result.tone} title={result.tone === 'success' ? 'Sent' : 'Not sent'}>{result.text}</Alert></div>}
       </section>
@@ -235,7 +236,7 @@ function TeacherProgress() {
                 <span className="block font-semibold">{c.first_name} {c.last_name}</span>
                 <span className="block text-caption text-ink-600">{lastSent.has(c.id) ? `Last sent ${formatDay(lastSent.get(c.id)!)}` : 'No report sent yet'}</span>
               </span>
-              <Button variant="secondary" onClick={() => { setResult(null); setConfirm({ one: c }); }} aria-label={`Send ${c.first_name}'s report`}>Send</Button>
+              <Button variant="secondary" onClick={() => { setResult(null); setConfirm({ one: c }); }} aria-label={`Send ${c.first_name}'s report`}>{t('messages.send')}</Button>
             </li>
           ))}
         </ul>
@@ -243,10 +244,10 @@ function TeacherProgress() {
 
       <Dialog open={!!confirm} title={confirm?.one ? `Send ${confirm.one.first_name}'s report?` : `Send reports for ${cls?.name}?`} onClose={() => setConfirm(null)}
         actions={<>
-          <Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button>
+          <Button variant="secondary" onClick={() => setConfirm(null)}>{t('messages.cancel')}</Button>
           <Button icon={Send} onClick={() => void send()} disabled={busy}>{busy ? 'Sending…' : 'Yes, send'}</Button>
         </>}>
-        <p>{confirm?.one ? `${confirm.one.first_name}'s parents` : `The parents of all ${children?.length ?? 0} children`} get a notification and can read the report in the app.</p>
+        <p>{confirm?.one ? `${confirm.one.first_name}'s parents` : `The parents of all ${children?.length ?? 0} children`} {t('sProgress.getANotificationAnd')}</p>
       </Dialog>
     </div>
   );
@@ -257,7 +258,7 @@ export default function Progress() {
   const teacher = active?.role === 'teacher' || active?.role === 'school_admin';
   return (
     <>
-      <PageHeader title="Progress" />
+      <PageHeader title={t('sProgress.progress')} />
       {teacher ? <TeacherProgress /> : <ParentProgress />}
     </>
   );

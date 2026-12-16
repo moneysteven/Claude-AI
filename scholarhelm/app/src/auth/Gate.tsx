@@ -8,6 +8,7 @@ import { Navigate, useLocation } from 'react-router';
 import { Alert, Button, Skeleton } from '../design';
 import { AuthLayout } from './AuthLayout';
 import { mfaRequired, useAuth } from './AuthProvider';
+import { t } from '../lib/i18n';
 
 // First-run and authenticator screens are seen rarely, so they are
 // downloaded only when needed (App wraps the Gate in Suspense).
@@ -29,7 +30,7 @@ export function Gate({ children }: { children: ReactNode }) {
   if (!auth.ready) {
     return (
       <div className="mx-auto max-w-md p-6">
-        <Skeleton lines={3} label="Opening ScholarHelm JA" />
+        <Skeleton lines={3} label={t('sGate.openingScholarhelmJa')} />
       </div>
     );
   }
@@ -42,14 +43,14 @@ export function Gate({ children }: { children: ReactNode }) {
 
   if (auth.ctxError) {
     return (
-      <AuthLayout title="Something went wrong">
-        <Alert tone="error" title="We could not load your account">
-          Check your signal and try again.
+      <AuthLayout title={t('sGate.somethingWentWrong')}>
+        <Alert tone="error" title={t('sGate.weCouldNotLoad')}>
+          {t('sGate.checkYourSignalAnd')}
         </Alert>
         <div className="mt-4 flex gap-2">
-          <Button onClick={() => auth.refresh()}>Try again</Button>
+          <Button onClick={() => auth.refresh()}>{t('sGate.tryAgain')}</Button>
           <Button variant="ghost" onClick={() => auth.signOut('user')}>
-            Sign out
+            {t('shell.signOut')}
           </Button>
         </div>
       </AuthLayout>
@@ -58,7 +59,7 @@ export function Gate({ children }: { children: ReactNode }) {
   if (!auth.ctx) {
     return (
       <div className="mx-auto max-w-md p-6">
-        <Skeleton lines={3} label="Loading your account" />
+        <Skeleton lines={3} label={t('sGate.loadingYourAccount')} />
       </div>
     );
   }

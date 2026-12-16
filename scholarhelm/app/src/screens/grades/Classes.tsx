@@ -61,10 +61,10 @@ export function ClassesHome() {
   const { rows, error, load } = useMySubjects();
   return (
     <>
-      <PageHeader title="Classes" subtitle="Your subjects and their marks" />
+      <PageHeader title={t('quick.classes')} subtitle="Your subjects and their marks" />
       <Card>
         {error ? <ErrorState message={error} onRetry={load} /> : !rows ? <Skeleton lines={4} /> : rows.length === 0 ? (
-          <EmptyState icon={BookOpen} title="No subjects yet">The school office links you to the classes you teach.</EmptyState>
+          <EmptyState icon={BookOpen} title={t('sClasses.noSubjectsYet')}>{t('sClasses.theSchoolOfficeLinks')}</EmptyState>
         ) : (
           <div className="divide-y divide-line">
             {rows.map((r) => <ListRow key={r.id} to={`/classes/${r.id}`} icon={BookOpen} title={`${r.classes.name} · ${r.subjects.name}`} />)}
@@ -110,30 +110,30 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
     onCreated();
   }
 
-  if (!open) return <Button icon={Plus} onClick={() => setOpen(true)}>New assessment</Button>;
+  if (!open) return <Button icon={Plus} onClick={() => setOpen(true)}>{t('sClasses.newAssessment')}</Button>;
   return (
-    <Card title="New assessment">
+    <Card title={t('sClasses.newAssessment')}>
       <form onSubmit={create} className="space-y-4">
-        <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="For example: Fractions quiz" />
+        <TextField label={t('sClasses.title')} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('sClasses.forExampleFractionsQuiz')} />
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="na-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Type</label>
+            <label htmlFor="na-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sClasses.type')}</label>
             <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </div>
-          <TextField label="Out of" type="number" inputMode="decimal" min={1} max={1000} required value={max} onChange={(e) => setMax(e.target.value)} />
+          <TextField label={t('sClasses.outOf')} type="number" inputMode="decimal" min={1} max={1000} required value={max} onChange={(e) => setMax(e.target.value)} />
           <div>
-            <label htmlFor="na-term" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Term</label>
+            <label htmlFor="na-term" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sClasses.term')}</label>
             <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>
         </div>
-        {error && <Alert tone="error" title="Not created">{error}</Alert>}
+        {error && <Alert tone="error" title={t('sClasses.notCreated')}>{error}</Alert>}
         <div className="flex gap-2">
-          <Button type="submit" busy={busy}>Create</Button>
-          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button type="submit" busy={busy}>{t('sClasses.create')}</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
         </div>
       </form>
     </Card>
@@ -163,21 +163,21 @@ export function SubjectAssessments() {
 
   return (
     <>
-      <PageHeader title={cs ? `${cs.classes.name} · ${cs.subjects.name}` : 'Class'} subtitle={<Link to="/classes" className="inline-flex min-h-11 items-center">All classes</Link>} />
+      <PageHeader title={cs ? `${cs.classes.name} · ${cs.subjects.name}` : 'Class'} subtitle={<Link to="/classes" className="inline-flex min-h-11 items-center">{t('sClasses.allClasses')}</Link>} />
       <div className="space-y-4">
         <div className="flex flex-wrap items-start gap-3">
           <NewAssessment classSubjectId={csId} onCreated={load} />
           <SetHomework classSubjectId={csId} />
         </div>
-        <Card title="Assessments">
+        <Card title={t('sClasses.assessments')}>
           {error ? <ErrorState message={error} onRetry={load} /> : !list ? <Skeleton lines={3} /> : list.length === 0 ? (
-            <EmptyState icon={ClipboardList} title="No assessments yet">Create one, then enter the marks.</EmptyState>
+            <EmptyState icon={ClipboardList} title={t('sClasses.noAssessmentsYet')}>{t('sClasses.createOneThenEnter')}</EmptyState>
           ) : (
             <div className="divide-y divide-line">
               {list.map((a) => (
                 <ListRow key={a.id} to={`/classes/${csId}/${a.id}`} icon={ClipboardList} title={a.title}
                   detail={`${kindLabel(a.kind)} · out of ${Number(a.max_score)}${a.terms ? ` · ${a.terms.name}` : ''} · ${formatDay(a.created_at)}`}
-                  trailing={a.released_at ? <Badge kind="approved">Released</Badge> : <Badge kind="pending">Not released</Badge>} />
+                  trailing={a.released_at ? <Badge kind="approved">{t('sClasses.released')}</Badge> : <Badge kind="pending">{t('sClasses.notReleased')}</Badge>} />
               ))}
             </div>
           )}
@@ -275,15 +275,15 @@ export function EnterMarks() {
     }
   }
 
-  if (error) return <><PageHeader title="Marks" /><ErrorState message={error} onRetry={load} /></>;
-  if (!a || !pupils) return <><PageHeader title="Marks" /><Skeleton lines={8} /></>;
+  if (error) return <><PageHeader title={t('quick.marks')} /><ErrorState message={error} onRetry={load} /></>;
+  if (!a || !pupils) return <><PageHeader title={t('quick.marks')} /><Skeleton lines={8} /></>;
 
   const entered = pupils.filter((p) => (typed[p.id] ?? '').trim() !== '' && !errors[p.id]);
   const avg = entered.length ? entered.reduce((s, p) => s + Number(typed[p.id]), 0) / entered.length : null;
 
   return (
     <>
-      <PageHeader title={a.title} subtitle={<><Link to={`/classes/${csId}`}>Back</Link> · {kindLabel(a.kind)} · out of {max}</>} />
+      <PageHeader title={a.title} subtitle={<><Link to={`/classes/${csId}`}>{t('sClasses.back')}</Link> · {kindLabel(a.kind)} {t('sClasses.outOf2')} {max}</>} />
       {wide ? (
         <Card>
           <table className="sh-table w-full border-collapse text-left" data-wide-table="">
@@ -324,7 +324,7 @@ export function EnterMarks() {
         </Card>
       ) : (
       <Card>
-        <ul className="divide-y divide-line" aria-label="Marks">
+        <ul className="divide-y divide-line" aria-label={t('quick.marks')}>
           {pupils.map((p) => {
             const err = errors[p.id];
             const pc = err ? null : percentOf((typed[p.id] ?? '').trim() === '' ? null : Number(typed[p.id]), max);
@@ -347,23 +347,23 @@ export function EnterMarks() {
       )}
       <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
-          {entered.length} of {pupils.length} entered{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}
-          {changed.length ? <> · <Badge kind="pending">{changed.length} not saved</Badge></> : null}
+          {entered.length} {t('sClasses.of')} {pupils.length} {t('sClasses.entered')}{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}
+          {changed.length ? <> · <Badge kind="pending">{changed.length} {t('sClasses.notSaved')}</Badge></> : null}
         </p>
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : result.tone === 'warning' ? 'Check these' : 'Not saved'}>{result.text}</Alert>}
-        <Button full icon={Check} busy={busy} disabled={hasErrors || changed.length === 0} onClick={save}>Save marks</Button>
+        <Button full icon={Check} busy={busy} disabled={hasErrors || changed.length === 0} onClick={save}>{t('sClasses.saveMarks')}</Button>
         {a.released_at ? (
-          <p className="text-caption text-ink-600"><Badge kind="approved">Released</Badge> Students and parents can see these marks. Released {formatDay(a.released_at)}.</p>
+          <p className="text-caption text-ink-600"><Badge kind="approved">{t('sClasses.released')}</Badge> {t('sClasses.studentsAndParentsCan')} {formatDay(a.released_at)}.</p>
         ) : (
           <>
-            <p className="text-caption text-ink-600"><Badge kind="pending">Not released</Badge> Students and parents cannot see these marks yet.</p>
-            <Button full variant="secondary" icon={Send} disabled={busy || changed.length > 0 || existing.size === 0} onClick={() => setConfirmRelease(true)}>Release marks</Button>
+            <p className="text-caption text-ink-600"><Badge kind="pending">{t('sClasses.notReleased')}</Badge> {t('sClasses.studentsAndParentsCannot')}</p>
+            <Button full variant="secondary" icon={Send} disabled={busy || changed.length > 0 || existing.size === 0} onClick={() => setConfirmRelease(true)}>{t('sClasses.releaseMarks')}</Button>
           </>
         )}
       </div>
-      <Dialog open={confirmRelease} title="Release these marks?" onClose={() => setConfirmRelease(false)}
-        actions={<><Button variant="secondary" onClick={() => setConfirmRelease(false)}>Cancel</Button><Button onClick={release}>Release marks</Button></>}>
-        <p>Students and their parents will see every mark saved for “{a.title}” and get a notice. This cannot be undone. Marks you change later are shown to them straight away.</p>
+      <Dialog open={confirmRelease} title={t('sClasses.releaseTheseMarks')} onClose={() => setConfirmRelease(false)}
+        actions={<><Button variant="secondary" onClick={() => setConfirmRelease(false)}>{t('messages.cancel')}</Button><Button onClick={release}>{t('sClasses.releaseMarks')}</Button></>}>
+        <p>{t('sClasses.studentsAndTheirParents')}{a.title}{t('sClasses.andGetANotice')}</p>
       </Dialog>
     </>
   );

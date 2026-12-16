@@ -11,6 +11,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
+import { t } from '../../lib/i18n';
 
 export interface Sos {
   id: string; raised_at: string; acknowledged_at: string | null; note: string | null;
@@ -81,26 +82,26 @@ function SosItem({ s, onDone }: { s: Sos; onDone: () => void }) {
 
   return (
     <li className="space-y-2 py-3">
-      <p className="font-semibold">{s.route}: SOS from {s.driver}</p>
+      <p className="font-semibold">{s.route}{t('sAlerts.sosFrom')} {s.driver}</p>
       <p className="text-ink-600">{formatDay(s.raised_at)}, {formatTime(s.raised_at)} ({relativeTime(s.raised_at)})</p>
       {s.note && <p>“{s.note}”</p>}
       {link ? (
         <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 font-semibold">
-          <MapPin aria-hidden="true" className="size-5" /> Open the location in a map
+          <MapPin aria-hidden="true" className="size-5" /> {t('sAlerts.openTheLocationIn')}
         </a>
-      ) : <p className="text-ink-600">No location was shared.</p>}
-      <p>{s.acknowledged_at ? <Badge kind="pending">Seen {relativeTime(s.acknowledged_at)}</Badge> : <Badge kind="absent">Not yet seen</Badge>}</p>
-      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+      ) : <p className="text-ink-600">{t('sAlerts.noLocationWasShared')}</p>}
+      <p>{s.acknowledged_at ? <Badge kind="pending">{t('sAlerts.seen')} {relativeTime(s.acknowledged_at)}</Badge> : <Badge kind="absent">{t('sAlerts.notYetSeen')}</Badge>}</p>
+      {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
       <div className="flex flex-wrap gap-2">
-        {!s.acknowledged_at && <Button variant="danger" busy={busy && !open} onClick={() => act(true)}>I'm dealing with it</Button>}
-        <Button variant="secondary" onClick={() => setOpen(true)}>Mark resolved</Button>
+        {!s.acknowledged_at && <Button variant="danger" busy={busy && !open} onClick={() => act(true)}>{t('sAlerts.iMDealingWith')}</Button>}
+        <Button variant="secondary" onClick={() => setOpen(true)}>{t('sAlerts.markResolved')}</Button>
       </div>
-      <Dialog open={open} title="Mark the SOS resolved" onClose={() => setOpen(false)}
+      <Dialog open={open} title={t('sAlerts.markTheSosResolved')} onClose={() => setOpen(false)}
         actions={<>
-          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button busy={busy} disabled={note.trim().length < 3} onClick={() => act(false)}>Mark resolved</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
+          <Button busy={busy} disabled={note.trim().length < 3} onClick={() => act(false)}>{t('sAlerts.markResolved')}</Button>
         </>}>
-        <Field id={`sos-${s.id}`} label="What happened? (kept on record)">
+        <Field id={`sos-${s.id}`} label={t('sAlerts.whatHappenedKeptOn')}>
           <textarea id={`sos-${s.id}`} rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
         </Field>
       </Dialog>
@@ -125,18 +126,18 @@ function ReportItem({ r, onDone }: { r: ReportedMessage; onDone: () => void }) {
   const id = `rep-${r.report_id}`;
   return (
     <li className="space-y-2 py-3">
-      <p className="font-semibold">“{r.subject}”: message from {r.sender}</p>
+      <p className="font-semibold">“{r.subject}{t('sAlerts.messageFrom')} {r.sender}</p>
       <blockquote className="rounded-control border-l-4 border-warn bg-page p-3">{r.body}</blockquote>
-      <p className="text-ink-600">Reported by {r.reported_by}, {relativeTime(r.reported_at)}: {r.reason}</p>
-      <Field id={id} label="Your reason (kept on record)">
+      <p className="text-ink-600">{t('sAlerts.reportedBy')} {r.reported_by}, {relativeTime(r.reported_at)}: {r.reason}</p>
+      <Field id={id} label={t('sAlerts.yourReasonKeptOn')}>
         <input id={id} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className={`${inputClass} min-h-12`} />
       </Field>
-      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+      {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
       <div className="flex flex-wrap gap-2">
-        <Button variant="danger" busy={busy === 'hide'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(true)}>Hide the message</Button>
-        <Button variant="secondary" busy={busy === 'keep'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(false)}>Keep it</Button>
+        <Button variant="danger" busy={busy === 'hide'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(true)}>{t('sAlerts.hideTheMessage')}</Button>
+        <Button variant="secondary" busy={busy === 'keep'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(false)}>{t('sAlerts.keepIt')}</Button>
       </div>
-      <p className="text-caption text-ink-600">Hidden messages show “[Hidden by the school]”. The original is kept for the record.</p>
+      <p className="text-caption text-ink-600">{t('sAlerts.hiddenMessagesShowHidden')}</p>
     </li>
   );
 }
@@ -161,11 +162,11 @@ function DataRequestItem({ d, onDone }: { d: DataRequest; onDone: () => void }) 
     <li className="space-y-2 py-3">
       <p className="font-semibold">{REQUEST_KIND[d.kind]}: {d.student}</p>
       <p className="text-ink-600">
-        From {d.requested_by}, {formatDay(d.created_at)}. {d.due_on ? `Reply by ${formatDay(d.due_on)}.` : 'Reply deadline: attorney to confirm.'}
+        {t('sAlerts.from')} {d.requested_by}, {formatDay(d.created_at)}. {d.due_on ? `Reply by ${formatDay(d.due_on)}.` : 'Reply deadline: attorney to confirm.'}
       </p>
       <p>{d.details}</p>
       <p><Badge kind="pending">{REQUEST_STATUS[d.status]}</Badge></p>
-      <Field id={`dr-s-${d.id}`} label="Change the status to">
+      <Field id={`dr-s-${d.id}`} label={t('sAlerts.changeTheStatusTo')}>
         <select id={`dr-s-${d.id}`} value={status} onChange={(e) => setStatus(e.target.value as DataRequestStatus)} className={`${inputClass} min-h-12`}>
           <option value="in_progress">{REQUEST_STATUS.in_progress}</option>
           <option value="completed">{REQUEST_STATUS.completed}</option>
@@ -175,9 +176,9 @@ function DataRequestItem({ d, onDone }: { d: DataRequest; onDone: () => void }) 
       <Field id={`dr-o-${d.id}`} label={closing ? 'What was done (the parent sees the status)' : 'Notes (optional)'}>
         <textarea id={`dr-o-${d.id}`} rows={3} maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} className={inputClass} />
       </Field>
-      {status === 'refused' && <Alert tone="warning" title="Refusing a request">Check the reason with your attorney before refusing.</Alert>}
-      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
-      <Button busy={busy} disabled={closing && outcome.trim().length === 0} onClick={save}>Save</Button>
+      {status === 'refused' && <Alert tone="warning" title={t('sAlerts.refusingARequest')}>{t('sAlerts.checkTheReasonWith')}</Alert>}
+      {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
+      <Button busy={busy} disabled={closing && outcome.trim().length === 0} onClick={save}>{t('sAlerts.save')}</Button>
     </li>
   );
 }
@@ -203,24 +204,24 @@ function IncidentItem({ i, onDone }: { i: Incident; onDone: () => void }) {
   return (
     <li className="space-y-2 py-3">
       <p className="font-semibold">{i.category}: {i.student}{i.class ? ` (${i.class})` : ''}</p>
-      <p className="text-ink-600">{formatDay(i.occurred_at)}, {formatTime(i.occurred_at)}. Reported by {i.reported_by}.</p>
+      <p className="text-ink-600">{formatDay(i.occurred_at)}, {formatTime(i.occurred_at)}{t('sAlerts.reportedBy2')} {i.reported_by}.</p>
       <p>{i.description}</p>
-      {i.action_taken && <p className="text-ink-600">Action taken: {i.action_taken}</p>}
+      {i.action_taken && <p className="text-ink-600">{t('sAlerts.actionTaken')} {i.action_taken}</p>}
       <p><Badge kind="pending">{INCIDENT_STATUS[i.status]}</Badge></p>
-      <Field id={`in-s-${i.id}`} label="Status">
+      <Field id={`in-s-${i.id}`} label={t('sAlerts.status')}>
         <select id={`in-s-${i.id}`} value={status} onChange={(e) => setStatus(e.target.value as IncidentStatus)} className={`${inputClass} min-h-12`}>
           <option value="under_review">{INCIDENT_STATUS.under_review}</option>
           <option value="closed">{INCIDENT_STATUS.closed}</option>
         </select>
       </Field>
-      <Toggle label="Share a summary with the parents" help="Parents see only the summary you write, never the full report." checked={share} onChange={setShare} />
+      <Toggle label={t('sAlerts.shareASummaryWith')} help="Parents see only the summary you write, never the full report." checked={share} onChange={setShare} />
       {share && (
-        <Field id={`in-p-${i.id}`} label="Summary for the parents">
+        <Field id={`in-p-${i.id}`} label={t('sAlerts.summaryForTheParents')}>
           <textarea id={`in-p-${i.id}`} rows={3} maxLength={1000} value={summary} onChange={(e) => setSummary(e.target.value)} className={inputClass} />
         </Field>
       )}
-      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
-      <Button busy={busy} disabled={share && summary.trim().length === 0} onClick={save}>Save</Button>
+      {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
+      <Button busy={busy} disabled={share && summary.trim().length === 0} onClick={save}>{t('sAlerts.save')}</Button>
     </li>
   );
 }
@@ -239,24 +240,24 @@ export default function AlertsHome() {
   const state = useRpc<AdminAlerts>(active?.school ? 'admin_alerts' : null, { p_school: active?.school?.id });
   return (
     <>
-      <PageHeader title="Alerts" subtitle="Everything waiting for you"
-        action={<ButtonLink to="/alerts/broadcast" variant="danger" icon={Megaphone}>Emergency broadcast</ButtonLink>} />
+      <PageHeader title={t('shell.alerts')} subtitle="Everything waiting for you"
+        action={<ButtonLink to="/alerts/broadcast" variant="danger" icon={Megaphone}>{t('admin.emergency')}</ButtonLink>} />
       <Loadable state={state} lines={4}>
         {(d) => (
           <div className="space-y-6">
             {d.sos.length > 0 && (
-              <Alert tone="error" title={`Bus SOS: ${d.sos.length} open`}>Deal with these first.</Alert>
+              <Alert tone="error" title={`Bus SOS: ${d.sos.length} open`}>{t('sAlerts.dealWithTheseFirst')}</Alert>
             )}
-            <Section title="Bus SOS" icon={Siren} items={d.sos} empty="No SOS open"
+            <Section title={t('sAlerts.busSos')} icon={Siren} items={d.sos} empty="No SOS open"
               render={(s) => <SosItem key={s.id} s={s} onDone={state.reload} />} />
-            <Section title="Reported messages" icon={Flag} items={d.reports} empty="No reported messages"
+            <Section title={t('sAlerts.reportedMessages')} icon={Flag} items={d.reports} empty="No reported messages"
               render={(r) => <ReportItem key={r.report_id} r={r} onDone={state.reload} />} />
-            <Section title="Data requests" icon={ShieldQuestion} items={d.data_requests} empty="No open data requests"
+            <Section title={t('sAlerts.dataRequests')} icon={ShieldQuestion} items={d.data_requests} empty="No open data requests"
               render={(r) => <DataRequestItem key={r.id} d={r} onDone={state.reload} />} />
-            <Section title="Incidents to review" icon={ClipboardList} items={d.incidents} empty="No incidents to review"
+            <Section title={t('sAlerts.incidentsToReview')} icon={ClipboardList} items={d.incidents} empty="No incidents to review"
               render={(i) => <IncidentItem key={i.id} i={i} onDone={state.reload} />} />
-            <Card title="Recent emergency broadcasts">
-              {d.broadcasts.length === 0 ? <EmptyState icon={CheckCircle2} title="None sent yet" /> : (
+            <Card title={t('sAlerts.recentEmergencyBroadcasts')}>
+              {d.broadcasts.length === 0 ? <EmptyState icon={CheckCircle2} title={t('sAlerts.noneSentYet')} /> : (
                 <div className="divide-y divide-line">
                   {d.broadcasts.map((b) => (
                     <ListRow key={b.id} to={`/alerts/broadcast/${b.id}`} icon={Megaphone} title={b.title}

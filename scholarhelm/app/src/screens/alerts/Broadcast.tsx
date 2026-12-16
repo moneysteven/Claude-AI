@@ -10,6 +10,7 @@ import { Alert, Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Skelet
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
+import { t } from '../../lib/i18n';
 
 export type BroadcastKind = 'closure' | 'early_dismissal' | 'lockdown' | 'weather' | 'other';
 export const BROADCAST_KIND: Record<BroadcastKind, string> = {
@@ -70,13 +71,13 @@ export function SendBroadcast() {
   const ready = title.trim().length > 0 && body.trim().length > 0 && (parents || staff || drivers);
   return (
     <>
-      <PageHeader title="Emergency broadcast" subtitle="Reaches everyone you choose at once, in the app" />
+      <PageHeader title={t('admin.emergency')} subtitle="Reaches everyone you choose at once, in the app" />
       <div className="space-y-6">
-        <Alert tone="info" title="How it is delivered">
-          In the app, as an urgent alert. Text messages (SMS) are switched off for now.
+        <Alert tone="info" title={t('sBroadcast.howItIsDelivered')}>
+          {t('sBroadcast.inTheAppAs')}
         </Alert>
         {templates.length > 0 && (
-          <Card title="Start from a ready-made message">
+          <Card title={t('sBroadcast.startFromAReady')}>
             <div className="flex flex-wrap gap-2">
               {templates.map((t) => (
                 <Button key={t.id} variant="secondary" onClick={() => use(t)}>{t.title}</Button>
@@ -84,41 +85,41 @@ export function SendBroadcast() {
             </div>
           </Card>
         )}
-        <Card title="Message">
+        <Card title={t('quick.message')}>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) setConfirm(true); }}>
             <div className="space-y-1">
-              <label htmlFor="bc-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Type</label>
+              <label htmlFor="bc-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sBroadcast.type')}</label>
               <select id="bc-kind" value={kind} onChange={(e) => setKind(e.target.value as BroadcastKind)} className={`${inputClass} min-h-12`}>
                 {(Object.keys(BROADCAST_KIND) as BroadcastKind[]).map((k) => <option key={k} value={k}>{BROADCAST_KIND[k]}</option>)}
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor="bc-title" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Title</label>
+              <label htmlFor="bc-title" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sBroadcast.title')}</label>
               <input id="bc-title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} min-h-12`} />
             </div>
             <div className="space-y-1">
-              <label htmlFor="bc-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Message</label>
+              <label htmlFor="bc-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('quick.message')}</label>
               <textarea id="bc-body" required rows={4} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} className={inputClass} />
-              <p className="text-caption text-ink-600">{body.length} of 1000 characters</p>
+              <p className="text-caption text-ink-600">{body.length} {t('sBroadcast.of1000Characters')}</p>
             </div>
             <fieldset className="space-y-1">
-              <legend className="font-semibold">Who gets it</legend>
-              <Toggle label="Parents and guardians" checked={parents} onChange={setParents} />
-              <Toggle label="Staff" checked={staff} onChange={setStaff} />
-              <Toggle label="Bus drivers" checked={drivers} onChange={setDrivers} />
+              <legend className="font-semibold">{t('sBroadcast.whoGetsIt')}</legend>
+              <Toggle label={t('sBroadcast.parentsAndGuardians')} checked={parents} onChange={setParents} />
+              <Toggle label={t('sBroadcast.staff')} checked={staff} onChange={setStaff} />
+              <Toggle label={t('sBroadcast.busDrivers')} checked={drivers} onChange={setDrivers} />
             </fieldset>
-            {!(parents || staff || drivers) && <Alert tone="warning" title="Choose who receives it" />}
-            {error && <Alert tone="error" title="Not sent">{error}</Alert>}
-            <Button type="submit" variant="danger" icon={Send} full disabled={!ready}>Send now</Button>
+            {!(parents || staff || drivers) && <Alert tone="warning" title={t('sBroadcast.chooseWhoReceivesIt')} />}
+            {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
+            <Button type="submit" variant="danger" icon={Send} full disabled={!ready}>{t('sBroadcast.sendNow')}</Button>
           </form>
         </Card>
       </div>
-      <Dialog open={confirm} title="Send this now?" onClose={() => setConfirm(false)}
+      <Dialog open={confirm} title={t('sBroadcast.sendThisNow')} onClose={() => setConfirm(false)}
         actions={<>
-          <Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button>
-          <Button variant="danger" busy={busy} onClick={send}>Yes, send it</Button>
+          <Button variant="secondary" onClick={() => setConfirm(false)}>{t('messages.cancel')}</Button>
+          <Button variant="danger" busy={busy} onClick={send}>{t('sBroadcast.yesSendIt')}</Button>
         </>}>
-        <p>“{title}” goes to all {audienceText(parents, staff, drivers)} straight away. It cannot be taken back.</p>
+        <p>“{title}{t('sBroadcast.goesToAll')} {audienceText(parents, staff, drivers)} {t('sBroadcast.straightAwayItCannot')}</p>
       </Dialog>
     </>
   );
@@ -146,27 +147,27 @@ export function BroadcastStatus() {
   }, [id, tick]);
 
   // Every state has the page title, so the screen reader and the check script know where they are.
-  if (error) return <><PageHeader title="Broadcast sent" /><ErrorState message={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} /></>;
-  if (!sent || !status) return <><PageHeader title="Broadcast sent" /><Skeleton lines={3} /></>;
+  if (error) return <><PageHeader title={t('sBroadcast.broadcastSent')} /><ErrorState message={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} /></>;
+  if (!sent || !status) return <><PageHeader title={t('sBroadcast.broadcastSent')} /><Skeleton lines={3} /></>;
   return (
     <>
-      <PageHeader title="Broadcast sent" subtitle={`${formatDay(sent.sent_at)}, ${formatTime(sent.sent_at)}`} />
+      <PageHeader title={t('sBroadcast.broadcastSent')} subtitle={`${formatDay(sent.sent_at)}, ${formatTime(sent.sent_at)}`} />
       <div className="space-y-6">
         <Card title={sent.title}>
           <p>{sent.body}</p>
           <p className="mt-2 text-caption text-ink-600">
-            {BROADCAST_KIND[sent.kind]} · to {audienceText(sent.to_parents, sent.to_staff, sent.to_drivers)}
+            {BROADCAST_KIND[sent.kind]} {t('sBroadcast.to')} {audienceText(sent.to_parents, sent.to_staff, sent.to_drivers)}
           </p>
         </Card>
         <div className="grid grid-cols-3 gap-3">
-          <Stat label="Sent to" value={status.recipients} />
-          <Stat label="Seen" value={status.seen} tone="ok" />
-          <Stat label="Not yet seen" value={status.not_seen} tone={status.not_seen > 0 ? 'warn' : undefined} />
+          <Stat label={t('sBroadcast.sentTo')} value={status.recipients} />
+          <Stat label={t('sBroadcast.seen')} value={status.seen} tone="ok" />
+          <Stat label={t('sBroadcast.notYetSeen')} value={status.not_seen} tone={status.not_seen > 0 ? 'warn' : undefined} />
         </div>
-        <p className="text-caption text-ink-600" aria-live="polite">Updates every 15 seconds.</p>
-        <Card title="Also share on WhatsApp (optional)">
-          <p className="mb-3 text-ink-600">Opens WhatsApp on this phone with the message filled in, so you can post it in your school's parent or staff groups. You choose where it goes; it is free. Do not add pupils' names.</p>
-          <a className="font-semibold" href={waLink(`${sent.title}\n\n${sent.body}\n\n- ${active?.school?.name ?? 'The school'}`)!} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+        <p className="text-caption text-ink-600" aria-live="polite">{t('sBroadcast.updatesEvery15Seconds')}</p>
+        <Card title={t('sBroadcast.alsoShareOnWhatsapp')}>
+          <p className="mb-3 text-ink-600">{t('sBroadcast.opensWhatsappOnThis')}</p>
+          <a className="font-semibold" href={waLink(`${sent.title}\n\n${sent.body}\n\n- ${active?.school?.name ?? 'The school'}`)!} target="_blank" rel="noreferrer">{t('sBroadcast.shareOnWhatsapp')}</a>
         </Card>
       </div>
     </>
@@ -188,18 +189,18 @@ export function BroadcastView() {
       });
   }, [id]);
 
-  if (error) return <><PageHeader title="Urgent message from the school" /><ErrorState message={error} /></>;
-  if (sent === undefined) return <><PageHeader title="Urgent message from the school" /><Skeleton lines={2} /></>;
-  if (sent === null) return <><PageHeader title="Urgent message from the school" /><EmptyState icon={Megaphone} title="This message is not available" /></>;
+  if (error) return <><PageHeader title={t('sBroadcast.urgentMessageFromThe')} /><ErrorState message={error} /></>;
+  if (sent === undefined) return <><PageHeader title={t('sBroadcast.urgentMessageFromThe')} /><Skeleton lines={2} /></>;
+  if (sent === null) return <><PageHeader title={t('sBroadcast.urgentMessageFromThe')} /><EmptyState icon={Megaphone} title={t('sBroadcast.thisMessageIsNot')} /></>;
   return (
     <>
-      <PageHeader title="Urgent message from the school" />
+      <PageHeader title={t('sBroadcast.urgentMessageFromThe')} />
       <div role="alert" className="space-y-3 rounded-card border-2 border-danger bg-danger-50 p-5">
         <p className="flex items-center gap-2 text-title-sm font-semibold text-danger">
           <Siren aria-hidden="true" className="size-6" /> {sent.title}
         </p>
         <p className="text-lead">{sent.body}</p>
-        <p className="text-caption text-ink-600">Sent {formatDay(sent.sent_at)}, {formatTime(sent.sent_at)}</p>
+        <p className="text-caption text-ink-600">{t('sBroadcast.sent')} {formatDay(sent.sent_at)}, {formatTime(sent.sent_at)}</p>
       </div>
     </>
   );

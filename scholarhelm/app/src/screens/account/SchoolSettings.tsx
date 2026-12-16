@@ -37,8 +37,8 @@ function GradingScale({ school }: { school: string }) {
     void load();
   }, [load]);
 
-  if (error) return <Card title="Grading scale"><ErrorState message={error} onRetry={load} /></Card>;
-  if (!rows) return <Card title="Grading scale"><Skeleton lines={4} /></Card>;
+  if (error) return <Card title={t('sSchoolSettings.gradingScale')}><ErrorState message={error} onRetry={load} /></Card>;
+  if (!rows) return <Card title={t('sSchoolSettings.gradingScale')}><Skeleton lines={4} /></Card>;
 
   const problem = scaleError(rows);
   const set = (i: number, patch: Partial<BandDraft>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -56,29 +56,29 @@ function GradingScale({ school }: { school: string }) {
   }
 
   return (
-    <Card title="Grading scale">
+    <Card title={t('sSchoolSettings.gradingScale')}>
       <p className="mb-3 text-ink-600">
-        Students and parents see each mark as a percentage and a letter, for example “85% · A”. Each grade starts at the percentage you give and runs up to the next grade. The lowest grade must start at 0%.
+        {t('sSchoolSettings.studentsAndParentsSee')}
       </p>
       {usingDefault && (
-        <Alert tone="info" title="Using the standard scale">Students and parents see this standard scale until you save your school's own. Change it below, then save.</Alert>
+        <Alert tone="info" title={t('sSchoolSettings.usingTheStandardScale')}>{t('sSchoolSettings.studentsAndParentsSee2')}</Alert>
       )}
-      <p className="my-3 text-caption text-ink-600">[Owner to fill in: the grading scale each pilot school uses]</p>
-      <ul className="space-y-4" aria-label="Grades">
+      <p className="my-3 text-caption text-ink-600">{t('sSchoolSettings.ownerToFillIn')}</p>
+      <ul className="space-y-4" aria-label={t('quick.grades')}>
         {rows.map((r, i) => (
           <li key={i} className="flex flex-wrap items-end gap-3 border-b border-line pb-4">
-            <TextField className="w-20" label="Letter" value={r.letter} maxLength={2} onChange={(e) => set(i, { letter: e.target.value })} />
-            <TextField className="w-28" label="From (%)" inputMode="decimal" value={r.min_percent} onChange={(e) => set(i, { min_percent: e.target.value })} />
-            <TextField className="min-w-40 flex-1" label="Meaning (optional)" value={r.label} maxLength={40} onChange={(e) => set(i, { label: e.target.value })} />
-            <Button variant="ghost" icon={Trash2} onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</Button>
+            <TextField className="w-20" label={t('sSchoolSettings.letter')} value={r.letter} maxLength={2} onChange={(e) => set(i, { letter: e.target.value })} />
+            <TextField className="w-28" label={t('sSchoolSettings.from')} inputMode="decimal" value={r.min_percent} onChange={(e) => set(i, { min_percent: e.target.value })} />
+            <TextField className="min-w-40 flex-1" label={t('sSchoolSettings.meaningOptional')} value={r.label} maxLength={40} onChange={(e) => set(i, { label: e.target.value })} />
+            <Button variant="ghost" icon={Trash2} onClick={() => setRows(rows.filter((_, j) => j !== i))}>{t('mfa.removeButton')}</Button>
           </li>
         ))}
       </ul>
       <div className="mt-4 space-y-3">
-        {rows.length < 15 && <Button variant="secondary" icon={Plus} onClick={() => setRows([...rows, { min_percent: '', letter: '', label: '' }])}>Add a grade</Button>}
-        {problem && <Alert tone="warning" title="Check the scale">{problem}</Alert>}
+        {rows.length < 15 && <Button variant="secondary" icon={Plus} onClick={() => setRows([...rows, { min_percent: '', letter: '', label: '' }])}>{t('sSchoolSettings.addAGrade')}</Button>}
+        {problem && <Alert tone="warning" title={t('sSchoolSettings.checkTheScale')}>{problem}</Alert>}
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
-        <Button full icon={Save} busy={busy} disabled={Boolean(problem)} onClick={save}>Save grading scale</Button>
+        <Button full icon={Save} busy={busy} disabled={Boolean(problem)} onClick={save}>{t('sSchoolSettings.saveGradingScale')}</Button>
       </div>
     </Card>
   );
@@ -102,8 +102,8 @@ function IncidentTypes({ school }: { school: string }) {
     void load();
   }, [load]);
 
-  if (error) return <Card title="Incident types"><ErrorState message={error} onRetry={load} /></Card>;
-  if (!names) return <Card title="Incident types"><Skeleton lines={4} /></Card>;
+  if (error) return <Card title={t('sSchoolSettings.incidentTypes')}><ErrorState message={error} onRetry={load} /></Card>;
+  if (!names) return <Card title={t('sSchoolSettings.incidentTypes')}><Skeleton lines={4} /></Card>;
 
   const clean = typed.trim().replace(/\s+/g, ' ');
   const dup = names.some((n) => n.toLowerCase() === clean.toLowerCase());
@@ -127,9 +127,9 @@ function IncidentTypes({ school }: { school: string }) {
   }
 
   return (
-    <Card title="Incident types">
-      <p className="mb-3 text-ink-600">Teachers choose one of these when they report an incident. Removing a type does not change incidents already reported.</p>
-      <ul className="divide-y divide-line" aria-label="Incident types">
+    <Card title={t('sSchoolSettings.incidentTypes')}>
+      <p className="mb-3 text-ink-600">{t('sSchoolSettings.teachersChooseOneOf')}</p>
+      <ul className="divide-y divide-line" aria-label={t('sSchoolSettings.incidentTypes')}>
         {names.map((n, i) => (
           <li key={n} className="flex items-center gap-2 py-2">
             <span className="min-w-0 flex-1">{n}</span>
@@ -146,14 +146,14 @@ function IncidentTypes({ school }: { school: string }) {
           setTyped('');
         }
       }}>
-        <TextField className="min-w-48 flex-1" label="New type" value={typed} maxLength={40} onChange={(e) => setTyped(e.target.value)}
+        <TextField className="min-w-48 flex-1" label={t('sSchoolSettings.newType')} value={typed} maxLength={40} onChange={(e) => setTyped(e.target.value)}
           error={dup ? 'That type is already on the list.' : undefined} />
-        <Button type="submit" variant="secondary" icon={Plus} disabled={clean.length < 2 || dup || names.length >= 30}>Add</Button>
+        <Button type="submit" variant="secondary" icon={Plus} disabled={clean.length < 2 || dup || names.length >= 30}>{t('sSchoolSettings.add')}</Button>
       </form>
       <div className="mt-4 space-y-3">
-        {names.length === 0 && <Alert tone="warning" title="The list is empty">Keep at least one type.</Alert>}
+        {names.length === 0 && <Alert tone="warning" title={t('sSchoolSettings.theListIsEmpty')}>{t('sSchoolSettings.keepAtLeastOne')}</Alert>}
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
-        <Button full icon={Save} busy={busy} disabled={names.length === 0} onClick={save}>Save incident types</Button>
+        <Button full icon={Save} busy={busy} disabled={names.length === 0} onClick={save}>{t('sSchoolSettings.saveIncidentTypes')}</Button>
       </div>
     </Card>
   );
@@ -183,17 +183,17 @@ function AbsencePhotos({ school }: { school: string }) {
     await load();
   }
   return (
-    <Card title="Absence-note photos">
+    <Card title={t('sSchoolSettings.absenceNotePhotos')}>
       {!status ? (error ? <ErrorState message={error} onRetry={load} /> : <Skeleton lines={1} />) : (
         <div className="space-y-3">
-          <p className="text-ink-600">Lets parents add a photo of a doctor's or parent's note. A photo may hold health details, so it is off until the attorney has reviewed it.</p>
+          <p className="text-ink-600">{t('sSchoolSettings.letsParentsAddA')}</p>
           {status.attorney_signed_off ? (
-            <Toggle label="Allow photos with absence notes" help="Only the child's teachers and the school office can open them. Every change is recorded in the audit log."
+            <Toggle label={t('sSchoolSettings.allowPhotosWithAbsence')} help="Only the child's teachers and the school office can open them. Every change is recorded in the audit log."
               checked={status.on} onChange={(v) => { if (!busy) void change(v); }} />
           ) : (
-            <Alert tone="info" title="Waiting for the attorney's review">Photos stay off for every school until the attorney signs off. Parents type the reason instead.</Alert>
+            <Alert tone="info" title={t('sSchoolSettings.waitingForTheAttorney')}>{t('sSchoolSettings.photosStayOffFor')}</Alert>
           )}
-          {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+          {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
         </div>
       )}
     </Card>
@@ -245,34 +245,34 @@ function ClassNames({ school, primary }: { school: string; primary: boolean }) {
     setResult({ tone: 'success', text: `${c.name} removed.` });
     await load();
   }
-  if (error) return <Card title="Class names"><ErrorState message={error} onRetry={load} /></Card>;
-  if (!rows) return <Card title="Class names"><Skeleton lines={4} /></Card>;
+  if (error) return <Card title={t('overview.classNames')}><ErrorState message={error} onRetry={load} /></Card>;
+  if (!rows) return <Card title={t('overview.classNames')}><Skeleton lines={4} /></Card>;
   return (
-    <Card title="Class names">
+    <Card title={t('overview.classNames')}>
       <div id="classes" className="space-y-4">
-        <p>Use your school's own names, for example 1 Blue, 1 Yellow, 1 Red.{primary ? ' Primary school: grades 1 to 6.' : ''}</p>
+        <p>{t('sSchoolSettings.useYourSchoolS')}{primary ? ' Primary school: grades 1 to 6.' : ''}</p>
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
-        <ul className="space-y-2" aria-label="Classes">
+        <ul className="space-y-2" aria-label={t('quick.classes')}>
           {rows.map((c, i) => (
             <li key={c.id} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <TextField label={`Grade ${c.grade_level} class`} value={c.draft} maxLength={20}
                   onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, draft: e.target.value } : r)))} />
               </div>
-              <Button variant="secondary" icon={Save} onClick={() => void rename(c)} disabled={c.draft.trim() === c.name || !c.draft.trim()} aria-label={`Save ${c.draft}`}>Save</Button>
+              <Button variant="secondary" icon={Save} onClick={() => void rename(c)} disabled={c.draft.trim() === c.name || !c.draft.trim()} aria-label={`Save ${c.draft}`}>{t('sSchoolSettings.save')}</Button>
               <Button variant="secondary" icon={Trash2} onClick={() => void remove(c)} aria-label={`Remove ${c.name}`} />
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
-          <div className="min-w-0 flex-1"><TextField label="New class" placeholder="1 Green" value={newName} maxLength={20} onChange={(e) => setNewName(e.target.value)} /></div>
+          <div className="min-w-0 flex-1"><TextField label={t('sSchoolSettings.newClass')} placeholder={t('sSchoolSettings.1Green')} value={newName} maxLength={20} onChange={(e) => setNewName(e.target.value)} /></div>
           <div>
-            <label htmlFor="new-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Grade</label>
+            <label htmlFor="new-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sSchoolSettings.grade')}</label>
             <select id="new-grade" value={newGrade} onChange={(e) => setNewGrade(e.target.value)} className="sh-control min-h-[52px] rounded-control border border-line bg-white px-3">
               {Array.from({ length: maxGrade }, (_, g) => g + 1).map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
-          <Button icon={Plus} onClick={() => void add()} disabled={!newName.trim()}>Add class</Button>
+          <Button icon={Plus} onClick={() => void add()} disabled={!newName.trim()}>{t('sSchoolSettings.addClass')}</Button>
         </div>
       </div>
     </Card>
@@ -340,7 +340,7 @@ export default function SchoolSettings() {
   return (
     <FreshContext.Provider value={fresh.ensure}>
       {fresh.dialog}
-      <PageHeader title="School settings" subtitle={active.school.name} />
+      <PageHeader title={t('sSchoolSettings.schoolSettings')} subtitle={active.school.name} />
       <div className="space-y-4">
         <ClassNames school={active.school.id} primary={kind === 'primary'} />
         <GradingScale school={active.school.id} />

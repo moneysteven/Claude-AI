@@ -13,6 +13,7 @@ import { useRpc } from '../lib/useRpc';
 import { ROLE_LABEL, type Role } from '../lib/types';
 import { AuthLayout } from './AuthLayout';
 import { useAuth } from './AuthProvider';
+import { t } from '../lib/i18n';
 
 interface Notice {
   id: string;
@@ -26,14 +27,14 @@ export function PrivacyNoticeText({ notice }: { notice: Notice }) {
   return (
     <div className="space-y-4">
       {!notice.attorney_reviewed && (
-        <Alert tone="warning" title="Draft">
-          This notice has not yet been reviewed by an attorney.
+        <Alert tone="warning" title={t('sFirstRun.draft')}>
+          {t('sFirstRun.thisNoticeHasNot')}
         </Alert>
       )}
-      <div className="max-h-[50vh] overflow-y-auto rounded-control border border-line p-4" tabIndex={0} aria-label="Privacy notice text">
+      <div className="max-h-[50vh] overflow-y-auto rounded-control border border-line p-4" tabIndex={0} aria-label={t('sFirstRun.privacyNoticeText')}>
         <Markdown text={notice.body_md} />
       </div>
-      <p className="text-caption text-ink-600">Version {notice.version}</p>
+      <p className="text-caption text-ink-600">{t('sFirstRun.version')} {notice.version}</p>
     </div>
   );
 }
@@ -56,24 +57,24 @@ export function PrivacyFirstRun() {
   }
 
   return (
-    <AuthLayout title="How we use your information" intro="Please read this before you start. It is short." wide>
+    <AuthLayout title={t('sFirstRun.howWeUseYour')} intro="Please read this before you start. It is short." wide>
       {state.loading && <Skeleton lines={2} />}
-      {state.error && <Alert tone="error" title="The notice did not load">{state.error}</Alert>}
+      {state.error && <Alert tone="error" title={t('sFirstRun.theNoticeDidNot')}>{state.error}</Alert>}
       {state.data && (
         <div className="space-y-4">
           <PrivacyNoticeText notice={state.data} />
-          {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+          {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
           <Button full busy={busy} icon={ShieldCheck} onClick={() => state.data && accept(state.data.id)}>
-            I have read this
+            {t('sFirstRun.iHaveReadThis')}
           </Button>
           <p className="text-caption text-ink-600">
-            Parents: you will be asked separately for consent for each child. You can change it at any time in Privacy.
+            {t('sFirstRun.parentsYouWillBe')}
           </p>
         </div>
       )}
       <div className="mt-4">
         <Button variant="ghost" icon={LogOut} onClick={() => signOut('user')}>
-          Sign out
+          {t('shell.signOut')}
         </Button>
       </div>
     </AuthLayout>
@@ -86,7 +87,7 @@ export function ChooseRole() {
     student: BookOpen, parent: Users, teacher: ClipboardCheck, school_admin: Building2, driver: Bus, ministry_viewer: ChartColumn,
   };
   return (
-    <AuthLayout title="Which do you want to use?" intro="You have more than one role. You can switch at any time from the menu.">
+    <AuthLayout title={t('sFirstRun.whichDoYouWant')} intro="You have more than one role. You can switch at any time from the menu.">
       <div className="divide-y divide-line">
         {(ctx?.memberships ?? []).map((m) => (
           <ListRow
@@ -100,7 +101,7 @@ export function ChooseRole() {
       </div>
       <div className="mt-4">
         <Button variant="ghost" icon={LogOut} onClick={() => signOut('user')}>
-          Sign out
+          {t('shell.signOut')}
         </Button>
       </div>
     </AuthLayout>
@@ -110,13 +111,13 @@ export function ChooseRole() {
 export function NoAccess() {
   const { signOut } = useAuth();
   return (
-    <AuthLayout title="No school linked yet">
+    <AuthLayout title={t('sFirstRun.noSchoolLinkedYet')}>
       <div className="space-y-4">
-        <Alert tone="info" title="Your account is not linked to a school">
-          Your school links your account when they add you. If you think this is wrong, contact the school office.
+        <Alert tone="info" title={t('sFirstRun.yourAccountIsNot')}>
+          {t('sFirstRun.yourSchoolLinksYour')}
         </Alert>
         <Button variant="secondary" icon={LogOut} onClick={() => signOut('user')}>
-          Sign out
+          {t('shell.signOut')}
         </Button>
       </div>
     </AuthLayout>
@@ -191,13 +192,13 @@ export function Guide({ role }: { role: Role }) {
           <h2 className="text-title-sm font-semibold">{step.title}</h2>
           <p>{step.text}</p>
           <p className="text-caption text-ink-600">
-            Step {i + 1} of {steps.length}
+            {t('sFirstRun.step')} {i + 1} {t('sFirstRun.of')} {steps.length}
           </p>
         </div>
         <div className="flex gap-3">
           {i > 0 && (
             <Button variant="secondary" onClick={() => setI(i - 1)}>
-              Back
+              {t('sFirstRun.back')}
             </Button>
           )}
           <Button className="flex-1" busy={busy} onClick={() => (last ? finish() : setI(i + 1))}>
@@ -206,10 +207,10 @@ export function Guide({ role }: { role: Role }) {
         </div>
         {!last && (
           <Button variant="ghost" full onClick={finish}>
-            Skip the guide
+            {t('sFirstRun.skipTheGuide')}
           </Button>
         )}
-        <p className="text-caption text-ink-600">You can read this again any time in Help.</p>
+        <p className="text-caption text-ink-600">{t('sFirstRun.youCanReadThis')}</p>
       </div>
     </AuthLayout>
   );

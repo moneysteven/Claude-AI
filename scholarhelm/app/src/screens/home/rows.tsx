@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
+import { t } from '../../lib/i18n';
 
 export type Status = 'red' | 'orange' | 'green' | null;
 const DOT: Record<Exclude<Status, null>, string> = { red: 'bg-dot-red', orange: 'bg-dot-orange', green: 'bg-dot-green' };
@@ -39,7 +40,7 @@ export function LessonRow({ time, subject, meta, now, hue }:
         </span>
         {meta && <span className="block pl-4 text-meta text-ink-600">{meta}</span>}
       </span>
-      {now && <span className="shrink-0 text-caption font-semibold text-ink">Now</span>}
+      {now && <span className="shrink-0 text-caption font-semibold text-ink">{t('timetable.now')}</span>}
     </div>
   );
 }

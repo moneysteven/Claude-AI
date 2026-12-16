@@ -66,8 +66,10 @@ describe('i18n', () => {
   it('no hard-coded strings in screens', () => {
     const r = spawnSync('node', [path.join(APP, 'scripts/check-strings.mjs'), '--json'], { encoding: 'utf8' });
     const byFile = (JSON.parse(r.stdout) as { byFile: Record<string, number> }).byFile;
+    // Step 4 finished the move: every screen, not only the redesigned ones.
     const left = REDESIGNED.filter((f) => byFile[f]).map((f) => `${f}: ${byFile[f]}`);
     expect(left).toEqual([]);
+    expect(Object.entries(byFile).map(([f, n]) => `${f}: ${n}`)).toEqual([]);
   });
 
   it('fills names and picks plurals', () => {

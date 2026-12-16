@@ -11,6 +11,7 @@ import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { isNetworkError, readCache, writeCache } from '../../lib/offlineCache';
 import { savedCopyText } from '../../design/states';
+import { t } from '../../lib/i18n';
 
 type Event = 'boarded' | 'dropped_off' | 'absent' | 'not_at_stop';
 interface Rider { student_id: string; first_name: string; stop_seq: number; stop_name: string; emergency_phone: string | null; last_event: Event | null }
@@ -33,10 +34,10 @@ export function RosterHome() {
   const running = (state.data?.routes ?? []).filter((r) => r.trip?.status === 'active');
   return (
     <>
-      <PageHeader title="Roster" />
+      <PageHeader title={t('sRoster.roster')} />
       {state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : !state.data ? <Skeleton /> : running.length === 0 ? (
-        <EmptyState icon={Users} title="No route running" action={<ButtonLink to="/today" size="driver">Go to Route</ButtonLink>}>
-          Start your route first. The roster opens when the route is running.
+        <EmptyState icon={Users} title={t('sRoster.noRouteRunning')} action={<ButtonLink to="/today" size="driver">{t('sRoster.goToRoute')}</ButtonLink>}>
+          {t('sRoster.startYourRouteFirst')}
         </EmptyState>
       ) : (
         <div className="space-y-3">
@@ -146,36 +147,36 @@ export function TripRoster() {
 
   const groups = useMemo(() => groupByStop(riders ?? []), [riders]);
   const onBus = (riders ?? []).filter((r) => r.last_event === 'boarded').length;
-  if (error) return <><PageHeader title="Roster" /><ErrorState message={error} onRetry={load} /></>;
-  if (!riders) return <><PageHeader title="Roster" /><Skeleton lines={8} /></>;
+  if (error) return <><PageHeader title={t('sRoster.roster')} /><ErrorState message={error} onRetry={load} /></>;
+  if (!riders) return <><PageHeader title={t('sRoster.roster')} /><Skeleton lines={8} /></>;
 
   return (
     <>
-      <PageHeader title="Roster" subtitle={`${onBus} on the bus now · ${formatDay(todayJm())}`} />
+      <PageHeader title={t('sRoster.roster')} subtitle={`${onBus} on the bus now · ${formatDay(todayJm())}`} />
       <div className="space-y-4">
         {waiting.length > 0 && (
           <Alert tone="warning" title={`${waiting.length} waiting to send`}>
-            <span className="inline-flex items-center gap-2"><CloudOff aria-hidden="true" className="size-4" /> Saved on this phone. They send by themselves when the signal is back.</span>
+            <span className="inline-flex items-center gap-2"><CloudOff aria-hidden="true" className="size-4" /> {t('sRoster.savedOnThisPhone')}</span>
           </Alert>
         )}
-        {savedAt && <Alert tone="warning" title="No signal">{savedCopyText(savedAt)} Taps are kept and sent later.</Alert>}
-        {actionError && <Alert tone="error" title="Not saved">{actionError}</Alert>}
-        {delayDone && <Alert tone="info" title="Delay">{delayDone}</Alert>}
+        {savedAt && <Alert tone="warning" title={t('unlock.offlineTitle')}>{savedCopyText(savedAt)} {t('sRoster.tapsAreKeptAnd')}</Alert>}
+        {actionError && <Alert tone="error" title={t('study.notSaved')}>{actionError}</Alert>}
+        {delayDone && <Alert tone="info" title={t('sRoster.delay')}>{delayDone}</Alert>}
         <div className="grid grid-cols-2 gap-3">
-          <Button size="driver" variant="secondary" icon={Clock} className="gap-1.5! px-2! whitespace-nowrap" onClick={() => setDelayOpen(true)}>Running late</Button>
-          <ButtonLink to="/today" size="driver" variant="secondary" icon={RouteIcon} className="px-3!">Route</ButtonLink>
+          <Button size="driver" variant="secondary" icon={Clock} className="gap-1.5! px-2! whitespace-nowrap" onClick={() => setDelayOpen(true)}>{t('sRoster.runningLate')}</Button>
+          <ButtonLink to="/today" size="driver" variant="secondary" icon={RouteIcon} className="px-3!">{t('sRoster.route')}</ButtonLink>
         </div>
-        <Toggle label="Share bus location with parents" help="Every 20 seconds, only while this screen is open and the route is running. Parents see only their own child’s bus." checked={share} onChange={setShare} />
+        <Toggle label={t('sRoster.shareBusLocationWith')} help="Every 20 seconds, only while this screen is open and the route is running. Parents see only their own child’s bus." checked={share} onChange={setShare} />
         {stops.map((s) => {
           const kids = groups.get(s.seq) ?? [];
           return (
             <Card key={s.id} as="article" title={<span className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-6 text-helm" />{s.seq}. {s.name}</span>}
               action={s.planned_time ? <span className="text-caption text-ink-600">{formatTime(s.planned_time)}</span> : undefined}>
               <div className="space-y-4">
-                {visited.has(s.id) ? <p className="flex min-h-12 items-center gap-2 font-semibold text-good"><CircleCheck aria-hidden="true" className="size-5" />Stop reached</p> : (
-                  <Button variant="secondary" full onClick={() => reached(s)}>Reached this stop</Button>
+                {visited.has(s.id) ? <p className="flex min-h-12 items-center gap-2 font-semibold text-good"><CircleCheck aria-hidden="true" className="size-5" />{t('sRoster.stopReached')}</p> : (
+                  <Button variant="secondary" full onClick={() => reached(s)}>{t('sRoster.reachedThisStop')}</Button>
                 )}
-                {kids.length === 0 && <p className="text-ink-600">No children at this stop.</p>}
+                {kids.length === 0 && <p className="text-ink-600">{t('sRoster.noChildrenAtThis')}</p>}
                 {kids.map((r) => (
                   <div key={r.student_id} className="border-t border-line pt-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -187,15 +188,15 @@ export function TripRoster() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <Button size="driver" icon={UserCheck} variant={r.last_event === 'boarded' ? 'primary' : 'secondary'}
-                        aria-label={`${r.first_name} got on`} onClick={() => tap(r, 'boarded')}>On</Button>
+                        aria-label={`${r.first_name} got on`} onClick={() => tap(r, 'boarded')}>{t('sRoster.on')}</Button>
                       <Button size="driver" icon={UserMinus} variant={r.last_event === 'dropped_off' ? 'primary' : 'secondary'}
-                        aria-label={`${r.first_name} got off`} onClick={() => tap(r, 'dropped_off')}>Off</Button>
+                        aria-label={`${r.first_name} got off`} onClick={() => tap(r, 'dropped_off')}>{t('sRoster.off')}</Button>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <Button variant="ghost" icon={UserX} aria-label={`${r.first_name} was not at the stop`} onClick={() => tap(r, 'not_at_stop')}>Not at stop</Button>
+                      <Button variant="ghost" icon={UserX} aria-label={`${r.first_name} was not at the stop`} onClick={() => tap(r, 'not_at_stop')}>{t('sRoster.notAtStop')}</Button>
                       {r.emergency_phone && (
                         <a href={`tel:${r.emergency_phone}`} className="inline-flex min-h-12 items-center gap-2 font-semibold text-helm no-underline">
-                          <Phone aria-hidden="true" className="size-5" /> Emergency contact
+                          <Phone aria-hidden="true" className="size-5" /> {t('sRoster.emergencyContact')}
                         </a>
                       )}
                     </div>
@@ -206,11 +207,11 @@ export function TripRoster() {
           );
         })}
       </div>
-      <Dialog open={delayOpen} title="How late?" onClose={() => setDelayOpen(false)}
-        actions={<Button variant="secondary" size="driver" onClick={() => setDelayOpen(false)}>Cancel</Button>}>
-        <p className="mb-4">Parents of every child on this route will be told.</p>
+      <Dialog open={delayOpen} title={t('sRoster.howLate')} onClose={() => setDelayOpen(false)}
+        actions={<Button variant="secondary" size="driver" onClick={() => setDelayOpen(false)}>{t('messages.cancel')}</Button>}>
+        <p className="mb-4">{t('sRoster.parentsOfEveryChild')}</p>
         <div className="grid grid-cols-2 gap-3">
-          {[5, 10, 15, 30].map((m) => <Button key={m} size="driver" onClick={() => delay(m)}>{m} min</Button>)}
+          {[5, 10, 15, 30].map((m) => <Button key={m} size="driver" onClick={() => delay(m)}>{m} {t('sRoster.min')}</Button>)}
         </div>
       </Dialog>
     </>

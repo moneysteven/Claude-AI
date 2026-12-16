@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { dueLabel, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { daysBefore } from '../attendance/data';
+import { t } from '../../lib/i18n';
 
 interface HomeworkRow {
   id: string;
@@ -70,7 +71,7 @@ export default function Homework() {
               <p className="text-caption text-ink-600">{h.class_subjects.subjects.name} · {dueLabel(h.due_on, today)}</p>
               {h.details && <p className="mt-1 whitespace-pre-line">{h.details}</p>}
             </div>
-            {late && <Badge kind="overdue">Overdue</Badge>}
+            {late && <Badge kind="overdue">{t('pill.overdue')}</Badge>}
             <Button variant={isDone ? 'primary' : 'secondary'} icon={isDone ? Check : undefined} busy={busy === h.id}
               aria-pressed={isDone} onClick={() => toggle(h.id)}>
               {isDone ? 'Done' : 'Mark done'}
@@ -83,14 +84,14 @@ export default function Homework() {
 
   return (
     <>
-      <PageHeader title="Homework" />
+      <PageHeader title={t('quick.homework')} />
       {error && <div className="mb-4"><ErrorState message={error} onRetry={load} /></div>}
       {!rows ? <Skeleton lines={5} /> : (
         <div className="space-y-4">
-          <Card title="Coming up">
-            {upcoming.length === 0 ? <EmptyState icon={BookOpen} title="Nothing due">No homework set for the coming days.</EmptyState> : list(upcoming)}
+          <Card title={t('sHomework.comingUp')}>
+            {upcoming.length === 0 ? <EmptyState icon={BookOpen} title={t('sHomework.nothingDue')}>{t('sHomework.noHomeworkSetFor')}</EmptyState> : list(upcoming)}
           </Card>
-          {past.length > 0 && <Card title="Last two weeks">{list(past.reverse())}</Card>}
+          {past.length > 0 && <Card title={t('sHomework.lastTwoWeeks')}>{list(past.reverse())}</Card>}
         </div>
       )}
     </>
@@ -124,25 +125,25 @@ export function SetHomework({ classSubjectId }: { classSubjectId: string }) {
   if (!open) {
     return (
       <div className="space-y-2">
-        {sent && <Alert tone="success" title="Homework set">Students in this class will see it in Homework.</Alert>}
-        <Button variant="secondary" icon={Plus} onClick={() => { setOpen(true); setSent(false); }}>Set homework</Button>
+        {sent && <Alert tone="success" title={t('sHomework.homeworkSet')}>{t('sHomework.studentsInThisClass')}</Alert>}
+        <Button variant="secondary" icon={Plus} onClick={() => { setOpen(true); setSent(false); }}>{t('sHomework.setHomework')}</Button>
       </div>
     );
   }
   return (
-    <Card title="Set homework">
+    <Card title={t('sHomework.setHomework')}>
       <form onSubmit={post} className="space-y-4">
-        <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <TextField label={t('sHomework.title')} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div>
-          <label htmlFor="hw-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Details (optional)</label>
+          <label htmlFor="hw-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sHomework.detailsOptional')}</label>
           <textarea id="hw-details" rows={3} maxLength={4000} value={details} onChange={(e) => setDetails(e.target.value)}
             className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
         </div>
-        <DateField label="Due" required min={today} value={due} onChange={(e) => setDue(e.target.value)} />
-        {error && <Alert tone="error" title="Not set">{error}</Alert>}
+        <DateField label={t('sHomework.due')} required min={today} value={due} onChange={(e) => setDue(e.target.value)} />
+        {error && <Alert tone="error" title={t('sHomework.notSet')}>{error}</Alert>}
         <div className="flex gap-2">
-          <Button type="submit" busy={busy}>Set homework</Button>
-          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button type="submit" busy={busy}>{t('sHomework.setHomework')}</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
         </div>
       </form>
     </Card>

@@ -33,7 +33,7 @@ export function More() {
       <PageHeader title={active?.role === 'student' ? 'Me' : 'More'} />
       <div className="space-y-4">
         {academics.length > 0 && (
-          <Card title="Academics">
+          <Card title={t('sMore.academics')}>
             <div className="divide-y divide-line">
               {academics.map((r) => (
                 <ListRow key={r.to} to={r.to} icon={ACADEMIC_ICON[r.to as keyof typeof ACADEMIC_ICON]} title={r.title} detail={r.detail} />
@@ -48,28 +48,28 @@ export function More() {
         </Card>
         <Card>
           <div className="divide-y divide-line">
-            <ListRow to="/notifications" icon={Bell} title="Alerts" />
-            {active && ['parent', 'teacher', 'school_admin'].includes(active.role) && <ListRow to="/notices" icon={Megaphone} title="Notices" />}
-            {active && ['parent', 'student'].includes(active.role) && <ListRow to="/marks" icon={BookOpen} title="Marks" />}
-            {active?.role === 'student' && <ListRow to="/bus" icon={Bus} title="School bus" detail="Map of your school" />}
-            {active?.role === 'teacher' && <ListRow to="/timetable" icon={Calendar} title="Your timetable" />}
-            {active?.role === 'school_admin' && <ListRow to="/messages" icon={MessageSquare} title="Messages" />}
+            <ListRow to="/notifications" icon={Bell} title={t('shell.alerts')} />
+            {active && ['parent', 'teacher', 'school_admin'].includes(active.role) && <ListRow to="/notices" icon={Megaphone} title={t('quick.notices')} />}
+            {active && ['parent', 'student'].includes(active.role) && <ListRow to="/marks" icon={BookOpen} title={t('quick.marks')} />}
+            {active?.role === 'student' && <ListRow to="/bus" icon={Bus} title={t('bus.sheet')} detail="Map of your school" />}
+            {active?.role === 'teacher' && <ListRow to="/timetable" icon={Calendar} title={t('sMore.yourTimetable')} />}
+            {active?.role === 'school_admin' && <ListRow to="/messages" icon={MessageSquare} title={t('messages.title')} />}
             {active && (['parent', 'school_admin'].includes(active.role) || active.capabilities.includes('fees_clerk')) && (
-              <ListRow to="/fees" icon={Wallet} title="Fees" />
+              <ListRow to="/fees" icon={Wallet} title={t('quick.fees')} />
             )}
-            {active?.role === 'school_admin' && <ListRow to="/school-settings" icon={SlidersHorizontal} title="School settings" detail="Grading scale and incident types" />}
-            {active?.role === 'parent' && <ListRow to="/welfare" icon={HeartHandshake} title="Notes from the school" />}
-            {active?.role === 'teacher' && <ListRow to="/welfare" icon={HeartHandshake} title="Welfare and incidents" />}
-            <ListRow to="/privacy" icon={ShieldCheck} title="Privacy" detail="The notice, consent, and asking for your data" />
-            <ListRow to="/settings/security" icon={KeyRound} title="Password and sign-in code" />
+            {active?.role === 'school_admin' && <ListRow to="/school-settings" icon={SlidersHorizontal} title={t('sMore.schoolSettings')} detail="Grading scale and incident types" />}
+            {active?.role === 'parent' && <ListRow to="/welfare" icon={HeartHandshake} title={t('sMore.notesFromTheSchool')} />}
+            {active?.role === 'teacher' && <ListRow to="/welfare" icon={HeartHandshake} title={t('sMore.welfareAndIncidents')} />}
+            <ListRow to="/privacy" icon={ShieldCheck} title={t('sMore.privacy')} detail="The notice, consent, and asking for your data" />
+            <ListRow to="/settings/security" icon={KeyRound} title={t('sMore.passwordAndSignIn')} />
             <ListRow to="/settings/devices" icon={MonitorSmartphone} title={t('devices.title')} />
-            <ListRow to="/settings" icon={Cog} title="Display and data saver" />
-            {(ctx?.memberships.length ?? 0) > 1 && <ListRow to="/switch-role" icon={Repeat} title="Switch role" />}
-            <ListRow to="/help" icon={CircleHelp} title="Help" />
-            <ListRow to="/about" icon={Info} title="About ScholarHelm JA" />
+            <ListRow to="/settings" icon={Cog} title={t('sMore.displayAndDataSaver')} />
+            {(ctx?.memberships.length ?? 0) > 1 && <ListRow to="/switch-role" icon={Repeat} title={t('shell.switchRole')} />}
+            <ListRow to="/help" icon={CircleHelp} title={t('auth.help')} />
+            <ListRow to="/about" icon={Info} title={t('sMore.aboutScholarhelmJa')} />
           </div>
         </Card>
-        <Button variant="secondary" full icon={LogOut} onClick={() => signOut('user')}>Sign out</Button>
+        <Button variant="secondary" full icon={LogOut} onClick={() => signOut('user')}>{t('shell.signOut')}</Button>
       </div>
     </>
   );

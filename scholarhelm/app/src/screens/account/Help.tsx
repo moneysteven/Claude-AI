@@ -2,6 +2,7 @@
 import { Card, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { GUIDES } from '../../auth/FirstRun';
+import { t } from '../../lib/i18n';
 
 const QUESTIONS: { q: string; a: string }[] = [
   { q: 'I forgot my password', a: 'On the sign-in page, tap "Forgot your password?". See "Forgot your password" below. Students: ask your form teacher.' },
@@ -50,9 +51,9 @@ export default function Help() {
   const steps = active ? GUIDES[active.role] : [];
   return (
     <>
-      <PageHeader title="Help" />
+      <PageHeader title={t('auth.help')} />
       <div className="space-y-4">
-        <Card title="How it works for you">
+        <Card title={t('sHelp.howItWorksFor')}>
           <ol className="space-y-4">
             {steps.map((s) => (
               <li key={s.title} className="flex gap-3">
@@ -62,7 +63,7 @@ export default function Help() {
             ))}
           </ol>
         </Card>
-        <Card title="Common questions">
+        <Card title={t('sHelp.commonQuestions')}>
           <div className="divide-y divide-line">
             {QUESTIONS.map((x) => (
               <details key={x.q} className="py-3">
@@ -72,7 +73,7 @@ export default function Help() {
             ))}
           </div>
         </Card>
-        <Card title="Keeping your account safe">
+        <Card title={t('sHelp.keepingYourAccountSafe')}>
           <div className="divide-y divide-line">
             {SAFETY.map((x) => (
               <details key={x.title} className="py-3">
@@ -84,9 +85,9 @@ export default function Help() {
             ))}
           </div>
         </Card>
-        <Card title="Contact">
-          <p>Your school office is the first place to ask.</p>
-          <p className="mt-2">App support: [Owner to fill in: support contact]</p>
+        <Card title={t('sHelp.contact')}>
+          <p>{t('sHelp.yourSchoolOfficeIs')}</p>
+          <p className="mt-2">{t('sHelp.appSupportOwnerTo')}</p>
         </Card>
       </div>
     </>

@@ -9,6 +9,7 @@ import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
+import { t } from '../../lib/i18n';
 
 interface Notice { id: string; version: string; body_md: string; published_at: string; attorney_reviewed: boolean }
 interface Consent { id: string; student_id: string; purposes: string[]; given_at: string; withdrawn_at: string | null }
@@ -50,18 +51,18 @@ function ConsentCard({ child, notice, consent, onChange }: { child: Child; notic
 
   return (
     <Card as="article" title={`${child.first_name} ${child.last_name}`}
-      action={consent ? <Badge kind="approved">Consent given</Badge> : <Badge kind="warning">Decision needed</Badge>}>
+      action={consent ? <Badge kind="approved">{t('sPrivacy.consentGiven')}</Badge> : <Badge kind="warning">{t('sPrivacy.decisionNeeded')}</Badge>}>
       {consent ? (
         <div className="space-y-3">
-          <p>Given {formatDay(consent.given_at)} for:</p>
+          <p>{t('sPrivacy.given')} {formatDay(consent.given_at)} {t('sPrivacy.for')}</p>
           <ul className="list-disc pl-6">
             {consent.purposes.map((k) => <li key={k}>{PURPOSES.find((p) => p.key === k)?.label ?? k}</li>)}
           </ul>
-          <Button variant="secondary" icon={ShieldOff} onClick={() => setConfirmWithdraw(true)}>Withdraw consent</Button>
+          <Button variant="secondary" icon={ShieldOff} onClick={() => setConfirmWithdraw(true)}>{t('sPrivacy.withdrawConsent')}</Button>
         </div>
       ) : (
         <fieldset className="space-y-3">
-          <legend className="mb-2">Choose what you agree to:</legend>
+          <legend className="mb-2">{t('sPrivacy.chooseWhatYouAgree')}</legend>
           {PURPOSES.map((p) => (
             <label key={p.key} className="flex min-h-12 cursor-pointer items-start gap-3">
               <input type="checkbox" className="mt-1 size-5 accent-helm" checked={chosen.includes(p.key)}
@@ -69,19 +70,19 @@ function ConsentCard({ child, notice, consent, onChange }: { child: Child; notic
               <span><span className="font-semibold">{p.label}</span><br /><span className="text-ink-600">{p.help}</span></span>
             </label>
           ))}
-          <p className="text-caption text-ink-600">Wording: Attorney to confirm.</p>
-          <Button icon={ShieldCheck} busy={busy} disabled={chosen.length === 0} onClick={give}>Save my decision</Button>
+          <p className="text-caption text-ink-600">{t('sPrivacy.wordingAttorneyToConfirm')}</p>
+          <Button icon={ShieldCheck} busy={busy} disabled={chosen.length === 0} onClick={give}>{t('sPrivacy.saveMyDecision')}</Button>
         </fieldset>
       )}
-      {error && <div className="mt-3"><Alert tone="error" title="Not saved">{error}</Alert></div>}
+      {error && <div className="mt-3"><Alert tone="error" title={t('study.notSaved')}>{error}</Alert></div>}
       <Dialog open={confirmWithdraw} title={`Withdraw consent for ${child.first_name}?`} onClose={() => setConfirmWithdraw(false)}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setConfirmWithdraw(false)}>Keep it</Button>
-            <Button variant="danger" busy={busy} onClick={withdraw}>Withdraw</Button>
+            <Button variant="secondary" onClick={() => setConfirmWithdraw(false)}>{t('sPrivacy.keepIt')}</Button>
+            <Button variant="danger" busy={busy} onClick={withdraw}>{t('sPrivacy.withdraw')}</Button>
           </>
         }>
-        <p>The school will be told. Some records the school must keep by law may stay; the school will explain which. [Owner to fill in: attorney to confirm]</p>
+        <p>{t('sPrivacy.theSchoolWillBe')}</p>
       </Dialog>
     </Card>
   );
@@ -109,17 +110,17 @@ function DataRequestForm({ children, onSent }: { children: Child[]; onSent: () =
     }
   }
 
-  if (sent) return <Alert tone="success" title="Request sent">The school has been told. You will see its progress below.</Alert>;
+  if (sent) return <Alert tone="success" title={t('sPrivacy.requestSent')}>{t('sPrivacy.theSchoolHasBeen')}</Alert>;
   return (
     <form onSubmit={send} className="space-y-4">
       <div>
-        <label htmlFor="dr-child" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Child</label>
+        <label htmlFor="dr-child" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('marks.child')}</label>
         <select id="dr-child" value={student} onChange={(e) => setStudent(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
           {children.map((c) => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
         </select>
       </div>
       <fieldset>
-        <legend className="mb-1 font-semibold">What do you want?</legend>
+        <legend className="mb-1 font-semibold">{t('sPrivacy.whatDoYouWant')}</legend>
         {(Object.keys(KIND_TEXT) as (keyof typeof KIND_TEXT)[]).map((k) => (
           <label key={k} className="flex min-h-12 items-center gap-3">
             <input type="radio" name="dr-kind" className="size-5 accent-helm" checked={kind === k} onChange={() => setKind(k)} /> {KIND_TEXT[k]}
@@ -127,12 +128,12 @@ function DataRequestForm({ children, onSent }: { children: Child[]; onSent: () =
         ))}
       </fieldset>
       <div>
-        <label htmlFor="dr-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Tell the school a little more</label>
+        <label htmlFor="dr-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sPrivacy.tellTheSchoolA')}</label>
         <textarea id="dr-details" required minLength={3} maxLength={2000} rows={3} value={details} onChange={(e) => setDetails(e.target.value)}
           className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
       </div>
-      {error && <Alert tone="error" title="Not sent">{error}</Alert>}
-      <Button type="submit" busy={busy}>Send request</Button>
+      {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
+      <Button type="submit" busy={busy}>{t('sPrivacy.sendRequest')}</Button>
     </form>
   );
 }
@@ -163,14 +164,14 @@ export default function Privacy() {
 
   return (
     <>
-      <PageHeader title="Privacy" />
+      <PageHeader title={t('sPrivacy.privacy')} />
       <div className="space-y-4">
-        <Card title="How we use your information">
+        <Card title={t('sPrivacy.howWeUseYour')}>
           <Loadable state={notice}>{(n) => <PrivacyNoticeText notice={n} />}</Loadable>
         </Card>
         {isParent && notice.data && (
           <section aria-labelledby="consent-h" className="space-y-4">
-            <h2 id="consent-h" className="text-title-sm font-semibold">Consent for each child</h2>
+            <h2 id="consent-h" className="text-title-sm font-semibold">{t('sPrivacy.consentForEachChild')}</h2>
             {!family.data || consents === null ? <Skeleton lines={2} /> : family.data.children.map((c) => (
               <ConsentCard key={c.id} child={c} notice={notice.data!} onChange={reload}
                 consent={consents.find((x) => x.student_id === c.id)} />
@@ -178,9 +179,9 @@ export default function Privacy() {
           </section>
         )}
         {isParent && family.data && family.data.children.length > 0 && (
-          <Card title="Ask to see, correct or delete information">
+          <Card title={t('sPrivacy.askToSeeCorrect')}>
             <DataRequestForm children={family.data.children} onSent={reload} />
-            <p className="mt-3 text-caption text-ink-600">How long the school has to reply: Attorney to confirm. [Owner to fill in]</p>
+            <p className="mt-3 text-caption text-ink-600">{t('sPrivacy.howLongTheSchool')}</p>
             {requests.length > 0 && (
               <ul className="mt-4 divide-y divide-line border-t border-line">
                 {requests.map((r) => (
@@ -193,7 +194,7 @@ export default function Privacy() {
             )}
           </Card>
         )}
-        <Card title="Data protection contact">
+        <Card title={t('sPrivacy.dataProtectionContact')}>
           {school?.dpo_name || school?.dpo_email ? (
             <div className="space-y-1 [overflow-wrap:anywhere]">
               {school.dpo_name && <p className="font-semibold">{school.dpo_name}</p>}
@@ -201,9 +202,9 @@ export default function Privacy() {
               {school.dpo_phone && <p>{school.dpo_phone}</p>}
             </div>
           ) : (
-            <p>[Owner to fill in: data protection officer name and contact]</p>
+            <p>{t('sPrivacy.ownerToFillIn')}</p>
           )}
-          <p className="mt-2 text-caption text-ink-600">Designed to support compliance with Jamaica's Data Protection Act, 2020, pending attorney review.</p>
+          <p className="mt-2 text-caption text-ink-600">{t('sPrivacy.designedToSupportCompliance')}</p>
         </Card>
       </div>
     </>

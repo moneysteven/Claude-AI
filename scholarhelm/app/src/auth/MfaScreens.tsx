@@ -76,7 +76,7 @@ export function CodeForm({ factorId, onVerified, submitLabel, trust = true }: { 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <TextField
-        label="6-digit code"
+        label={t('fresh.code')}
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="[0-9]*"
@@ -158,7 +158,7 @@ export function MfaVerify() {
     });
   }, []);
   return (
-    <AuthLayout title="Confirm it's you" intro="Open your authenticator app and enter the code for ScholarHelm JA.">
+    <AuthLayout title={t('fresh.title')} intro="Open your authenticator app and enter the code for ScholarHelm JA.">
       {used !== null ? (
         <div className="space-y-4">
           <Alert tone="success" title={t('mfa.backupButton')}>{t('mfa.backupUsed', { n: used })}</Alert>
@@ -179,11 +179,11 @@ export function MfaVerify() {
         </div>
       )}
       <div className="mt-6 space-y-2 text-caption text-ink-600">
-        <p>Lost your phone or changed apps? Ask your school admin to reset your authenticator.</p>
+        <p>{t('sMfaScreens.lostYourPhoneOr')}</p>
       </div>
       <div className="mt-4">
         <Button variant="ghost" icon={LogOut} onClick={() => signOut('user')}>
-          Sign out
+          {t('shell.signOut')}
         </Button>
       </div>
     </AuthLayout>
@@ -234,12 +234,12 @@ export function MfaSetup({ required, onSkip, embedded = false }: { required: boo
   const body = (
     <>
       <ol className="mb-6 list-decimal space-y-2 pl-6">
-        <li>Install a free authenticator app, such as Google Authenticator or Microsoft Authenticator.</li>
-        <li>In the app, tap <strong>Add</strong> and scan this code.</li>
-        <li>Enter the 6-digit code the app shows.</li>
+        <li>{t('sMfaScreens.installAFreeAuthenticator')}</li>
+        <li>{t('sMfaScreens.inTheAppTap')} <strong>{t('sMfaScreens.add')}</strong> {t('sMfaScreens.andScanThisCode')}</li>
+        <li>{t('sMfaScreens.enterThe6Digit')}</li>
       </ol>
-      {error && <Alert tone="error" title="Set-up did not start">{error}</Alert>}
-      {!enrolment && !error && <Skeleton lines={1} label="Preparing your code" />}
+      {error && <Alert tone="error" title={t('sMfaScreens.setUpDidNot')}>{error}</Alert>}
+      {!enrolment && !error && <Skeleton lines={1} label={t('sMfaScreens.preparingYourCode')} />}
       {enrolment && (
         <div className="space-y-4">
           <div className="flex justify-center">
@@ -254,7 +254,7 @@ export function MfaSetup({ required, onSkip, embedded = false }: { required: boo
               {showKey ? 'Hide the key' : "Can't scan? Type a key instead"}
             </button>
             {showKey && (
-              <p className="mt-2 break-all rounded-control bg-page p-3 font-mono text-body" aria-label="Set-up key">
+              <p className="mt-2 break-all rounded-control bg-page p-3 font-mono text-body" aria-label={t('sMfaScreens.setUpKey')}>
                 {enrolment.secret.match(/.{1,4}/g)?.join(' ')}
               </p>
             )}
@@ -270,7 +270,7 @@ export function MfaSetup({ required, onSkip, embedded = false }: { required: boo
         )}
         {!embedded && (
           <Button variant="ghost" icon={LogOut} onClick={() => signOut('user')}>
-            Sign out
+            {t('shell.signOut')}
           </Button>
         )}
       </div>
@@ -279,7 +279,7 @@ export function MfaSetup({ required, onSkip, embedded = false }: { required: boo
   if (embedded) return body;
   return (
     <AuthLayout
-      title="Protect your account"
+      title={t('sMfaScreens.protectYourAccount')}
       intro={required
         ? 'Your role can see sensitive information, so the school requires a second step when you sign in.'
         : 'Add a second step when you sign in. It stops anyone who learns your password.'}

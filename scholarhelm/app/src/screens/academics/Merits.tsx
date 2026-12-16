@@ -104,7 +104,7 @@ function TeacherMerits({ schoolId }: { schoolId: string }) {
 
   return (
     <>
-      <PageHeader title="Merit points" subtitle="Give points to students you teach." />
+      <PageHeader title={t('merits.familyTitle')} subtitle="Give points to students you teach." />
       <Loadable state={state} lines={3}>
         {(d) => <TeacherBody d={d} student={student} setStudent={setStudent} points={points} setPoints={setPoints}
           reason={reason} setReason={setReason} busy={busy} result={result} give={give} onUndone={state.reload} />}
@@ -126,32 +126,32 @@ function TeacherBody({ d, student, setStudent, points, setPoints, reason, setRea
   }, [d.students]);
   const chosen = d.students.find((s) => s.id === student);
   if (d.students.length === 0) {
-    return <Card><EmptyState icon={Award} title="No students">You can give points to students in the classes you teach.</EmptyState></Card>;
+    return <Card><EmptyState icon={Award} title={t('sMerits.noStudents')}>{t('sMerits.youCanGivePoints')}</EmptyState></Card>;
   }
   return (
     <div className="space-y-4">
-      <Card title="Give points">
+      <Card title={t('sMerits.givePoints')}>
         <form onSubmit={(e) => give(e, chosen?.name ?? '')} className="space-y-4">
-          <SelectField label="Student" required value={student} onChange={setStudent}>
-            <option value="">Choose a student</option>
+          <SelectField label={t('auth.role.student')} required value={student} onChange={setStudent}>
+            <option value="">{t('invite.childPick')}</option>
             {byClass.map(([cls, list]) => (
               <optgroup key={cls} label={cls}>
-                {list.map((s) => <option key={s.id} value={s.id}>{s.name} ({pointsLabel(s.total)} this term)</option>)}
+                {list.map((s) => <option key={s.id} value={s.id}>{s.name} ({pointsLabel(s.total)} {t('sMerits.thisTerm')}</option>)}
               </optgroup>
             ))}
           </SelectField>
-          <ChipRow label="Points">
+          <ChipRow label={t('sMerits.points')}>
             {[1, 2, 3].map((n) => <Chip key={n} selected={points === n} onClick={() => setPoints(n)}>{pointsLabel(n)}</Chip>)}
           </ChipRow>
-          <ChipRow label="Reason">
+          <ChipRow label={t('sMerits.reason')}>
             {MERIT_REASONS.map((r) => <Chip key={r.value} selected={reason === r.value} onClick={() => setReason(r.value)}>{r.label}</Chip>)}
           </ChipRow>
           {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Points given' : 'Not given'}>{result.text}</Alert>}
-          <Button type="submit" busy={busy} disabled={!student}>Give {pointsLabel(points)}</Button>
+          <Button type="submit" busy={busy} disabled={!student}>{t('sMerits.give')} {pointsLabel(points)}</Button>
         </form>
       </Card>
-      <Card title="You gave recently">
-        {d.recent.length === 0 ? <p className="text-ink-600">Nothing yet.</p> : (
+      <Card title={t('sMerits.youGaveRecently')}>
+        {d.recent.length === 0 ? <p className="text-ink-600">{t('sMerits.nothingYet')}</p> : (
           <ul className="divide-y divide-line">
             {d.recent.map((m) => (
               <li key={m.id} className="flex items-center gap-3 py-2">
@@ -206,17 +206,17 @@ function AdminMerits({ schoolId }: { schoolId: string }) {
   const state = useRpc<AdminData>('merit_totals_by_class', { p_school: schoolId });
   return (
     <>
-      <PageHeader title="Merit points" subtitle="Totals by class this term." />
+      <PageHeader title={t('merits.familyTitle')} subtitle="Totals by class this term." />
       <Loadable state={state} lines={3}>
         {(d) => (
           <Card title={d.term ?? 'This term'}>
-            {d.classes.length === 0 ? <EmptyState icon={Award} title="No classes yet" /> : (
+            {d.classes.length === 0 ? <EmptyState icon={Award} title={t('overview.noClasses')} /> : (
               <ul className="divide-y divide-line">
                 {d.classes.map((c) => (
                   <li key={c.class_id} className="flex items-center gap-3 py-3">
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{c.class}</span>
-                      <span className="block text-caption text-ink-600">{c.students_with_points} of {c.students} students have points</span>
+                      <span className="block text-caption text-ink-600">{c.students_with_points} {t('sMerits.of')} {c.students} {t('sMerits.studentsHavePoints')}</span>
                     </span>
                     <span className="font-semibold tabular-nums">{pointsLabel(c.points)}</span>
                   </li>

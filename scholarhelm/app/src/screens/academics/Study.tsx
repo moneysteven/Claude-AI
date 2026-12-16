@@ -111,23 +111,23 @@ function TeacherStudy({ schoolId }: { schoolId: string }) {
   const [deleted, setDeleted] = useState(false);
   return (
     <>
-      <PageHeader title="What to study" subtitle="Post topics before a test. Parents are told in the app." />
+      <PageHeader title={t('study.title')} subtitle="Post topics before a test. Parents are told in the app." />
       <Loadable state={state} lines={3}>
         {(d) => (
           <div className="space-y-4">
             {deleted && <Alert tone="success" title={t('undo.studyDeletedTitle')}>{t('undo.studyDeleted')}</Alert>}
-            {posted && <Alert tone="success" title="Topics posted">Students can tick them off, and each parent in the class has been told.</Alert>}
+            {posted && <Alert tone="success" title={t('sStudy.topicsPosted')}>{t('sStudy.studentsCanTickThem')}</Alert>}
             {adding ? (
               <PostStudy subjects={d.subjects} onDone={(ok) => { setAdding(false); setPosted(ok); if (ok) state.reload(); }} />
             ) : (
-              d.subjects.length > 0 && <Button variant="secondary" icon={Plus} onClick={() => { setAdding(true); setPosted(false); }}>Post topics</Button>
+              d.subjects.length > 0 && <Button variant="secondary" icon={Plus} onClick={() => { setAdding(true); setPosted(false); }}>{t('sStudy.postTopics')}</Button>
             )}
             {d.lists.length === 0 ? (
-              <Card><EmptyState icon={BookOpenCheck} title="Nothing posted yet">Post the topics for your next test.</EmptyState></Card>
+              <Card><EmptyState icon={BookOpenCheck} title={t('sStudy.nothingPostedYet')}>{t('sStudy.postTheTopicsFor')}</EmptyState></Card>
             ) : d.lists.map((l) => (
               <Card key={l.id} title={`${l.class} · ${l.subject}`}>
-                <p className="text-ink-600">Test on {formatDay(l.test_on)}</p>
-                <p className="mb-2 font-semibold">{l.revised_all} of {l.students} students revised all {(l.topics ?? []).length} topics</p>
+                <p className="text-ink-600">{t('sStudy.testOn')} {formatDay(l.test_on)}</p>
+                <p className="mb-2 font-semibold">{l.revised_all} {t('sStudy.of')} {l.students} {t('sStudy.studentsRevisedAll')} {(l.topics ?? []).length} {t('sStudy.topics')}</p>
                 <ol className="list-decimal space-y-1 pl-6">
                   {(l.topics ?? []).map((t, i) => <li key={i}>{t}</li>)}
                 </ol>
@@ -195,25 +195,25 @@ function PostStudy({ subjects, onDone }: { subjects: TeachingSubject[]; onDone: 
   }
 
   return (
-    <Card title="Post topics">
+    <Card title={t('sStudy.postTopics')}>
       <form onSubmit={post} className="space-y-4">
-        <SelectField label="Class and subject" required value={cs} onChange={setCs}>
+        <SelectField label={t('sStudy.classAndSubject')} required value={cs} onChange={setCs}>
           {subjects.map((s) => <option key={s.class_subject_id} value={s.class_subject_id}>{s.class} · {s.subject}</option>)}
         </SelectField>
-        <DateField label="Test date" required min={today} value={testOn} onChange={(e) => setTestOn(e.target.value)} />
+        <DateField label={t('sStudy.testDate')} required min={today} value={testOn} onChange={(e) => setTestOn(e.target.value)} />
         <div>
-          <label htmlFor="study-topics" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Topics, one on each line (1 to 12)</label>
+          <label htmlFor="study-topics" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sStudy.topicsOneOnEach')}</label>
           <textarea id="study-topics" rows={6} value={text} onChange={(e) => setText(e.target.value)} aria-invalid={tooMany || undefined}
             className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
           <p className={`px-1 text-caption ${tooMany ? 'font-semibold text-danger' : 'text-ink-600'}`}>
-            {topics.length} topic{topics.length === 1 ? '' : 's'}{tooMany ? ': 12 at most' : ''}
+            {topics.length} {t('sStudy.topic')}{topics.length === 1 ? '' : 's'}{tooMany ? ': 12 at most' : ''}
           </p>
         </div>
-        <TextField label="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
-        {error && <Alert tone="error" title="Not posted">{error}</Alert>}
+        <TextField label={t('sStudy.noteOptional')} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        {error && <Alert tone="error" title={t('sStudy.notPosted')}>{error}</Alert>}
         <div className="flex gap-2">
-          <Button type="submit" busy={busy} disabled={topics.length === 0 || tooMany}>Post topics</Button>
-          <Button variant="secondary" onClick={() => onDone(false)}>Cancel</Button>
+          <Button type="submit" busy={busy} disabled={topics.length === 0 || tooMany}>{t('sStudy.postTopics')}</Button>
+          <Button variant="secondary" onClick={() => onDone(false)}>{t('messages.cancel')}</Button>
         </div>
       </form>
     </Card>

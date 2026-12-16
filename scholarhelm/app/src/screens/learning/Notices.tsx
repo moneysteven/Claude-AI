@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleto
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
+import { t } from '../../lib/i18n';
 
 type Audience = 'everyone' | 'parents' | 'staff' | 'students' | 'drivers' | 'class';
 interface Notice { id: string; title: string; body: string; audience: Audience; class_id: string | null; publish_at: string; created_by: string }
@@ -63,13 +64,13 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
     onPosted();
   }
 
-  if (!open) return <Button icon={Plus} onClick={() => setOpen(true)}>Post a notice</Button>;
+  if (!open) return <Button icon={Plus} onClick={() => setOpen(true)}>{t('sNotices.postANotice')}</Button>;
   return (
-    <Card title="Post a notice">
+    <Card title={t('sNotices.postANotice')}>
       <form onSubmit={post} className="space-y-4">
         {isAdmin && (
           <div>
-            <label htmlFor="pn-aud" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Who is it for?</label>
+            <label htmlFor="pn-aud" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sNotices.whoIsItFor')}</label>
             <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
             </select>
@@ -77,23 +78,23 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         )}
         {audience === 'class' && (
           <div>
-            <label htmlFor="pn-class" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Class</label>
+            <label htmlFor="pn-class" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('timetable.class')}</label>
             <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
-              <option value="" disabled>Choose a class</option>
+              <option value="" disabled>{t('sNotices.chooseAClass')}</option>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <p className="mt-1 text-caption text-ink-600">Pupils of this class and their parents will see it.</p>
+            <p className="mt-1 text-caption text-ink-600">{t('sNotices.pupilsOfThisClass')}</p>
           </div>
         )}
-        <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <TextField label={t('sNotices.title')} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div>
-          <label htmlFor="pn-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Notice</label>
+          <label htmlFor="pn-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sNotices.notice')}</label>
           <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
         </div>
-        {error && <Alert tone="error" title="Not posted">{error}</Alert>}
+        {error && <Alert tone="error" title={t('sNotices.notPosted')}>{error}</Alert>}
         <div className="flex gap-2">
-          <Button type="submit" icon={Send} busy={busy}>Post</Button>
-          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button type="submit" icon={Send} busy={busy}>{t('sNotices.post')}</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
         </div>
       </form>
     </Card>
@@ -115,10 +116,10 @@ function NoticeItem({ n, read, mine, onOpen }: { n: Notice; read: boolean; mine:
             <span className="block font-semibold">{n.title}</span>
             <span className="block text-caption text-ink-600">{formatDay(n.publish_at)} · {relativeTime(n.publish_at)} · {AUDIENCE_LABEL[n.audience]}</span>
           </span>
-          {!read && !mine && <Badge kind="pending">New</Badge>}
+          {!read && !mine && <Badge kind="pending">{t('pill.new')}</Badge>}
         </summary>
         <p className="whitespace-pre-line pb-3">{n.body}</p>
-        {mine && count !== null && <p className="pb-3 text-caption text-ink-600">Opened by {count} {count === 1 ? 'person' : 'people'}.</p>}
+        {mine && count !== null && <p className="pb-3 text-caption text-ink-600">{t('sNotices.openedBy')} {count} {count === 1 ? 'person' : 'people'}.</p>}
       </details>
     </li>
   );
@@ -156,12 +157,12 @@ export default function Notices() {
 
   return (
     <>
-      <PageHeader title="Notices" />
+      <PageHeader title={t('quick.notices')} />
       <div className="space-y-4">
         {canPost && <PostNotice onPosted={load} />}
         <Card>
           {error ? <ErrorState message={error} onRetry={load} /> : !rows ? <Skeleton lines={4} /> : rows.length === 0 ? (
-            <EmptyState icon={Bell} title="No notices" />
+            <EmptyState icon={Bell} title={t('sNotices.noNotices')} />
           ) : (
             <ul className="divide-y divide-line">
               {rows.map((n) => <NoticeItem key={n.id} n={n} read={read.has(n.id)} mine={n.created_by === uid} onOpen={opened} />)}

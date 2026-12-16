@@ -5,6 +5,7 @@ import { Alert, Button, Card, EmptyState, ErrorState, Skeleton } from '../../des
 import { formatDay } from '../../lib/format';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { displayName, pupilsById, type AbsenceNote, type Pupil } from './data';
+import { t } from '../../lib/i18n';
 
 /** Shows a note's photo from the private store, fetched with the reviewer's own sign-in. Nothing is kept once the page closes. */
 function OpenPhoto({ path }: { path: string }) {
@@ -24,11 +25,11 @@ function OpenPhoto({ path }: { path: string }) {
     }
     setBusy(false);
   }
-  if (src) return <img src={src} alt="Photo sent with the absence note" className="w-full max-w-md rounded-control border border-line" />;
+  if (src) return <img src={src} alt={t('sAbsenceNotes.photoSentWithThe')} className="w-full max-w-md rounded-control border border-line" />;
   return (
     <>
-      <Button variant="ghost" busy={busy} onClick={open}>Open photo</Button>
-      {error && <Alert tone="error" title="Could not open the photo">{error}</Alert>}
+      <Button variant="ghost" busy={busy} onClick={open}>{t('sAbsenceNotes.openPhoto')}</Button>
+      {error && <Alert tone="error" title={t('sAbsenceNotes.couldNotOpenThe')}>{error}</Alert>}
     </>
   );
 }
@@ -72,12 +73,12 @@ export function AbsenceNotesReview() {
   }
 
   return (
-    <Card title="Absence notes to review">
+    <Card title={t('sAbsenceNotes.absenceNotesToReview')}>
       {error ? <ErrorState message={error} onRetry={load} /> : !notes ? <Skeleton lines={2} /> : notes.length === 0 ? (
-        <EmptyState icon={FileText} title="Nothing to review" />
+        <EmptyState icon={FileText} title={t('sAbsenceNotes.nothingToReview')} />
       ) : (
         <ul className="divide-y divide-line">
-          {actionError && <li className="pb-3"><Alert tone="error" title="Not saved">{actionError}</Alert></li>}
+          {actionError && <li className="pb-3"><Alert tone="error" title={t('study.notSaved')}>{actionError}</Alert></li>}
           {notes.map((n) => {
             const p = pupils.get(n.student_id);
             return (
@@ -89,10 +90,10 @@ export function AbsenceNotesReview() {
                 <p>{n.reason}</p>
                 {n.photo_path && <OpenPhoto path={n.photo_path} />}
                 <div className="flex flex-wrap gap-2">
-                  <Button busy={busy === n.id} onClick={() => review(n.id, true)}>Approve</Button>
-                  <Button variant="secondary" disabled={busy === n.id} onClick={() => review(n.id, false)}>Do not approve</Button>
+                  <Button busy={busy === n.id} onClick={() => review(n.id, true)}>{t('sAbsenceNotes.approve')}</Button>
+                  <Button variant="secondary" disabled={busy === n.id} onClick={() => review(n.id, false)}>{t('sAbsenceNotes.doNotApprove')}</Button>
                 </div>
-                <p className="text-caption text-ink-600">Approving changes any "absent" marks in these days to "excused".</p>
+                <p className="text-caption text-ink-600">{t('sAbsenceNotes.approvingChangesAnyAbsent')}</p>
               </li>
             );
           })}

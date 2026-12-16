@@ -8,6 +8,7 @@ import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
 import { daysBefore, MARK_LABEL, type AbsenceNote, type Mark } from './data';
+import { t } from '../../lib/i18n';
 
 interface Summary { sessions: number; present: number; late: number; absent: number; excused: number; attendance_percent: number | null; alert_percent: number | null; at_risk: boolean | null }
 interface DayMark { status: Mark; register_date: string }
@@ -78,53 +79,53 @@ function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
 
   if (sent) {
     return (
-      <Alert tone="success" title="Note sent" action={<Button variant="ghost" onClick={() => setSent(false)}>Send another</Button>}>
-        {child.first_name}'s teacher will review it.
+      <Alert tone="success" title={t('sFamilyAttendance.noteSent')} action={<Button variant="ghost" onClick={() => setSent(false)}>{t('sFamilyAttendance.sendAnother')}</Button>}>
+        {child.first_name}{t('sFamilyAttendance.sTeacherWillReview')}
       </Alert>
     );
   }
   return (
     <form onSubmit={send} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <DateField label="First day away" required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
-        <DateField label="Last day away" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+        <DateField label={t('sFamilyAttendance.firstDayAway')} required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+        <DateField label={t('sFamilyAttendance.lastDayAway')} required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
       </div>
       <div>
-        <label htmlFor={`reason-${child.id}`} className="mb-1 block px-1 text-caption font-semibold text-ink-600">Reason</label>
+        <label htmlFor={`reason-${child.id}`} className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sFamilyAttendance.reason')}</label>
         <textarea id={`reason-${child.id}`} required minLength={3} maxLength={1000} rows={3} value={reason}
           onChange={(e) => setReason(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm"
           aria-describedby={`reason-help-${child.id}`} />
-        <p id={`reason-help-${child.id}`} className="mt-1 text-caption text-ink-600">A few words are enough, for example "Fever, saw the doctor".</p>
+        <p id={`reason-help-${child.id}`} className="mt-1 text-caption text-ink-600">{t('sFamilyAttendance.aFewWordsAre')}</p>
       </div>
       {photosOn && (
         <fieldset aria-describedby={`photo-help-${child.id}`}>
-          <legend className="mb-2 flex items-center gap-2 font-semibold"><Camera aria-hidden="true" className="size-5" /> Photo of a note (optional)</legend>
+          <legend className="mb-2 flex items-center gap-2 font-semibold"><Camera aria-hidden="true" className="size-5" /> {t('sFamilyAttendance.photoOfANote')}</legend>
           {photo ? (
             <div className="flex items-center gap-3 rounded-control bg-page px-3 py-2">
               <ImagePlus aria-hidden="true" className="size-5 shrink-0 text-helm" />
               <span className="min-w-0 flex-1 truncate">{photo.name}</span>
-              <Button variant="ghost" icon={X} onClick={() => setPhoto(null)} aria-label={`Remove ${photo.name}`}>Remove</Button>
+              <Button variant="ghost" icon={X} onClick={() => setPhoto(null)} aria-label={`Remove ${photo.name}`}>{t('mfa.removeButton')}</Button>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
               {/* Each button is a label for a hidden file picker: "Take Photo" opens the camera, "Choose Photo" the phone's photos. */}
               <label className={`${buttonClass('secondary')} cursor-pointer`}>
-                <Camera aria-hidden="true" className="size-5" /> Take Photo
-                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" aria-label="Take a photo of the note"
+                <Camera aria-hidden="true" className="size-5" /> {t('sFamilyAttendance.takePhoto')}
+                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" aria-label={t('sFamilyAttendance.takeAPhotoOf')}
                   onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
               </label>
               <label className={`${buttonClass('secondary')} cursor-pointer`}>
-                <ImagePlus aria-hidden="true" className="size-5" /> Choose Photo
-                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Photo of a note: choose a photo"
+                <ImagePlus aria-hidden="true" className="size-5" /> {t('sFamilyAttendance.choosePhoto')}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('sFamilyAttendance.photoOfANote2')}
                   onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
               </label>
             </div>
           )}
-          <p id={`photo-help-${child.id}`} className="mt-1 text-caption text-ink-600">Only {child.first_name}'s teachers and the school office can open it. Do not send other health records.</p>
+          <p id={`photo-help-${child.id}`} className="mt-1 text-caption text-ink-600">{t('sFamilyAttendance.only')} {child.first_name}{t('sFamilyAttendance.sTeachersAndThe')}</p>
         </fieldset>
       )}
-      {error && <Alert tone="error" title="Not sent">{error}</Alert>}
-      <Button type="submit" icon={Send} busy={busy}>Send absence note</Button>
+      {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
+      <Button type="submit" icon={Send} busy={busy}>{t('sFamilyAttendance.sendAbsenceNote')}</Button>
     </form>
   );
 }
@@ -166,15 +167,15 @@ function ChildAttendance({ child }: { child: Child }) {
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Stat label={`Last ${WINDOW_DAYS} days`} value={formatPercent(s.attendance_percent)} tone={s.at_risk ? 'danger' : 'ok'}
               detail={s.alert_percent != null ? `School target ${formatPercent(s.alert_percent)}` : undefined} />
-            <Stat label="Absent" value={s.absent} tone={s.absent ? 'warn' : undefined} />
-            <Stat label="Late" value={s.late} />
-            <Stat label="Excused" value={s.excused} />
+            <Stat label={t('admin.absent')} value={s.absent} tone={s.absent ? 'warn' : undefined} />
+            <Stat label={t('admin.late')} value={s.late} />
+            <Stat label={t('sFamilyAttendance.excused')} value={s.excused} />
           </div>
         )}
       </Loadable>
-      <Card title="Days missed or late">
+      <Card title={t('sFamilyAttendance.daysMissedOrLate')}>
         {error ? <ErrorState message={error} onRetry={load} /> : !days ? <Skeleton lines={2} /> : days.length === 0 ? (
-          <EmptyState icon={CalendarCheck} title="Here every day">No absences or late arrivals in the last {WINDOW_DAYS} days.</EmptyState>
+          <EmptyState icon={CalendarCheck} title={t('sFamilyAttendance.hereEveryDay')}>{t('sFamilyAttendance.noAbsencesOrLate')} {WINDOW_DAYS} {t('sFamilyAttendance.days')}</EmptyState>
         ) : (
           <ul className="divide-y divide-line">
             {days.map((d) => (
@@ -186,10 +187,10 @@ function ChildAttendance({ child }: { child: Child }) {
           </ul>
         )}
       </Card>
-      <Card title="Send an absence note">
+      <Card title={t('family.sendNote')}>
         <NoteForm child={child} onSent={load} />
         {notes.length > 0 && (
-          <ul className="mt-4 divide-y divide-line border-t border-line" aria-label="Notes you sent">
+          <ul className="mt-4 divide-y divide-line border-t border-line" aria-label={t('sFamilyAttendance.notesYouSent')}>
             {notes.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <span>{n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}: {n.reason}</span>
@@ -209,9 +210,9 @@ export function FamilyAttendance() {
   const family = useRpc<{ children: Child[] }>('home_family');
   return (
     <>
-      <PageHeader title="Attendance" />
+      <PageHeader title={t('sFamilyAttendance.attendance')} />
       <Loadable state={family}>
-        {(d) => d.children.length === 0 ? <EmptyState icon={CalendarCheck} title="No children linked yet" /> : (
+        {(d) => d.children.length === 0 ? <EmptyState icon={CalendarCheck} title={t('family.noChildren')} /> : (
           <div className="space-y-8">{d.children.map((c) => <ChildAttendance key={c.id} child={c} />)}</div>
         )}
       </Loadable>

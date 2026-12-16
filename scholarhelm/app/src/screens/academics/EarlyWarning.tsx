@@ -9,6 +9,7 @@ import { Badge, Card, DataTable, EmptyState, Loadable, PageHeader, useWide, useW
 import { useAuth } from '../../auth/AuthProvider';
 import { useRpc } from '../../lib/useRpc';
 import { formatPercent } from '../../lib/format';
+import { t } from '../../lib/i18n';
 
 export interface WarningStudent {
   student_id: string; name: string; class: string;
@@ -34,12 +35,12 @@ export default function EarlyWarning() {
   useWidePage(wide);
   return (
     <>
-      <PageHeader title="Early warning" subtitle="Attendance under 90% this term, or marks down 5 points or more in 2 or more subjects." />
+      <PageHeader title={t('warning.title')} subtitle="Attendance under 90% this term, or marks down 5 points or more in 2 or more subjects." />
       <Loadable state={state} lines={4}>
         {(d) => (
           <Card title={`${SCOPE_WORDS[d.scope]}${d.term ? ` · ${d.term.name}` : ''}`} flush>
             {d.students.length === 0 ? (
-              <EmptyState icon={ShieldCheck} title="No one on the list">Nobody is under 90% attendance or down in 2 or more subjects.</EmptyState>
+              <EmptyState icon={ShieldCheck} title={t('warning.none')}>{t('sEarlyWarning.nobodyIsUnder90')}</EmptyState>
             ) : wide ? (
               <div className="-mx-4 -my-1">
                 <DataTable caption="Students on the early warning list" bare
@@ -65,8 +66,8 @@ export default function EarlyWarning() {
                       <span className="text-meta text-ink-600">{s.class}</span>
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {s.attendance_percent != null && s.attendance_percent < d.threshold && <Badge kind="absent">Attendance {formatPercent(s.attendance_percent)}</Badge>}
-                      {s.subjects_down >= 2 && <Badge kind="warning">Down in {s.subjects_down} subjects</Badge>}
+                      {s.attendance_percent != null && s.attendance_percent < d.threshold && <Badge kind="absent">{t('sEarlyWarning.attendance')} {formatPercent(s.attendance_percent)}</Badge>}
+                      {s.subjects_down >= 2 && <Badge kind="warning">{t('sEarlyWarning.downIn')} {s.subjects_down} {t('sEarlyWarning.subjects')}</Badge>}
                     </div>
                     <ul className="space-y-0.5 text-meta text-ink-600">
                       {s.reasons.map((r, i) => <li key={i}>{r}</li>)}

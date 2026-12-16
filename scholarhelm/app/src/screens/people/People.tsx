@@ -81,9 +81,9 @@ export default function People() {
 
   return (
     <>
-      <PageHeader title="People" subtitle={active?.school?.name} />
+      <PageHeader title={t('sPeople.people')} subtitle={active?.school?.name} />
       <div className="space-y-4">
-        <div role="group" aria-label="Which list" className="flex gap-2">
+        <div role="group" aria-label={t('sPeople.whichList')} className="flex gap-2">
           {TABS.map((t) => (
             <Button key={t.kind} variant={kind === t.kind ? 'primary' : 'secondary'} aria-pressed={kind === t.kind}
               onClick={() => { setKind(t.kind); setQuery(''); setSearch(''); }}>
@@ -94,7 +94,7 @@ export default function People() {
         <form role="search" className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
           <TextField className="flex-1" label={kind === 'students' ? 'Find a student by name or number' : kind === 'staff' ? 'Find a staff member by name' : 'Find a parent by name'}
             value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
-          <Button type="submit" icon={Search} className="min-h-[52px]!">Find</Button>
+          <Button type="submit" icon={Search} className="min-h-[52px]!">{t('invite.find')}</Button>
         </form>
         <Card title={t('people.add')}>
           <p className="mb-3 text-ink-600">{t('people.addIntro')}</p>

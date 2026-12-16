@@ -1,6 +1,7 @@
 // Shown at the top whenever the phone has no signal.
 import { useEffect, useState } from 'react';
 import { WifiOff } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 export function useOnline(): boolean {
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -23,7 +24,7 @@ export function OfflineStrip() {
   return (
     <div role="status" className="flex items-center justify-center gap-2 bg-warn-50 px-4 py-2 text-caption font-semibold text-ink">
       <WifiOff aria-hidden="true" className="size-4" />
-      You're offline. Some things will not load until the signal is back.
+      {t('sOfflineStrip.youReOfflineSome')}
     </div>
   );
 }

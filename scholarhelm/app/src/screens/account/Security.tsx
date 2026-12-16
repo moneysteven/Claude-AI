@@ -52,26 +52,26 @@ function BiometricCard() {
   return (
     <Card title={capital(word)}>
       <div className="space-y-3">
-        <p>Sign in with your face or finger instead of typing your password. Your phone checks it; the school never sees your face or fingerprint.</p>
+        <p>{t('sSecurity.signInWithYour')}</p>
         {msg && <Alert tone={msg.tone} title={msg.tone === 'success' ? 'Saved' : 'Not turned on'}>{msg.text}</Alert>}
         {server === false ? (
-          <p className="text-ink-600">This is not switched on for the app yet. The school's administrator can ask Steven Scale Solutions to turn it on.</p>
+          <p className="text-ink-600">{t('sSecurity.thisIsNotSwitched')}</p>
         ) : ok === false ? (
-          <p className="text-ink-600">This phone or browser cannot do it. Set up a screen lock with Face ID, Touch ID or a fingerprint, or try another phone.</p>
+          <p className="text-ink-600">{t('sSecurity.thisPhoneOrBrowser')}</p>
         ) : (
           <Button icon={Fingerprint} onClick={() => void turnOn()} disabled={busy || ok === null || server === null}>
             {busy ? 'Waiting for your phone…' : `Turn on ${word} for this phone`}
           </Button>
         )}
         {list && list.length > 0 && (
-          <ul className="divide-y divide-line" aria-label="Phones that can sign in this way">
+          <ul className="divide-y divide-line" aria-label={t('sSecurity.phonesThatCanSign')}>
             {list.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block">{p.friendly_name || 'Phone'}</span>
-                  <span className="block text-caption text-ink-600">Added {new Date(p.created_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                  <span className="block text-caption text-ink-600">{t('sSecurity.added')} {new Date(p.created_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                 </span>
-                <Button variant="secondary" onClick={() => void remove(p.id)}>Remove</Button>
+                <Button variant="secondary" onClick={() => void remove(p.id)}>{t('mfa.removeButton')}</Button>
               </li>
             ))}
           </ul>
@@ -138,18 +138,18 @@ function RememberedPhones({ uid }: { uid: string }) {
     await load();
   }
   return (
-    <Card title="Remembered phones">
+    <Card title={t('sSecurity.rememberedPhones')}>
       <div className="space-y-3">
-        <p>Phones remembered by the old driver set-up. The app no longer remembers phones: you type the code at every sign-in. Forget these to remove them from the server too.</p>
+        <p>{t('sSecurity.phonesRememberedByThe')}</p>
         {phones && phones.length > 0 && (
           <ul className="list-disc pl-5">
-            {phones.map((p, i) => <li key={i}>{p.label || 'Phone'}: remembered until {new Date(p.expires_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long' })}</li>)}
+            {phones.map((p, i) => <li key={i}>{p.label || 'Phone'}{t('sSecurity.rememberedUntil')} {new Date(p.expires_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long' })}</li>)}
           </ul>
         )}
-        {phones?.length === 0 && !done && <p className="text-ink-600">No phone is remembered right now.</p>}
-        {done && <Alert tone="success" title="Phones forgotten">Every phone will ask for the code at the next sign-in.</Alert>}
-        {error && <Alert tone="error" title="Something went wrong">{error}</Alert>}
-        {phones && phones.length > 0 && <Button variant="secondary" icon={Smartphone} onClick={forget}>Forget remembered phones</Button>}
+        {phones?.length === 0 && !done && <p className="text-ink-600">{t('sSecurity.noPhoneIsRemembered')}</p>}
+        {done && <Alert tone="success" title={t('sSecurity.phonesForgotten')}>{t('sSecurity.everyPhoneWillAsk')}</Alert>}
+        {error && <Alert tone="error" title={t('sSecurity.somethingWentWrong')}>{error}</Alert>}
+        {phones && phones.length > 0 && <Button variant="secondary" icon={Smartphone} onClick={forget}>{t('sSecurity.forgetRememberedPhones')}</Button>}
       </div>
     </Card>
   );
@@ -161,13 +161,13 @@ export default function Security() {
   const student = active?.role === 'student';
   return (
     <>
-      <PageHeader title="Password and sign-in code" />
+      <PageHeader title={t('sSecurity.passwordAndSignIn')} />
       <div className="space-y-4">
-        <Card title="Change your password">
+        <Card title={t('sSecurity.changeYourPassword')}>
           {student ? (
-            <p>Ask your form teacher or the school office to change your password.</p>
+            <p>{t('sSecurity.askYourFormTeacher')}</p>
           ) : changed ? (
-            <Alert tone="success" title="Password changed">Use the new password next time you sign in.</Alert>
+            <Alert tone="success" title={t('reset.doneTitle')}>{t('sSecurity.useTheNewPassword')}</Alert>
           ) : (
             <NewPasswordForm onDone={() => setChanged(true)} />
           )}

@@ -10,6 +10,7 @@ import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { AbsenceNotesReview } from './AbsenceNotes';
 import { displayName, exceptionsFrom, MARK_LABEL, pupilsOfClass, type Mark, type Pupil } from './data';
+import { t } from '../../lib/i18n';
 
 interface ClassRow { id: string; name: string; register: { taken_at: string } | null }
 
@@ -36,17 +37,17 @@ export function RegisterHome() {
   const classes = isAdmin ? all : teacher.data?.form_classes ?? null;
   return (
     <>
-      <PageHeader title="Register" subtitle={formatDay(todayJm())} />
+      <PageHeader title={t('sRegister.register')} subtitle={formatDay(todayJm())} />
       <div className="space-y-4">
         <Card title={isAdmin ? 'All classes' : 'Your form class'}>
           {teacher.error ? <ErrorState message={teacher.error} onRetry={teacher.reload} /> : !classes ? <Skeleton lines={2} /> : classes.length === 0 ? (
-            <EmptyState icon={Users} title="No form class">You are not a form teacher this year. The school office can change this.</EmptyState>
+            <EmptyState icon={Users} title={t('sRegister.noFormClass')}>{t('sRegister.youAreNotA')}</EmptyState>
           ) : (
             <div className="divide-y divide-line">
               {classes.map((c) => (
                 <ListRow key={c.id} to={`/register/${c.id}`} icon={ClipboardCheck} title={c.name}
                   detail={c.register ? `Taken at ${formatTime(c.register.taken_at)}` : 'Not taken yet'}
-                  trailing={c.register ? <Badge kind="approved">Done</Badge> : <Badge kind="warning">To do</Badge>} />
+                  trailing={c.register ? <Badge kind="approved">{t('pill.done')}</Badge> : <Badge kind="warning">{t('sRegister.toDo')}</Badge>} />
               ))}
             </div>
           )}
@@ -133,19 +134,19 @@ export function TakeRegister() {
     setSaved(`Saved. ${counts.absent} absent, ${counts.late} late. Parents of absent and late pupils have been told.`);
   }
 
-  if (loadError) return <><PageHeader title="Register" /><ErrorState message={loadError} onRetry={load} /></>;
-  if (!pupils) return <><PageHeader title="Register" /><Skeleton lines={8} /></>;
+  if (loadError) return <><PageHeader title={t('sRegister.register')} /><ErrorState message={loadError} onRetry={load} /></>;
+  if (!pupils) return <><PageHeader title={t('sRegister.register')} /><Skeleton lines={8} /></>;
 
   const choices: Mark[] = ['present', 'absent', 'late'];
   return (
     <>
       <PageHeader title={`Register ${className}`} subtitle={`${formatDay(today)}${existing ? ` · taken at ${formatTime(existing.taken_at)}` : ''}`} />
-      <p className="mb-4 text-ink-600">Everyone starts as present. Tap Absent or Late for those who are not here.</p>
+      <p className="mb-4 text-ink-600">{t('sRegister.everyoneStartsAsPresent')}</p>
       {pupils.length === 0 ? (
-        <EmptyState icon={Users} title="No pupils in this class" />
+        <EmptyState icon={Users} title={t('sRegister.noPupilsInThis')} />
       ) : (
         <Card>
-          <ul className="divide-y divide-line" aria-label="Pupils">
+          <ul className="divide-y divide-line" aria-label={t('sRegister.pupils')}>
             {pupils.map((p) => {
               const m = marks[p.id] ?? 'present';
               return (
@@ -153,7 +154,7 @@ export function TakeRegister() {
                   {/* The full name on its own line on a phone, beside the choices on a wider screen. */}
                   <span className="min-w-0 basis-full font-semibold sm:flex-1 sm:basis-auto">{displayName(p)}</span>
                   {m === 'excused' ? (
-                    <Badge kind="excused">Excused</Badge>
+                    <Badge kind="excused">{t('sRegister.excused')}</Badge>
                   ) : (
                     <div role="radiogroup" aria-label={`Mark for ${displayName(p)}`} className="grid w-full grid-cols-3 gap-1 rounded-control bg-fill p-1 sm:w-auto">
                       {choices.map((c) => (
@@ -177,11 +178,11 @@ export function TakeRegister() {
       )}
       <div className="sh-card sticky bottom-24 z-20 mt-4 space-y-3 rounded-sheet border border-transparent bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
-          <strong>{counts.present}</strong> present · <strong>{counts.absent}</strong> absent · <strong>{counts.late}</strong> late
-          {counts.excused ? <> · <strong>{counts.excused}</strong> excused</> : null}
+          <strong>{counts.present}</strong> {t('sRegister.present')} <strong>{counts.absent}</strong> {t('sRegister.absent')} <strong>{counts.late}</strong> {t('sRegister.late')}
+          {counts.excused ? <> · <strong>{counts.excused}</strong> {t('sRegister.excused2')}</> : null}
         </p>
-        {saveError && <Alert tone="error" title="Not saved">{saveError}{saveError.includes('Reload') && <Button variant="ghost" onClick={load}>Reload</Button>}</Alert>}
-        {saved && <Alert tone="success" title="Register saved">{saved}</Alert>}
+        {saveError && <Alert tone="error" title={t('study.notSaved')}>{saveError}{saveError.includes('Reload') && <Button variant="ghost" onClick={load}>{t('sRegister.reload')}</Button>}</Alert>}
+        {saved && <Alert tone="success" title={t('sRegister.registerSaved')}>{saved}</Alert>}
         <Button full icon={Check} busy={saving} onClick={save} disabled={pupils.length === 0}>
           {existing ? 'Save changes' : 'Save register'}
         </Button>

@@ -1,6 +1,7 @@
 // Shared bits for the Ministry pages: totals only, small groups hidden.
 import { EyeOff } from 'lucide-react';
 import { todayJm } from '../../lib/format';
+import { t } from '../../lib/i18n';
 
 export interface AttendanceRow {
   group_label: string;
@@ -31,7 +32,7 @@ export function defaultFrom(today = todayJm()): string {
 export function Hidden() {
   return (
     <span className="inline-flex items-center gap-1 text-ink-600">
-      <EyeOff aria-hidden="true" className="size-4" /> Hidden (under 10)
+      <EyeOff aria-hidden="true" className="size-4" /> {t('sMinistryShared.hiddenUnder10')}
     </span>
   );
 }
@@ -39,8 +40,7 @@ export function Hidden() {
 export function SmallGroupsNote() {
   return (
     <p className="text-caption text-ink-600">
-      Groups with fewer than 10 students are hidden, and so is any total that would let a hidden group be worked out.
-      You never see names or any record about one person.
+      {t('sMinistryShared.groupsWithFewerThan')}
     </p>
   );
 }

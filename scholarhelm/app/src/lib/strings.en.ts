@@ -3,6 +3,7 @@
 // like "Tuesday 15 December 2026" and times like "10:15 am" are made by
 // src/lib/format.ts, not written here. Plurals use ".one" and ".other".
 import { STEP4_EN } from './strings.step4';
+import { SCREENS_EN } from './strings.screens';
 
 export const EN = {
   // Shared
@@ -606,5 +607,6 @@ export const EN = {
   'mfa.waitPassword': 'Too many wrong passwords. Please wait {time}, then try again.',
   'mfa.notDone': 'Not done',
   'mfa.cancel': 'Cancel',
+  ...SCREENS_EN,
   ...STEP4_EN,
 } as const;

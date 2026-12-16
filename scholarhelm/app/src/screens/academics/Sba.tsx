@@ -94,19 +94,19 @@ function TeacherSba({ schoolId }: { schoolId: string }) {
   const [saved, setSaved] = useState(false);
   return (
     <>
-      <PageHeader title="SBAs" subtitle="Tick each stage as students finish it." />
+      <PageHeader title={t('sSba.sbas')} subtitle="Tick each stage as students finish it." />
       <Loadable state={state} lines={3}>
         {(d) => (
           <div className="space-y-4">
-            {saved && <Alert tone="success" title="SBA set up">Students and parents can now see its stages.</Alert>}
+            {saved && <Alert tone="success" title={t('sSba.sbaSetUp')}>{t('sSba.studentsAndParentsCan')}</Alert>}
             {adding ? (
               <NewSba subjects={d.subjects} onDone={(ok) => { setAdding(false); setSaved(ok); if (ok) state.reload(); }} />
             ) : (
-              d.subjects.length > 0 && <Button variant="secondary" icon={Plus} onClick={() => { setAdding(true); setSaved(false); }}>New SBA</Button>
+              d.subjects.length > 0 && <Button variant="secondary" icon={Plus} onClick={() => { setAdding(true); setSaved(false); }}>{t('sSba.newSba')}</Button>
             )}
-            <Card title="Your SBAs">
+            <Card title={t('sSba.yourSbas')}>
               {d.sbas.length === 0 ? (
-                <EmptyState icon={ClipboardList} title="No SBAs yet">Set one up with "New SBA".</EmptyState>
+                <EmptyState icon={ClipboardList} title={t('sba.none')}>{t('sSba.setOneUpWith')}</EmptyState>
               ) : (
                 <div className="divide-y divide-line">
                   {d.sbas.map((s) => (
@@ -152,12 +152,12 @@ function NewSba({ subjects, onDone }: { subjects: TeachingSubject[]; onDone: (sa
   }
 
   return (
-    <Card title="New SBA">
+    <Card title={t('sSba.newSba')}>
       <form onSubmit={save} className="space-y-4">
-        <SelectField label="Class and subject" required value={cs} onChange={setCs}>
+        <SelectField label={t('sSba.classAndSubject')} required value={cs} onChange={setCs}>
           {subjects.map((s) => <option key={s.class_subject_id} value={s.class_subject_id}>{s.class} · {s.subject}</option>)}
         </SelectField>
-        <TextField label="SBA title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <TextField label={t('sSba.sbaTitle')} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <ol className="space-y-4">
           {stages.map((s, i) => (
             <li key={i} className="space-y-2 rounded-control bg-page p-3">
@@ -165,7 +165,7 @@ function NewSba({ subjects, onDone }: { subjects: TeachingSubject[]; onDone: (sa
                 <TextField className="flex-1" label={`Stage ${i + 1}`} required maxLength={60} value={s.title}
                   onChange={(e) => setStage(i, { title: e.target.value })} />
                 {stages.length > 1 && (
-                  <Button variant="ghost" icon={Trash2} aria-label={`Remove stage ${i + 1}`} onClick={() => setStages(stages.filter((_, j) => j !== i))}>Remove</Button>
+                  <Button variant="ghost" icon={Trash2} aria-label={`Remove stage ${i + 1}`} onClick={() => setStages(stages.filter((_, j) => j !== i))}>{t('mfa.removeButton')}</Button>
                 )}
               </div>
               <DateField label={`Stage ${i + 1} due`} required min={today} value={s.due_on} onChange={(e) => setStage(i, { due_on: e.target.value })} />
@@ -173,12 +173,12 @@ function NewSba({ subjects, onDone }: { subjects: TeachingSubject[]; onDone: (sa
           ))}
         </ol>
         {stages.length < 8 && (
-          <Button variant="ghost" icon={Plus} onClick={() => setStages([...stages, { title: '', due_on: stages[stages.length - 1]?.due_on ?? today }])}>Add a stage</Button>
+          <Button variant="ghost" icon={Plus} onClick={() => setStages([...stages, { title: '', due_on: stages[stages.length - 1]?.due_on ?? today }])}>{t('sba.addStage')}</Button>
         )}
-        {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+        {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
         <div className="flex gap-2">
-          <Button type="submit" busy={busy}>Save SBA</Button>
-          <Button variant="secondary" onClick={() => onDone(false)}>Cancel</Button>
+          <Button type="submit" busy={busy}>{t('sSba.saveSba')}</Button>
+          <Button variant="secondary" onClick={() => onDone(false)}>{t('messages.cancel')}</Button>
         </div>
       </form>
     </Card>
@@ -220,15 +220,15 @@ export function SbaGrid() {
           <>
             <PageHeader title={g.title} subtitle={`${g.class} · ${g.subject}`} />
             <div className="space-y-4">
-              <ChipRow label="Stage">
+              <ChipRow label={t('sSba.stage')}>
                 {g.stages.map((s) => (
-                  <Chip key={s.id} selected={s.seq === stage?.seq} onClick={() => setSeq(s.seq)}>Stage {s.seq}</Chip>
+                  <Chip key={s.id} selected={s.seq === stage?.seq} onClick={() => setSeq(s.seq)}>{t('sSba.stage')} {s.seq}</Chip>
                 ))}
               </ChipRow>
-              {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+              {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
               {stage ? (
                 <Card title={`Stage ${stage.seq} of ${g.stages.length}: ${stage.title}`}>
-                  <p className="mb-2 text-ink-600">Due {formatDay(stage.due_on)} · {doneCount} of {g.students.length} done</p>
+                  <p className="mb-2 text-ink-600">{t('sSba.due')} {formatDay(stage.due_on)} · {doneCount} {t('sSba.of')} {g.students.length} {t('sSba.done')}</p>
                   <ul className="divide-y divide-line">
                     {g.students.map((st) => {
                       const done = isDone(st);
@@ -246,7 +246,7 @@ export function SbaGrid() {
                   </ul>
                 </Card>
               ) : (
-                <Card><EmptyState icon={ClipboardList} title="No stages">This SBA has no stages set.</EmptyState></Card>
+                <Card><EmptyState icon={ClipboardList} title={t('sSba.noStages')}>{t('sSba.thisSbaHasNo')}</EmptyState></Card>
               )}
               <AddStage assessmentId={g.id} stages={g.stages} onAdded={(n) => { setSeq(n); state.reload(); }} />
             </div>

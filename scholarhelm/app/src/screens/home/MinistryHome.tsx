@@ -4,6 +4,7 @@ import { ButtonLink, Card, Loadable, PageHeader, Stat } from '../../design';
 import { formatDay, formatPercent, todayJm } from '../../lib/format';
 import { useRpc } from '../../lib/useRpc';
 import { defaultFrom, Hidden, SmallGroupsNote, type AttendanceRow, type EnrolmentRow } from './ministryShared';
+import { t } from '../../lib/i18n';
 
 export function MinistryHome() {
   const to = todayJm();
@@ -12,7 +13,7 @@ export function MinistryHome() {
   const enr = useRpc<EnrolmentRow[]>('ministry_enrolment', { p_group_by: 'school' });
   return (
     <>
-      <PageHeader title="Overview" subtitle={`Last 30 days: ${formatDay(from)} to ${formatDay(to)}`} />
+      <PageHeader title={t('overview.title')} subtitle={`Last 30 days: ${formatDay(from)} to ${formatDay(to)}`} />
       <div className="space-y-4">
         <Loadable state={enr} lines={2}>
           {(rows) => {
@@ -21,13 +22,13 @@ export function MinistryHome() {
             const students = shown.reduce((n, r) => n + (r.students ?? 0), 0);
             return (
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <Stat label="Schools" value={schools} />
-                <Stat label="Students counted" value={students} detail={shown.length < rows.length ? 'Some small groups hidden' : undefined} />
+                <Stat label={t('sMinistryHome.schools')} value={schools} />
+                <Stat label={t('sMinistryHome.studentsCounted')} value={students} detail={shown.length < rows.length ? 'Some small groups hidden' : undefined} />
               </div>
             );
           }}
         </Loadable>
-        <Card title="Attendance by school" action={<ButtonLink to="/ministry/attendance" variant="ghost" icon={ChartColumn}>More detail</ButtonLink>}>
+        <Card title={t('sMinistryHome.attendanceBySchool')} action={<ButtonLink to="/ministry/attendance" variant="ghost" icon={ChartColumn}>{t('sMinistryHome.moreDetail')}</ButtonLink>}>
           <Loadable state={att}>
             {(rows) => (
               <ul className="divide-y divide-line">
