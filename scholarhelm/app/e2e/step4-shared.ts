@@ -42,3 +42,18 @@ export async function signSlip(page: Page, card: Locator, name: string) {
   await section.getByLabel(/I am the parent or guardian of/).check();
   await section.getByRole('button', { name: 'Sign and send' }).click();
 }
+
+/** Removes every account and student the step 4 and 4c browser tests made. */
+export async function removeE2eAccounts() {
+  const ids = sql(`select id from auth.users where email like '%e2e%@demo.example' or email like 'e2e-%@dhs.students.scholarhelm.invalid'`).split('\n').filter(Boolean);
+  for (const id of ids) {
+    sql(`delete from public.guardian_links where guardian_user_id = '${id}'`);
+    sql(`update public.students set user_id = null where user_id = '${id}'`);
+    sql(`delete from public.memberships where user_id = '${id}'`);
+    sql(`delete from private.account_setups where user_id = '${id}'`);
+    sql(`delete from public.profiles where id = '${id}'`);
+    sql(`delete from auth.users where id = '${id}'`);
+  }
+  sql(`delete from public.students where student_number like 'E2E-%' and user_id is null`);
+  sql(`delete from private.code_tries where kind = 'setup'`);
+}

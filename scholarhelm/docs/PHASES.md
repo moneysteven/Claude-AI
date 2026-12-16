@@ -421,6 +421,7 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 1. **Signed permission slips.** After Yes or No, a Sign section (draw, typed full name, "I am the parent or guardian of ..."); nothing counts until signed; typed name alone with a keyboard or screen reader; stored on the server with the time and the account; the teacher's list shows each signature; change before the answer-by date only by signing again.
 
 2. **Green calendar dots.** The dot on days with something uses the brand green token (`accent`), as the owner first asked ("a little green dot"); white on the chosen day.
+3. **Excel (.xlsx) files in the people import.** Read on the admin's computer with one small pinned zip library (fflate 0.8.3, MIT) and our own reading of the sheet XML and the shared text list. Limits: file 2 MB, unpacked 8 MB an entry and 20 MB in all (stops as soon as it passes), 2,000 zip entries, 50 sheets, 1,000 rows, 50 columns; a DOCTYPE or ENTITY is refused; a formula cell refuses the whole file; cells starting with = + - @, tab or carriage return are still refused by the server in free-text columns; the same fresh sign-in check before accounts are made.
 
 **Acceptance tests (step 4c)**
 - `slips › answer needs a signature` (pgTAP, API)
@@ -437,6 +438,10 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 - `consent › parent answers for own child (screen)`: now draws a signature with a finger, types the name and ticks the line (Playwright)
 - `consent › teacher sees who has not answered`: now also sees the signature, name and time (Playwright)
 - `slips › keyboard only: typed name signs` (Playwright)
+- `admin › import reads an xlsx file` (unit)
+- `admin › xlsx formula cells refused` (unit)
+- `admin › xlsx zip bomb refused` (unit)
+- `admin › import people from xlsx`: a formula file refused before anything is sent, then a clean file previewed and imported (Playwright)
 - `calendar › dots are the brand green (Day)` and `(Night)`: the dot uses the brand green token, at least 3:1 against the card (Playwright)
 
 ---

@@ -148,6 +148,7 @@ The owner asked: "okay for the permission slips after they click yes or no there
 | 78 | Changing a signed answer | Allowed up to the answer-by date, and only by signing again (the new signature replaces the old one; the audit log keeps every version). A first answer is still accepted after the answer-by date, up to the day itself, as before. | Claude default, 16 Dec | Tell Claude. |
 | 79 | Old answers | Answers given before signing existed did not have a signature, so they were removed when signing was added (only demo and test data existed). | Claude default, 16 Dec | Not to be changed. |
 | 80 | Calendar dot colour | The brand green (`accent`: #0b6b4f by Day, #3ccf8e by Night), 6.9:1 and about 10:1 against the card, so it passes the 3:1 rule for shapes. White on the chosen day. The dot is decoration only; the day's spoken name says how many things are on it. | Owner ("a little green dot"), colour token Claude default, 16 Dec | Tell Claude. |
+| 81 | Excel files in the import | .xlsx files are read (the first sheet only), using fflate 0.8.3 (a small MIT zip library, pinned; 0.8.4 was only 9 days old, so not used) and our own sheet reading. The npm `xlsx` package is not used. Older .xls files are not read: save as .xlsx or CSV. A formula anywhere in the sheet refuses the file (paste values only). | Claude default, 16 Dec | Tell Claude. |
 
 ## Open questions (only the owner can answer)
 

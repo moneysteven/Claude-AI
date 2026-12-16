@@ -24,4 +24,9 @@ export const STEP4C_EN = {
   'sign.change': 'To change the answer, choose Yes or No again and sign again, by {date}.',
   'sign.locked': 'The answer-by date has passed. To change the answer, speak to the teacher.',
   'sign.account': 'Account: {name}',
+  // Excel files in the people import
+  'import.fromXlsx': 'Read from {name} (the first sheet).',
+  'import.xlsxFormula': 'This file has a formula (in cell {cell}). Formulas are not read. In Excel, copy the cells and paste them as values only, or save the sheet as CSV, then try again.',
+  'import.xlsxTooBig': 'This Excel file is too big to be a list of people (2 MB at most, unpacked 20 MB at most). Save just the list as CSV and try again.',
+  'import.xlsxNotRead': 'This file could not be read as an Excel (.xlsx) file. Save it as CSV, or copy the cells and paste them below.',
 } as const;

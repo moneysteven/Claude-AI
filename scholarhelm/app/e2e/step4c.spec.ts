@@ -3,7 +3,11 @@
 // away at the end. The signed permission slip tests are in step4b.spec.ts
 // beside the other slip tests.
 import { expect, test, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent } from './helpers';
+import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { noSeriousA11yProblems, removeE2eAccounts, sql } from './step4-shared';
+import { makeXlsx } from '../src/test/xlsxFixture';
+
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Relative brightness of an "rgb(r, g, b)" colour (WCAG). */
 function lum(rgb: string): number {
@@ -48,4 +52,32 @@ test.describe('step 4c calendar', () => {
       expect(ratio(c.dot, c.bg)).toBeGreaterThanOrEqual(3);
     });
   }
+});
+
+test.describe.serial('step 4c xlsx import', () => {
+  test.beforeAll(removeE2eAccounts);
+  test.afterAll(removeE2eAccounts);
+
+  test('admin › import people from xlsx', async ({ page }) => {
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
+    await getThrough(page);
+    await page.goto('/people/import');
+    await expect(page.getByText('Choose an Excel (.xlsx) or CSV file')).toBeVisible();
+    const n = Date.now() % 100000;
+    const head = ['Kind', 'First name', 'Last name', 'Student number', 'Class'];
+    // A formula cell: the whole file is refused on this computer, before anything is sent.
+    const withFormula = makeXlsx([head, ['student', 'Ackee', 'f:HYPERLINK("http://x")', `E2E-${n}1`, '7A']]);
+    await page.getByLabel('Choose an Excel or CSV file').setInputFiles({ name: 'people.xlsx', mimeType: XLSX_TYPE, buffer: Buffer.from(withFormula) });
+    await expect(page.getByRole('alert').filter({ hasText: 'This file has a formula (in cell C2)' })).toBeVisible();
+    // A clean file: the preview, then the accounts and codes.
+    const clean = makeXlsx([head, ['student', 'Ackee', 'Xlsxpupil', `E2E-${n}1`, '7A'], ['student', 'Bammy', 'Xlsxpupil', `E2E-${n}2`, '8A']]);
+    await page.getByLabel('Choose an Excel or CSV file').setInputFiles({ name: 'people.xlsx', mimeType: XLSX_TYPE, buffer: Buffer.from(clean) });
+    await expect(page.getByRole('heading', { name: '2 people to add' })).toBeVisible();
+    await expect(page.locator('[data-from-xlsx]')).toHaveText('Read from people.xlsx (the first sheet).');
+    await expect(page.getByText('Ackee Xlsxpupil')).toBeVisible();
+    await noSeriousA11yProblems(page);
+    await page.getByRole('button', { name: 'Make accounts and codes' }).click();
+    await expect(page.getByText('2 set-up codes are ready. They are shown once: print the slips now.')).toBeVisible({ timeout: 30_000 });
+    expect(sql(`select count(*) from public.students where student_number like 'E2E-${n}%'`)).toBe('2');
+  });
 });

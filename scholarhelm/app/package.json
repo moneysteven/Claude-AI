@@ -25,6 +25,7 @@
   "dependencies": {
     "@supabase/auth-js": "2.120.0",
     "@supabase/postgrest-js": "2.120.0",
+    "fflate": "0.8.3",
     "lucide-react": "1.88.0",
     "preact": "10.29.8",
     "react-router": "7.18.7"

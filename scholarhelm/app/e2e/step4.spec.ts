@@ -3,7 +3,7 @@
 // import, set-up page) and the picker are further down. Run on a fresh
 // demo load; anything a test adds is taken away at the end.
 import { expect, test } from '@playwright/test';
-import { noSeriousA11yProblems, sql } from './step4-shared';
+import { noSeriousA11yProblems, removeE2eAccounts, sql } from './step4-shared';
 import { chooseRole, getThrough, signInWithEmail } from './helpers';
 
 test.describe.serial('step 4 undo', () => {
@@ -82,19 +82,6 @@ test.describe.serial('step 4 undo', () => {
 // has an address or number with "e2e" in it and is taken away at the end.
 // ---------------------------------------------------------------------
 
-async function removeE2eAccounts() {
-  const ids = sql(`select id from auth.users where email like '%e2e%@demo.example' or email like 'e2e-%@dhs.students.scholarhelm.invalid'`).split('\n').filter(Boolean);
-  for (const id of ids) {
-    sql(`delete from public.guardian_links where guardian_user_id = '${id}'`);
-    sql(`update public.students set user_id = null where user_id = '${id}'`);
-    sql(`delete from public.memberships where user_id = '${id}'`);
-    sql(`delete from private.account_setups where user_id = '${id}'`);
-    sql(`delete from public.profiles where id = '${id}'`);
-    sql(`delete from auth.users where id = '${id}'`);
-  }
-  sql(`delete from public.students where student_number like 'E2E-%' and user_id is null`);
-  sql(`delete from private.code_tries where kind = 'setup'`);
-}
 
 test.describe.serial('step 4 accounts', () => {
   test.beforeAll(removeE2eAccounts);
@@ -162,7 +149,7 @@ test.describe.serial('step 4 accounts', () => {
       `student,Bammy,Testpupil,,,E2E-${n}2,8A,,`,
       `parent,=HYPERLINK("http://x"),Testparent,p1.e2e${n}@demo.example,+1876 55${String(n).padStart(5, '0')},,,DHS-0004,mother`,
     ].join('\n');
-    await page.getByLabel('Choose a CSV file').setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.getByLabel('Choose an Excel or CSV file').setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await expect(page.getByRole('heading', { name: '3 people to add' })).toBeVisible();
     await noSeriousA11yProblems(page);
     await page.getByRole('button', { name: 'Make accounts and codes' }).click();

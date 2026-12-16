@@ -11,6 +11,7 @@ import { useFreshCheck } from '../../auth/FreshCheck';
 import { t, type StringKey } from '../../lib/i18n';
 import { callFunction } from '../../lib/supabase';
 import { parseCsv, rowsToPeople, type ImportRow } from '../../lib/csv';
+import { looksLikeXlsx, readXlsx, XlsxError, XLSX_LIMITS } from '../../lib/xlsx';
 import { CodeSlips, type MadeAccount } from './Codes';
 import { accountError } from './Invite';
 
@@ -27,11 +28,17 @@ export default function Import() {
   const [rowErrors, setRowErrors] = useState<RowError[]>([]);
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<MadeAccount[] | null>(null);
+  const [fromFile, setFromFile] = useState<string | null>(null);
 
   function read(src: string) {
+    setFromFile(null);
+    readRows(parseCsv(src));
+  }
+
+  function readRows(rows: string[][]) {
     setRowErrors([]);
     setProblem(null);
-    const parsed = rowsToPeople(parseCsv(src));
+    const parsed = rowsToPeople(rows);
     if (parsed.people.length === 0) { setPeople(null); setProblem(t('import.empty')); return; }
     if (parsed.people.length > 300) { setPeople(null); setProblem(t('import.tooMany')); return; }
     setPeople(parsed.people);
@@ -40,6 +47,23 @@ export default function Import() {
 
   async function onFile(file: File | undefined) {
     if (!file) return;
+    setProblem(null);
+    const bytes = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (looksLikeXlsx(bytes) || /\.xlsx$/i.test(file.name)) {
+      // Excel: read on this computer with size limits (lib/xlsx.ts).
+      if (file.size > XLSX_LIMITS.fileBytes) { setPeople(null); setProblem(t('import.xlsxTooBig')); return; }
+      try {
+        const rows = readXlsx(await file.arrayBuffer());
+        setText('');
+        setFromFile(file.name);
+        readRows(rows);
+      } catch (err) {
+        setPeople(null);
+        setFromFile(null);
+        setProblem(xlsxProblem(err));
+      }
+      return;
+    }
     // A school list is small; anything over 1 MB is not a list of people.
     if (file.size > 1_048_576) { setProblem(t('import.tooMany')); return; }
     const src = await file.text();
@@ -73,7 +97,7 @@ export default function Import() {
                 <p className="text-caption text-ink-600">{t('import.columns')}</p>
                 <div className="space-y-1">
                   <label htmlFor="import-file" className="block px-1 text-caption font-semibold text-ink-600">{t('import.file')}</label>
-                  <input id="import-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain"
+                  <input id="import-file" type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                     className="block min-h-12 w-full text-[16px] file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-fill file:px-4 file:font-semibold"
                     onChange={(e) => void onFile(e.currentTarget.files?.[0])} />
                 </div>
@@ -97,6 +121,7 @@ export default function Import() {
             {people && (
               <Card title={people.length === 1 ? t('import.previewOne') : t('import.preview', { n: people.length })}>
                 <form onSubmit={make} className="space-y-4">
+                  {fromFile && <p className="text-caption text-ink-600" data-from-xlsx="">{t('import.fromXlsx', { name: fromFile })}</p>}
                   {unknown.length > 0 && <p className="text-caption text-ink-600">{t('import.unknown', { cols: unknown.join(', ') })}</p>}
                   <ul className="divide-y divide-line" aria-label={t('import.title')}>
                     {people.slice(0, 50).map((p, i) => (
@@ -127,4 +152,14 @@ const KIND_KEYS: Record<string, StringKey | undefined> = {
 function normKind(k: string | undefined): string {
   const v = (k ?? '').trim().toLowerCase();
   return v === 'admin' || v === 'school admin' ? 'school_admin' : v === 'staff' ? 'teacher' : v;
+}
+
+function xlsxProblem(err: unknown): string {
+  if (!(err instanceof XlsxError)) return t('import.xlsxNotRead');
+  switch (err.code) {
+    case 'formula': return t('import.xlsxFormula', { cell: err.detail || '?' });
+    case 'too_big': return t('import.xlsxTooBig');
+    case 'too_many_rows': return t('import.tooMany');
+    default: return t('import.xlsxNotRead');
+  }
 }
