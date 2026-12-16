@@ -5180,6 +5180,112 @@ body.sheet-open #view, body.sheet-open #navbar { transition: transform .5s var(-
 .v15-sig-view { width: 100%; max-width: 320px; height: auto; background: var(--card-solid, var(--card)); border: 1px solid var(--sep); border-radius: 12px; fill: var(--label); stroke: var(--label); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .v15-sig-view polyline { fill: none; }
 @media (prefers-reduced-motion: reduce) { .v15-sign { scroll-behavior: auto; } }
+/* ===================================================================
+   V16 (owner, Wednesday 16 December 2026): "okay the file i sent so you
+   can use things from it as example use it to add some colors to this app
+   make sure its neutral and not over the place".
+   Same layout, logo and spacing as V14. This layer only adds a calm colour
+   layer from Jamaica's own world at low saturation:
+   - named roles: canvas, panel, accent, accent-hover, accent-muted (the
+     accent at whisper level), text-primary, text-secondary;
+   - Night: a deep off-black page tinted toward the hills (never #000),
+     cards lifted a little; Day: the warm ivory page, warm near-white cards;
+   - one quiet hue per area, the same everywhere, for small icon chips and
+     small uppercase labels: academics and marks sun ochre, attendance hill
+     green, homework and learning sea teal, messages and notices clay,
+     calendar and events sand;
+   - a faint sea-teal sheen low on the black hero, which keeps its gold rim;
+   - accent-muted behind the selected tab's icon and on tappable cards
+     under a mouse. Status colours are unchanged and only mean status.
+   The same palette as the app (docs/design/COLOUR-V16.md).
+   =================================================================== */
+:root {
+  --v16-canvas: #f4f2ee; --v16-panel: #fffdfa; --v16-fill: #ebe8e2; --v16-bar: rgba(247, 245, 241, .78);
+  --v16-accent: #0b6b4f; --v16-accent-hover: #095c44; --v16-accent-muted: rgba(11, 107, 79, .16);
+  --v16-text-primary: #14161a; --v16-text-secondary: #5f6670;
+  --v16-marks: #835f16; --v16-marks-50: #f4ead3;
+  --v16-attendance: #3b6b4c; --v16-attendance-50: #e4ede5;
+  --v16-learning: #2d6669; --v16-learning-50: #e0ecec;
+  --v16-messages: #9a5236; --v16-messages-50: #f5e5dc;
+  --v16-calendar: #76664c; --v16-calendar-50: #eee7da;
+  --v16-hero-glow-gold: rgba(210, 180, 131, .16); --v16-hero-glow-sea: rgba(96, 160, 158, .12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --v16-canvas: #0e100f; --v16-panel: #181a19; --v16-fill: #232524; --v16-bar: rgba(20, 22, 21, .74);
+    --v16-accent: #3ccf8e; --v16-accent-hover: #62dba4; --v16-accent-muted: rgba(60, 207, 142, .16);
+    --v16-text-primary: #f2efe8; --v16-text-secondary: #9a9fa6;
+    --v16-marks: #d8b46a; --v16-marks-50: #2a2416;
+    --v16-attendance: #8ec29e; --v16-attendance-50: #172419;
+    --v16-learning: #84c0c0; --v16-learning-50: #132426;
+    --v16-messages: #e19c7f; --v16-messages-50: #2c1c15;
+    --v16-calendar: #c9b796; --v16-calendar-50: #25221b;
+  }
+}
+:root[data-theme="dark"] {
+  --v16-canvas: #0e100f; --v16-panel: #181a19; --v16-fill: #232524; --v16-bar: rgba(20, 22, 21, .74);
+  --v16-accent: #3ccf8e; --v16-accent-hover: #62dba4; --v16-accent-muted: rgba(60, 207, 142, .16);
+  --v16-text-primary: #f2efe8; --v16-text-secondary: #9a9fa6;
+  --v16-marks: #d8b46a; --v16-marks-50: #2a2416;
+  --v16-attendance: #8ec29e; --v16-attendance-50: #172419;
+  --v16-learning: #84c0c0; --v16-learning-50: #132426;
+  --v16-messages: #e19c7f; --v16-messages-50: #2c1c15;
+  --v16-calendar: #c9b796; --v16-calendar-50: #25221b;
+}
+/* Feed the V14 tokens (which feed V13 and the older parts), so every rule picks up the new page and cards. */
+:root, :root[data-theme="dark"] {
+  --v14-page: var(--v16-canvas) !important; --v14-card: var(--v16-panel) !important; --v14-fill: var(--v16-fill) !important;
+  --v14-ink: var(--v16-text-primary) !important; --v14-sub: var(--v16-text-secondary) !important; --v14-bar: var(--v16-bar) !important;
+}
+
+/* ---------- One quiet hue per area ---------- */
+body[data-v16-area="marks"],
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="grades"], [data-go="mygrades"], [data-go="mysba"], [data-go="gradebook"], [data-tool="merits"]) {
+  --v16-ink: var(--v16-marks); --v16-tint: var(--v16-marks-50);
+}
+body[data-v16-area="attendance"],
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="office"], [data-tool="absnote"], [data-tool="staffatt"], [data-tool="pathw"]) {
+  --v16-ink: var(--v16-attendance); --v16-tint: var(--v16-attendance-50);
+}
+body[data-v16-area="learning"],
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="timetable"], [data-tool="homework"], [data-tool="hwman"], [data-tool="study"]) {
+  --v16-ink: var(--v16-learning); --v16-tint: var(--v16-learning-50);
+}
+body[data-v16-area="messages"],
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="texts"], [data-go="notices"], [data-go="school"]) {
+  --v16-ink: var(--v16-messages); --v16-tint: var(--v16-messages-50);
+}
+body[data-v16-area="calendar"],
+:is(.v13-q, .v13-task, .v13-mini)[data-scroll="#sec-docs"] {
+  --v16-ink: var(--v16-calendar); --v16-tint: var(--v16-calendar-50);
+}
+/* Chips tinted at whisper level, the icon in the deeper shade. Lessons that are over or on now keep their own look. */
+.v13-qc { background: var(--v16-tint, var(--v14-card)) !important; color: var(--v16-ink, var(--v14-ink)) !important; }
+.v13-tic { background: var(--v16-tint, var(--v14-fill)); color: var(--v16-ink, var(--v14-ink)); }
+/* Small uppercase labels above a group take the area's deeper shade. */
+.group-head .group-title { color: var(--v16-ink, var(--v14-sub)) !important; }
+
+/* ---------- The hero: black with the gold rim, a faint sea sheen low on the left ---------- */
+.v13-hero {
+  background:
+    radial-gradient(120% 80% at 100% 0%, var(--v16-hero-glow-gold), transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, var(--v16-hero-glow-sea), transparent 60%),
+    var(--v14-hero) !important;
+}
+
+/* ---------- Accent-muted: the selected tab's pill, tappable cards under a mouse; the focus ring is the accent ---------- */
+body.v13-on #tabbar .tab svg { border-radius: 999px; padding: 2px 14px; margin: -2px -14px; box-sizing: content-box; transition: background-color .3s var(--v14-spring), transform .35s var(--v14-spring); }
+body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accent-muted); }
+@media (hover: hover) {
+  .v13-task:hover, .v13-mini:hover, .v13-kid:hover { box-shadow: inset 0 0 0 1px var(--v16-accent-muted), var(--v14-shadow) !important; }
+  .btn.filled:hover, .btn.primary:hover, button.filled:hover { background: var(--v16-accent-hover) !important; }
+}
+:is(button, a, input, select, textarea, [tabindex]):focus-visible { outline-color: var(--v16-accent) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.v13-on #tabbar .tab svg { transition: none !important; }
+}
+:root[data-motion="reduce"] body.v13-on #tabbar .tab svg { transition: none !important; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -17102,6 +17208,32 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     ok.insertAdjacentElement("afterend", sig);
   }
   new MutationObserver(() => { const p = document.getElementById("panel"); if (p) v15Decorate(p); }).observe(document.body, { childList: true });
+})();
+
+/* V16 (owner, 16 December 2026): the open tab's area, so small labels and
+   icon chips on that screen take its quiet hue (v16.css). Tabs that mix
+   several things (Home, School, Overview) stay neutral. */
+(function () {
+  const AREA = {
+    grades: "marks", mygrades: "marks", gradebook: "marks", t_marks: "marks", p_progress: "marks",
+    office: "attendance", t_reg: "attendance",
+    timetable: "learning",
+    texts: "messages", notices: "messages", p_msgs: "messages", t_msgs: "messages", a_msgs: "messages",
+  };
+  const set = () => {
+    const tab = document.querySelector('#tabbar .tab[aria-selected="true"]');
+    const area = tab ? AREA[tab.dataset.tab] : undefined;
+    if (area) document.body.dataset.v16Area = area;
+    else delete document.body.dataset.v16Area;
+  };
+  const start = () => {
+    set();
+    const bar = document.getElementById("tabbar");
+    if (bar) new MutationObserver(set).observe(bar, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected"] });
+    window.addEventListener("hashchange", set);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;

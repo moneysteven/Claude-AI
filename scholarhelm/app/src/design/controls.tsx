@@ -15,7 +15,7 @@ const base =
 const variants: Record<Variant, string> = {
   // The one accent (owner, 14 December 2026): main call-to-action buttons only.
   // Step 2b: the green button has a darker bottom edge and presses down (direction C).
-  primary: 'sh-btn-chunky bg-accent text-on-accent hover:brightness-95 border border-accent',
+  primary: 'sh-btn-chunky bg-accent text-on-accent hover:bg-accent-hover border border-accent',
   secondary: 'sh-btn-quiet bg-white text-ink border-[1.5px] border-line hover:bg-fill',
   danger: 'bg-danger text-white border border-danger hover:brightness-95',
   ghost: 'bg-transparent text-helm hover:bg-ok-50 border border-transparent',

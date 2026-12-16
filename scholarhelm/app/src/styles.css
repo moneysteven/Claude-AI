@@ -8,9 +8,13 @@
   /* Step 2b, "B and C mixed" (owner, Tuesday 15 December 2026; docs/design/STEP2-MIX-BC.md),
      with the V14 "luxury + iOS" finish on top (owner, same day; scripts/demo-parts/v14.css):
      warm ivory page, white cards with soft shadows, a deep hero with a champagne rim,
-     one green accent, frosted bars. */
+     one green accent, frosted bars.
+     V16 (owner, Wednesday 16 December 2026, docs/design/COLOUR-V16.md): a calm, neutral colour
+     layer from Jamaica's own world at low saturation. Named roles (canvas, panel, accent,
+     accent-hover, accent-muted, text-primary, text-secondary), one quiet hue per area for small
+     icon chips and small labels, never a pure black or pure white canvas. */
   --color-*: initial;
-  --color-white: #ffffff;       /* a card or sheet surface (turns #141416 at night) */
+  --color-white: #fffdfa;       /* a card or sheet surface, a warm near-white (turns #181a19 at night) */
   --color-black: #000000;
   --color-transparent: transparent;
   --color-helm: #0f1419;        /* ink accent: links, active tab, focus ring */
@@ -31,6 +35,27 @@
   --color-page: #f4f2ee;        /* the warm ivory page */
   --color-accent: #0b6b4f;      /* the one accent: the main button on a screen */
   --color-accent-edge: #064a36; /* the darker bottom edge of the green button */
+  --color-accent-hover: #095c44; /* the accent's hover and pressed state */
+  --color-accent-muted: rgba(11, 107, 79, 0.16); /* the accent at whisper level: selected tab pill, card hover edge */
+  /* V16 named roles. They point at the tokens above, so Day, Night and high contrast follow. */
+  --color-canvas: var(--color-page);
+  --color-panel: var(--color-white);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-ink-600);
+  /* V16 areas: one muted hue each, the deeper shade for icons and small labels
+     (4.5:1 or better on the page and on cards), the whisper tint for icon chips.
+     Academics and marks: sun ochre. Attendance: hill green. Homework and learning:
+     sea teal. Messages and notices: clay. Calendar and events: sand. */
+  --color-area-marks: #835f16;
+  --color-area-marks-50: #f4ead3;
+  --color-area-attendance: #3b6b4c;
+  --color-area-attendance-50: #e4ede5;
+  --color-area-learning: #2d6669;
+  --color-area-learning-50: #e0ecec;
+  --color-area-messages: #9a5236;
+  --color-area-messages-50: #f5e5dc;
+  --color-area-calendar: #76664c;
+  --color-area-calendar-50: #eee7da;
   --color-on-accent: #ffffff;
   --color-fill: #ebe8e2;        /* round icons, chips, search bars, segmented controls */
   --color-track: #e4e1da;       /* empty part of bars and rings */
@@ -54,7 +79,7 @@
   --color-hero-rim: rgba(168, 135, 90, 0.38);
   --color-hero-sheen: rgba(232, 209, 166, 0.7);
   --color-hero-glow: rgba(210, 180, 131, 0.16);
-  --color-hero-glow-green: rgba(60, 207, 142, 0.08);
+  --color-hero-glow-sea: rgba(96, 160, 158, 0.12); /* V16: a faint sea-teal sheen, low on the hero */
   --color-gold-label: #7a5f33;  /* small uppercase label on the page (5.6:1) */
   --color-bar: rgba(247, 245, 241, 0.78); /* frosted top bar, tab bar and sheet bar */
   --color-switch: #34c759;      /* iOS switch, on */
@@ -120,7 +145,9 @@ html[data-text="large"] { font-size: 125%; }
 
 /* High contrast (required by the brief). */
 html[data-contrast="high"] {
+  --color-white: #ffffff;
   --color-accent: #000000;
+  --color-accent-hover: #000000;
   --color-accent-edge: #000000;
   --color-on-accent: #ffffff;
   --color-helm: #000000;
@@ -139,19 +166,21 @@ html[data-contrast="high"] {
   --color-hero-on: #000000;
 }
 /* ===================================================================
-   Night (follows the phone setting). True black page, #141416 cards,
-   hairlines, #f2efe8 text, #9a9fa6 grey text (4.5:1 or better on black
-   and on cards). The hero stays deep (V14). High contrast stays light.
+   Night (follows the phone setting). V16: a deep off-black page tinted
+   toward the hills (#0e100f, never pure black), cards lifted a little
+   (#181a19), hairlines, #f2efe8 text, #9a9fa6 grey text (6.5:1 or better
+   on the page and on cards). The hero stays deep (V14). High contrast
+   stays light.
    =================================================================== */
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
     color-scheme: dark;
-    --color-white: #141416;
+    --color-white: #181a19;
     --color-helm: #e7e9ea;
     --color-helm-dark: #ffffff;
     --color-tint: #8b98a5;
     --color-deep: #2f3336;
-    --color-ok-50: #1f1f22;
+    --color-ok-50: #232524;
     --color-good: #00ba7c;
     --color-good-50: #0d2219;
     --color-gold: #2b2405;
@@ -161,12 +190,24 @@ html[data-contrast="high"] {
     --color-ink-600: #9a9fa6;
     --color-ink-500: #5b6268;
     --color-line: rgba(255, 255, 255, 0.09);
-    --color-page: #000000;
+    --color-page: #0e100f;
     --color-accent: #3ccf8e;
     --color-accent-edge: #1f8a5b;
+    --color-accent-hover: #62dba4;
+    --color-accent-muted: rgba(60, 207, 142, 0.16);
+    --color-area-marks: #d8b46a;
+    --color-area-marks-50: #2a2416;
+    --color-area-attendance: #8ec29e;
+    --color-area-attendance-50: #172419;
+    --color-area-learning: #84c0c0;
+    --color-area-learning-50: #132426;
+    --color-area-messages: #e19c7f;
+    --color-area-messages-50: #2c1c15;
+    --color-area-calendar: #c9b796;
+    --color-area-calendar-50: #25221b;
     --color-on-accent: #0f1419;
-    --color-fill: #1f1f22;
-    --color-track: #2a2d31;
+    --color-fill: #232524;
+    --color-track: #2d302f;
     --color-danger: #ff6b6b;
     --color-danger-50: #2a1214;
     --color-warn: #ffad1f;
@@ -175,7 +216,7 @@ html[data-contrast="high"] {
     --color-hero: #1a1a1d;
     --color-hero-sub: #a8a398;
     --color-gold-label: #d2b483;
-    --color-bar: rgba(18, 18, 20, 0.74);
+    --color-bar: rgba(20, 22, 21, 0.74);
     --color-switch: #30d158;
     --color-shadow-a: rgba(255, 255, 255, 0.06);
     --color-shadow-b: rgba(0, 0, 0, 0);
@@ -226,8 +267,9 @@ html[data-contrast="high"] a { text-decoration: underline; }
   /* A visible focus ring on every focusable element, for keyboard users. */
   /* A title the app moves focus to (for screen readers) needs no ring. */
   [tabindex="-1"]:focus { outline: none; }
+  /* V16: the ring is the accent itself (a whisper-level ring would fall below 3:1). */
   :focus-visible {
-    outline: 3px solid var(--color-helm);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
   /* Links are underlined so they never rely on colour alone. Buttons,
@@ -343,7 +385,7 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
 .sh-sheet-bar { margin: 0 -24px 16px; padding: 14px 24px; box-shadow: 0 0.5px 0 var(--color-line);
   font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 /* Grouped lists: a small uppercase grey label above the group, as in iOS Settings. */
-.sh-group-title { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--color-ink-600); }
+.sh-group-title { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--area-ink, var(--color-ink-600)); }
 /* iOS large titles. */
 .sh-large-title { font-family: var(--font-display); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.03em; }
 .sh-greeting-title { font-family: var(--font-display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.028em; }
@@ -359,7 +401,7 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
 
 .sh-hero-card { position: relative; overflow: hidden; color: var(--color-hero-ink); border-radius: 28px; padding: 24px 22px;
   background: radial-gradient(120% 80% at 100% 0%, var(--color-hero-glow), transparent 55%),
-    radial-gradient(90% 70% at 0% 100%, var(--color-hero-glow-green), transparent 60%), var(--color-hero);
+    radial-gradient(90% 70% at 0% 100%, var(--color-hero-glow-sea), transparent 60%), var(--color-hero);
   box-shadow: inset 0 0 0 1px var(--color-hero-rim), var(--shadow-lift); }
 /* The champagne sheen along the top edge. */
 .sh-hero-card::after { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; pointer-events: none;
@@ -388,7 +430,7 @@ a.sh-chunky:active, button.sh-chunky:active { transform: scale(0.975) !important
 .sh-btn-chunky { border-radius: 14px !important; }
 .sh-daychip { background: var(--color-white); color: var(--color-ink); border-radius: 16px; box-shadow: var(--shadow-card); }
 .sh-daychip[aria-selected="true"], .sh-daychip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-page); box-shadow: var(--shadow-lift); }
-.sh-quick { background: var(--color-white); box-shadow: var(--shadow-card); }
+.sh-quick { background: var(--area-tint, var(--color-white)); color: var(--area-ink, var(--color-ink)); box-shadow: var(--shadow-card); }
 a:active .sh-quick { transform: scale(0.92); }
 .sh-quick { transition: transform 0.35s var(--sh-ios); }
 .sh-tick { background: var(--color-white); color: transparent; box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--color-line); }
@@ -514,4 +556,36 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
   [data-print-area] { position: absolute; inset: 0 auto auto 0; width: 100%; }
   [data-print-hide] { display: none !important; }
   .print-slip { break-inside: avoid; border: 1px dashed var(--color-print-ink) !important; }
+}
+
+/* ===================================================================
+   V16 colour layer (owner, Wednesday 16 December 2026): "add some colors
+   to this app make sure its neutral and not over the place". One quiet
+   hue per area (src/lib/area.ts), set on the screen and on each link's
+   icon chip: chips are tinted at whisper level with the icon in the
+   deeper shade, small uppercase labels take the deeper shade. Status
+   colours are untouched and only mean status. No gradients behind text.
+   =================================================================== */
+[data-area="marks"] { --area-ink: var(--color-area-marks); --area-tint: var(--color-area-marks-50); }
+[data-area="attendance"] { --area-ink: var(--color-area-attendance); --area-tint: var(--color-area-attendance-50); }
+[data-area="learning"] { --area-ink: var(--color-area-learning); --area-tint: var(--color-area-learning-50); }
+[data-area="messages"] { --area-ink: var(--color-area-messages); --area-tint: var(--color-area-messages-50); }
+[data-area="calendar"] { --area-ink: var(--color-area-calendar); --area-tint: var(--color-area-calendar-50); }
+html[data-contrast="high"] [data-area] { --area-ink: var(--color-ink); --area-tint: var(--color-white); }
+.sh-area-chip { background: var(--area-tint, var(--color-fill)); color: var(--area-ink, var(--color-ink)); }
+.sh-area-icon { color: var(--area-ink, var(--color-ink-600)); }
+
+/* The selected tab: a whisper of the accent behind its icon. */
+.sh-tab-icon { position: relative; display: grid; place-items: center; }
+.sh-tab-icon > svg { position: relative; }
+.sh-tab-icon::before { content: ""; position: absolute; inset: -3px -15px; border-radius: 999px; background: transparent; transition: background-color 0.3s var(--sh-ios); }
+.sh-tabbar a[aria-current="page"] .sh-tab-icon::before { background: var(--color-accent-muted); }
+html[data-contrast="high"] .sh-tabbar a[aria-current="page"] .sh-tab-icon::before { background: transparent; }
+
+/* Cards you can tap show a whisper-level edge under a mouse. */
+@media (hover: hover) {
+  a.sh-chunky:not(.sh-chunky-now):hover, button.sh-chunky:not(.sh-chunky-now):hover { box-shadow: inset 0 0 0 1px var(--color-accent-muted), var(--shadow-card); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-tab-icon::before { transition: none; }
 }

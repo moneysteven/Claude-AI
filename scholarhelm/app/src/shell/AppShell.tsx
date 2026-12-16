@@ -10,6 +10,7 @@ import { BrandMark } from '../design';
 import { Crest, Initials } from '../design/bold';
 import { t, tn } from '../lib/i18n';
 import { useAuth } from '../auth/AuthProvider';
+import { areaOf } from '../lib/area';
 import { isActive, navFor } from '../lib/nav';
 import { whenScreenReady } from '../lib/ready';
 import { useSchoolKind } from '../lib/schoolKind';
@@ -177,7 +178,7 @@ export function AppShell() {
           </div>
         </nav>
 
-        <main id="main" className="relative z-[1] min-w-0 flex-1 px-5 pb-8 lg:px-8">
+        <main id="main" data-area={areaOf(location.pathname)} className="relative z-[1] min-w-0 flex-1 px-5 pb-8 lg:px-8">
           <AppStatusContext.Provider value={ctx?.app ?? null}>
             <DemoBanner />
           </AppStatusContext.Provider>

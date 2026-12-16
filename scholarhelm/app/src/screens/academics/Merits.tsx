@@ -58,7 +58,7 @@ function FamilyMerits() {
                     <ul className="space-y-3">
                       {kid.items.map((m) => (
                         <li key={m.id} className="sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3">
-                          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><Star className="size-[22px]" /></span>
+                          <span aria-hidden="true" className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><Star className="size-[22px]" /></span>
                           <div className="min-w-0 flex-1">
                             <p className="sh-display text-row">{t('merits.item', { points: pointsLabel(m.points), reason: m.reason_label })}</p>
                             <p className="text-meta text-ink-600">{m.given_by ? t('merits.given', { day: formatDay(m.given_at), by: m.given_by }) : formatDay(m.given_at)}</p>

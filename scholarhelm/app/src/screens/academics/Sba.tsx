@@ -44,7 +44,7 @@ function FamilySbaPage() {
                 return (
                   <li key={s.id} className="sh-chunky space-y-3 px-4 py-4">
                     <div className="flex items-start gap-3.5">
-                      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><FlaskConical className="size-[22px]" /></span>
+                      <span aria-hidden="true" className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><FlaskConical className="size-[22px]" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="sh-display block text-row leading-snug">{t('sba.cardTitle', { subject: s.subject, title: s.title })}</span>
                         <span className="block text-meta text-ink-600">{stageLine(stages)}</span>

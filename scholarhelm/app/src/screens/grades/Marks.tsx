@@ -90,7 +90,7 @@ function KidMarks({ kid, rows, scales, named }: { kid: Kid; rows: MarkRow[]; sca
               <li key={subject} className="sh-chunky overflow-hidden">
                 <button type="button" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : subject)}
                   className="flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left">
-                  <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><Icon className="size-[22px]" /></span>
+                  <span aria-hidden="true" className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><Icon className="size-[22px]" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="sh-display block text-row leading-snug">{subject}</span>
                     <span className="flex items-center gap-1.5 text-meta text-ink-600">

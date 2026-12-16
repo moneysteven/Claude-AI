@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { setSelectedChild } from '../lib/child';
+import { areaOf } from '../lib/area';
 import type { SchoolRef } from '../lib/types';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -148,7 +149,7 @@ export function QuickActions({ items }: { items: QuickAction[] }) {
     <nav aria-label={t('quick.label')} data-group="" className="grid grid-cols-4 gap-2">
       {items.map((q) => (
         <Link key={q.label} to={q.to} className="flex min-h-11 flex-col items-center gap-2 rounded-control py-1 text-caption text-ink no-underline hover:no-underline">
-          <span aria-hidden="true" className="sh-quick grid size-[60px] place-items-center rounded-full text-ink">
+          <span aria-hidden="true" data-area={areaOf(q.to)} className="sh-quick grid size-[60px] place-items-center rounded-full">
             <q.icon className="size-[22px]" />
           </span>
           {q.label}
@@ -194,7 +195,7 @@ export function StatusPill({ tone, children }: { tone: PillTone; children: React
 export function TaskCard({ to, icon: Icon, title, detail, pill }: { to?: string; icon: LucideIcon; title: ReactNode; detail?: ReactNode; pill?: ReactNode }) {
   const inner = (
     <>
-      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><Icon className="size-[22px]" /></span>
+      <span aria-hidden="true" data-area={areaOf(to)} className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><Icon className="size-[22px]" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-row font-semibold text-ink">{title}</span>
         {detail && <span className="block text-meta text-ink-600">{detail}</span>}
@@ -276,7 +277,7 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress, 
   const done = state === 'done';
   return (
     <Box {...tap} className={`sh-chunky flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left ${done ? 'sh-chunky-done' : ''}`}>
-      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-fill text-ink-600' : 'bg-fill text-ink'}`}><Icon className="size-[22px]" /></span>
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-fill text-ink-600' : 'sh-area-chip'}`}><Icon className="size-[22px]" /></span>
       <span className="min-w-0 flex-1">
         <span className={`sh-display block text-row ${done ? 'text-ink-600' : ''}`}>{title}</span>
         <span className="block text-meta text-ink-600">{meta}</span>

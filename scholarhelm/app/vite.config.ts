@@ -147,8 +147,8 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           scope: '/',
           display: 'standalone',
-          background_color: '#F2F2F7',
-          theme_color: '#F2F2F7',
+          background_color: '#F4F2EE',
+          theme_color: '#F4F2EE',
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

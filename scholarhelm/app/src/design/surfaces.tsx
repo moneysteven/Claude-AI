@@ -86,7 +86,7 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
   { to?: string; onClick?: () => void; icon?: LucideIcon; title: ReactNode; detail?: ReactNode; trailing?: ReactNode }) {
   const inner = (
     <>
-      {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-ink-600" />}
+      {Icon && <Icon aria-hidden="true" className="sh-area-icon size-5 shrink-0" />}
       <span className="min-w-0 flex-1">
         <span className="block text-row font-medium text-ink">{title}</span>
         {detail && <span className="block text-meta text-ink-600">{detail}</span>}
