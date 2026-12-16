@@ -51,10 +51,12 @@ ok - lockout: the unknown address stays locked like a real one
 ok - lockout: after 15 minutes the right password works again
 ok - lockout: and the count starts again
 ok - lockout: wrong passwords sent straight to Supabase Auth are not counted (known gap, docs/THREAT-MODEL.md)
+ok - lockout: the sign-in keeps the phone's own browser name (for "Devices signed in")
 ok - lockout: nonsense input is refused
 ok - lockout: the browser cannot read the attempts or clear its own count
 ok - mfa › parent can choose not to use it (not required, no code)
 ok - mfa: the parent reaches their children with no authenticator
 ok - mfa: deleting an account with an authenticator still works (the guard allows it)
+ok - test set-up: the throwaway test school is removed
 
-Security v3 API tests: 58 passed, 0 failed
+Security v3 API tests: 60 passed, 0 failed

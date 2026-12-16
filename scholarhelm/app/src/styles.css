@@ -505,9 +505,13 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
 /* Step 4: printing set-up slips and report cards. Only the part marked
    data-print-area is printed, in black on white, whatever the theme. */
 @media print {
+  :root {
+    --color-print-ink: #000;
+    --color-print-paper: #fff;
+  }
   body * { visibility: hidden; }
-  [data-print-area], [data-print-area] * { visibility: visible; color: #000 !important; background: #fff !important; box-shadow: none !important; }
+  [data-print-area], [data-print-area] * { visibility: visible; color: var(--color-print-ink) !important; background: var(--color-print-paper) !important; box-shadow: none !important; }
   [data-print-area] { position: absolute; inset: 0 auto auto 0; width: 100%; }
   [data-print-hide] { display: none !important; }
-  .print-slip { break-inside: avoid; border: 1px dashed #000 !important; }
+  .print-slip { break-inside: avoid; border: 1px dashed var(--color-print-ink) !important; }
 }

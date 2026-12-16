@@ -71,10 +71,16 @@ jobs:
         run: $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta
       - name: Database tests
         run: ./scripts/test-db.sh
+      # The demo school is loaded before the API tests: the teacher, driver
+      # and step 4 (accounts and import) tests use it. The security v3 tests
+      # make their own throwaway school. The demo is loaded afresh afterwards,
+      # so the browser tests start from the same data every time.
+      - name: Load the demo school (for the API tests)
+        run: ./scripts/load-demo.sh
       - name: API tests
         run: SUPABASE_BIN="$SUPABASE_CLI" ./scripts/test-api.sh
-      - name: Load the demo school
-        run: ./scripts/load-demo.sh
+      - name: Load the demo school again (for the browser tests)
+        run: ./scripts/load-demo.sh --remove && ./scripts/load-demo.sh
       - name: App settings for the local copy (public key only)
         run: |
           eval "$($SUPABASE_CLI status -o env | grep -E '^(API_URL|ANON_KEY)=')"

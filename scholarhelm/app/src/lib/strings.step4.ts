@@ -3,12 +3,12 @@
 export const STEP4_EN = {
   // Undo
   'undo.merit': 'Undo',
-  'undo.meritLabel': 'Take back the merit points given to {name}',
+  'undo.meritLabel': 'Undo, take back the merit points given to {name}',
   'undo.meritDone': 'Points taken back from {name}. The family no longer sees them.',
   'undo.meritTitle': 'Taken back',
   'undo.notDone': 'Not done',
   'undo.studyDelete': 'Delete list',
-  'undo.studyDeleteLabel': 'Delete the {subject} list for {day}',
+  'undo.studyDeleteLabel': 'Delete list, the {subject} list for {day}',
   'undo.studyDeleted': 'List deleted. Students and parents no longer see it.',
   'undo.studyDeletedTitle': 'Deleted',
   'undo.confirmTitle': 'Are you sure?',

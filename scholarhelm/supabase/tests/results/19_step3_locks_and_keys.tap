@@ -7,13 +7,13 @@ ok 5 - reauth: school crest refuses a stale sign-in
 ok 6 - reauth: crest upload refuses a stale sign-in
 
 ok 7 - reauth: a sign-in 4 minutes old is fresh enough
-{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "session_id" : "7a3d8077-0210-3b51-7e87-22c16375cb38", "amr" : [{"method" : "totp", "timestamp" : 1797376435}, {"method" : "password", "timestamp" : 1797380035}]}
+{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "session_id" : "7a3d8077-0210-3b51-7e87-22c16375cb38", "amr" : [{"method" : "totp", "timestamp" : 1797380562}, {"method" : "password", "timestamp" : 1797384162}]}
 authenticated
 ok 8 - reauth: staff need a fresh authenticator code, not just a fresh password
 {"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2"}
 authenticated
 ok 9 - reauth: a token without sign-in times is refused
-{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method" : "totp", "timestamp" : 1797466435}]}
+{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method" : "totp", "timestamp" : 1797470562}]}
 authenticated
 ok 10 - reauth: a sign-in time in the future is refused
 {"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method":"totp","timestamp":"soon"}]}
@@ -169,7 +169,7 @@ ok 121 - upload: absence photos stay off until switched on
 
 ok 122 - crest: an SVG path is refused
 ok 123 - crest: a file the upload check never made is refused
-0069dbfa-6ada-46cf-920b-50ba2b2ba7fc
+a0c3c2eb-8e9c-4ad7-bc6f-d9723a134b1c
 
 ok 124 - crest: a teacher cannot set it
 
@@ -199,7 +199,7 @@ ok 137 - homework file: a file the upload check never made is refused
 ok 138 - homework file: the subject teacher may upload
 
 ok 139 - homework file: another teacher may not
-bc5cc030-0aca-41d9-8883-3dac7026e92d
+734475c3-2170-4e7b-bec6-856617d03aae
 
 ok 140 - homework file: the checked file is attached
 ok 141 - attack: the API cannot switch to the record reader role

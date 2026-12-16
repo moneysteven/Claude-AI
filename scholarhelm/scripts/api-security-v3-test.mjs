@@ -56,12 +56,23 @@ function totp(base32, at = Date.now()) {
 const stamp = Date.now();
 const password = 'Fake-test-pass-2027!';
 const users = [];
+const schools = [];
 async function makeUser(tag) {
   const email = `api-v3-${tag}-${stamp}@example.test`;
   const r = await call('/auth/v1/admin/users', { method: 'POST', key: SERVICE, token: SERVICE, body: { email, password, email_confirm: true } });
   if (!r.json?.id) throw new Error(`could not make a test account: ${show(r)}`);
   users.push(r.json.id);
   return { email, id: r.json.id };
+}
+/** A throwaway fake school of its own, so this runs on a fresh stack without
+ *  the demo loaded (as GitHub's checks do); removed at the end. */
+function testSchool() {
+  if (schools.length) return schools[0];
+  const school = sql(`insert into public.schools (name, short_code, parish, school_type, is_demo)
+    values ('API v3 Test School ${stamp}', 'V3${String(stamp).slice(-6)}', 'st_andrew', 'secondary', true) returning id`);
+  if (!/^[0-9a-f-]{36}$/.test(school)) throw new Error(`could not make a test school: ${school}`);
+  schools.push(school);
+  return school;
 }
 const signIn = (email, pw = password) => call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: pw } });
 
@@ -200,7 +211,7 @@ async function main() {
   // mfa › staff cannot remove required authenticator
   {
     const u = await makeUser('staff');
-    const school = sql(`select id from public.schools where is_demo order by name limit 1`);
+    const school = testSchool();
     sql(`insert into public.profiles (id, first_name, last_name, email, is_demo) values ('${u.id}', 'Test', 'Teacher', '${u.email}', true);
          insert into public.memberships (user_id, school_id, role, capabilities) values ('${u.id}', '${school}', 'teacher', '{}');`);
     const s = (await signIn(u.email)).json;
@@ -359,10 +370,11 @@ async function main() {
 
   // mfa › parent can choose not to use it
   {
-    const r0 = sql(`select u.email from auth.users u join public.memberships m on m.user_id = u.id
-                     where m.role = 'parent' and u.email like 'demo.parent%' and not exists (select 1 from auth.mfa_factors f where f.user_id = u.id)
-                     order by u.email limit 1`);
-    const s = (await signIn(r0, 'Demo-only-2027-JA')).json;
+    // A fake parent of the throwaway school, with no authenticator.
+    const u = await makeUser('parent');
+    sql(`insert into public.profiles (id, first_name, last_name, email, is_demo) values ('${u.id}', 'Test', 'Parent', '${u.email}', true);
+         insert into public.memberships (user_id, school_id, role, capabilities) values ('${u.id}', '${testSchool()}', 'parent', '{}');`);
+    const s = (await signIn(u.email)).json;
     let r = await rpc('my_context', {}, s.access_token);
     check(r.json?.memberships?.every((m) => m.needs_mfa === false && m.mfa_rule === 'optional') && r.json?.mfa === false,
       'mfa › parent can choose not to use it (not required, no code)', show(r));
@@ -381,6 +393,11 @@ try {
   for (const id of users) await call(`/auth/v1/admin/users/${id}`, { method: 'DELETE', key: SERVICE, token: SERVICE });
   const gone = users.length ? sql(`select count(*) from auth.users where id in (${users.map((u) => `'${u}'`).join(',')})`) : '0';
   check(gone === '0', 'mfa: deleting an account with an authenticator still works (the guard allows it)', `${gone} left`);
+  for (const id of schools) {
+    let left = '?';
+    try { sql(`delete from public.memberships where school_id = '${id}'; delete from public.schools where id = '${id}'`); left = sql(`select count(*) from public.schools where id = '${id}'`); } catch (e) { left = e.message.split('\n')[0]; }
+    check(left === '0', 'test set-up: the throwaway test school is removed', left);
+  }
 }
 console.log(`\nSecurity v3 API tests: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

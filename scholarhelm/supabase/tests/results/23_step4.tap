@@ -1,0 +1,124 @@
+ok 1 - roles: the driver switch is off
+ok 2 - roles: a visible role has no switch and stays on
+
+ok 3 - roles: start_trip refused while hidden
+ok 4 - roles: home_driver refused while hidden
+ok 5 - roles: push_bus_position refused while hidden
+ok 6 - roles: raise_sos refused while hidden
+ok 7 - roles: remember_this_phone refused while hidden
+ok 8 - roles: driver_on_route says no while hidden
+ok 9 - roles: the driver sees no routes while hidden
+ok 10 - roles: my_context offers no driver membership while hidden
+ok 11 - roles › driver functions refused while hidden
+
+ok 12 - roles: ministry_schools refused while hidden
+ok 13 - roles: ministry_enrolment refused while hidden
+ok 14 - roles: ministry_attendance refused while hidden
+ok 15 - roles: the Ministry sees no school while hidden
+ok 16 - roles: my_context offers no Ministry membership while hidden
+ok 17 - roles › ministry functions refused while hidden
+
+ok 18 - roles: the Ministry works again once switched on
+
+ok 19 - undo: another teacher cannot take back the points
+
+ok 20 - undo: a parent cannot take back points
+
+ok 21 - undo: another school's admin cannot either
+
+ok 22 - merits › teacher removes own mistake
+ok 23 - undo: points taken back once only
+
+ok 24 - undo: the family no longer sees the removed points
+
+ok 25 - undo: the school admin can take back points too
+
+ok 26 - undo: a teacher of another class cannot delete the list
+
+ok 27 - undo: a student cannot delete the list
+
+ok 28 - study › teacher deletes list
+
+ok 29 - undo: the deleted list is gone for the student
+
+ok 30 - undo: another teacher cannot untick
+
+ok 31 - sba › teacher unticks stage
+ok 32 - undo: the stage is no longer ticked
+ok 33 - undo: ticking again still works
+ok 34 - undo › each undo written to the audit log
+ok 35 - undo: the reason is kept in the log
+
+ok 36 - sba: another teacher cannot add a stage
+
+ok 37 - sba: a new stage cannot be due before the last one
+ok 38 - sba › teacher adds stage to existing sba
+ok 39 - sba: the new stage comes last
+ok 40 - sba: up to 8 stages
+ok 41 - sba: a ninth stage is refused
+
+ok 42 - sba: a student cannot add a stage
+
+ok 43 - invite › create accounts needs fresh code
+
+ok 44 - invite: an admin without the authenticator code cannot make accounts
+
+ok 45 - invite: a teacher cannot make accounts
+
+ok 46 - invite: a parent cannot make accounts
+
+ok 47 - invite: another school's admin cannot make accounts here
+ok 48 - invite: a parent cannot be linked to another school's child
+
+ok 49 - admin › invite parent shows one-time code to admin
+ok 50 - invite: the code is shown as XXXXX-XXXXX
+ok 51 - invite › code is at least 8 characters and expires in 7 days
+ok 52 - invite: only a hash of the code is stored
+ok 53 - invite: making codes is written to the audit log
+ok 54 - invite: the codes table cannot be read from the browser
+
+ok 55 - invite: accounts_finish is not for the browser
+ok 56 - invite: the account is linked to the school and the child
+ok 57 - invite: the new parent is linked to their child
+ok 58 - invite: a wrong code is refused
+ok 59 - invite: after a wrong code, even the right one waits
+
+ok 60 - invite: an unknown address gets the same answer
+
+ok 61 - invite: wrong code 2 of 5
+
+ok 62 - invite: wrong code 3 of 5
+
+ok 63 - invite: wrong code 4 of 5
+
+ok 64 - invite: the fifth wrong code says a new code is needed
+
+ok 65 - invite › wrong code five times needs a new code
+
+ok 66 - invite: the new code works
+ok 67 - invite: the code is marked used
+ok 68 - invite: a used code never works again
+
+ok 69 - invite: another school's admin cannot make a new code
+
+ok 70 - invite: a new code from the staff list (membership id) goes to that person's account
+ok 71 - invite: another school's staff member is not found
+
+ok 72 - admin › import accepts +1876 phone numbers
+
+ok 73 - import: a mobile number another account already uses is refused before any account is made
+ok 74 - import: a phone number that is not +1876 is refused
+ok 75 - admin › import refuses formula cells in free-text columns
+ok 76 - import: @ in a name is refused
+ok 77 - import: a tab in a name is refused
+ok 78 - import: - in a name is refused
+ok 79 - import: a class that does not exist is refused
+ok 80 - import: a student who already has an account is refused
+ok 81 - import: the wrong row is named
+ok 82 - import: nothing is written when a row is wrong
+
+ok 83 - admin › import people from csv (server: three accounts ready)
+ok 84 - import: a student signs in with the school code and number
+ok 85 - import: emails are kept in lower case
+ok 86 - import: the formula guard still lets plain names through
+1..86

@@ -15,7 +15,7 @@ test.describe.serial('step 4 undo', () => {
     await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await page.goto('/merits');
-    const takeBack = page.getByRole('button', { name: /^Take back the merit points given to / });
+    const takeBack = page.getByRole('button', { name: /^Undo, take back the merit points given to / });
     await expect(page.getByLabel('Student')).toBeVisible();
     const before = await takeBack.count();
     await page.getByLabel('Student').selectOption({ index: 1 });
@@ -69,11 +69,11 @@ test.describe.serial('step 4 undo', () => {
     await page.getByRole('button', { name: 'Post topics' }).last().click();
     await expect(page.getByText('Topics posted')).toBeVisible();
     await expect(page.locator('section').filter({ hasText: 'Posted by mistake (e2e)' })).toBeVisible();
-    const lists = await page.getByRole('button', { name: /^Delete the / }).count();
-    await page.locator('section').filter({ hasText: 'Posted by mistake (e2e)' }).getByRole('button', { name: /^Delete the / }).click();
+    const lists = await page.getByRole('button', { name: /^Delete list, the / }).count();
+    await page.locator('section').filter({ hasText: 'Posted by mistake (e2e)' }).getByRole('button', { name: /^Delete list, the / }).click();
     await page.getByRole('button', { name: 'Yes, undo it' }).click();
     await expect(page.getByText('List deleted. Students and parents no longer see it.')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Delete the / })).toHaveCount(lists - 1);
+    await expect(page.getByRole('button', { name: /^Delete list, the / })).toHaveCount(lists - 1);
   });
 });
 

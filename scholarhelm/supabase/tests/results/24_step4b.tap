@@ -1,0 +1,152 @@
+
+ok 1 - calendar: an admin cannot add to another school's calendar
+ok 2 - calendar: the last day cannot be before the first
+
+ok 3 - calendar › admin adds event and families see it
+ok 4 - calendar: national holidays are on it
+ok 5 - calendar: term dates are on it
+ok 6 - calendar: a parent cannot add events
+ok 7 - calendar: a parent cannot remove events
+
+ok 8 - calendar: students see it
+
+ok 9 - calendar: another school's family cannot read it
+ok 10 - calendar: one month at a time
+
+ok 11 - calendar: the admin removes an event
+ok 12 - calendar: a removed event is gone
+ok 13 - calendar: changes are in the audit log
+
+ok 14 - consent: a teacher cannot send a slip to a class they do not teach
+ok 15 - consent: the class's parents are told
+ok 16 - consent: other classes' parents are not told
+
+ok 17 - consent › parent answers for own child only
+ok 18 - consent: a parent cannot answer for another family's child
+ok 19 - consent: the parent sees the slip for their child
+ok 20 - consent: a parent cannot see the whole class's answers
+ok 21 - consent: a parent reads only their own child's answer
+ok 22 - consent: no direct writes
+
+ok 23 - consent: another class's parent does not see it
+ok 24 - consent: another family reads no answers
+
+ok 25 - consent: students do not read the answers
+
+ok 26 - consent › teacher sees who has not answered
+ok 27 - consent: the teacher's list counts the answers
+ok 28 - consent: one reminder goes to the families still waiting
+ok 29 - consent: only one reminder
+
+ok 30 - consent: another class's teacher cannot see the answers
+
+ok 31 - consent: another school's admin cannot see the answers
+ok 32 - consent: opening the answers is logged
+
+ok 33 - meetings: a teacher opens three times
+ok 34 - meetings: a teacher cannot open overlapping times
+
+ok 35 - meetings: a parent books a time with their child's teacher
+
+ok 36 - meetings › slot booked only once
+ok 37 - meetings: the database itself refuses a second booking of one slot
+
+ok 38 - meetings: a parent cannot book a teacher who does not teach their child
+ok 39 - meetings: a parent does not read another family's booking
+
+ok 40 - meetings: another school's parent cannot book
+ok 41 - meetings: another school's parent does not see the times
+
+ok 42 - meetings: the teacher sees the booking
+
+ok 43 - meetings: another teacher does not see it
+ok 44 - meetings: another teacher cannot cancel it
+
+ok 45 - meetings: students cannot open times
+
+ok 46 - meetings: the parent cancels
+
+ok 47 - meetings: a cancelled time can be booked again
+
+ok 48 - summary › weekly card per child
+ok 49 - summary: the card is for the parent's own child
+ok 50 - summary: attendance, homework, marks, merits and needs-attention
+ok 51 - summary: a permission slip already answered does not need the parent
+
+ok 52 - summary: an unanswered permission slip needs the parent
+
+ok 53 - summary: another family's child is never in it
+
+ok 54 - summary: staff get no family cards
+
+ok 55 - report: a draft report is not shown to the family
+ok 56 - report: a parent cannot write the report
+
+ok 57 - report: only the form teacher or admin writes it
+
+ok 58 - report: the form teacher saves a draft
+ok 59 - report: the teacher sees the draft
+ok 60 - report: the form class list shows each report's state
+
+ok 61 - report: still hidden from the family while it is a draft
+
+ok 62 - report: the form teacher releases it
+
+ok 63 - report › parent sees released term report only
+ok 64 - report: subjects and marks are on it
+ok 65 - report: a parent cannot read another family's report
+
+ok 66 - report: the student reads their own released report
+
+ok 67 - report: another school's family cannot read it
+ok 68 - report: the family is told when it is released
+
+ok 69 - handin: the student marks it done
+ok 70 - handin › attachment goes through upload checks
+ok 71 - handin: a file that did not go through the upload checks is refused
+
+ok 72 - handin: the checked file is attached to the student's own hand-in
+ok 73 - handin: the student can open their own file
+
+ok 74 - handin › student marks done and teacher sees it
+ok 75 - handin: the subject teacher can open the file
+
+ok 76 - handin: the student's parent can open the file
+ok 77 - handin: a parent cannot hand in for the student
+ok 78 - handin: a parent cannot see the class list
+
+ok 79 - handin: another family cannot open the file
+
+ok 80 - handin: another school's family cannot open the file
+
+ok 81 - handin: another class's teacher cannot open the file
+ok 82 - handin: another class's teacher cannot see who handed in
+
+ok 83 - handin: another school cannot see who handed in
+
+ok 84 - search › staff find student by name; families cannot
+ok 85 - search: at least 2 letters
+ok 86 - search: a teacher finds only pupils they teach
+ok 87 - search: a teacher finds their class by name
+ok 88 - search: but not a class they do not teach
+ok 89 - search: % is a plain character, not a wildcard
+
+ok 90 - search: the admin searches the whole school
+ok 91 - search: not another school
+
+ok 92 - search: parents cannot search
+
+ok 93 - search: students cannot search
+
+ok 94 - primary: the admin adds to the calendar
+
+ok 95 - primary: the teacher opens meeting times
+ok 96 - primary: search finds the class by its own name
+ok 97 - primary: the form teacher releases a report
+
+ok 98 - primary: the family sees the calendar
+ok 99 - primary: the parent answers the slip
+ok 100 - primary: the parent books a meeting
+ok 101 - primary: the weekly card shows the school's class name
+ok 102 - primary › new features work for primary schools
+1..102

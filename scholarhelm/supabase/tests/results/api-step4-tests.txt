@@ -1,0 +1,28 @@
+ok - setup: the fake admin is signed in with the authenticator code
+ok - invite: create_accounts without a sign-in is refused
+ok - invite: create_accounts without the authenticator code is refused
+ok - invite: a parent cannot make accounts
+ok - admin › import refuses formula cells in free-text columns (API)
+ok - import: no account made when a row is refused
+ok - admin › invite parent shows one-time code to admin (API)
+ok - invite: the new account cannot sign in before set-up
+ok - admin › import accepts +1876 phone numbers (API)
+ok - invite: the code itself is not stored
+ok - invite: a wrong code is refused
+ok - invite: an unknown address gets the same answer
+ok - invite: a password under 15 characters is refused
+ok - invite › new parent sets password with code (API)
+ok - invite: the new parent signs in with the new password
+ok - invite: the new parent belongs to the school
+ok - invite: the new parent sees their child
+ok - invite: a used code never works again
+ok - invite: the admin gives a new set-up code (forgot password)
+ok - invite: the fifth wrong code asks for a new code
+ok - invite › wrong code five times needs a new code (API)
+ok - admin › import people from csv (API: a student)
+ok - invite: a student sets a password with the school code, number and code
+ok - picker › parish then school (API)
+ok - picker: an unknown parish is refused
+ok - picker: the directory is not open to the browser directly
+
+step 4 API: 26 passed, 0 failed
