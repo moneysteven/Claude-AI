@@ -130,9 +130,10 @@ export const storage = {
    * Step 3: files go into the private inbox first; the `upload` Edge
    * Function checks the bytes, re-encodes pictures and copies the file to
    * the real bucket. Returns the stored path.
-   * purpose: 'absence_note' (ref = the child), 'homework' (ref = the homework), 'crest' (no ref).
+   * purpose: 'absence_note' (ref = the child), 'homework' (ref = the homework), 'crest' (no ref),
+   * 'handin' (step 4b: a student's own work, ref = the homework).
    */
-  async checked(purpose: 'absence_note' | 'homework' | 'crest', school: string, ref: string | null, file: Blob): Promise<string> {
+  async checked(purpose: 'absence_note' | 'homework' | 'crest' | 'handin', school: string, ref: string | null, file: Blob): Promise<string> {
     const { data } = await auth.getSession();
     const uid = data.session?.user.id;
     if (!uid) throw new Error('not_signed_in');

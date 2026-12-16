@@ -108,6 +108,10 @@ async function handle(req: Request): Promise<Response> {
   } else if (purpose === 'homework' && ref) {
     const att = await rpc('attach_homework_file', { p_homework: ref, p_path: path }, token);
     if (!att.ok) return reply(req, att.status, { error: att.code, detail: att.detail });
+  } else if (purpose === 'handin' && ref) {
+    // Step 4b: a student's own work, handed in for this homework.
+    const att = await rpc('attach_handin_file', { p_homework: ref, p_path: path }, token);
+    if (!att.ok) return reply(req, att.status, { error: att.code, detail: att.detail });
   }
   return reply(req, 200, { bucket: check.data.bucket, path, kind: finalKind, bytes: out.length, width, height });
 }

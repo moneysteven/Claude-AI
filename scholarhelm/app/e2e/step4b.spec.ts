@@ -183,3 +183,41 @@ test.describe.serial('step 4b summary and report', () => {
     }
   });
 });
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+test.describe.serial('step 4b hand-in', () => {
+  test.afterAll(() => {
+    sql(`delete from public.homework_completions c using public.homework h where h.id = c.homework_id and h.title = 'Fractions practice sheet' and c.file_path is not null`);
+  });
+
+  test('handin › attachment goes through upload checks', async ({ page }) => {
+    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await getThrough(page);
+    await page.goto('/homework');
+    const row = page.locator('li').filter({ hasText: 'Fractions practice sheet' }).first();
+    await expect(row).toBeVisible();
+    // A file that only pretends to be a picture is refused by the upload checks.
+    await row.getByLabel(/^Add a photo or PDF of your work for /).setInputFiles({ name: 'work.png', mimeType: 'image/png', buffer: Buffer.from('not really a picture') });
+    await expect(page.getByText(/could not be read|cannot be sent/)).toBeVisible({ timeout: 20_000 });
+    await row.getByLabel(/^Add a photo or PDF of your work for /).setInputFiles({ name: 'work.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.getByText('Your work is handed in. Your teacher can see it.')).toBeVisible({ timeout: 20_000 });
+    await expect(row.locator('[data-handed-in]')).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+    expect(sql(`select count(*) from private.uploads where purpose = 'handin' and created_at > now() - interval '5 minutes'`)).not.toBe('0');
+    await noSeriousA11yProblems(page);
+  });
+
+  test('handin › student marks done and teacher sees it', async ({ page }) => {
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
+    await getThrough(page);
+    await page.goto('/classes');
+    await page.getByRole('link', { name: /7A.*Mathematics|Mathematics.*7A/ }).first().click();
+    const item = page.locator('li').filter({ hasText: 'Fractions practice sheet' }).first();
+    await item.getByRole('button', { name: 'Who handed in' }).click();
+    const list = page.locator('[data-handins]');
+    await expect(list).toContainText(/Handed in: [1-9]\d* of \d+/);
+    await expect(list.getByRole('button', { name: /^Open .*Kemar.*'s work$/ })).toBeVisible();
+    await noSeriousA11yProblems(page);
+  });
+});

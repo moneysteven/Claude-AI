@@ -314,4 +314,22 @@ export const STEP4_EN = {
   'rep.notDone': 'Not saved',
   'rep.saveDraft': 'Save draft',
   'rep.release': 'Release to the family',
+
+  // Homework hand-in
+  'handin.markDone': 'Mark done',
+  'handin.markedDone': 'Done',
+  'handin.add': 'Add your work',
+  'handin.addLabel': 'Add a photo or PDF of your work for {title}',
+  'handin.attached': 'Work handed in',
+  'handin.done': 'Your work is handed in. Your teacher can see it.',
+  'handin.doneTitle': 'Handed in',
+  'handin.notOpened': 'Not opened',
+  'handin.whoFor': 'Who has handed in {title}',
+  'handin.in': 'Handed in: {n} of {total}',
+  'handin.notYet': 'Not yet ({n})',
+  'handin.openFor': "Open {name}'s work",
+  'handin.open': 'Open',
+  'handin.recent': 'Recent homework',
+  'handin.dueOn': 'Due {date}',
+  'handin.who': 'Who handed in',
 } as const;

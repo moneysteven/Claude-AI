@@ -186,5 +186,47 @@ select throws_ok(format('select public.term_report(%L, %L)', tests.uid('student_
 reset role;
 select ok(exists (select 1 from public.notifications where user_id = tests.uid('parent_a1') and kind = 'term_report'), 'report: the family is told when it is released');
 
+-- =====================================================================
+-- handin › student marks done and teacher sees it
+-- =====================================================================
+reset role;
+insert into public.homework (id, school_id, class_subject_id, title, set_on, due_on, posted_by)
+values (tests.uid('hw_7a'), tests.uid('school_a'), tests.uid('cs_7a_math'), 'Fractions page 12', (now() at time zone 'America/Jamaica')::date,
+        (now() at time zone 'America/Jamaica')::date + 3, tests.uid('teacher_a1'));
+select tests.login('student_a1');
+select lives_ok(format('select public.mark_homework_done(%L, true)', tests.uid('hw_7a')), 'handin: the student marks it done');
+select is(public.upload_check('handin', tests.uid('school_a'), tests.uid('hw_7a')) ->> 'folder', tests.uid('school_a')::text || '/handins',
+  'handin › attachment goes through upload checks');
+select throws_ok(format('select public.attach_handin_file(%L, %L)', tests.uid('hw_7a'), tests.uid('school_a')::text || '/handins/not-uploaded.jpeg'),
+  'PT400', null, 'handin: a file that did not go through the upload checks is refused');
+reset role;
+insert into private.uploads (user_id, school_id, purpose, ref_id, bucket, path, bytes, kind)
+values (tests.uid('student_a1'), tests.uid('school_a'), 'handin', tests.uid('hw_7a'), 'homework', tests.uid('school_a')::text || '/handins/work.jpeg', 1000, 'jpeg');
+select tests.login('student_a1');
+select lives_ok(format('select public.attach_handin_file(%L, %L)', tests.uid('hw_7a'), tests.uid('school_a')::text || '/handins/work.jpeg'),
+  'handin: the checked file is attached to the student''s own hand-in');
+select ok(rls.can_open_homework_file(tests.uid('school_a')::text || '/handins/work.jpeg'), 'handin: the student can open their own file');
+select tests.login('teacher_a1');
+select is((select x ->> 'file_path' from jsonb_array_elements(public.homework_handins(tests.uid('hw_7a'))) x where x ->> 'student_id' = tests.uid('student_a1')::text),
+  tests.uid('school_a')::text || '/handins/work.jpeg', 'handin › student marks done and teacher sees it');
+select ok(rls.can_open_homework_file(tests.uid('school_a')::text || '/handins/work.jpeg'), 'handin: the subject teacher can open the file');
+select tests.login('parent_a1');
+select ok(rls.can_open_homework_file(tests.uid('school_a')::text || '/handins/work.jpeg'), 'handin: the student''s parent can open the file');
+select throws_ok(format('select public.upload_check(%L, %L, %L)', 'handin', tests.uid('school_a'), tests.uid('hw_7a')), 'PT403', null,
+  'handin: a parent cannot hand in for the student');
+select throws_ok(format('select public.homework_handins(%L)', tests.uid('hw_7a')), 'PT403', null, 'handin: a parent cannot see the class list');
+-- (parent_a2 was made a second guardian of student_a1 in the meetings tests above.)
+reset role;
+update public.guardian_links set deleted_at = now() where guardian_user_id = tests.uid('parent_a2') and student_id = tests.uid('student_a1');
+select tests.login('parent_a2');
+select ok(not rls.can_open_homework_file(tests.uid('school_a')::text || '/handins/work.jpeg'), 'handin: another family cannot open the file');
+select tests.login('parent_b');
+select ok(not rls.can_open_homework_file(tests.uid('school_a')::text || '/handins/work.jpeg'), 'handin: another school''s family cannot open the file');
+select tests.login('teacher_a2');
+select ok(not rls.can_open_homework_file(tests.uid('school_a')::text || '/handins/work.jpeg'), 'handin: another class''s teacher cannot open the file');
+select throws_ok(format('select public.homework_handins(%L)', tests.uid('hw_7a')), 'PT403', null, 'handin: another class''s teacher cannot see who handed in');
+select tests.login('admin_b');
+select throws_ok(format('select public.homework_handins(%L)', tests.uid('hw_7a')), 'PT403', null, 'handin: another school cannot see who handed in');
+
 select * from finish();
 rollback;

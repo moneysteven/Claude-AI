@@ -1,11 +1,15 @@
-// Student homework: what's due, tick it done. Teachers set homework
-// from a subject page (SetHomework below).
+// Student homework: what's due, tick it done, and (step 4b) hand in a
+// photo or PDF of the work through the upload checks. Teachers set
+// homework from a subject page (SetHomework below) and see who has
+// handed in (HandIns below).
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Check, Plus } from 'lucide-react';
+import { BookOpen, Check, Paperclip, Plus, Users } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField, DateField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { dueLabel, todayJm } from '../../lib/format';
-import { friendlyError, supabase } from '../../lib/supabase';
+import { friendlyError, storage, supabase } from '../../lib/supabase';
+import { useRpc } from '../../lib/useRpc';
+import { formatDay } from '../../lib/format';
 import { daysBefore } from '../attendance/data';
 import { t } from '../../lib/i18n';
 
@@ -21,7 +25,9 @@ interface HomeworkRow {
 export { dueLabel } from '../../lib/format';
 
 export default function Homework() {
-  const { session } = useAuth();
+  const { session, active } = useAuth();
+  const [files, setFiles] = useState<Map<string, string>>(new Map());
+  const [handed, setHanded] = useState<string | null>(null);
   const today = todayJm();
   const [rows, setRows] = useState<HomeworkRow[] | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -33,11 +39,13 @@ export default function Homework() {
     const [h, c] = await Promise.all([
       supabase.from('homework').select('id, title, details, set_on, due_on, class_subjects(subjects(name))')
         .gte('due_on', daysBefore(today, 14)).order('due_on'),
-      supabase.from('homework_completions').select('homework_id'),
+      supabase.from('homework_completions').select('homework_id, file_path'),
     ]);
     if (h.error || c.error) return setError(friendlyError(h.error ?? c.error));
     setRows((h.data as unknown as HomeworkRow[]) ?? []);
-    setDone(new Set(((c.data as { homework_id: string }[]) ?? []).map((x) => x.homework_id)));
+    const comp = (c.data as { homework_id: string; file_path: string | null }[]) ?? [];
+    setDone(new Set(comp.map((x) => x.homework_id)));
+    setFiles(new Map(comp.filter((x) => x.file_path).map((x) => [x.homework_id, x.file_path!])));
   }, [today]);
 
   useEffect(() => {
@@ -56,6 +64,24 @@ export default function Homework() {
     setDone(s);
   }
 
+  async function handIn(id: string, file: File | undefined) {
+    if (!file || !active?.school) return;
+    setBusy(id);
+    setHanded(null);
+    try {
+      await storage.checked('handin', active.school.id, id, file);
+      setHanded(t('handin.done'));
+      await load();
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+    setBusy(null);
+  }
+  async function openFile(path: string) {
+    try { window.open(await storage.openUrl('homework', path), '_blank', 'noopener'); } catch (e) { setError(friendlyError(e)); }
+  }
+  const student = active?.role === 'student';
+
   const upcoming = (rows ?? []).filter((r) => r.due_on >= today);
   const past = (rows ?? []).filter((r) => r.due_on < today);
 
@@ -72,10 +98,23 @@ export default function Homework() {
               {h.details && <p className="mt-1 whitespace-pre-line">{h.details}</p>}
             </div>
             {late && <Badge kind="overdue">{t('pill.overdue')}</Badge>}
-            <Button variant={isDone ? 'primary' : 'secondary'} icon={isDone ? Check : undefined} busy={busy === h.id}
-              aria-pressed={isDone} onClick={() => toggle(h.id)}>
-              {isDone ? 'Done' : 'Mark done'}
-            </Button>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <Button variant={isDone ? 'primary' : 'secondary'} icon={isDone ? Check : undefined} busy={busy === h.id}
+                aria-pressed={isDone} onClick={() => toggle(h.id)}>
+                {isDone ? t('handin.markedDone') : t('handin.markDone')}
+              </Button>
+              {student && (files.has(h.id) ? (
+                <button type="button" onClick={() => void openFile(files.get(h.id)!)} className="inline-flex min-h-11 items-center gap-1 font-semibold" data-handed-in="">
+                  <Paperclip aria-hidden="true" className="size-4" />{t('handin.attached')}
+                </button>
+              ) : (
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold focus-within:outline-2">
+                  <Paperclip aria-hidden="true" className="size-4" />{t('handin.add')}
+                  <input type="file" accept="image/png,image/jpeg,application/pdf" className="sr-only" aria-label={t('handin.addLabel', { title: h.title })}
+                    onChange={(e) => void handIn(h.id, e.currentTarget.files?.[0])} />
+                </label>
+              ))}
+            </div>
           </li>
         );
       })}
@@ -86,6 +125,7 @@ export default function Homework() {
     <>
       <PageHeader title={t('quick.homework')} />
       {error && <div className="mb-4"><ErrorState message={error} onRetry={load} /></div>}
+      {handed && <div className="mb-4"><Alert tone="success" title={t('handin.doneTitle')}>{handed}</Alert></div>}
       {!rows ? <Skeleton lines={5} /> : (
         <div className="space-y-4">
           <Card title={t('sHomework.comingUp')}>
@@ -146,6 +186,76 @@ export function SetHomework({ classSubjectId }: { classSubjectId: string }) {
           <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+interface HandIn { student_id: string; name: string; done_at: string | null; file_path: string | null }
+
+/** Step 4b: for the subject teacher, who has handed in one homework, with their files. */
+export function HandIns({ homeworkId, title }: { homeworkId: string; title: string }) {
+  const state = useRpc<HandIn[]>('homework_handins', { p_homework: homeworkId });
+  const [error, setError] = useState<string | null>(null);
+  async function open(path: string) {
+    try { window.open(await storage.openUrl('homework', path), '_blank', 'noopener'); } catch (e) { setError(friendlyError(e)); }
+  }
+  if (!state.data) return state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : <Skeleton lines={3} />;
+  const inn = state.data.filter((r) => r.done_at);
+  const out = state.data.filter((r) => !r.done_at);
+  return (
+    <section aria-label={t('handin.whoFor', { title })} data-handins="">
+      {error && <Alert tone="error" title={t('handin.notOpened')}>{error}</Alert>}
+      <h4 className="font-semibold">{t('handin.in', { n: inn.length, total: state.data.length })}</h4>
+      <ul className="divide-y divide-line">
+        {inn.map((r) => (
+          <li key={r.student_id} className="flex min-h-11 items-center gap-2">
+            <span className="flex-1">{r.name}</span>
+            <span className="text-caption text-ink-600">{formatDay(r.done_at!)}</span>
+            {r.file_path && (
+              <Button variant="ghost" icon={Paperclip} onClick={() => void open(r.file_path!)} aria-label={t('handin.openFor', { name: r.name })}>
+                <span className="sr-only">{t('handin.open')}</span>
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {out.length > 0 && (
+        <>
+          <h4 className="mt-3 font-semibold">{t('handin.notYet', { n: out.length })}</h4>
+          <p className="text-ink-600">{out.map((r) => r.name).join(', ')}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Step 4b: the subject's recent homework, each with a "Who handed in" view. */
+export function RecentHomework({ classSubjectId }: { classSubjectId: string }) {
+  const [rows, setRows] = useState<{ id: string; title: string; due_on: string }[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    void supabase.from('homework').select('id, title, due_on').eq('class_subject_id', classSubjectId).is('deleted_at', null)
+      .order('due_on', { ascending: false }).limit(8).then(({ data }) => setRows((data as { id: string; title: string; due_on: string }[]) ?? []));
+  }, [classSubjectId]);
+  if (!rows || rows.length === 0) return null;
+  return (
+    <Card title={t('handin.recent')}>
+      <ul className="divide-y divide-line">
+        {rows.map((h) => (
+          <li key={h.id} className="py-2">
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{h.title}</span>
+                <span className="block text-caption text-ink-600">{t('handin.dueOn', { date: formatDay(h.due_on) })}</span>
+              </span>
+              <Button variant="secondary" icon={Users} aria-expanded={open === h.id} onClick={() => setOpen(open === h.id ? null : h.id)}>
+                {t('handin.who')}
+              </Button>
+            </div>
+            {open === h.id && <div className="mt-2"><HandIns homeworkId={h.id} title={h.title} /></div>}
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

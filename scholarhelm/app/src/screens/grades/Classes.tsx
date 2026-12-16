@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { displayName, type Pupil } from '../attendance/data';
-import { SetHomework } from '../learning/Homework';
+import { RecentHomework, SetHomework } from '../learning/Homework';
 import { t } from '../../lib/i18n';
 
 interface ClassSubject { id: string; teacher_id: string | null; classes: { id: string; name: string }; subjects: { name: string } }
@@ -169,6 +169,7 @@ export function SubjectAssessments() {
           <NewAssessment classSubjectId={csId} onCreated={load} />
           <SetHomework classSubjectId={csId} />
         </div>
+        <RecentHomework classSubjectId={csId} />
         <Card title={t('sClasses.assessments')}>
           {error ? <ErrorState message={error} onRetry={load} /> : !list ? <Skeleton lines={3} /> : list.length === 0 ? (
             <EmptyState icon={ClipboardList} title={t('sClasses.noAssessmentsYet')}>{t('sClasses.createOneThenEnter')}</EmptyState>
