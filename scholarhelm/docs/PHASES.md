@@ -394,7 +394,7 @@ These are the features a school app needs that the demo shows but the real app d
 - **Permission slips:** a teacher or admin sends a trip or activity form to a class. Each parent taps Yes or No (with an optional note) for each child. The teacher sees who has answered and who is still waiting, and can send one reminder.
 - **Parent and teacher meetings:** the teacher opens time slots and each parent books one. Each slot can only be booked once (server). Both sides see the booking, and either can cancel it.
 - **Weekly summary for parents:** every Friday, one card per child with attendance for the week, homework done and due, new marks and merits, and anything that needs the parent. A teacher can also send "how your child is doing" to a parent with one button.
-- **Term report card:** the end-of-term report for each child, with subjects, marks, grades, teacher comments and attendance, which parents can view. A print view is included; a download is built only if the owner says yes (Q36).
+- **Term report card:** the end-of-term report for each child, with subjects, marks, grades, teacher comments and attendance, which parents can view. A print view is included; a PDF download was added in step 4c (owner, 16 December 2026: "whats not done yet do them").
 - **Homework hand-in:** a student marks homework as done (and attaches a photo or PDF through the step 3 upload checks). The teacher sees who has handed in.
 - **Search:** for staff, find a student or class by name.
 - **Primary schools:** check that every feature above works for primary schools (parents, teachers and admin only, with the school's own class names such as "1 Blue").
@@ -423,6 +423,7 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 2. **Green calendar dots.** The dot on days with something uses the brand green token (`accent`), as the owner first asked ("a little green dot"); white on the chosen day.
 3. **Excel (.xlsx) files in the people import.** Read on the admin's computer with one small pinned zip library (fflate 0.8.3, MIT) and our own reading of the sheet XML and the shared text list. Limits: file 2 MB, unpacked 8 MB an entry and 20 MB in all (stops as soon as it passes), 2,000 zip entries, 50 sheets, 1,000 rows, 50 columns; a DOCTYPE or ENTITY is refused; a formula cell refuses the whole file; cells starting with = + - @, tab or carriage return are still refused by the server in free-text columns; the same fresh sign-in check before accounts are made.
 4. **Parents and their children in one import file.** A parent row's Children column can name a student in the same file. The whole file is checked first; students are made first, then parents; if any account cannot be made, every account made in that call is undone (`accounts_undo`), so an import is all or nothing. The import screen's wording says so.
+5. **Term report as a PDF.** "Download PDF" beside "Print" for parents and for staff who teach the child (or the admin); a fresh sign-in first (the existing "Confirm it's you"), released reports only, every download in the audit log. The PDF is written by a small PDF writer in the app (`app/src/lib/pdf.ts`, no package): real text in the fonts every PDF reader has, A4, more pages when needed, "Demo data - not real" on demo reports, and who downloaded it and when. Students read and print only. The print view stays.
 
 **Acceptance tests (step 4c)**
 - `slips › answer needs a signature` (pgTAP, API)
@@ -449,6 +450,14 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 - `import › parents and children in one file` (API)
 - `import › all or nothing: one failed account undoes the import` (API, with a fault planted for the test)
 - `admin › import parents and their children in one file` (Playwright)
+- `report › download needs a fresh sign-in` (pgTAP)
+- `report › only released reports download (not a draft, not even for staff)` (pgTAP)
+- `report › parent downloads the released report` (pgTAP, API)
+- `report › another family cannot download it` (pgTAP, API)
+- `report › each download is in the audit log` (pgTAP, API)
+- `report › the PDF has real text, not a picture` (unit)
+- `report › parent downloads the term report as a PDF` (Playwright)
+- `report › a student reads and prints but has no download` (Playwright)
 - `calendar › dots are the brand green (Day)` and `(Night)`: the dot uses the brand green token, at least 3:1 against the card (Playwright)
 
 ---

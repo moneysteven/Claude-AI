@@ -53,7 +53,7 @@ Key: **R** read, **W** change (always through a server function), **own** themse
 | Permission slips (step 4b, signed since 4c) | no | R child's slips and own signed answers; W Yes or No for own child, signed (name, parent or guardian line, drawing or typed name) | R, W send to classes taught; R who answered with each signature; W one reminder | R school, with signatures; W send to any class |
 | Parent and teacher meetings (step 4b) | no | R open times at their child's school; W book with their child's teachers only (one per slot, one per teacher per child), cancel own | R, W own slots; R own bookings; W cancel | no (a school admin who also teaches uses the teacher side) |
 | Weekly summary (step 4b) | no | R child (one card each) | W "send progress to parent" for pupils taught | no |
-| Term report card (step 4b) | R own, released only | R child, released only | R pupils taught; form teacher W comment and release | R, W school |
+| Term report card (step 4b; PDF download step 4c) | R own, released only (print, no download) | R child, released only; download as PDF after a fresh sign-in, each download logged | R pupils taught; form teacher W comment and release; download released reports of pupils taught | R, W school; download released reports |
 | Homework hand-in (step 4b) | W mark done, add own photo or PDF; R own | R child's | R class (who handed in, files) | R school |
 | Staff search (step 4b) | no | no | R students and classes they teach | R school |
 | Undo (step 4) | no | no | W take back own merit points, delete own study list, untick an SBA stage, add an SBA stage (own subject); each written to the audit log | R the audit log |

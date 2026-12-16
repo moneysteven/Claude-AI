@@ -2,6 +2,7 @@
 // them". End to end with the demo accounts; anything a test adds is taken
 // away at the end. The signed permission slip tests are in step4b.spec.ts
 // beside the other slip tests.
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
 import { noSeriousA11yProblems, removeE2eAccounts, sql } from './step4-shared';
@@ -102,5 +103,38 @@ test.describe.serial('step 4c import', () => {
     await expect(page.getByText('2 set-up codes are ready. They are shown once: print the slips now.')).toBeVisible({ timeout: 30_000 });
     expect(sql(`select count(*) from public.guardian_links g join public.students s on s.id = g.student_id join auth.users u on u.id = g.guardian_user_id
                 where s.student_number = 'E2E-${n}5' and u.email = 'opal.e2e${n}@demo.example'`)).toBe('1');
+  });
+});
+
+test.describe('step 4c report download', () => {
+  test('report › parent downloads the term report as a PDF', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/report');
+    await page.getByLabel('Child').selectOption({ label: 'Kemar Demofamily' }).catch(() => undefined);
+    await expect(page.locator('[data-report]')).toContainText('Report for Christmas term');
+    // The print view stays.
+    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible();
+    const before = Number(sql(`select count(*) from public.audit_log where action = 'export' and table_name = 'report_cards'`));
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()]);
+    expect(download.suggestedFilename()).toBe('Term report - Kemar Demofamily - Christmas term.pdf');
+    const file = await readFile((await download.path())!, 'latin1');
+    expect(file.startsWith('%PDF-1.4')).toBe(true);
+    // Real text in the file, not a picture of it.
+    expect(file).toContain('(Report for Christmas term) Tj');
+    expect(file).toContain('(Demo data - not real) Tj');
+    expect(file).not.toContain('/Image');
+    await expect(page.locator('[data-downloaded]')).toHaveText('The report is saved as a PDF.');
+    expect(Number(sql(`select count(*) from public.audit_log where action = 'export' and table_name = 'report_cards'`))).toBe(before + 1);
+    await noSeriousA11yProblems(page);
+  });
+
+  test('report › a student reads and prints but has no download', async ({ page }) => {
+    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await getThrough(page);
+    await page.goto('/report');
+    await expect(page.locator('[data-report]')).toContainText('Report for Christmas term');
+    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download PDF' })).toHaveCount(0);
   });
 });

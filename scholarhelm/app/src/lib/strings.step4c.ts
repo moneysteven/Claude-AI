@@ -31,4 +31,11 @@ export const STEP4C_EN = {
   'import.xlsxNotRead': 'This file could not be read as an Excel (.xlsx) file. Save it as CSV, or copy the cells and paste them below.',
   'import.undone': 'Nothing was added: one account could not be made, so every account from this file was taken back. Try again in a minute.',
   'import.childrenOf': 'Children: {numbers}',
+  // Term report as a PDF
+  'pdf.demo': 'Demo data - not real',
+  'pdf.downloaded': 'Downloaded by {name}, {date}, {time}. ScholarHelm JA.',
+  'rep.download': 'Download PDF',
+  'rep.downloadHelp': 'You are asked to confirm it is you first. Each download is recorded.',
+  'rep.downloaded': 'The report is saved as a PDF.',
+  'rep.downloadNotDone': 'Not downloaded',
 } as const;

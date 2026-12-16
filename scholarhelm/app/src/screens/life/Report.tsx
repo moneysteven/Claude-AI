@@ -2,7 +2,7 @@
 // the school releases it, with a print view. The form teacher (or the
 // school admin) writes the comment and releases each report.
 import { useEffect, useState } from 'react';
-import { ChevronLeft, FileText, Printer, Send, Save } from 'lucide-react';
+import { ChevronLeft, Download, FileText, Printer, Send, Save } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, Loadable, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lib/i18n';
@@ -10,6 +10,8 @@ import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { SelectField } from '../academics/shared';
+import { useFreshCheck } from '../../auth/FreshCheck';
+import { buildReportPdf, reportFileName, saveFile, type ReportForPdf } from '../../lib/reportPdf';
 
 interface ReportData {
   /** false: the school has not released this report yet (nothing else is sent). */
@@ -63,16 +65,22 @@ function ReportView({ student, term }: { student: string; term?: string }) {
   if (state.error && /not ready/i.test(state.error)) return <Card><EmptyState icon={FileText} title={t('rep.notReady')} /></Card>;
   return (
     <Loadable state={state} lines={6}>
-      {(r) => (r.ready === false ? <Card><EmptyState icon={FileText} title={t('rep.notReady')} /></Card> : <ReportCard r={r} />)}
+      {(r) => (r.ready === false ? <Card><EmptyState icon={FileText} title={t('rep.notReady')} /></Card> : <ReportCard r={r} student={student} />)}
     </Loadable>
   );
 }
 
-export function ReportCard({ r }: { r: ReportData }) {
+export function ReportCard({ r, student }: { r: ReportData; student: string }) {
   const a = r.attendance;
+  const { active } = useAuth();
+  // Parents and staff download a released report (step 4c); students read and print it.
+  const canDownload = r.status === 'published' && active?.role !== 'student';
   return (
     <div className="space-y-3">
-      <Button variant="secondary" icon={Printer} onClick={() => window.print()}>{t('rep.print')}</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" icon={Printer} onClick={() => window.print()}>{t('rep.print')}</Button>
+        {canDownload && <DownloadPdf r={r} student={student} />}
+      </div>
       <Card>
         <article data-print-area="" data-report="" className="space-y-4">
           <header>
@@ -123,6 +131,33 @@ export function ReportCard({ r }: { r: ReportData }) {
         </article>
       </Card>
     </div>
+  );
+}
+
+/** Download as a PDF: a fresh sign-in first, then the server's checked, logged copy of the report. */
+function DownloadPdf({ r, student }: { r: ReportData; student: string }) {
+  const fresh = useFreshCheck();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function download() {
+    setMsg(null);
+    setBusy(true);
+    if (!(await fresh.ensure())) { setBusy(false); return; }
+    const { data, error } = await supabase.rpc('term_report_download', { p_student: student, p_term: r.term_id });
+    setBusy(false);
+    if (error || !data) { setMsg({ ok: false, text: friendlyError(error) }); return; }
+    const report = data as ReportForPdf;
+    saveFile(buildReportPdf(report), reportFileName(report));
+    setMsg({ ok: true, text: t('rep.downloaded') });
+  }
+  return (
+    <>
+      <Button variant="secondary" icon={Download} busy={busy} onClick={() => void download()} aria-describedby="rep-download-help">{t('rep.download')}</Button>
+      <p id="rep-download-help" className="w-full text-caption text-ink-600">{t('rep.downloadHelp')}</p>
+      {msg && <div className="w-full" aria-live="polite">{msg.ok ? <p className="text-caption text-ink-600" data-downloaded="">{msg.text}</p>
+        : <Alert tone="error" title={t('rep.downloadNotDone')}>{msg.text}</Alert>}</div>}
+      {fresh.dialog}
+    </>
   );
 }
 

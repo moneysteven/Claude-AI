@@ -2,6 +2,7 @@
 // (Wednesday 16 December 2026).
 //   slips ›    signed permission slip answers
 //   import ›   parents and their children in one file, all or nothing
+//   report ›   term report download (the data for the PDF)
 //
 // Run with:  ./scripts/test-api.sh   (it reads the local keys for you)
 // Needs psql on PATH and the demo loaded. Every account made here is fake
@@ -156,6 +157,26 @@ async function oneFileImport() {
   }
 }
 
+async function reportDownload() {
+  const school = ctx.school;
+  const kemar = sql(`select id from public.students where school_id = '${school}' and student_number = 'DHS-0001'`);
+  const term = sql(`select term_id from public.report_cards where student_id = '${kemar}' and status = 'published' limit 1`);
+  const parent = await person('reportparent', school, 'parent');
+  sql(`insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, is_primary, emergency_contact) values ('${school}', '${kemar}', '${parent.id}', 'father', false, false)`);
+  const other = await person('reportother', school, 'parent');
+  let r = await rpc('term_report_download', { p_student: kemar, p_term: term }, parent.token);
+  check(r.status === 200 && r.json?.student && Array.isArray(r.json?.subjects) && r.json?.demo === true && r.json?.downloaded_by === 'Api Reportparent',
+    'report › parent downloads the released report (API)', show(r));
+  check(sql(`select count(*) from public.audit_log where action = 'export' and table_name = 'report_cards' and actor_user_id = '${parent.id}'`) === '1',
+    'report › each download is in the audit log (API)');
+  r = await rpc('term_report_download', { p_student: kemar, p_term: term }, other.token);
+  check(r.status === 403, 'report › another family cannot download it (API)', show(r));
+  r = await rpc('term_report_download', { p_student: kemar, p_term: term });
+  check(r.status === 401 || r.status === 403, 'report: signed out, nothing (API)', show(r));
+  r = await call(`/rest/v1/rpc/term_report_download?p_student=${kemar}&p_term=${term}`, { token: parent.token });
+  check(r.status !== 200, 'report: the download is POST only (API)', show(r));
+}
+
 async function main() {
   ctx.school = sql(`select id from public.schools where short_code = 'DHS' and is_demo`);
   if (!ctx.school) throw new Error('Load the demo first (./scripts/load-demo.sh).');
@@ -163,6 +184,7 @@ async function main() {
   check(Boolean(ctx.admin.token), 'setup: the fake admin is signed in with the authenticator code');
   await slips();
   await oneFileImport();
+  await reportDownload();
 }
 
 async function cleanup() {

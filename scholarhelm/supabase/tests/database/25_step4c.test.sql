@@ -190,5 +190,41 @@ select is((select count(*)::int from private.account_setups where id in (select 
 select ok(exists (select 1 from public.audit_log where table_name = 'students' and action = 'delete' and old_data ->> 'student_number' = 'DHS-0600'),
   'import: the undo is in the audit log');
 
+-- =====================================================================
+-- report › download as a PDF
+-- =====================================================================
+select tests.login('teacher_a1');
+select lives_ok(format('select public.save_report_card(%L, %L, %L)', tests.uid('student_a1'), tests.uid('term_a'), 'A steady term.'), 'report: the form teacher saves a draft');
+select throws_ok(format('select public.term_report_download(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT404', null,
+  'report › only released reports download (not a draft, not even for staff)');
+select lives_ok(format('select public.save_report_card(%L, %L, %L, true)', tests.uid('student_a1'), tests.uid('term_a'), 'A steady term.'), 'report: the form teacher releases it');
+select tests.login('parent_a1', 'aal1', '10 minutes');
+select throws_ok(format('select public.term_report_download(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT403', 'reauth_required',
+  'report › download needs a fresh sign-in');
+select tests.login('parent_a1', 'aal1');
+select is(public.term_report_download(tests.uid('student_a1'), tests.uid('term_a')) ->> 'comment', 'A steady term.',
+  'report › parent downloads the released report');
+select ok(public.term_report_download(tests.uid('student_a1'), tests.uid('term_a')) ?& array['subjects', 'attendance', 'downloaded_by', 'downloaded_at', 'demo'],
+  'report: the download has the report, who downloaded it and when');
+select tests.login('teacher_a1');
+select ok(public.term_report_download(tests.uid('student_a1'), tests.uid('term_a')) ->> 'student' is not null, 'report: a teacher of the child downloads it');
+select tests.login('admin_a');
+select ok(public.term_report_download(tests.uid('student_a1'), tests.uid('term_a')) ->> 'student' is not null, 'report: the school admin downloads it');
+select tests.login('student_a1', 'aal1');
+select throws_ok(format('select public.term_report_download(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT403', null,
+  'report: a student reads and prints but does not download');
+select tests.login('parent_a2', 'aal1');
+select throws_ok(format('select public.term_report_download(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT403', null,
+  'report › another family cannot download it');
+select tests.login('teacher_a2');
+select throws_ok(format('select public.term_report_download(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT403', null,
+  'report: a teacher who does not teach the child cannot download it');
+select tests.login('admin_b');
+select throws_ok(format('select public.term_report_download(%L, %L)', tests.uid('student_a1'), tests.uid('term_a')), 'PT403', null,
+  'report: another school''s admin cannot download it');
+reset role;
+select is((select count(*)::int from public.audit_log where action = 'export' and table_name = 'report_cards' and actor_user_id = tests.uid('parent_a1')), 2,
+  'report › each download is in the audit log');
+
 select * from finish();
 rollback;
