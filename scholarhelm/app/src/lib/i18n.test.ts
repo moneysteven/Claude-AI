@@ -36,6 +36,7 @@ export const REDESIGNED = [
   'src/screens/people/Import.tsx',
   'src/screens/life/Calendar.tsx',
   'src/screens/life/Slips.tsx',
+  'src/screens/life/Meetings.tsx',
 ];
 
 function* files(dir: string): Generator<string> {

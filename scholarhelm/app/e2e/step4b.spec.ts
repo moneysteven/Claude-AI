@@ -92,3 +92,45 @@ test.describe.serial('step 4b permission slips', () => {
     await expect(page.getByRole('button', { name: /Museum visit \(e2e\)/ })).toBeVisible();
   });
 });
+
+test.describe.serial('step 4b meetings', () => {
+  test.afterAll(() => {
+    sql(`delete from public.meeting_bookings b using public.meeting_slots s where s.id = b.slot_id and s.place like '%(DEMO)'`);
+    sql(`delete from public.meeting_slots where place = 'Library (e2e)'`);
+  });
+
+  test('meetings › parent books and cancels', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/more');
+    await page.getByRole('link', { name: /Parent and teacher meetings/ }).click();
+    const book = page.getByRole('button', { name: /^Book .*, / }).first();
+    await expect(book).toBeVisible();
+    const free = await page.getByRole('button', { name: /^Book / }).count();
+    await noSeriousA11yProblems(page);
+    await book.click();
+    await expect(page.getByText(/^Booked with /)).toBeVisible();
+    await expect(page.locator('[data-bookings] li')).toHaveCount(1);
+    // That teacher's other times are no longer offered for the same child.
+    await expect.poll(() => page.getByRole('button', { name: /^Book / }).count()).toBeLessThan(free);
+    await page.getByRole('button', { name: /^Cancel the meeting with / }).click();
+    await expect(page.getByText('The meeting is cancelled. The other side is told.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Book / })).toHaveCount(free);
+  });
+
+  test('meetings › teacher opens times and sees bookings', async ({ page }) => {
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
+    await getThrough(page);
+    await page.goto('/meetings');
+    const d = new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10);
+    await page.getByLabel('Day', { exact: true }).fill(d);
+    await page.getByLabel('First time').fill('16:00');
+    await page.getByLabel('How many times').selectOption('2');
+    await page.getByLabel('Where (optional)').fill('Library (e2e)');
+    await page.getByRole('button', { name: 'Open times' }).click();
+    await expect(page.getByText('2 times are open for parents to book.')).toBeVisible();
+    await expect(page.locator('[data-teacher-slots]')).toContainText('4:00 pm');
+    await expect(page.locator('[data-teacher-slots]')).toContainText('4:15 pm');
+    await noSeriousA11yProblems(page);
+  });
+});

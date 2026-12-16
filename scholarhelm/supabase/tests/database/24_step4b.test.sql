@@ -85,5 +85,51 @@ reset role;
 select ok(exists (select 1 from public.audit_log where action = 'list_open' and note like '%permission_slip_status%' or (action = 'list_open' and new_data ->> 'fn' = 'permission_slip_status')),
   'consent: opening the answers is logged');
 
+-- =====================================================================
+-- meetings › slot booked only once
+-- =====================================================================
+select tests.login('teacher_a1');
+select is(public.open_meeting_slots(tests.uid('school_a'), (now() at time zone 'America/Jamaica')::date + 7, '15:00', 3, 15, 'Room 7A'), 3, 'meetings: a teacher opens three times');
+select throws_ok(format('select public.open_meeting_slots(%L, %L, %L, 1, 15)', tests.uid('school_a'), (now() at time zone 'America/Jamaica')::date + 7, '15:10'),
+  'PT409', null, 'meetings: a teacher cannot open overlapping times');
+reset role;
+create temp table slot1 on commit drop as select id from public.meeting_slots where teacher_id = tests.uid('teacher_a1') order by starts_at limit 1;
+grant select on slot1 to public;
+-- parent_a2's child is in 8B: add them to 7A's family for this test by a second child would be needed;
+-- instead, a second guardian of student_a1 competes for the same slot.
+insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, verified_at, receives_alerts)
+values (tests.uid('school_a'), tests.uid('student_a1'), tests.uid('parent_a2'), 'father', now(), true);
+select tests.login('parent_a1');
+create temp table booking1 on commit drop as select public.book_meeting((select id from slot1), tests.uid('student_a1'), 'About maths.') as id;
+grant select on booking1 to public;
+select ok((select id from booking1) is not null, 'meetings: a parent books a time with their child''s teacher');
+select tests.login('parent_a2');
+select throws_ok(format('select public.book_meeting(%L, %L)', (select id from slot1), tests.uid('student_a1')), 'PT409', null,
+  'meetings › slot booked only once');
+reset role;
+select throws_ok(format('insert into public.meeting_bookings (slot_id, school_id, student_id, parent_id) values (%L, %L, %L, %L)',
+  (select id from slot1), tests.uid('school_a'), tests.uid('student_a1'), tests.uid('parent_a2')), '23505', null,
+  'meetings: the database itself refuses a second booking of one slot');
+select tests.login('parent_a2');
+select throws_ok(format('select public.book_meeting(%L, %L)', (select id from slot1), tests.uid('student_a2')), 'PT403', null,
+  'meetings: a parent cannot book a teacher who does not teach their child');
+select is((select count(*)::int from public.meeting_bookings), 0, 'meetings: a parent does not read another family''s booking');
+select tests.login('parent_b');
+select throws_ok(format('select public.book_meeting(%L, %L)', (select id from slot1), tests.uid('student_b1')), 'PT403', null,
+  'meetings: another school''s parent cannot book');
+select is((select count(*)::int from public.meeting_slots), 0, 'meetings: another school''s parent does not see the times');
+select tests.login('teacher_a1');
+select is((select count(*)::int from jsonb_array_elements(public.teacher_meetings()) x where x ->> 'booking_id' is not null), 1, 'meetings: the teacher sees the booking');
+select tests.login('teacher_a2');
+select is((select count(*)::int from public.meeting_bookings), 0, 'meetings: another teacher does not see it');
+select throws_ok(format('select public.cancel_meeting_booking(%L)', (select id from booking1)), 'PT403', null, 'meetings: another teacher cannot cancel it');
+select tests.login('student_a1');
+select throws_ok(format('select public.open_meeting_slots(%L, %L, %L, 1, 15)', tests.uid('school_a'), (now() at time zone 'America/Jamaica')::date + 8, '15:00'),
+  'PT403', null, 'meetings: students cannot open times');
+select tests.login('parent_a1');
+select lives_ok(format('select public.cancel_meeting_booking(%L)', (select id from booking1)), 'meetings: the parent cancels');
+select tests.login('parent_a2');
+select ok(public.book_meeting((select id from slot1), tests.uid('student_a1')) is not null, 'meetings: a cancelled time can be booked again');
+
 select * from finish();
 rollback;
