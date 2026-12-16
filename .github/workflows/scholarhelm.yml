@@ -68,7 +68,7 @@ jobs:
       - name: Install the database command-line client
         run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
       - name: Start a local Supabase (throwaway, inside this machine)
-        run: $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor,mailpit,postgres-meta
+        run: $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta
       - name: Database tests
         run: ./scripts/test-db.sh
       - name: API tests
