@@ -289,5 +289,63 @@ select throws_ok($$insert into private.account_setups (school_id, kind, login_em
                   values (tests.uid('school_a'), 'parent', 'p1@demo.example', 'A', 'B', '+16595550100', 'x', 'import', now(), tests.uid('admin_a'))$$, '23514', null,
   'phone: the table refuses a number that is not +1 876 or +1 658');
 
+-- ---------------------------------------------------------------
+-- Removing the phone PIN and Face ID or fingerprint unlock
+-- (pin_remove and unlock_remove had no test before step 4c)
+-- ---------------------------------------------------------------
+reset role;
+insert into private.trusted_phones (id, user_id, kind, token_hash, expires_at, public_key, session_id, wrapping_key, credential_id, key_alg) values
+  (tests.uid('pin:here'), tests.uid('parent_a1'), 'pin', extensions.digest('pin-here', 'sha256'), now() + interval '30 days',
+   repeat('A', 88), tests.uid('session:parent_a1'), extensions.gen_random_bytes(32), null, null),
+  (tests.uid('pin:other'), tests.uid('parent_a1'), 'pin', extensions.digest('pin-other', 'sha256'), now() + interval '30 days',
+   repeat('B', 88), tests.uid('session:elsewhere'), extensions.gen_random_bytes(32), null, null),
+  (tests.uid('pin:family2'), tests.uid('parent_a2'), 'pin', extensions.digest('pin-family2', 'sha256'), now() + interval '30 days',
+   repeat('C', 88), tests.uid('session:parent_a2'), extensions.gen_random_bytes(32), null, null),
+  (tests.uid('unlock:here'), tests.uid('parent_a1'), 'unlock', extensions.digest('unlock-here', 'sha256'), now() + interval '30 days',
+   repeat('D', 88), tests.uid('session:parent_a1'), extensions.gen_random_bytes(32), repeat('c', 20), -7),
+  (tests.uid('unlock:other'), tests.uid('parent_a1'), 'unlock', extensions.digest('unlock-other', 'sha256'), now() + interval '30 days',
+   repeat('E', 88), tests.uid('session:elsewhere'), extensions.gen_random_bytes(32), repeat('d', 20), -7),
+  (tests.uid('unlock:family2'), tests.uid('parent_a2'), 'unlock', extensions.digest('unlock-family2', 'sha256'), now() + interval '30 days',
+   repeat('F', 88), tests.uid('session:parent_a2'), extensions.gen_random_bytes(32), repeat('e', 20), -7);
+
+set local role anon;
+select throws_ok('select public.pin_remove()', '42501', null, 'pin_remove: not open to signed-out visitors');
+select throws_ok('select public.unlock_remove()', '42501', null, 'unlock_remove: not open to signed-out visitors');
+reset role;
+select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+set local role authenticated;
+select throws_ok('select public.pin_remove()', 'PT401', 'not_signed_in', 'pin_remove: a token without a person is refused');
+select throws_ok('select public.unlock_remove()', 'PT401', 'not_signed_in', 'unlock_remove: a token without a person is refused');
+reset role;
+
+select tests.login('parent_a1', 'aal1');
+select is(public.pin_remove(), 1, 'pin_remove › removes the PIN of this sign-in only');
+reset role;
+select ok((select revoked_at is not null and wrapping_key is null and pin_hash is null from private.trusted_phones where id = tests.uid('pin:here')),
+  'pin_remove › the removed PIN keeps no key');
+select ok((select revoked_at is null from private.trusted_phones where id = tests.uid('pin:other')), 'pin_remove: the PIN on another phone stays');
+select tests.login('parent_a1', 'aal1');
+select is(public.pin_remove(true), 1, 'pin_remove › all phones removes the rest');
+select is(public.pin_remove(true), 0, 'pin_remove: nothing left, nothing removed');
+reset role;
+select ok((select revoked_at is null from private.trusted_phones where id = tests.uid('pin:family2')), 'pin_remove › another person''s PIN is untouched');
+select ok((select revoked_at is null from private.trusted_phones where id = tests.uid('unlock:here')), 'pin_remove: Face ID unlock is not touched');
+select is((select count(*)::int from public.audit_log where actor_user_id = tests.uid('parent_a1') and note = 'Phone PIN removed'), 2,
+  'pin_remove › each removal is in the audit log (none when nothing was removed)');
+
+select tests.login('parent_a1', 'aal1');
+select is(public.unlock_remove(), 1, 'unlock_remove › turns off Face ID unlock for this sign-in only');
+reset role;
+select ok((select revoked_at is not null and wrapping_key is null and challenge is null from private.trusted_phones where id = tests.uid('unlock:here')),
+  'unlock_remove › the removed unlock keeps no key');
+select ok((select revoked_at is null from private.trusted_phones where id = tests.uid('unlock:other')), 'unlock_remove: unlock on another phone stays');
+select tests.login('parent_a1', 'aal1');
+select is(public.unlock_remove(true), 1, 'unlock_remove › all phones turns off the rest');
+select is(public.unlock_remove(true), 0, 'unlock_remove: nothing left, nothing removed');
+reset role;
+select ok((select revoked_at is null from private.trusted_phones where id = tests.uid('unlock:family2')), 'unlock_remove › another person''s unlock is untouched');
+select is((select count(*)::int from public.audit_log where actor_user_id = tests.uid('parent_a1') and note = 'Face ID or fingerprint unlock turned off'), 2,
+  'unlock_remove › each removal is in the audit log');
+
 select * from finish();
 rollback;

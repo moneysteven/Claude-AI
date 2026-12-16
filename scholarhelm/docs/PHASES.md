@@ -426,6 +426,7 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 5. **Term report as a PDF.** "Download PDF" beside "Print" for parents and for staff who teach the child (or the admin); a fresh sign-in first (the existing "Confirm it's you"), released reports only, every download in the audit log. The PDF is written by a small PDF writer in the app (`app/src/lib/pdf.ts`, no package): real text in the fonts every PDF reader has, A4, more pages when needed, "Demo data - not real" on demo reports, and who downloaded it and when. Students read and print only. The print view stays.
 6. **Sending set-up codes.** "Share by WhatsApp" on each code and each import slip: a free wa.me link with the first name, the code, the set-up address and the last day, nothing else about the person. Email through Resend from the `send-setup-code` Edge Function, only to the address the account signs in with, off until the owner sets `RESEND_API_KEY` and `SETUP_EMAIL_FROM`; while off the button is hidden and the screen says codes are handed over in person, by WhatsApp or on a printed slip. No SMS. The code is never logged.
 7. **Jamaica's 658 area code.** Accepted alongside 876 in the people import, invites and the codes table (`private.jamaica_phone`, migration `20261216001500`).
+8. **Tests for `pin_remove` and `unlock_remove`**, the two server functions no test ran: this sign-in only, all phones, another person's untouched, keys wiped, audit-logged, signed out refused. PL/pgSQL statement coverage 92.5% (2,197 of 2,376), no function left unrun.
 
 **Acceptance tests (step 4c)**
 - `slips › answer needs a signature` (pgTAP, API)
@@ -475,6 +476,8 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 - `phone › 658 numbers are stored as +1658 and seven digits` (pgTAP)
 - `phone › other area codes are still refused` (pgTAP)
 - `phone › invite a parent with a 658 mobile` (Playwright)
+- `pin_remove › removes the PIN of this sign-in only`, `› all phones removes the rest`, `› another person's PIN is untouched`, `› the removed PIN keeps no key`, `› each removal is in the audit log` (pgTAP)
+- `unlock_remove › turns off Face ID unlock for this sign-in only`, `› all phones turns off the rest`, `› another person's unlock is untouched`, `› the removed unlock keeps no key`, `› each removal is in the audit log` (pgTAP)
 - `calendar › dots are the brand green (Day)` and `(Night)`: the dot uses the brand green token, at least 3:1 against the card (Playwright)
 
 ---
