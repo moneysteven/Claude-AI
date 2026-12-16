@@ -65,8 +65,15 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: scholarhelm/app/package-lock.json
+      # An extra package list on GitHub's machines (packages.microsoft.com)
+      # sometimes refuses to answer, which makes "apt-get update" fail even
+      # though Ubuntu's own lists loaded. The install below still fails if
+      # the client cannot be installed.
       - name: Install the database command-line client
-        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+        run: |
+          sudo apt-get update -q || echo "Some package lists did not load; trying the install anyway."
+          sudo apt-get install -y -q postgresql-client
+          psql --version
       - name: Start a local Supabase (throwaway, inside this machine)
         run: $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta
       - name: Database tests
@@ -117,8 +124,15 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: scholarhelm/app/package-lock.json
+      # An extra package list on GitHub's machines (packages.microsoft.com)
+      # sometimes refuses to answer, which makes "apt-get update" fail even
+      # though Ubuntu's own lists loaded. The install below still fails if
+      # the client cannot be installed.
       - name: Install the database command-line client
-        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+        run: |
+          sudo apt-get update -q || echo "Some package lists did not load; trying the install anyway."
+          sudo apt-get install -y -q postgresql-client
+          psql --version
       - name: Start a local Supabase (throwaway, inside this machine)
         run: $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta
       - name: Load the demo school
