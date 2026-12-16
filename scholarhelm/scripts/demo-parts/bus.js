@@ -15,14 +15,18 @@
   // Owner (10 Dec): the map always opens on YOUR school's parish and YOUR school's bus.
   // Never another school's bus (a Westmoreland family must not see a St. Andrew bus).
   const bzSchoolId = () => {
-    if (S.role === "student") { const me = findStudent(S.me) || findStudent(S.stu.signedIn); return (me && me.schoolId) || S.stuSchool || null; }
+    // Owner (16 Dec): the school picked on this phone wins, so the map opens on the parish the user chose.
+    if (S.role === "student") { const me = findStudent(S.me) || findStudent(S.stu.signedIn); return (S.stuSchool && schoolById(S.stuSchool) ? S.stuSchool : null) || (me && me.schoolId) || null; }
     if (S.role === "parent" && signedIn("parent")) { const ks = myKids(), k = ks.find((x) => x.id === S.curKid) || ks[0]; return k ? k.schoolId : null; }
     return null;
   };
   // The buses to show: your own route(s); if you aren't on a route, your school's buses.
+  // Owner (16 Dec): only buses that run in that parish; never a bus from another parish.
+  const bzParish = () => { const sc = schoolById(bzSchoolId()); return (sc && sc.parish) || null; };
+  const bzInParish = (b) => { const pc = bzParish(); return !pc || routeParishes(b).includes(pc); };
   const bzList = () => {
-    const sid = bzSchoolId(), own = [...new Set(bzMine().map((k) => k.busId))].map(bus).filter((b) => b && (!sid || b.schoolId === sid || bzMine().some((k) => k.busId === b.id && k.schoolId === b.schoolId)));
-    return own.length ? own : sid ? buses.filter((b) => b.schoolId === sid) : [];
+    const sid = bzSchoolId(), own = [...new Set(bzMine().map((k) => k.busId))].map(bus).filter((b) => b && bzInParish(b) && (!sid || b.schoolId === sid || bzMine().some((k) => k.busId === b.id && k.schoolId === b.schoolId)));
+    return own.length ? own : sid ? buses.filter((b) => b.schoolId === sid && bzInParish(b)) : [];
   };
   const bzOwn = (b) => bzMine().some((k) => k.busId === b.id);
   const bzActive = () => S.tab === "bus" && (S.role === "parent" || S.role === "student") && signedIn(S.role) && !!bzSchoolId();
