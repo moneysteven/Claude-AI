@@ -23,6 +23,8 @@ const audit = (width: number, height: number, mobile: boolean, colorScheme: 'lig
 
 export default defineConfig({
   testDir: './e2e',
+  // Hidden roles on for the run, off again afterwards (e2e/hidden-roles.ts).
+  globalSetup: './e2e/hidden-roles.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,

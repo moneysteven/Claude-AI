@@ -122,6 +122,11 @@ insert into public.memberships (id, user_id, school_id, role, capabilities) valu
 insert into public.ministry_scopes (membership_id, scope_level, parish) values
   (tests.uid('m:ministry_nat'), 'national', null),
   (tests.uid('m:ministry_stann'), 'parish', 'st_ann');
+-- The driver and Ministry roles are switched off on the server (step 4).
+-- The older tests check how those roles work when switched on, so the
+-- fixture switches them on inside each test's transaction (rolled back);
+-- test 23 switches them off again and checks that they get nothing.
+update private.role_switches set enabled = true where role in ('driver', 'ministry_viewer');
 
 -- ---------------------------------------------------------------
 -- Classes, subjects, who teaches what

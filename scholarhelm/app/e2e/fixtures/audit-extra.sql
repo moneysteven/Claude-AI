@@ -11,6 +11,11 @@
 \set ON_ERROR_STOP on
 begin;
 
+-- The driver and Ministry roles are switched off on the server (step 4).
+-- The check still opens their screens, so it switches them on here;
+-- loading the demo again (docs/CHECKS.md) switches them off.
+update private.role_switches set enabled = true where role in ('driver', 'ministry_viewer');
+
 -- 0. Start the demo accounts' daily limits again (for example "remember
 -- this phone", 10 a day for a driver): the check signs in as every demo
 -- role in six projects, far more than one real person in a day.

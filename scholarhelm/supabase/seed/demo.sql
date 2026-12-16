@@ -562,4 +562,9 @@ begin
 end;
 $$;
 
+-- The hidden roles (driver, Ministry) stay switched off on the server
+-- (step 4). A check run may switch them on; loading the demo again
+-- switches them off.
+update private.role_switches set enabled = false where role in ('driver', 'ministry_viewer');
+
 commit;

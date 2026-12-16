@@ -179,7 +179,7 @@ export function MfaVerify() {
         </div>
       )}
       <div className="mt-6 space-y-2 text-caption text-ink-600">
-        <p>Lost your phone or changed apps? Ask your school admin to reset your authenticator. Ministry users: ask the platform team.</p>
+        <p>Lost your phone or changed apps? Ask your school admin to reset your authenticator.</p>
       </div>
       <div className="mt-4">
         <Button variant="ghost" icon={LogOut} onClick={() => signOut('user')}>
