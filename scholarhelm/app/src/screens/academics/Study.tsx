@@ -3,8 +3,8 @@
 // parents see how many are ticked, with a ring per test;
 // the teacher sees how many students have revised them all.
 import { useState } from 'react';
-import { BookOpenCheck, Check, Plus } from 'lucide-react';
-import { Alert, Button, Card, DateField, EmptyState, Loadable, PageHeader, TextField } from '../../design';
+import { BookOpenCheck, Check, Plus, Trash2 } from 'lucide-react';
+import { Alert, Button, Card, DateField, Dialog, EmptyState, Loadable, PageHeader, TextField } from '../../design';
 import { EmptyIllustrated, Ring, StatusPill } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lib/i18n';
@@ -108,12 +108,14 @@ function TeacherStudy({ schoolId }: { schoolId: string }) {
   const state = useRpc<TeacherStudyData>('study_teacher', { p_school: schoolId });
   const [adding, setAdding] = useState(false);
   const [posted, setPosted] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   return (
     <>
       <PageHeader title="What to study" subtitle="Post topics before a test. Parents are told in the app." />
       <Loadable state={state} lines={3}>
         {(d) => (
           <div className="space-y-4">
+            {deleted && <Alert tone="success" title={t('undo.studyDeletedTitle')}>{t('undo.studyDeleted')}</Alert>}
             {posted && <Alert tone="success" title="Topics posted">Students can tick them off, and each parent in the class has been told.</Alert>}
             {adding ? (
               <PostStudy subjects={d.subjects} onDone={(ok) => { setAdding(false); setPosted(ok); if (ok) state.reload(); }} />
@@ -129,11 +131,44 @@ function TeacherStudy({ schoolId }: { schoolId: string }) {
                 <ol className="list-decimal space-y-1 pl-6">
                   {(l.topics ?? []).map((t, i) => <li key={i}>{t}</li>)}
                 </ol>
+                <div className="mt-3">
+                  <DeleteStudyList list={l} onDone={() => { setDeleted(true); state.reload(); }} />
+                </div>
               </Card>
             ))}
           </div>
         )}
       </Loadable>
+    </>
+  );
+}
+
+/** Deletes a list posted by mistake (written to the school log). */
+function DeleteStudyList({ list, onDone }: { list: TeacherList; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc('delete_study_list', { p_list_id: list.id });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    setOpen(false);
+    onDone();
+  }
+  return (
+    <>
+      <Button variant="ghost" icon={Trash2} aria-label={t('undo.studyDeleteLabel', { subject: list.subject, day: formatDay(list.test_on) })}
+        onClick={() => setOpen(true)}>{t('undo.studyDelete')}</Button>
+      <Dialog open={open} title={t('undo.confirmTitle')} onClose={() => setOpen(false)}
+        actions={<>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('undo.cancel')}</Button>
+          <Button variant="danger" busy={busy} onClick={remove}>{t('undo.yes')}</Button>
+        </>}>
+        <p>{t('undo.confirmStudy')}</p>
+        {error && <div className="mt-3"><Alert tone="error" title={t('undo.notDone')}>{error}</Alert></div>}
+      </Dialog>
     </>
   );
 }

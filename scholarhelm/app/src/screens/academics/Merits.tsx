@@ -2,8 +2,8 @@
 // they teach. Students and parents see this term's total and the list.
 // The school admin sees totals by class.
 import { useMemo, useState } from 'react';
-import { Award, Star } from 'lucide-react';
-import { Alert, Button, Card, Chip, ChipRow, EmptyState, Loadable, PageHeader } from '../../design';
+import { Award, Star, Undo2 } from 'lucide-react';
+import { Alert, Button, Card, Chip, ChipRow, Dialog, EmptyState, Loadable, PageHeader } from '../../design';
 import { EmptyIllustrated, Hero, Section } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lib/i18n';
@@ -107,16 +107,17 @@ function TeacherMerits({ schoolId }: { schoolId: string }) {
       <PageHeader title="Merit points" subtitle="Give points to students you teach." />
       <Loadable state={state} lines={3}>
         {(d) => <TeacherBody d={d} student={student} setStudent={setStudent} points={points} setPoints={setPoints}
-          reason={reason} setReason={setReason} busy={busy} result={result} give={give} />}
+          reason={reason} setReason={setReason} busy={busy} result={result} give={give} onUndone={state.reload} />}
       </Loadable>
     </>
   );
 }
 
-function TeacherBody({ d, student, setStudent, points, setPoints, reason, setReason, busy, result, give }: {
+function TeacherBody({ d, student, setStudent, points, setPoints, reason, setReason, busy, result, give, onUndone }: {
   d: TeacherData; student: string; setStudent: (v: string) => void; points: number; setPoints: (n: number) => void;
   reason: MeritReason; setReason: (r: MeritReason) => void; busy: boolean;
   result: { tone: 'success' | 'error'; text: string } | null; give: (e: React.FormEvent, name: string) => void;
+  onUndone: () => void;
 }) {
   const byClass = useMemo(() => {
     const m = new Map<string, TeacherData['students']>();
@@ -153,15 +154,49 @@ function TeacherBody({ d, student, setStudent, points, setPoints, reason, setRea
         {d.recent.length === 0 ? <p className="text-ink-600">Nothing yet.</p> : (
           <ul className="divide-y divide-line">
             {d.recent.map((m) => (
-              <li key={m.id} className="py-2">
-                <p className="font-semibold">{m.student}: {pointsLabel(m.points)}</p>
-                <p className="text-caption text-ink-600">{m.reason_label} · {formatDay(m.given_at)}</p>
+              <li key={m.id} className="flex items-center gap-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{m.student}: {pointsLabel(m.points)}</span>
+                  <span className="block text-caption text-ink-600">{m.reason_label} · {formatDay(m.given_at)}</span>
+                </span>
+                <UndoMerit id={m.id} name={m.student} points={m.points} onDone={onUndone} />
               </li>
             ))}
           </ul>
         )}
       </Card>
     </div>
+  );
+}
+
+/** Takes back points given by mistake (written to the school log). */
+function UndoMerit({ id, name, points, onDone }: { id: string; name: string; points: number; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function undo() {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc('remove_merit', { p_merit_id: id });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    setOpen(false);
+    onDone();
+  }
+  return (
+    <>
+      <Button variant="ghost" icon={Undo2} aria-label={t('undo.meritLabel', { points: pointsLabel(points), name })} onClick={() => setOpen(true)}>
+        {t('undo.merit')}
+      </Button>
+      <Dialog open={open} title={t('undo.confirmTitle')} onClose={() => setOpen(false)}
+        actions={<>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('undo.cancel')}</Button>
+          <Button variant="danger" busy={busy} onClick={undo}>{t('undo.yes')}</Button>
+        </>}>
+        <p>{t('undo.confirmMerit', { points: pointsLabel(points), name })}</p>
+        {error && <div className="mt-3"><Alert tone="error" title={t('undo.notDone')}>{error}</Alert></div>}
+      </Dialog>
+    </>
   );
 }
 

@@ -248,10 +248,58 @@ export function SbaGrid() {
               ) : (
                 <Card><EmptyState icon={ClipboardList} title="No stages">This SBA has no stages set.</EmptyState></Card>
               )}
+              <AddStage assessmentId={g.id} stages={g.stages} onAdded={(n) => { setSeq(n); state.reload(); }} />
             </div>
           </>
         );
       }}
     </Loadable>
+  );
+}
+
+/** One more stage at the end of an existing SBA (8 at most, decision 38). */
+function AddStage({ assessmentId, stages, onAdded }: { assessmentId: string; stages: Grid['stages']; onAdded: (seq: number) => void }) {
+  const last = stages[stages.length - 1]?.due_on;
+  const today = todayJm();
+  const min = last && last > today ? last : today;
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [due, setDue] = useState(min);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  if (stages.length >= 8) return <p className="px-1 text-ink-600">{t('sba.addStageMax')}</p>;
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.rpc('add_sba_stage', { p_assessment_id: assessmentId, p_title: title, p_due_on: due });
+    setBusy(false);
+    if (err) return setError(friendlyError(err));
+    setOpen(false);
+    setTitle('');
+    setDone(true);
+    onAdded(stages.length + 1);
+  }
+  if (!open) {
+    return (
+      <div className="space-y-3">
+        {done && <Alert tone="success" title={t('sba.addStageDone')} />}
+        <Button variant="secondary" icon={Plus} onClick={() => { setOpen(true); setDone(false); setDue(min); }}>{t('sba.addStage')}</Button>
+      </div>
+    );
+  }
+  return (
+    <Card title={t('sba.addStageTitle')}>
+      <form onSubmit={save} className="space-y-4">
+        <TextField label={t('sba.addStageName')} required maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <DateField label={t('sba.addStageDue')} required min={min} value={due} onChange={(e) => setDue(e.target.value)} />
+        {error && <Alert tone="error" title={t('undo.notDone')}>{error}</Alert>}
+        <div className="flex gap-2">
+          <Button type="submit" busy={busy} disabled={!title.trim()}>{t('sba.addStageSave')}</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>{t('undo.cancel')}</Button>
+        </div>
+      </form>
+    </Card>
   );
 }
