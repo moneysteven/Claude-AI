@@ -1,0 +1,18 @@
+/* V15: the Sign section of a permission slip. */
+.v15-sign { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--sep); }
+.v15-sign h3 { font-size: 20px; font-weight: 700; margin: 0; outline-offset: 4px; }
+.v15-choice, .v15-help { margin: 0; font-size: 15px; color: var(--label2); }
+.v15-choice b { color: var(--label); }
+.v15-pad { display: grid; gap: 6px; color: var(--label); }
+.v15-pad canvas { width: 100%; max-width: 480px; aspect-ratio: 320 / 120; touch-action: none; background: var(--card-solid, var(--card)); border: 1.5px dashed var(--label3); border-radius: 12px; cursor: crosshair; }
+.v15-pad canvas:focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; }
+.v15-pad .btn { justify-self: start; min-height: 44px; }
+.v15-sign .ios { font-size: 16px; min-height: 44px; }
+.v15-declare { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; font-size: 16px; color: var(--label); }
+.v15-declare input { width: 22px; height: 22px; margin-top: 1px; flex: none; accent-color: var(--tint); }
+.v15-sign .btn.big { min-height: 50px; }
+.doc-body [data-slip].v15-chosen { box-shadow: 0 0 0 3px var(--tint); }
+.v15-signed { display: grid; gap: 6px; margin-top: 10px; }
+.v15-sig-view { width: 100%; max-width: 320px; height: auto; background: var(--card-solid, var(--card)); border: 1px solid var(--sep); border-radius: 12px; fill: var(--label); stroke: var(--label); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.v15-sig-view polyline { fill: none; }
+@media (prefers-reduced-motion: reduce) { .v15-sign { scroll-behavior: auto; } }
