@@ -89,8 +89,11 @@ jobs:
         working-directory: scholarhelm/app
       - run: npx playwright install --with-deps chromium
         working-directory: scholarhelm/app
+      # The journey and accessibility tests (the "phone" project). The six
+      # screen-audit projects take about 7 minutes each, so they run side by
+      # side in the next job, on their own throwaway Supabase.
       - name: Browser and accessibility tests
-        run: npx playwright test --trace off
+        run: npx playwright test --project=phone --trace off
         working-directory: scholarhelm/app
       - name: Keep the browser test report if something failed
         if: failure()
@@ -99,3 +102,39 @@ jobs:
           name: playwright-report
           path: scholarhelm/app/playwright-report
           retention-days: 7
+
+  audit:
+    name: Every screen at six sizes, Day and Night (local Supabase, demo data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: scholarhelm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scholarhelm/app/package-lock.json
+      - name: Install the database command-line client
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Start a local Supabase (throwaway, inside this machine)
+        run: $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta
+      - name: Load the demo school
+        run: ./scripts/load-demo.sh
+      - name: App settings for the local copy (public key only)
+        run: |
+          eval "$($SUPABASE_CLI status -o env | grep -E '^(API_URL|ANON_KEY)=')"
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$API_URL" "$ANON_KEY" > app/.env.local
+      - run: npm ci
+        working-directory: scholarhelm/app
+      - run: npx playwright install --with-deps chromium
+        working-directory: scholarhelm/app
+      - name: Screen audit (six projects)
+        run: >-
+          npx playwright test --trace off
+          --project="small phone day" --project="small phone night"
+          --project="phone day" --project="phone night"
+          --project="computer day" --project="computer night"
+        working-directory: scholarhelm/app
