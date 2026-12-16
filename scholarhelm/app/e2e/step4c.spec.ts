@@ -110,7 +110,7 @@ test.describe.serial('step 4c set-up codes', () => {
   test.beforeAll(removeE2eAccounts);
   test.afterAll(removeE2eAccounts);
 
-  test('codes › share the set-up code by WhatsApp; email hidden while off', async ({ page }) => {
+  test('codes › share the set-up code by WhatsApp; email hidden while off (and phone › invite a parent with a 658 mobile)', async ({ page }) => {
     const email = `share.e2e${Date.now() % 100000}@demo.example`;
     await signInWithEmail(page, 'demo.admin@demohigh.example');
     await getThrough(page);
@@ -122,7 +122,7 @@ test.describe.serial('step 4c set-up codes', () => {
     await page.getByLabel('First name').fill('Shanice');
     await page.getByLabel('Last name').fill('Mockley');
     await page.getByLabel('Email address').fill(email);
-    await page.getByLabel(/Mobile number/).fill('+1 876 555 0143');
+    await page.getByLabel(/Mobile number/).fill('+1 658 555 0143');
     await page.getByLabel('Relationship').selectOption('guardian');
     await page.getByRole('button', { name: 'Make set-up code' }).click();
     const shown = page.locator('[data-setup-code]');
@@ -131,7 +131,7 @@ test.describe.serial('step 4c set-up codes', () => {
     const wa = page.getByRole('link', { name: 'Share by WhatsApp: the set-up code for Shanice Mockley' });
     await expect(wa).toBeVisible();
     const href = (await wa.getAttribute('href'))!;
-    expect(href.startsWith('https://wa.me/18765550143?text=')).toBe(true);
+    expect(href.startsWith('https://wa.me/16585550143?text=')).toBe(true);
     const text = decodeURIComponent(href.split('?text=')[1]!);
     expect(text).toContain('Hello Shanice,');
     expect(text).toContain(code);
@@ -142,6 +142,7 @@ test.describe.serial('step 4c set-up codes', () => {
     // Email is off here (no Resend key): no button, and the screen says how codes are handed over.
     await expect(page.locator('[data-hand-over]')).toHaveText(/handed over in person, by WhatsApp or on a printed slip/);
     await expect(page.locator('[data-email-code]')).toHaveCount(0);
+    expect(sql(`select phone from private.account_setups where login_email = '${email}'`)).toBe('+16585550143');
     await noSeriousA11yProblems(page);
   });
 });

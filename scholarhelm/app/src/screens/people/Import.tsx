@@ -1,7 +1,7 @@
 // Import people from a spreadsheet (step 4, school admin; Excel files and
 // parents with their children in one file since step 4c). The file is read
 // on this computer only to show a preview; `create_accounts` checks every
-// column again on the server (phone +1876, formula cells refused in names,
+// column again on the server (phone +1 876 or +1 658, formula cells refused in names,
 // classes and children that exist), adds nobody unless every row is right,
 // and gives back one set-up code per person to print on slips.
 import { useState, type FormEvent } from 'react';

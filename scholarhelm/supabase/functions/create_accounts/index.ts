@@ -5,7 +5,7 @@
 //
 // 1. people_import_prepare, run AS THE ADMIN, checks everything: school
 //    admin with the authenticator code, a sign-in in the last 5 minutes,
-//    rate limits, and every column of every row (phone +1876, names that
+//    rate limits, and every column of every row (phone +1 876 or +1 658, names that
 //    look like spreadsheet formulas refused). It writes nothing unless
 //    every row is right, and makes one set-up code per person (hash kept).
 // 2. For each person, Supabase Auth makes an account with no password

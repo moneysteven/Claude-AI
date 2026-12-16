@@ -442,6 +442,8 @@ Edge Function `send-setup-code` (gateway JWT check off; it checks the person its
 
 `setup_code_for_email(p_setup, p_code)` (authenticated): school admin of that set-up's school, fresh sign-in, 60 an hour; refuses students and hidden student addresses (`invalid_input`), and a used, voided, expired or wrong code (`not_allowed`); writes "Set-up code sent by email" to the audit log (never the code) and returns `{email, first_name, school, expires_at}`, the address the account signs in with. So the email can go to nobody else.
 
+Phone numbers (step 4c): `people_import_prepare` accepts Jamaican mobiles with area code 876 or 658 (`private.jamaica_phone` tidies spaces, dashes, dots, brackets and a missing +1; stored as `+1876...` or `+1658...`); `private.account_setups.phone` has the same check.
+
 `create_accounts` now also returns `setup_id` for each account made (`people_new_setup_code` already did).
 
 ### Hidden roles off on the server

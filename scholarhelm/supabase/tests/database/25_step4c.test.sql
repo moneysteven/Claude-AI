@@ -262,5 +262,32 @@ select is((select count(*)::int from public.audit_log where row_id = '5e7c0de0-0
 select is((select count(*)::int from public.audit_log where coalesce(new_data::text, '') || coalesce(note, '') ilike '%ABCDE%'), 0,
   'codes › the code is never written to the audit log');
 
+-- ---------------------------------------------------------------
+-- Phone numbers: 658 alongside 876
+-- ---------------------------------------------------------------
+create function tests.phone_row(p_email text, p_phone text)
+returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('kind', 'parent', 'first_name', 'Phoebe', 'last_name', 'Newparent',
+                                              'email', p_email, 'phone', p_phone, 'children', 'DHS-0002', 'relationship', 'mother'))
+$$;
+grant execute on function tests.phone_row(text, text) to authenticated;
+select tests.login('admin_a');
+select is(public.people_import_prepare(tests.uid('school_a'), tests.phone_row('p658a@demo.example', '+1 658 555 0199')) ->> 'ok', 'true',
+  'phone › import accepts +1 658 numbers');
+select is(public.people_import_prepare(tests.uid('school_a'), tests.phone_row('p658b@demo.example', '(658) 555-0198')) ->> 'ok', 'true',
+  'phone › a 658 number without +1 is accepted');
+select is(public.people_import_prepare(tests.uid('school_a'), tests.phone_row('p876@demo.example', '1-876-555-0197')) ->> 'ok', 'true',
+  'phone: 876 numbers are still accepted');
+select is(public.people_import_prepare(tests.uid('school_a'), tests.phone_row('p659@demo.example', '+1 659 555 0196')) -> 'errors' -> 0 ->> 'field', 'phone',
+  'phone › other area codes are still refused');
+select is(public.people_import_prepare(tests.uid('school_a'), tests.phone_row('p658c@demo.example', '+1 658 555 019')) -> 'errors' -> 0 ->> 'field', 'phone',
+  'phone: a 658 number with too few digits is refused');
+reset role;
+select is((select phone from private.account_setups where login_email = 'p658b@demo.example'), '+16585550198',
+  'phone › 658 numbers are stored as +1658 and seven digits');
+select throws_ok($$insert into private.account_setups (school_id, kind, login_email, first_name, last_name, phone, code_hash, source, expires_at, created_by)
+                  values (tests.uid('school_a'), 'parent', 'p1@demo.example', 'A', 'B', '+16595550100', 'x', 'import', now(), tests.uid('admin_a'))$$, '23514', null,
+  'phone: the table refuses a number that is not +1 876 or +1 658');
+
 select * from finish();
 rollback;

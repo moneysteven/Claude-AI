@@ -91,7 +91,7 @@ export const STEP4_EN = {
   'invite.email': 'Email address',
   'invite.emailHelp': 'They sign in with this.',
   'invite.phone': 'Mobile number (optional)',
-  'invite.phoneHelp': 'For example +1 876 555 0123.',
+  'invite.phoneHelp': 'A Jamaican mobile, +1 876 or +1 658, for example +1 876 555 0123.',
   'invite.child': 'Child',
   'invite.childPick': 'Choose a student',
   'invite.relationship': 'Relationship',

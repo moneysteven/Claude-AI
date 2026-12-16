@@ -425,6 +425,7 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 4. **Parents and their children in one import file.** A parent row's Children column can name a student in the same file. The whole file is checked first; students are made first, then parents; if any account cannot be made, every account made in that call is undone (`accounts_undo`), so an import is all or nothing. The import screen's wording says so.
 5. **Term report as a PDF.** "Download PDF" beside "Print" for parents and for staff who teach the child (or the admin); a fresh sign-in first (the existing "Confirm it's you"), released reports only, every download in the audit log. The PDF is written by a small PDF writer in the app (`app/src/lib/pdf.ts`, no package): real text in the fonts every PDF reader has, A4, more pages when needed, "Demo data - not real" on demo reports, and who downloaded it and when. Students read and print only. The print view stays.
 6. **Sending set-up codes.** "Share by WhatsApp" on each code and each import slip: a free wa.me link with the first name, the code, the set-up address and the last day, nothing else about the person. Email through Resend from the `send-setup-code` Edge Function, only to the address the account signs in with, off until the owner sets `RESEND_API_KEY` and `SETUP_EMAIL_FROM`; while off the button is hidden and the screen says codes are handed over in person, by WhatsApp or on a printed slip. No SMS. The code is never logged.
+7. **Jamaica's 658 area code.** Accepted alongside 876 in the people import, invites and the codes table (`private.jamaica_phone`, migration `20261216001500`).
 
 **Acceptance tests (step 4c)**
 - `slips › answer needs a signature` (pgTAP, API)
@@ -469,6 +470,11 @@ Owner: "okay for the permission slips after they click yes or no there needs to 
 - `codes › another school's admin cannot email the code` (API)
 - `codes › the code is never written to the audit log` (API)
 - `codes › share the set-up code by WhatsApp; email hidden while off` (Playwright)
+- `phone › import accepts +1 658 numbers` (pgTAP)
+- `phone › a 658 number without +1 is accepted` (pgTAP)
+- `phone › 658 numbers are stored as +1658 and seven digits` (pgTAP)
+- `phone › other area codes are still refused` (pgTAP)
+- `phone › invite a parent with a 658 mobile` (Playwright)
 - `calendar › dots are the brand green (Day)` and `(Night)`: the dot uses the brand green token, at least 3:1 against the card (Playwright)
 
 ---
