@@ -825,6 +825,9 @@ if "</script" in _js.lower() or "</style" in _css.lower():
 rep("r5 parts JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
 rep("r5 parts CSS", "\n</style>\n\n<header", "\n" + _css + "</style>\n\n<header")
 
+# ---- V18 map (owner, 16 Dec): the map looks like a modern phone map (own file, parts last).
+exec(open(os.path.join(HERE, "demo-map18-patches.py"), encoding="utf-8").read())
+
 # =====================================================================
 open(OUT, "w", encoding="utf-8").write(html)
 print(f"wrote {OUT} ({os.path.getsize(OUT):,} bytes), {len(log)} patches")

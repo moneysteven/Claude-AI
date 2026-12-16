@@ -5286,6 +5286,124 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
   body.v13-on #tabbar .tab svg { transition: none !important; }
 }
 :root[data-motion="reduce"] body.v13-on #tabbar .tab svg { transition: none !important; }
+/* ======== V18 (owner, 16 Dec): the map looks like a modern phone map ========
+   Our own map of Jamaica, painted in the calm colours of a phone map: warm light land,
+   clear blue sea with a shallow band along the coast, soft green parks, yellow and
+   orange highways, white roads, fine dashed parish lines. Night is dark navy.
+   The variables are set on the map itself, so nothing else in the app changes. */
+.map {
+  --map-land: #f4f1ea; --map-water: #9fd1f6; --m18-shallow: #c4e4fb; --map-coast: rgba(70, 130, 190, 0.28);
+  --map-border: rgba(104, 94, 124, 0.6); --m18-park: #cfe8c2;
+  --road-hw: #f8bd52; --road-hw-case: #d9952c; --road-main: #fde38f; --road-main-case: #ddb553;
+  --road: #ffffff; --road-case: #d6d0c6; --shield-bg: #ffffff; --shield-ink: #3c4043;
+  --label: #3b3e44; /* street names painted on the map */
+  --m18-mine: #ffffff; --m18-mine-alpha: 0.4; /* your parish a little lighter */
+  --m18-route: #1a6fe6; --m18-route-edge: #ffffff; --m18-route-arrow: #ffffff; --m18-route-alt: #8fb7f2; --m18-route-alt-edge: #ffffff;
+  --m18-zone: #1a6fe6; --m18-school: #5856d6;
+  --m18-ink: #26292e; --m18-halo: #f4f1ea; --m18-region: #645e57; --m18-mine-ink: #1d56b8;
+  --m18-water-ink: #174f86; --m18-water-halo: rgba(159, 209, 246, 0.9); --m18-park-ink: #2b6430;
+  --m18-glass: rgba(255, 255, 255, 0.78); --m18-glass-rim: rgba(0, 0, 0, 0.1); --m18-ctrl-ink: #1c1c1e; --m18-ctrl-tint: #1a6fe6;
+  background: var(--map-land);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map {
+    --map-land: #1d2531; --map-water: #0c1a2c; --m18-shallow: #12304f; --map-coast: rgba(110, 170, 230, 0.3);
+    --map-border: rgba(190, 200, 222, 0.42); --m18-park: #1d3a2b;
+    --road-hw: #7f6a44; --road-hw-case: #4b3f2b; --road-main: #5d5847; --road-main-case: #3a3628;
+    --road: #38414f; --road-case: #252c37; --shield-bg: #38414f; --shield-ink: #e8eaed;
+    --label: #d8dde5;
+    --m18-mine: #ffffff; --m18-mine-alpha: 0.035;
+    --m18-route: #3f8cff; --m18-route-edge: #0c1830; --m18-route-arrow: #ffffff; --m18-route-alt: #30558d; --m18-route-alt-edge: #0c1830;
+    --m18-zone: #4f97ff; --m18-school: #7d7aff;
+    --m18-ink: #e6e9ef; --m18-halo: #1d2531; --m18-region: #a0a9b8; --m18-mine-ink: #8fb9ff;
+    --m18-water-ink: #84b4e8; --m18-water-halo: rgba(12, 26, 44, 0.9); --m18-park-ink: #93d29e;
+    --m18-glass: rgba(44, 46, 52, 0.8); --m18-glass-rim: rgba(255, 255, 255, 0.12); --m18-ctrl-ink: #f2f2f7; --m18-ctrl-tint: #5aa0ff;
+  }
+}
+:root[data-theme="dark"] .map {
+  --map-land: #1d2531; --map-water: #0c1a2c; --m18-shallow: #12304f; --map-coast: rgba(110, 170, 230, 0.3);
+  --map-border: rgba(190, 200, 222, 0.42); --m18-park: #1d3a2b;
+  --road-hw: #7f6a44; --road-hw-case: #4b3f2b; --road-main: #5d5847; --road-main-case: #3a3628;
+  --road: #38414f; --road-case: #252c37; --shield-bg: #38414f; --shield-ink: #e8eaed;
+  --label: #d8dde5;
+  --m18-mine: #ffffff; --m18-mine-alpha: 0.035;
+  --m18-route: #3f8cff; --m18-route-edge: #0c1830; --m18-route-arrow: #ffffff; --m18-route-alt: #30558d; --m18-route-alt-edge: #0c1830;
+  --m18-zone: #4f97ff; --m18-school: #7d7aff;
+  --m18-ink: #e6e9ef; --m18-halo: #1d2531; --m18-region: #a0a9b8; --m18-mine-ink: #8fb9ff;
+  --m18-water-ink: #84b4e8; --m18-water-halo: rgba(12, 26, 44, 0.9); --m18-park-ink: #93d29e;
+  --m18-glass: rgba(44, 46, 52, 0.8); --m18-glass-rim: rgba(255, 255, 255, 0.12); --m18-ctrl-ink: #f2f2f7; --m18-ctrl-tint: #5aa0ff;
+}
+
+/* ---- Labels: the phone's own font with a halo, so they read on roads and land. */
+.map .town, .map .plbl, .map .wlbl, .map .parklbl, .map .stoplbl, .map .schoolmk, .map .scalebar {
+  --h: var(--m18-halo);
+  text-shadow: 1px 0 0 var(--h), -1px 0 0 var(--h), 0 1px 0 var(--h), 0 -1px 0 var(--h), 1px 1px 0 var(--h), -1px -1px 0 var(--h), 1px -1px 0 var(--h), -1px 1px 0 var(--h), 0 0 4px var(--h);
+}
+.map .town { font-size: 11.5px; font-weight: 500; color: var(--m18-ink); opacity: 1; letter-spacing: 0; }
+.map .town.big { font-size: 13px; font-weight: 600; opacity: 1; }
+.map .plbl { font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--m18-region); }
+.map .plbl.mine { font-size: 11.5px; font-weight: 700; color: var(--m18-mine-ink); }
+.bz-map:not(.zoomed) .plbl:not(.mine) { opacity: 1; } /* AA contrast: lighter weight, not see-through */
+.map .wlbl, .map .parklbl { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; transition: opacity 0.4s; }
+.map .wlbl { --h: var(--m18-water-halo); font-size: 12px; font-style: italic; font-weight: 500; letter-spacing: 0.04em; color: var(--m18-water-ink); }
+.map .wlbl.sea { font-size: 13px; letter-spacing: 0.18em; }
+.map .parklbl { font-size: 11px; font-weight: 600; color: var(--m18-park-ink); }
+.map .wlbl.off, .map .parklbl.off { display: none; }
+.map .m18-x { visibility: hidden !important; }
+.map .shield { font-size: 10px; border-radius: 4px; padding: 1px 5px; }
+
+/* ---- Your school: a round pin with the school glyph, and its name beside it. */
+.map .schoolmk { transform: translate(-15px, -50%); gap: 6px; padding: 0; background: none; box-shadow: none; color: var(--m18-ink); font-size: 13px; font-weight: 700; z-index: 3; }
+.map .schoolmk.to-right { transform: translate(-15px, -50%); }
+.map .schoolmk.to-left { transform: translate(calc(-100% + 15px), -50%); flex-direction: row-reverse; padding: 0; }
+.map .schoolmk i { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--m18-school); box-shadow: 0 0 0 2.5px #fff, 0 3px 10px rgba(0, 0, 0, 0.32); }
+.map .schoolmk i::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: var(--m18-school); opacity: 0.16; }
+.map .schoolmk i::after { width: 16px; height: 16px; position: relative; }
+.map .spin i { border-radius: 50%; width: 18px; height: 18px; }
+.map .spin b { --h: var(--m18-halo); text-shadow: 0 0 2px var(--h), 0 0 3px var(--h), 0 0 4px var(--h); }
+
+/* ---- Bus stops: white dots with a blue ring; names beside them when you are close. */
+.map .stopdot { width: 12px; height: 12px; margin: -6px 0 0 -6px; box-shadow: 0 0 0 3px var(--m18-route), 0 1px 4px rgba(0, 0, 0, 0.35); z-index: 2; }
+.map .stoplbl { transform: translate(10px, -50%); margin-top: 0; font-size: 11px; font-weight: 600; color: var(--m18-ink); z-index: 2; }
+.bz .map.bz-map .stopdot { display: block !important; }
+.bz .map.bz-map .stoplbl { display: none !important; }
+.bz .map.bz-map.zoomed.m18-near .stoplbl { display: block !important; }
+
+/* ---- The bus: a blue puck with a white ring, an arrow for its heading and a soft pulse. */
+.map .busmk { width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--m18-route) !important; color: #fff !important; box-shadow: 0 0 0 3px #fff, 0 4px 14px rgba(0, 0, 0, 0.35); }
+.map .busmk::before { inset: -6px; background: var(--m18-route); opacity: 0.3; animation: m18-pulse 2.4s ease-out infinite; }
+@keyframes m18-pulse { from { transform: scale(0.8); opacity: 0.35; } to { transform: scale(2.1); opacity: 0; } }
+.bz .busmk::after { border-left-width: 7px; border-right-width: 7px; border-bottom: 11px solid var(--m18-route); transform: translate(-50%, -50%) rotate(var(--head, 0deg)) translateY(-30px); }
+@media (prefers-reduced-motion: reduce) { .map .busmk::before { animation: none; opacity: 0; } }
+:root[data-motion="reduce"] .map .busmk::before { animation: none; opacity: 0; }
+
+/* ---- Your zone handles in the same blue as the circle. */
+.map .zone-move::before { background: var(--m18-zone); }
+.map .zone-size::before { box-shadow: 0 0 0 2.5px var(--m18-zone), 0 3px 8px rgba(0, 0, 0, 0.3); }
+.bz-range input { accent-color: var(--m18-zone, #1a6fe6); }
+
+/* ---- Buttons: round glass buttons floating on the map. */
+.map .map-ctrl { gap: 10px; justify-items: center; }
+.map .map-ctrl .zoom, .bz .map-ctrl .zoom { display: grid; gap: 10px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; overflow: visible; }
+.map .map-ctrl .zoom .mc + .mc { border-top: 0; }
+.map .mc, .map .m18-north { width: 44px; height: 44px; border-radius: 50%; border: 0; color: var(--m18-ctrl-ink); background: var(--m18-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 0 0 0.5px var(--m18-glass-rim), 0 4px 14px -4px rgba(15, 23, 42, 0.4); font-size: 24px; font-weight: 400; }
+.map .mc:active { background: var(--m18-glass); transform: scale(0.94); }
+.map .mc.round { color: var(--m18-ctrl-tint); border-radius: 50%; }
+.map .mc.expand { border-radius: 50%; }
+.bz .map.bz-map .map-ctrl .mc.round { display: grid; }
+.map .m18-north { position: relative; display: grid; place-items: center; pointer-events: none; }
+.map .mc svg, .map .m18-north svg { position: static; inset: auto; } /* not the map's own drawing layer */
+.map .m18-north svg { width: 22px; height: 22px; color: var(--m18-ctrl-ink); }
+.map .m18-north b { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: 8.5px; font-weight: 700; line-height: 1; color: var(--m18-ctrl-ink); }
+.map:not(.full) .m18-north { display: none; } /* the small map previews keep just zoom and "my route" */
+@media (prefers-reduced-motion: reduce) { .map .mc:active { transform: none; } }
+
+/* ---- Scale bar, top left on the full-screen map. */
+.map .scalebar { color: var(--m18-ink); font-size: 11px; font-weight: 600; }
+.map .scalebar i { height: 5px; border-color: var(--m18-ink); opacity: 0.85; }
+.bz .map.bz-map .scalebar { display: flex !important; left: 14px; right: auto; top: calc(104px + env(safe-area-inset-top, 0px)); bottom: auto; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -6175,6 +6293,7 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
     // Smaller roads are only drawn closer in (metres across the screen), like Google Maps.
     const RANK_MAXW = [Infinity, Infinity, 80000, 30000, 7000];
     const MC = MAP_CACHE.cells ? MAP_CACHE : buildMapCache();
+    const M18 = map18Prep(host, b, X, Y);
     function buildMapCache() {
       const groups = new Map(); // "rank|cell" -> { box, roads }
       for (const r of roadList()) {
@@ -6214,12 +6333,11 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
       <canvas class="base" aria-hidden="true"></canvas>
       <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
         ${home && stop ? `<polyline points="${P(home.lng, home.lat)} ${P(stop.lng, stop.lat)}" fill="none" stroke="var(--tint)" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}
-        <circle class="zone" cx="0" cy="0" r="0" fill="var(--orange)" fill-opacity="0.16" stroke="var(--orange)" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
-        <polyline points="${line}" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-        <polyline points="${line}" fill="none" stroke="var(--tint)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <circle class="zone" cx="0" cy="0" r="0" fill="var(--m18-zone)" fill-opacity="0.14" stroke="var(--m18-zone)" stroke-width="2" vector-effect="non-scaling-stroke"/>
       </svg>
       <div class="ov">
         ${Object.entries(JM_GEO.parishes).map(([iso, ring]) => { const [la, ln] = centre(ring); const pa = PARISHES.find((x) => PARISH_ISO[x.code] === iso); return `<span class="plbl ${iso === myIso ? "mine" : ""}" data-ll="${la},${ln}" data-short="${pa.code}" data-long="${esc(pa.name)}">${esc(iso === myIso ? pa.name : pa.code)}</span>`; }).join("")}
+        ${map18Labels()}
         ${shields.map((sh) => `<span class="shield ne" data-ll="${sh.lat},${sh.lng}">${esc(sh.name)}</span>`).join("")}
         ${MAP_TOWNS.filter(([n]) => !stopNames.has(n)).map(([n, la, ln, rank]) => `<span class="town ${rank > 0 ? "big" : ""}" data-ll="${la},${ln}" data-maxw="${rank > 0 ? 130000 : rank === 0 ? 70000 : 30000}">${esc(n)}</span>`).join("")}
         ${b.stops.filter((x) => !stop || x.id !== stop.id).map((x) => `<span class="stopdot" data-ll="${x.lat},${x.lng}"></span><span class="stoplbl" data-ll="${x.lat},${x.lng}">${esc(x.name)}</span>`).join("")}
@@ -6234,11 +6352,11 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
       <span class="place-hint">Tap where you live</span>
       <button class="mc expand" data-mc="full" aria-label="Full screen map">${I.expand}</button>
       <div class="map-ctrl">
-        <button class="mc round" data-mc="route" aria-label="Show my route">${I.locate}</button>
+        <span class="m18-north" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 7.5 13h9z" fill="#ff3b30"/><path d="M12 21l4.5-8h-9z" fill="currentColor" opacity=".45"/></svg><b>N</b></span><button class="mc round" data-mc="route" aria-label="Show my route">${I.locate}</button>
         <div class="zoom"><button class="mc" data-mc="in" aria-label="Zoom in">+</button><button class="mc" data-mc="out" aria-label="Zoom out">−</button></div>
       </div>
       <div class="scalebar"><i></i><span></span></div>
-      <span class="zone-hint">Drag the orange circle to move · white dot to resize</span>
+      <span class="zone-hint">Drag the blue circle to move · white dot to resize</span>
       <span class="map-note">${OSM_ROADS ? "Roads © OpenStreetMap · " : ""}Borders: geoBoundaries (CC BY 4.0)</span>`;
 
     const svg = $("svg", host), mk = $(".busmk", host), circle = $(".zone", host), mover = $(".zone-move", host), sizer = $(".zone-size", host);
@@ -6251,7 +6369,7 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
     let slide = false, camB = null, lastDrawT = 0, slowN = 0;
     function readColors() {
       const cs = getComputedStyle(host), v = (n) => cs.getPropertyValue(n).trim();
-      colors = { label: v("--label"), shieldBg: v("--shield-bg"), shieldInk: v("--shield-ink"), font: cs.fontFamily, water: v("--map-water"), land: v("--map-land"), border: v("--map-border"), coast: v("--map-coast"), mine: v("--orange"), road: v("--road"), roadCase: v("--road-case"), hw: v("--road-hw"), hwCase: v("--road-hw-case"), main: v("--road-main"), mainCase: v("--road-main-case") };
+      colors = { label: v("--label"), shieldBg: v("--shield-bg"), shieldInk: v("--shield-ink"), font: cs.fontFamily, water: v("--map-water"), land: v("--map-land"), border: v("--map-border"), coast: v("--map-coast"), mine: v("--m18-mine") || v("--orange"), road: v("--road"), roadCase: v("--road-case"), hw: v("--road-hw"), hwCase: v("--road-hw-case"), main: v("--road-main"), mainCase: v("--road-main-case"), m18: map18Colors(v) };
     }
     // Paints the map for the current view. Cheap enough to run every frame while you move.
     function drawBase() {
@@ -6273,20 +6391,20 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
       c.setTransform(sc, 0, 0, sc, -(cam.x0 - E * cam.w) * sc, -(cam.y0 - E * cam.h) * sc);
       c.lineCap = "round"; c.lineJoin = "round";
       const G = (MC.lod || []).filter((l) => cam.w > l.w).pop() || MC; // outline detail for this zoom
-      c.fillStyle = colors.land; c.fill(G.coast);
+      map18Shore(c, G.coast, px, colors); c.fillStyle = colors.land; c.fill(G.coast); map18Parks(c, px, cam, colors);
       c.strokeStyle = colors.land; c.lineWidth = 300; c.stroke(MC.spit);
       c.save(); c.clip(G.coast);
-      for (const [iso, pth] of G.parishes) if (iso === myIso) { c.globalAlpha = 0.1; c.fillStyle = colors.mine; c.fill(pth); c.globalAlpha = 1; }
+      for (const [iso, pth] of G.parishes) if (iso === myIso) { c.globalAlpha = colors.m18.mineA; c.fillStyle = colors.mine; c.fill(pth); c.globalAlpha = 1; }
       c.setLineDash([5 * px, 4 * px]); c.strokeStyle = colors.border; c.lineWidth = 1.2 * px;
       for (const [, pth] of G.parishes) c.stroke(pth);
       c.setLineDash([]); c.restore();
       c.strokeStyle = colors.coast; c.lineWidth = px; c.stroke(G.coast);
       // Roads: edges first, then fills; small roads under big ones; wider as you zoom in.
       const zl = Math.max(0, Math.log2(250000 / cam.w));
-      const major = 1.6 + 1.05 * zl, mid = 0.8 + 0.95 * zl, minor = Math.max(0, -1.2 + 0.85 * zl);
+      const major = 1.8 + 1.15 * zl, mid = 0.8 + 0.95 * zl, minor = Math.max(0, -1.2 + 0.85 * zl);
       const m = cam.w * (E + 0.05), vx0 = cam.x0 - m, vx1 = cam.x0 + cam.w + m, vy0 = cam.y0 - m * (cam.h / cam.w), vy1 = cam.y0 + cam.h + m * (cam.h / cam.w);
       const vis = MC.cells.filter((cl) => cam.w <= RANK_MAXW[cl.rank] && cl.box[2] > vx0 && cl.box[0] < vx1 && cl.box[3] > vy0 && cl.box[1] < vy1);
-      const STY = [[colors.hwCase, major + 1.6, colors.hw, major], [colors.mainCase, major + 1.6, colors.main, major], [colors.roadCase, mid + 1.6, colors.road, mid], [colors.roadCase, mid + 1.6, colors.road, mid], [colors.roadCase, minor + 1, colors.road, minor]];
+      const STY = [[colors.hwCase, major + 2.2, colors.hw, major], [colors.mainCase, major + 1.6, colors.main, major], [colors.roadCase, mid + 1.6, colors.road, mid], [colors.roadCase, mid + 1.6, colors.road, mid], [colors.roadCase, minor + 1, colors.road, minor]];
       for (const fill of [false, true]) for (let rank = 4; rank >= 0; rank--) {
         if (!fill && ((rank >= 2 && cam.w > 60000) || (rank === 1 && cam.w > 120000))) continue; // far out: no edges on smaller roads
         const st = STY[rank], w = fill ? st[3] : st[1];
@@ -6320,6 +6438,7 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
         c.fillStyle = colors.label; c.globalAlpha = 0.85; c.fillText(L.n, 0, 0);
         c.restore();
       }
+      map18Route(c, M18, colors, cam.x0 - E * cam.w, cam.y0 - E * cam.h, sc, dpr, bw, bh);
     }
     const requestDraw = () => { if (!drawReq) drawReq = requestAnimationFrame(drawBase); };
     // Repaint for the live view, or (on a phone that can't keep up) slide the last
@@ -6421,6 +6540,7 @@ body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v16-accen
       const snames = cam.w < 7000; // school names once you're zoomed in close
       host.classList.toggle("snames", snames);
       if (snames) declutterNames();
+      map18Declutter(host, placed, cam, size);
       const zoomed = cam.w < ZOOMED_BELOW;
       host.classList.toggle("zoomed", zoomed);
       // Parish names: short codes when the whole island is in view, full names closer in.
@@ -14619,7 +14739,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     el.innerHTML = `<label class="bz-range"><span>Size</span><input type="range" min="100" max="2000" step="50" value="${Math.round(BZ.zone.r)}" id="bz-r" aria-label="Zone size in metres"><b id="bz-rv">${bzKm(BZ.zone.r)}</b></label>
       <div class="bz-btns"><button type="button" class="btn gray small" data-bz="move">Move Zone</button><button type="button" class="btn gray small" data-bz="remove">Remove</button>
       ${perm === "default" ? `<button type="button" class="btn tinted small" data-bz="notify">Allow Notifications</button>` : perm === "granted" ? `<span class="bz-ok">Phone notifications on</span>` : ""}</div>
-      <p class="bz-p small">Drag the orange circle on the map to move it.</p>`;
+      <p class="bz-p small">Drag the blue circle on the map to move it.</p>`;
   }
   function bzTick() {
     BZ.raf = 0;
@@ -17241,6 +17361,156 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
+  // ======== V18 (owner, 16 Dec): the map looks like a modern phone map ========
+  // Helpers for the patches in scripts/demo-map18-patches.py. The map is still our own
+  // drawing of Jamaica from the bundled data (no map pictures, no keys, nothing from the
+  // network); these only change how it is painted. Colours come from CSS variables
+  // (scripts/demo-parts/map18.css), so Day and Night follow the app's theme.
+
+  // The sea and the larger bays and harbours, named like a phone map names them.
+  // [name, lat, lng, metres across the screen below which the name shows]
+  const M18_WATER = [
+    ["Caribbean Sea", 17.66, -77.62, 1e9], ["Caribbean Sea", 18.66, -77.15, 1e9],
+    ["Kingston Harbour", 17.952, -76.815, 32000], ["Hunts Bay", 17.973, -76.842, 9000],
+    ["Portland Bight", 17.83, -77.05, 70000], ["Old Harbour Bay", 17.905, -77.105, 22000],
+    ["Bluefields Bay", 18.155, -78.06, 40000], ["Long Bay", 18.3, -78.365, 30000],
+    ["Montego Bay", 18.49, -77.94, 22000], ["Discovery Bay", 18.468, -77.405, 14000],
+    ["Port Morant Harbour", 17.888, -76.33, 14000], ["Black River Bay", 18.0, -77.9, 26000],
+  ];
+  // National parks and gardens in soft green. The outlines are simplified (a few
+  // points each) and only meant as a guide to where the hills and parks are.
+  const M18_PARKS = [
+    { n: "Blue and John Crow Mountains", w: 160000, ring: [[-76.79, 18.055], [-76.72, 18.095], [-76.62, 18.125], [-76.52, 18.14], [-76.43, 18.15], [-76.35, 18.14], [-76.305, 18.09], [-76.32, 18.035], [-76.4, 18.01], [-76.5, 18.0], [-76.6, 18.02], [-76.7, 18.03]], at: [18.075, -76.56] },
+    { n: "Cockpit Country", w: 160000, ring: [[-77.83, 18.3], [-77.75, 18.36], [-77.63, 18.385], [-77.51, 18.37], [-77.44, 18.31], [-77.49, 18.245], [-77.61, 18.22], [-77.74, 18.235]], at: [18.305, -77.63] },
+    { n: "Hope Gardens", w: 14000, ring: [[-76.757, 18.0205], [-76.744, 18.0205], [-76.7415, 18.0305], [-76.7545, 18.0315]], at: [18.026, -76.749] },
+    { n: "Emancipation Park", w: 6000, ring: [[-76.7853, 18.0108], [-76.7822, 18.0108], [-76.7822, 18.0128], [-76.7853, 18.0128]], at: [18.0118, -76.7838] },
+  ];
+  const M18_CACHE = {};
+  function map18Colors(v) {
+    const n = (name, d) => { const x = parseFloat(v(name)); return isFinite(x) ? x : d; };
+    return {
+      route: v("--m18-route") || "#1a73e8", edge: v("--m18-route-edge") || "#ffffff", arrow: v("--m18-route-arrow") || "#ffffff",
+      alt: v("--m18-route-alt") || "#8ab4f8", altEdge: v("--m18-route-alt-edge") || "#ffffff",
+      shallow: v("--m18-shallow") || "#c3e3fb", park: v("--m18-park") || "#cfe7c4", mineA: n("--m18-mine-alpha", 0.06),
+    };
+  }
+  // Each map's own route shapes, built once: this bus's route, and (on the Bus tab) the
+  // school's other routes in the same parish, which follow the same parish rules as the tab.
+  function map18Prep(host, b, X, Y) {
+    const shape = (route) => { const p = new Path2D(), pts = []; route.forEach((q, i) => { const x = X(q[1]), y = Y(q[0]); pts.push(x, y); if (i) p.lineTo(x, y); else p.moveTo(x, y); }); return { p, pts }; };
+    const main = b && !b.none && b.route && b.route.length > 1 ? shape(b.route) : null;
+    let alts = null;
+    return {
+      main,
+      alts() {
+        if (alts) return alts;
+        alts = [];
+        try {
+          if (main && host.classList.contains("bz-map") && typeof bzList === "function") alts = bzList().filter((x) => x && x.id !== b.id && x.route && x.route.length > 1).map((x) => shape(x.route).p);
+        } catch (_) { alts = []; }
+        return alts;
+      },
+    };
+  }
+  // Shallow water: two soft bands along the coast, under the land, a fixed size on screen.
+  function map18Shore(c, coast, px, colors) {
+    const k = colors.m18; c.save(); c.strokeStyle = k.shallow;
+    c.globalAlpha = 0.45; c.lineWidth = 28 * px; c.stroke(coast);
+    c.globalAlpha = 0.8; c.lineWidth = 11 * px; c.stroke(coast);
+    c.restore();
+  }
+  function map18Parks(c, px, cam, colors) {
+    if (!M18_CACHE.parks) {
+      const kx = 111320 * Math.cos((18.1 * Math.PI) / 180), ky = 110574;
+      M18_CACHE.parks = M18_PARKS.map((pk) => { const p = new Path2D(); pk.ring.forEach(([lng, lat], i) => { const x = (lng + 78.6) * kx, y = (18.7 - lat) * ky; if (i) p.lineTo(x, y); else p.moveTo(x, y); }); p.closePath(); return { p, big: pk.w > 50000 }; });
+    }
+    c.save(); c.fillStyle = colors.m18.park; c.strokeStyle = colors.m18.park; c.lineJoin = "round";
+    for (const pk of M18_CACHE.parks) {
+      if (!pk.big && cam.w > 30000) continue;
+      // Soft edges on the large areas: a wide faint stroke around a lighter fill.
+      if (pk.big) { c.globalAlpha = 0.35; c.lineWidth = 14 * px; c.stroke(pk.p); c.globalAlpha = 0.7; } else c.globalAlpha = 1;
+      c.fill(pk.p);
+    }
+    c.restore();
+  }
+  // The route like a navigation line: white edge, thick blue, small white arrows that
+  // show the way the bus goes (from the first stop to school). Arrows are spaced on
+  // screen, so they stay the same distance apart at every zoom.
+  function map18Route(c, M, colors, ox, oy, sc, dpr, bw, bh) {
+    if (!M || !M.main) return;
+    const k = colors.m18, px = dpr / sc, near = sc / dpr > 1 / 120; // closer than ~120 m per point: the full width
+    const w = near ? 7 : 5;
+    c.save();
+    c.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
+    c.lineCap = "round"; c.lineJoin = "round";
+    for (const p of M.alts()) { c.strokeStyle = k.altEdge; c.lineWidth = (w + 2) * px; c.stroke(p); c.strokeStyle = k.alt; c.lineWidth = (w - 2) * px; c.stroke(p); }
+    c.strokeStyle = k.edge; c.lineWidth = (w + 4) * px; c.stroke(M.main.p);
+    c.strokeStyle = k.route; c.lineWidth = w * px; c.stroke(M.main.p);
+    {
+      const pts = M.main.pts, gap = (near ? 46 : 64) * px, s = (w * 0.34) * px;
+      const vx0 = ox - gap, vy0 = oy - gap, vx1 = ox + bw / sc + gap, vy1 = oy + bh / sc + gap;
+      c.strokeStyle = k.arrow; c.lineWidth = 1.7 * px; c.beginPath();
+      let next = gap * 0.6;
+      for (let i = 2, run = 0; i < pts.length; i += 2) {
+        const x0 = pts[i - 2], y0 = pts[i - 1], x1 = pts[i], y1 = pts[i + 1], d = Math.hypot(x1 - x0, y1 - y0);
+        if (!d) continue;
+        while (run + d >= next) {
+          const t = (next - run) / d, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+          next += gap;
+          if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
+          const ux = (x1 - x0) / d, uy = (y1 - y0) / d; // along the road
+          c.moveTo(x - ux * s - uy * s * 1.1, y - uy * s + ux * s * 1.1);
+          c.lineTo(x + ux * s * 0.9, y + uy * s * 0.9);
+          c.lineTo(x - ux * s + uy * s * 1.1, y - uy * s - ux * s * 1.1);
+        }
+        run += d;
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+  function map18Labels() {
+    return [
+      ...M18_WATER.map(([n, la, ln, w]) => `<span class="wlbl${w > 1e8 ? " sea" : ""}" data-ll="${la},${ln}"${w < 1e8 ? ` data-maxw="${w}"` : ""}>${esc(n)}</span>`),
+      ...M18_PARKS.map((pk) => `<span class="parklbl" data-ll="${pk.at[0]},${pk.at[1]}" data-maxw="${pk.w}">${esc(pk.n)}</span>`),
+    ].join("");
+  }
+  // Labels that would overlap one already shown are hidden, most important first:
+  // your school, the bus stops, your parish, big towns, other parishes, towns, water, parks.
+  // Sizes are estimated from the text (no layout reads), so this is cheap after each move.
+  const M18_ORDER = [["schoolmk", 0, 13, 40], ["stoplbl", 1, 11, 8], ["plbl", 3, 11, 6], ["town", 5, 11, 6], ["wlbl", 6, 12, 6], ["parklbl", 7, 11, 6]];
+  function map18Declutter(host, placed, cam, size) {
+    const zoomed = host.classList.contains("zoomed"), near = cam.w < 16000;
+    if (host.classList.contains("m18-near") !== near) host.classList.toggle("m18-near", near);
+    const items = [];
+    for (const it of placed) {
+      const el = it.el; if (!el || it.off || it.out) continue;
+      const cl = el.classList; let o = null;
+      for (const r of M18_ORDER) if (cl.contains(r[0])) { o = r; break; }
+      if (!o) continue;
+      if (o[0] === "stoplbl" && !(zoomed && near)) continue; // not shown that far out
+      if (o[0] === "plbl" && zoomed && !cl.contains("mine")) continue;
+      let rank = o[1];
+      if (o[0] === "plbl" && cl.contains("mine")) rank = 2;
+      if (o[0] === "town" && cl.contains("big")) rank = 4;
+      const l = ((it.x - cam.x0) / cam.w) * size.w, t = ((it.y - cam.y0) / cam.h) * size.h;
+      if (l < -150 || l > size.w + 150 || t < -60 || t > size.h + 60) continue;
+      const txt = el.textContent || "", fs = o[2], wd = txt.length * fs * (o[0] === "plbl" ? 0.72 : 0.56) + o[3], hh = fs + 6;
+      let box;
+      if (o[0] === "schoolmk") box = el.classList.contains("to-left") ? [l - wd + 15, t - 17, l + 15, t + 17] : [l - 15, t - 17, l + wd - 15, t + 17];
+      else if (o[0] === "stoplbl") box = [l + 8, t - hh / 2, l + 8 + wd, t + hh / 2];
+      else if (o[0] === "town") box = [l - wd / 2, t - 14 - hh / 2, l + wd / 2, t - 14 + hh / 2];
+      else box = [l - wd / 2, t - hh / 2, l + wd / 2, t + hh / 2];
+      items.push({ el, rank, box });
+    }
+    items.sort((a, c) => a.rank - c.rank);
+    const kept = [];
+    for (const it of items) {
+      const b = it.box, hide = kept.some((k) => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1]);
+      if (!hide) kept.push(b);
+      if (it.el.m18x !== hide) { it.el.m18x = hide; it.el.classList.toggle("m18-x", hide); }
+    }
+  }
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

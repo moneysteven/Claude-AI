@@ -133,6 +133,8 @@ export const EN = {
   'bus.mapLabel': 'Map showing {schools}',
   'bus.zoomIn': 'Zoom in',
   'bus.zoomOut': 'Zoom out',
+  'bus.showSchool': 'Show my school',
+  'bus.showSchools': 'Show my schools',
   'bus.noSchool': 'No school on the map yet',
   'bus.noSchoolBody': 'The school office adds the school\'s location.',
   'bus.demoPin': 'The school pin is a demo location, not a real school.',

@@ -1,0 +1,118 @@
+/* ======== V18 (owner, 16 Dec): the map looks like a modern phone map ========
+   Our own map of Jamaica, painted in the calm colours of a phone map: warm light land,
+   clear blue sea with a shallow band along the coast, soft green parks, yellow and
+   orange highways, white roads, fine dashed parish lines. Night is dark navy.
+   The variables are set on the map itself, so nothing else in the app changes. */
+.map {
+  --map-land: #f4f1ea; --map-water: #9fd1f6; --m18-shallow: #c4e4fb; --map-coast: rgba(70, 130, 190, 0.28);
+  --map-border: rgba(104, 94, 124, 0.6); --m18-park: #cfe8c2;
+  --road-hw: #f8bd52; --road-hw-case: #d9952c; --road-main: #fde38f; --road-main-case: #ddb553;
+  --road: #ffffff; --road-case: #d6d0c6; --shield-bg: #ffffff; --shield-ink: #3c4043;
+  --label: #3b3e44; /* street names painted on the map */
+  --m18-mine: #ffffff; --m18-mine-alpha: 0.4; /* your parish a little lighter */
+  --m18-route: #1a6fe6; --m18-route-edge: #ffffff; --m18-route-arrow: #ffffff; --m18-route-alt: #8fb7f2; --m18-route-alt-edge: #ffffff;
+  --m18-zone: #1a6fe6; --m18-school: #5856d6;
+  --m18-ink: #26292e; --m18-halo: #f4f1ea; --m18-region: #645e57; --m18-mine-ink: #1d56b8;
+  --m18-water-ink: #174f86; --m18-water-halo: rgba(159, 209, 246, 0.9); --m18-park-ink: #2b6430;
+  --m18-glass: rgba(255, 255, 255, 0.78); --m18-glass-rim: rgba(0, 0, 0, 0.1); --m18-ctrl-ink: #1c1c1e; --m18-ctrl-tint: #1a6fe6;
+  background: var(--map-land);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map {
+    --map-land: #1d2531; --map-water: #0c1a2c; --m18-shallow: #12304f; --map-coast: rgba(110, 170, 230, 0.3);
+    --map-border: rgba(190, 200, 222, 0.42); --m18-park: #1d3a2b;
+    --road-hw: #7f6a44; --road-hw-case: #4b3f2b; --road-main: #5d5847; --road-main-case: #3a3628;
+    --road: #38414f; --road-case: #252c37; --shield-bg: #38414f; --shield-ink: #e8eaed;
+    --label: #d8dde5;
+    --m18-mine: #ffffff; --m18-mine-alpha: 0.035;
+    --m18-route: #3f8cff; --m18-route-edge: #0c1830; --m18-route-arrow: #ffffff; --m18-route-alt: #30558d; --m18-route-alt-edge: #0c1830;
+    --m18-zone: #4f97ff; --m18-school: #7d7aff;
+    --m18-ink: #e6e9ef; --m18-halo: #1d2531; --m18-region: #a0a9b8; --m18-mine-ink: #8fb9ff;
+    --m18-water-ink: #84b4e8; --m18-water-halo: rgba(12, 26, 44, 0.9); --m18-park-ink: #93d29e;
+    --m18-glass: rgba(44, 46, 52, 0.8); --m18-glass-rim: rgba(255, 255, 255, 0.12); --m18-ctrl-ink: #f2f2f7; --m18-ctrl-tint: #5aa0ff;
+  }
+}
+:root[data-theme="dark"] .map {
+  --map-land: #1d2531; --map-water: #0c1a2c; --m18-shallow: #12304f; --map-coast: rgba(110, 170, 230, 0.3);
+  --map-border: rgba(190, 200, 222, 0.42); --m18-park: #1d3a2b;
+  --road-hw: #7f6a44; --road-hw-case: #4b3f2b; --road-main: #5d5847; --road-main-case: #3a3628;
+  --road: #38414f; --road-case: #252c37; --shield-bg: #38414f; --shield-ink: #e8eaed;
+  --label: #d8dde5;
+  --m18-mine: #ffffff; --m18-mine-alpha: 0.035;
+  --m18-route: #3f8cff; --m18-route-edge: #0c1830; --m18-route-arrow: #ffffff; --m18-route-alt: #30558d; --m18-route-alt-edge: #0c1830;
+  --m18-zone: #4f97ff; --m18-school: #7d7aff;
+  --m18-ink: #e6e9ef; --m18-halo: #1d2531; --m18-region: #a0a9b8; --m18-mine-ink: #8fb9ff;
+  --m18-water-ink: #84b4e8; --m18-water-halo: rgba(12, 26, 44, 0.9); --m18-park-ink: #93d29e;
+  --m18-glass: rgba(44, 46, 52, 0.8); --m18-glass-rim: rgba(255, 255, 255, 0.12); --m18-ctrl-ink: #f2f2f7; --m18-ctrl-tint: #5aa0ff;
+}
+
+/* ---- Labels: the phone's own font with a halo, so they read on roads and land. */
+.map .town, .map .plbl, .map .wlbl, .map .parklbl, .map .stoplbl, .map .schoolmk, .map .scalebar {
+  --h: var(--m18-halo);
+  text-shadow: 1px 0 0 var(--h), -1px 0 0 var(--h), 0 1px 0 var(--h), 0 -1px 0 var(--h), 1px 1px 0 var(--h), -1px -1px 0 var(--h), 1px -1px 0 var(--h), -1px 1px 0 var(--h), 0 0 4px var(--h);
+}
+.map .town { font-size: 11.5px; font-weight: 500; color: var(--m18-ink); opacity: 1; letter-spacing: 0; }
+.map .town.big { font-size: 13px; font-weight: 600; opacity: 1; }
+.map .plbl { font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--m18-region); }
+.map .plbl.mine { font-size: 11.5px; font-weight: 700; color: var(--m18-mine-ink); }
+.bz-map:not(.zoomed) .plbl:not(.mine) { opacity: 1; } /* AA contrast: lighter weight, not see-through */
+.map .wlbl, .map .parklbl { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; transition: opacity 0.4s; }
+.map .wlbl { --h: var(--m18-water-halo); font-size: 12px; font-style: italic; font-weight: 500; letter-spacing: 0.04em; color: var(--m18-water-ink); }
+.map .wlbl.sea { font-size: 13px; letter-spacing: 0.18em; }
+.map .parklbl { font-size: 11px; font-weight: 600; color: var(--m18-park-ink); }
+.map .wlbl.off, .map .parklbl.off { display: none; }
+.map .m18-x { visibility: hidden !important; }
+.map .shield { font-size: 10px; border-radius: 4px; padding: 1px 5px; }
+
+/* ---- Your school: a round pin with the school glyph, and its name beside it. */
+.map .schoolmk { transform: translate(-15px, -50%); gap: 6px; padding: 0; background: none; box-shadow: none; color: var(--m18-ink); font-size: 13px; font-weight: 700; z-index: 3; }
+.map .schoolmk.to-right { transform: translate(-15px, -50%); }
+.map .schoolmk.to-left { transform: translate(calc(-100% + 15px), -50%); flex-direction: row-reverse; padding: 0; }
+.map .schoolmk i { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--m18-school); box-shadow: 0 0 0 2.5px #fff, 0 3px 10px rgba(0, 0, 0, 0.32); }
+.map .schoolmk i::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: var(--m18-school); opacity: 0.16; }
+.map .schoolmk i::after { width: 16px; height: 16px; position: relative; }
+.map .spin i { border-radius: 50%; width: 18px; height: 18px; }
+.map .spin b { --h: var(--m18-halo); text-shadow: 0 0 2px var(--h), 0 0 3px var(--h), 0 0 4px var(--h); }
+
+/* ---- Bus stops: white dots with a blue ring; names beside them when you are close. */
+.map .stopdot { width: 12px; height: 12px; margin: -6px 0 0 -6px; box-shadow: 0 0 0 3px var(--m18-route), 0 1px 4px rgba(0, 0, 0, 0.35); z-index: 2; }
+.map .stoplbl { transform: translate(10px, -50%); margin-top: 0; font-size: 11px; font-weight: 600; color: var(--m18-ink); z-index: 2; }
+.bz .map.bz-map .stopdot { display: block !important; }
+.bz .map.bz-map .stoplbl { display: none !important; }
+.bz .map.bz-map.zoomed.m18-near .stoplbl { display: block !important; }
+
+/* ---- The bus: a blue puck with a white ring, an arrow for its heading and a soft pulse. */
+.map .busmk { width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--m18-route) !important; color: #fff !important; box-shadow: 0 0 0 3px #fff, 0 4px 14px rgba(0, 0, 0, 0.35); }
+.map .busmk::before { inset: -6px; background: var(--m18-route); opacity: 0.3; animation: m18-pulse 2.4s ease-out infinite; }
+@keyframes m18-pulse { from { transform: scale(0.8); opacity: 0.35; } to { transform: scale(2.1); opacity: 0; } }
+.bz .busmk::after { border-left-width: 7px; border-right-width: 7px; border-bottom: 11px solid var(--m18-route); transform: translate(-50%, -50%) rotate(var(--head, 0deg)) translateY(-30px); }
+@media (prefers-reduced-motion: reduce) { .map .busmk::before { animation: none; opacity: 0; } }
+:root[data-motion="reduce"] .map .busmk::before { animation: none; opacity: 0; }
+
+/* ---- Your zone handles in the same blue as the circle. */
+.map .zone-move::before { background: var(--m18-zone); }
+.map .zone-size::before { box-shadow: 0 0 0 2.5px var(--m18-zone), 0 3px 8px rgba(0, 0, 0, 0.3); }
+.bz-range input { accent-color: var(--m18-zone, #1a6fe6); }
+
+/* ---- Buttons: round glass buttons floating on the map. */
+.map .map-ctrl { gap: 10px; justify-items: center; }
+.map .map-ctrl .zoom, .bz .map-ctrl .zoom { display: grid; gap: 10px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; overflow: visible; }
+.map .map-ctrl .zoom .mc + .mc { border-top: 0; }
+.map .mc, .map .m18-north { width: 44px; height: 44px; border-radius: 50%; border: 0; color: var(--m18-ctrl-ink); background: var(--m18-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 0 0 0.5px var(--m18-glass-rim), 0 4px 14px -4px rgba(15, 23, 42, 0.4); font-size: 24px; font-weight: 400; }
+.map .mc:active { background: var(--m18-glass); transform: scale(0.94); }
+.map .mc.round { color: var(--m18-ctrl-tint); border-radius: 50%; }
+.map .mc.expand { border-radius: 50%; }
+.bz .map.bz-map .map-ctrl .mc.round { display: grid; }
+.map .m18-north { position: relative; display: grid; place-items: center; pointer-events: none; }
+.map .mc svg, .map .m18-north svg { position: static; inset: auto; } /* not the map's own drawing layer */
+.map .m18-north svg { width: 22px; height: 22px; color: var(--m18-ctrl-ink); }
+.map .m18-north b { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: 8.5px; font-weight: 700; line-height: 1; color: var(--m18-ctrl-ink); }
+.map:not(.full) .m18-north { display: none; } /* the small map previews keep just zoom and "my route" */
+@media (prefers-reduced-motion: reduce) { .map .mc:active { transform: none; } }
+
+/* ---- Scale bar, top left on the full-screen map. */
+.map .scalebar { color: var(--m18-ink); font-size: 11px; font-weight: 600; }
+.map .scalebar i { height: 5px; border-color: var(--m18-ink); opacity: 0.85; }
+.bz .map.bz-map .scalebar { display: flex !important; left: 14px; right: auto; top: calc(104px + env(safe-area-inset-top, 0px)); bottom: auto; }

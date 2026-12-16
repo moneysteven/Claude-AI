@@ -94,7 +94,7 @@
     el.innerHTML = `<label class="bz-range"><span>Size</span><input type="range" min="100" max="2000" step="50" value="${Math.round(BZ.zone.r)}" id="bz-r" aria-label="Zone size in metres"><b id="bz-rv">${bzKm(BZ.zone.r)}</b></label>
       <div class="bz-btns"><button type="button" class="btn gray small" data-bz="move">Move Zone</button><button type="button" class="btn gray small" data-bz="remove">Remove</button>
       ${perm === "default" ? `<button type="button" class="btn tinted small" data-bz="notify">Allow Notifications</button>` : perm === "granted" ? `<span class="bz-ok">Phone notifications on</span>` : ""}</div>
-      <p class="bz-p small">Drag the orange circle on the map to move it.</p>`;
+      <p class="bz-p small">Drag the blue circle on the map to move it.</p>`;
   }
   function bzTick() {
     BZ.raf = 0;

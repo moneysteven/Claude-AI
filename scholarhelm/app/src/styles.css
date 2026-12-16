@@ -246,11 +246,34 @@ html[data-contrast="high"] a { text-decoration: underline; }
   --color-google-yellow: #fbbc05;
   --color-google-green: #34a853;
   --color-map-invert: invert(0);
+  /* V18 map (owner, 16 Dec): the look of a modern phone map. */
+  --color-map-pin: #1a6fe6;
+  --color-map-pin-ink: #ffffff;
+  --color-map-label: #26292e;
+  --color-map-halo: #ffffff;
+  --color-map-glass: rgba(255, 255, 255, 0.82);
+  --color-map-glass-rim: rgba(0, 0, 0, 0.1);
+  --color-map-ctrl: #1c1c1e;
+  --color-map-ctrl-tint: #1a6fe6;
+  --color-map-north: #e0362c;
+  --color-map-shadow: rgba(15, 23, 42, 0.35);
+  --color-map-wash: rgba(255, 255, 255, 0);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
     --color-map: #15171a;
     --color-map-grid: rgba(255, 255, 255, 0.04);
+    --color-map-pin: #2f7bea;
+    --color-map-pin-ink: #ffffff;
+    --color-map-label: #e6e9ef;
+    --color-map-halo: #1d2531;
+    --color-map-glass: rgba(44, 46, 52, 0.82);
+    --color-map-glass-rim: rgba(255, 255, 255, 0.12);
+    --color-map-ctrl: #f2f2f7;
+    --color-map-ctrl-tint: #6aa8ff;
+    --color-map-north: #ff5a50;
+    --color-map-shadow: rgba(0, 0, 0, 0.5);
+    --color-map-wash: rgba(96, 130, 200, 0.55);
     --color-shimmer: rgba(255, 255, 255, 0.06);
     --color-seg-on: #3d4247;
     --color-seg-shadow: rgba(0, 0, 0, 0);
