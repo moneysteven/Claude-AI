@@ -86,7 +86,7 @@ One list of every decision made by the owner, or made for them by Claude where t
 
 | # | Decision | Default in use | Who, when | How to change |
 |---|---|---|---|---|
-| 51 | Colours | Neutral: white or true black, greys, thin lines. Colour only for status: green done or present, orange due soon or late, red overdue or absent. No gradients, no rainbow tiles. | Owner, 14 Dec | Tell Claude. |
+| 51 | Colours | Neutral: white or true black, greys, thin lines. Colour only for status: green done or present, orange due soon or late, red overdue or absent. No gradients, no rainbow tiles. (16 Dec: the owner asked for some calm colour; see decisions 88 to 95. Status colours still mean only status; the Night page is no longer true black.) | Owner, 14 Dec | Tell Claude. |
 | 52 | Accent | One green accent for main actions. | Claude default, 14 Dec (V12.1) | Tell Claude. |
 | 53 | Dark mode | On. It follows the phone's setting. | Owner asked for it, 14 Dec; "follows the phone" is a Claude default | Tell Claude if a switch in the app is wanted. |
 | 54 | Emoji | None on the screens; thin line icons instead. | Claude default from the owner's "old-fashioned emoji", 14 Dec | Tell Claude. |
@@ -155,6 +155,21 @@ The owner asked: "okay for the permission slips after they click yes or no there
 | 85 | Sending a set-up code by email | Through Resend, from the `send-setup-code` Edge Function, only to the address the account signs in with (never a student). Off until the owner sets the Edge Function secrets `RESEND_API_KEY` and `SETUP_EMAIL_FROM` (and `APP_ORIGINS` has the app's https address). While off, the button is hidden and the screen says codes are handed over in person, by WhatsApp or on a printed slip. No SMS: there is no free service. The code is never stored (only its hash) or logged. | Owner ("whats not done yet do them"), details Claude default, 16 Dec | Set the secrets to switch it on; remove `RESEND_API_KEY` to switch it off. |
 | 86 | Jamaican phone numbers | +1 876 and +1 658 are both accepted in the people import and on invites (658 has been an overlay of 876 since 2018). Spaces, dashes, dots and brackets are fine; a missing +1 is added. Other area codes are refused there. Profile phone numbers already took any international number. WhatsApp links already took both. | Owner ("whats not done yet do them"), 16 Dec | Tell Claude. |
 | 87 | Signing in the demo | The demo's permission slips use the same Sign section as the real app. The answer stays on the phone showing the demo; nothing is sent anywhere. | Owner ("sign digitally"), 16 Dec | Tell Claude. |
+
+## K. A calm colour layer, V16 (Wednesday 16 December 2026)
+
+The owner asked: "okay the file i sent so you can use things from it as example use it to add some colors to this app make sure its neutral and not over the place" (word for word in `SPEC.md`). The palette, contrast figures and pictures are in `design/COLOUR-V16.md`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 88 | Where the colour comes from | One direction from Jamaica's own world, muted and dusty: hill green (the brand green), sea teal, sun ochre, clay, sand. Only colour tokens and small tinted surfaces change; layout, logo and spacing stay as approved. Every colour is a named token, in the app and the demo. | Owner asked for colour, Claude chose the palette, 16 Dec | Tell Claude. |
+| 89 | Colour roles | Named roles from the design file the owner sent: canvas `#f4f2ee` / `#0e100f`, panel `#fffdfa` / `#181a19`, accent `#0b6b4f` / `#3ccf8e`, accent hover `#095c44` / `#62dba4`, accent muted (the green at 16%), text primary `#14161a` / `#f2efe8`, text secondary `#5f6670` / `#9a9fa6` (Day / Night). | Claude default, 16 Dec | Tell Claude. |
+| 90 | One hue per area | Marks and academics sun ochre, attendance hill green, homework and learning sea teal, messages and notices clay, calendar, slips and meetings sand. The same everywhere. Home, Settings, People, Fees and the Bus stay neutral. | Claude default, 16 Dec | Tell Claude. |
+| 91 | Where an area's hue shows | Only on small icon chips (whisper tint, icon in the deeper shade) and on the small uppercase labels above a group. Never on text blocks, buttons or whole cards. At most about four hues on a screen. | Claude default, 16 Dec | Tell Claude. |
+| 92 | Night page | A deep off-black tinted toward the hills (`#0e100f`), cards `#181a19`. Not pure black any more (the design file's rule). This replaces "true black" in decision 51. | Claude default, 16 Dec | Tell Claude. |
+| 93 | The hero card | Stays black with the champagne rim in Day and Night; its faint glow low on the left is sea teal instead of green. | Claude default, 16 Dec | Tell Claude. |
+| 94 | Accent muted and the focus ring | Accent muted sits behind the selected tab's icon and edges a tappable card under a mouse. The keyboard focus ring is the green accent itself (it was the ink colour), because a whisper-level ring would fall below the 3:1 a focus ring needs. | Claude default, 16 Dec | Tell Claude. |
+| 95 | No page gradient | The page stays one flat colour. A faint warm gradient was allowed "at most", but it would sit behind text and the automatic contrast check cannot measure text on a gradient. | Claude default, 16 Dec | Tell Claude. |
 
 ## Open questions (only the owner can answer)
 
