@@ -52,4 +52,89 @@ ok 39 - slips: the family list says it can no longer be changed
 ok 40 - slips › signing is in the audit log
 ok 41 - slips: the audit log keeps the signature that was replaced
 ok 42 - slips: a drawn answer must have a drawing (database rule)
-1..42
+
+ok 43 - import › parent row names a child in the same file
+ok 44 - import: students are made first, then parents
+ok 45 - import: a child in neither the school nor the file is refused
+ok 46 - import: a bad student row refuses the whole file, parent included
+ok 47 - import: a parent cannot be finished before the child from the same file exists
+ok 48 - import: the student from the file is made
+ok 49 - import: then the parent
+ok 50 - import › parent linked to the child from the same file and the child already at the school
+ok 51 - import: accounts_undo is not for the browser
+ok 52 - import: the parent is undone
+ok 53 - import: the student is undone
+ok 54 - import › undo removes the links
+ok 55 - import: undo removes the student record it made
+ok 56 - import: undo removes the memberships
+ok 57 - import: undone codes never work
+ok 58 - import: the undo is in the audit log
+
+ok 59 - report: the form teacher saves a draft
+ok 60 - report › only released reports download (not a draft, not even for staff)
+ok 61 - report: the form teacher releases it
+
+ok 62 - report › download needs a fresh sign-in
+
+ok 63 - report › parent downloads the released report
+ok 64 - report: the download has the report, who downloaded it and when
+
+ok 65 - report: a teacher of the child downloads it
+
+ok 66 - report: the school admin downloads it
+
+ok 67 - report: a student reads and prints but does not download
+
+ok 68 - report › another family cannot download it
+
+ok 69 - report: a teacher who does not teach the child cannot download it
+
+ok 70 - report: another school's admin cannot download it
+ok 71 - report › each download is in the audit log
+
+ok 72 - codes › the email can go only to the address the account signs in with
+ok 73 - codes › a wrong code cannot be emailed
+ok 74 - codes › students have no email: refused
+
+ok 75 - codes: emailing a code needs a fresh sign-in
+
+ok 76 - codes › another school's admin cannot email the code
+
+ok 77 - codes: a teacher cannot email a code
+
+ok 78 - codes: a used code cannot be emailed
+ok 79 - codes: the email check is audit-logged
+ok 80 - codes › the code is never written to the audit log
+
+ok 81 - phone › import accepts +1 658 numbers
+ok 82 - phone › a 658 number without +1 is accepted
+ok 83 - phone: 876 numbers are still accepted
+ok 84 - phone › other area codes are still refused
+ok 85 - phone: a 658 number with too few digits is refused
+ok 86 - phone › 658 numbers are stored as +1658 and seven digits
+ok 87 - phone: the table refuses a number that is not +1 876 or +1 658
+ok 88 - pin_remove: not open to signed-out visitors
+ok 89 - unlock_remove: not open to signed-out visitors
+{"role":"authenticated"}
+ok 90 - pin_remove: a token without a person is refused
+ok 91 - unlock_remove: a token without a person is refused
+
+ok 92 - pin_remove › removes the PIN of this sign-in only
+ok 93 - pin_remove › the removed PIN keeps no key
+ok 94 - pin_remove: the PIN on another phone stays
+
+ok 95 - pin_remove › all phones removes the rest
+ok 96 - pin_remove: nothing left, nothing removed
+ok 97 - pin_remove › another person's PIN is untouched
+ok 98 - pin_remove: Face ID unlock is not touched
+ok 99 - pin_remove › each removal is in the audit log (none when nothing was removed)
+
+ok 100 - unlock_remove › turns off Face ID unlock for this sign-in only
+ok 101 - unlock_remove › the removed unlock keeps no key
+ok 102 - unlock_remove: unlock on another phone stays
+
+ok 103 - unlock_remove › all phones turns off the rest
+ok 104 - unlock_remove: nothing left, nothing removed
+ok 105 - unlock_remove › another person's unlock is untouched
+ok 106 - unlock_remove › each removal is in the audit log
+1..106

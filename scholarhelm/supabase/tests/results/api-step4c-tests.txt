@@ -1,0 +1,37 @@
+ok - setup: the fake admin is signed in with the authenticator code
+ok - slips › answer needs a signature (API)
+ok - slips: the old answer without a signature no longer exists (API)
+ok - slips › oversized signature refused (API)
+ok - slips: a point outside the box is refused (API)
+ok - slips: another family cannot sign for the child (API)
+ok - slips › signed answer stored with the signer's account (API)
+ok - slips: the server keeps the account, the name and the strokes
+ok - slips › another family cannot read the signature (API)
+ok - slips: another family cannot open the class answers (API)
+ok - slips: the family reads its own signed answer (API)
+ok - slips › teacher view shows the signature, name and time (API, school admin)
+ok - slips: signing is in the audit log (API)
+ok - import › parents and children in one file (API)
+ok - import: the parent is linked to the child added by the same file
+ok - import › all or nothing: one failed account undoes the import (API)
+ok - import: after the undo there is no student record and no sign-in account
+ok - import: no code from the undone import works
+ok - report › parent downloads the released report (API)
+ok - report › each download is in the audit log (API)
+ok - report › another family cannot download it (API)
+ok - report: signed out, nothing (API)
+ok - report: the download is POST only (API)
+ok - codes: the made account carries its set-up id (API)
+ok - codes › email is off until the owner sets the Resend key (API)
+ok - codes: signed out, the status is not given (API)
+ok - codes › email answers email_off while it is off (API)
+ok - codes: a badly shaped code is refused before anything else (API)
+ok - codes › the email can go only to the address the account signs in with (API)
+ok - codes › a wrong code cannot be emailed (API)
+ok - codes › students have no email: refused (API)
+ok - codes: a parent cannot email a code (API)
+ok - codes › another school's admin cannot email the code (API)
+ok - codes › the code is never written to the audit log (API)
+ok - codes: the email check is audit-logged (API)
+
+step 4c API: 35 passed, 0 failed

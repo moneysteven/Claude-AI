@@ -64,3 +64,14 @@ SUPABASE_BIN=... ./scripts/test-captcha.sh            # captcha › sign-in with
 ```
 
 `npm run e2e:captcha` builds the app with Cloudflare's published TEST site key (`1x00000000000000000000AA`) on its own port (`CAPTCHA_PORT`, default 4184). Where `challenges.cloudflare.com` cannot be reached, add `TURNSTILE_STAND_IN=1`: a small stand-in is served at the real script address, so the app, its security policy and Trusted Types are tested, but Cloudflare's own script is not. The reset tests read the local mail catcher (Mailpit, `MAILPIT_URL`). Screenshots: `SECURITY_SHOTS=1 npx playwright test e2e/security-v3-shots.spec.ts --project=phone` into `docs/design/security-v3/`.
+
+## Step 4c checks (16 December 2026)
+
+Run with the local stack and the demo loaded:
+```
+./scripts/test-db.sh                                  # pgTAP, includes 25_step4c (slips, import, report, codes, phone, pin_remove, unlock_remove)
+SUPABASE_BIN=... ./scripts/test-api.sh                # API, includes scripts/api-step4c-test.mjs (slips ›, import ›, report ›, codes ›)
+cd app && E2E_PORT=4200 npx playwright test e2e/step4c.spec.ts --project=phone
+cd app && STEP4C_SHOTS=1 npx playwright test e2e/step4c-shots.spec.ts --project=phone   # pictures into docs/design/step4c/
+```
+The new Edge Function `send-setup-code` must be served by the local edge runtime (`npx supabase start` serves it; a runtime started before it existed needs a restart). Email stays off locally because no Resend key is set; the tests check exactly that.
