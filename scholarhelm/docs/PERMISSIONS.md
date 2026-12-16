@@ -14,7 +14,7 @@ Written 15 December 2026. This is the short, current view. The full table-by-tab
 
 ## Roles shown in the app (owner, 14 December 2026)
 
-Parent, Student, Teacher, School admin. Driver and Ministry viewer exist in the database and keep their rules below, but are hidden from the sign-in picker. Platform operators (Steven Scale Solutions) can create schools and Ministry accounts and have **no** route to pupil data through the app.
+Parent, Student, Teacher, School admin. Driver and Ministry viewer exist in the database and keep their rules below, but are hidden from the sign-in picker. Since step 4 (16 December 2026) they are also **switched off on the server** (`private.role_switches`): while off, every driver and Ministry function is refused and their read rules match nothing, whatever the app shows. Platform operators (Steven Scale Solutions) can create schools and Ministry accounts and have **no** route to pupil data through the app.
 
 Staff powers are extra rights on a teacher or admin membership, not separate logins: `principal`, `vice_principal`, `counsellor` (guidance), `behaviour_lead` (dean), `fees_clerk`.
 
@@ -48,6 +48,15 @@ Key: **R** read, **W** change (always through a server function), **own** themse
 | Privacy: consent, data requests | no | R, W own | no | R school; W work the request |
 | Audit log | no | no | no | R school through `audit_search` (each search logged) |
 | Notifications | R, W own | R, W own | R, W own | R, W own |
+| Accounts and set-up codes (step 4) | W own password with own code | W own password with own code | W own password with own code | W create parents, students and staff (invite or import, fresh sign-in), W new code; R the code once, on screen or printed slip |
+| School calendar (step 4b) | R own school (own audience) | R child's school | R school | R, W events (term dates, holidays, exams, events) |
+| Permission slips (step 4b) | no | R child's slips; W Yes or No for own child | R, W send to classes taught; R who answered; W one reminder | R school; W send to any class |
+| Parent and teacher meetings (step 4b) | no | R open times at their child's school; W book with their child's teachers only (one per slot, one per teacher per child), cancel own | R, W own slots; R own bookings; W cancel | no (a school admin who also teaches uses the teacher side) |
+| Weekly summary (step 4b) | no | R child (one card each) | W "send progress to parent" for pupils taught | no |
+| Term report card (step 4b) | R own, released only | R child, released only | R pupils taught; form teacher W comment and release | R, W school |
+| Homework hand-in (step 4b) | W mark done, add own photo or PDF; R own | R child's | R class (who handed in, files) | R school |
+| Staff search (step 4b) | no | no | R students and classes they teach | R school |
+| Undo (step 4) | no | no | W take back own merit points, delete own study list, untick an SBA stage, add an SBA stage (own subject); each written to the audit log | R the audit log |
 
 Rules for the academics tables are in `supabase/migrations/20261214000100_v11_academics.sql:183-198`: class material uses `rls.can_read_class`, a child's own records use `rls.can_read_student`.
 
@@ -78,3 +87,12 @@ A signed-out visitor can read only the published privacy notice and call `app_st
 2. **Teachers read parents' names and phones** for every pupil they teach in any subject, not only their form class. Matches the Stage 2 matrix, but worth a decision. Since the loopholes round they no longer read the `profiles` table directly (only their own row); names come through the logged list functions.
 3. **Ministry grouping:** a parish total minus the shown schools can reveal a hidden school (`docs/stage-3/SECURITY-REVIEW.md`, limitation 1). Not relevant while the Ministry role is hidden.
 4. ~~**Reads are not logged**~~ Closed: records open through `open_student_record` (step 3), and every list and summary is logged with its row count (loopholes round). See `docs/THREAT-MODEL.md` rows 12 and 13.
+
+## Step 4 and 4b (added Wednesday 16 December 2026)
+
+- **New tables, row security on, no browser write rules:** `permission_slips`, `permission_slip_replies`, `meeting_slots`, `meeting_bookings` (public, read through the rules below), `private.account_setups` and `private.role_switches` (no browser grants at all). Every change goes through a server function.
+- **Read rules:** a slip is read by the staff of its class and the admin, and by guardians of a child in that class; a reply by its guardian, the class's teachers and the admin. A meeting slot (a teacher's time and place, no pupil data) is read by its teacher and the admin, and by any guardian at that school (booking is only allowed for a child that teacher teaches, checked in `book_meeting`); a booking by the parent who made it, the teacher and the admin. Another school, another family or another class reads nothing (pgTAP `24_step4b`).
+- **Lists of personal data** (slip answers, meetings, weekly summary, term report, report class list, hand-ins, staff search) come only from the logged POST functions in `docs/API.md`, "Step 4 and 4b".
+- **Students** never see staff-only data: the hand-in list, slip answers, report class list and search all refuse them. The one new thing a student may do is put their own homework file in the upload inbox (`handin`), checked in `upload_check`.
+- **Teachers** only their own classes: slips, hand-ins, meetings and search are checked with `rls.teaches_class`, `rls.teaches_subject` and `rls.teaches_student`.
+- **Accounts:** only a school admin of that school, signed in within the last 5 minutes, can make accounts or new codes; the service key stays in the `create_accounts` Edge Function. The signed-out `set-up` function can only use a valid code for the one account it belongs to.

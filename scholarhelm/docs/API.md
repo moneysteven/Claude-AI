@@ -362,3 +362,70 @@ Every answer but a sign-in takes at least 400 ms. The function passes the person
 | `unlock_account(p_school, p_user)` | school admin of that school, with the code | `true`; clears the lock and the count, writes `update` on `private.account_locks` to the audit log | `not_allowed` (not an admin there), `not_found` (not of that school, or not locked), `rate_limited` (over 30 an hour) |
 
 Counts and locks are kept per SHA-256 of the email address in `private.sign_in_failures` and `private.account_locks` (row security on, no browser grants). The free **custom access token hook** `private.hook_custom_access_token` refuses a password sign-in (429) while the account is locked, also one sent straight to `/auth/v1/token`; all other tokens pass with their claims unchanged. Wrong passwords sent straight to `/auth/v1/token` are not counted (only Supabase's paid password hook could see them).
+
+## Step 4 and 4b (added Wednesday 16 December 2026)
+
+Every function below is `security definer`, starts by checking the sign-in, and is refused to signed-out callers. Errors are the usual `not_allowed` (403), `invalid_input` (400), `not_found` (404), `conflict` (409) and `rate_limited` (429). Functions marked **logged** are lists of personal data: they are POST only (volatile), counted in the 600-reads-a-minute limit and written to the audit log as one `list` row with the number of rows returned, like `register_marks`.
+
+### Accounts with one-time set-up codes
+
+`POST /functions/v1/create_accounts` `{school_id, source: 'invite' | 'import', people: [...]}` with the admin's own token (gateway JWT check off; the function checks the token itself). Each person is `{kind: 'parent' | 'student' | 'staff', first_name, last_name, email?, phone?, student_number?, class?, children?: [student_number], role?}`.
+
+1. `people_import_prepare` runs **as the admin**: school admin of that school, a sign-in within the last 5 minutes (`reauth_required`), at most 20 calls an hour per admin and 1,000 people a day per school. It checks every row (formats, duplicates, existing email or phone, cells starting with `= + - @`, tab or carriage return) and either refuses the whole file with `{ok: false, errors: [{row, field, error}]}` (returned as 422 `rows_refused`) or keeps one set-up row per person and returns the codes.
+2. The function creates each account with the service key, with no password, and links it with `accounts_finish` (service key only). If that fails the account and its code are removed (`accounts_cancel`) and the row reads `account_not_made`.
+
+200 `{accounts: [{row, name, kind, ok, login, code, expires_at, class?, student_number?}]}`. A code is 10 letters and digits (no 0, O, 1, I or L), lasts 7 days and is stored only as a SHA-256 hash. Students sign in with `<number>@<school code>.students.scholarhelm.invalid`, which the app builds from the school code and student number.
+
+`POST /functions/v1/set-up` (signed out, public key only):
+
+| Body | Result |
+|---|---|
+| `{action: 'parishes'}` | 200 `{counts: {parish: n}}` for the picker |
+| `{action: 'schools', parish}` | 200 `{schools: [{id, name, short_code, school_type}]}`, the schools of that parish only (no list of every school) |
+| `{action: 'claim', email \| school_code + student_number, code, password}` | 200 `{ok, login}`; 400 `weak_password` (under 15 characters or refused by Supabase Auth), 400 or 429 `wrong_code` with `wait_seconds` (the growing waits of step 3), 400 `new_code_needed` after 5 wrong codes, 400 `invalid_input` |
+
+A used code never works again. `people_new_setup_code(p_school, p_user)` (school admin, fresh sign-in) makes a new code for an existing account (a membership or student id) and cancels the old one.
+
+### Undo and SBA stages
+
+| Function | Who | Effect |
+|---|---|---|
+| `remove_merit(p_merit_id, p_reason?)` | the teacher who gave it (or a school admin) | Deletes the merit point; the audit log keeps the row and the reason |
+| `delete_study_list(p_list_id)` | the teacher who posted it | Deletes the list and its ticks |
+| `set_sba_stage_done(p_stage_id, p_student_id, p_done)` | a teacher of that class and subject | `p_done = false` unticks a stage; audit-logged |
+| `add_sba_stage(p_assessment_id, p_title, p_due_on)` | a teacher of that class and subject | Adds a stage, at most 8 per SBA |
+
+### Calendar, slips, meetings
+
+| Function | Who | Returns or does |
+|---|---|---|
+| `school_calendar(p_school, p_from, p_to)` | anyone of that school (in the event's audience) | `[{id, from, to, kind, title, details}]`, with term starts and ends and the school's holidays added; `kind` is `term`, `holiday`, `exam` or `event` |
+| `add_calendar_event(...)`, `remove_calendar_event(p_event)` | school admin | 60 changes an hour |
+| `send_permission_slip(p_class, p_title, p_details, p_event_on, p_reply_by)` | a teacher of that class, or school admin | Notifies each family; 20 a day |
+| `answer_permission_slip(p_slip, p_student, p_yes, p_note?)` | a guardian of that child | Yes or No; can be changed until the day of the trip or activity |
+| `remind_permission_slip(p_slip)` | the sender | Once per slip, only to families who have not answered |
+| `staff_permission_slips(p_school)` **logged** | teacher (own classes) or admin | Slips with answer counts |
+| `permission_slip_status(p_slip)` **logged** | the sender or admin | Each child: yes, no or waiting |
+| `family_permission_slips()` **logged** | parent | Slips for their own children |
+| `open_meeting_slots(p_school, p_day, p_start, p_count, p_minutes, p_place?)` | teacher | Opens a run of slots; 30 an hour |
+| `book_meeting(p_slot, p_student, p_note?)` | a guardian of a child the teacher teaches | One booking per slot (unique index in the database: a second booking is `conflict`), one per teacher per child |
+| `cancel_meeting_booking(p_booking)`, `cancel_meeting_slot(p_slot)` | the parent who booked or the teacher | |
+| `family_meetings()` **logged**, `teacher_meetings()` **logged** | parent, teacher | Their own slots and bookings only |
+
+### Weekly summary, report card, hand-in, search
+
+| Function | Who | Returns or does |
+|---|---|---|
+| `weekly_summary(p_day?)` **logged** | parent (own children) | One card per child for the school week (Monday to Friday): attendance, homework done and due, new released marks, merits, needs attention |
+| `save_report_card(p_student, p_term, p_comment, p_release?)` | form teacher of that class or school admin | Saves the comment; releasing notifies the family |
+| `term_report(p_student, p_term?)` **logged** | staff who teach the child and the school admin; the family and the student only once released (otherwise `not_found`) | Subjects, marks, grades, comments, attendance |
+| `report_class_list(p_class, p_term)` **logged** | form teacher or admin | The class with report status |
+| `upload_check('handin', p_school, p_homework)` | the student the homework is for | Inbox path for a photo or PDF; the `upload` Edge Function checks and shrinks it as in step 3, then calls `attach_handin_file` |
+| `homework_handins(p_homework)` **logged** | a teacher of that class and subject | Each student: handed in or not, when, and the file if any |
+| `staff_search(p_school, p_q)` **logged** | teacher (only students and classes they teach) or admin (whole school) | At most 30 students, and the matching classes with their pupil counts; `%` and `_` are taken literally; 120 searches an hour |
+
+Families and students get `not_allowed` from `staff_search`, `homework_handins`, `report_class_list` and the staff lists.
+
+### Hidden roles off on the server
+
+`private.role_switches` holds `driver` and `ministry_viewer`, both off. While off, `rls.role_enabled` is false, every driver and Ministry function answers `not_allowed`, and their read rules match nothing. The test runners switch them on for the older tests that check how they work, and off again at the end.

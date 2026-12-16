@@ -329,6 +329,8 @@ Each item says whether it is **server** or **app** enforced. Before building, th
 
 ## Step 4: Things the owner asked for that are still missing
 
+**Status (Wednesday 16 December 2026): built and tested**, apart from what is listed under "Not done" in `docs/CHANGES-2026-12-16.md` (XLSX files are not read, a parent row cannot name a child added in the same file, the 658 area code waits for the owner, and there is no gate security role in the database to switch off). The owner still deploys `create_accounts` and `set-up` (see that file).
+
 **What it covers**
 - **Undo mistakes:** teachers can undo a merit point, a study list or an SBA stage given by mistake. Every undo is written to the audit log.
 - **Add a stage to an existing SBA**, up to 8 (decision 38).
@@ -384,6 +386,8 @@ Each item says whether it is **server** or **app** enforced. Before building, th
 4. On another phone, open the set-up page, type the code, set a password and see that parent's child.
 
 ### Step 4b: every necessary feature (owner, Tuesday 15 December 2026: "add every nessesary feature")
+
+**Status (Wednesday 16 December 2026): built and tested.** The report card has a print view only; a download waits for Q36. Details and test counts: `docs/CHANGES-2026-12-16.md`.
 
 These are the features a school app needs that the demo shows but the real app does not have yet. Each is built in the approved look, with server rules and tests, in the same way as step 4.
 - **School calendar:** term dates, holidays, exams, sports day and other events, set by the school admin. It is shown as an iPhone-style month view with a dot on days that have something; tapping a day opens its events. Parents and students see their own school's calendar.

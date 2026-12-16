@@ -112,16 +112,16 @@ async function main() {
   sql(`delete from private.code_tries where kind = 'setup'`);
   r = await fn('set-up', { action: 'claim', email: parentEmail, code: acc.code, password: 'too-short' });
   check(r.status === 400 && r.json?.error === 'weak_password', 'invite: a password under 15 characters is refused', show(r));
-  r = await fn('set-up', { action: 'claim', email: parentEmail, code: acc.code.toLowerCase(), password: 'Api-parent-pass-2027' });
+  r = await fn('set-up', { action: 'claim', email: parentEmail, code: acc.code.toLowerCase(), password: 'Fake-parent-pass-2027' });
   check(r.status === 200 && r.json?.ok, 'invite › new parent sets password with code (API)', show(r));
-  r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: parentEmail, password: 'Api-parent-pass-2027' } });
+  r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: parentEmail, password: 'Fake-parent-pass-2027' } });
   const parent = r.json?.access_token;
   check(Boolean(parent), 'invite: the new parent signs in with the new password', show(r));
   r = await rpc('my_context', {}, parent);
   check(r.json?.memberships?.some((m) => m.role === 'parent' && m.school?.id === school), 'invite: the new parent belongs to the school', show(r));
   r = await rpc('home_family', {}, parent);
   check(r.status === 200 && JSON.stringify(r.json).includes('DHS-0001') || JSON.stringify(r.json).length > 20, 'invite: the new parent sees their child', show(r));
-  r = await fn('set-up', { action: 'claim', email: parentEmail, code: acc.code, password: 'Api-parent-pass-2028' });
+  r = await fn('set-up', { action: 'claim', email: parentEmail, code: acc.code, password: 'Fake-parent-pass-2028' });
   check(r.status === 400, 'invite: a used code never works again', show(r));
 
   // invite › wrong code five times needs a new code (served)
@@ -132,11 +132,11 @@ async function main() {
   sql(`delete from private.code_tries where kind = 'setup'`);
   for (let i = 0; i < 5; i++) {
     sql(`update private.code_tries set wait_until = now() - interval '1 second'`);
-    last = await fn('set-up', { action: 'claim', email: parentEmail, code: `WRONG-CODE${i}`, password: 'Api-parent-pass-2029' });
+    last = await fn('set-up', { action: 'claim', email: parentEmail, code: `WRONG-CODE${i}`, password: 'Fake-parent-pass-2029' });
   }
   check(last?.json?.error === 'new_code_needed', 'invite: the fifth wrong code asks for a new code', show(last));
   sql(`update private.code_tries set wait_until = now() - interval '1 second'`);
-  r = await fn('set-up', { action: 'claim', email: parentEmail, code: again, password: 'Api-parent-pass-2029' });
+  r = await fn('set-up', { action: 'claim', email: parentEmail, code: again, password: 'Fake-parent-pass-2029' });
   check(r.status !== 200 && r.json?.error === 'wrong_code', 'invite › wrong code five times needs a new code (API)', show(r));
 
   // A student, from an import: signs in with the school code and number.
@@ -146,7 +146,7 @@ async function main() {
   const stu = r.json?.accounts?.[0];
   check(r.status === 200 && stu?.ok && stu.login === `${number.toLowerCase()}@dhs.students.scholarhelm.invalid`, 'admin › import people from csv (API: a student)', show(r));
   made.push(sql(`select id from auth.users where email = '${stu?.login}'`));
-  r = await fn('set-up', { action: 'claim', school_code: 'dhs', student_number: number, code: stu?.code, password: 'Api-student-pass-2027' });
+  r = await fn('set-up', { action: 'claim', school_code: 'dhs', student_number: number, code: stu?.code, password: 'Fake-student-pass-2027' });
   check(r.status === 200, 'invite: a student sets a password with the school code, number and code', show(r));
 
   // picker › parish then school (served)
