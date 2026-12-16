@@ -171,6 +171,21 @@ The owner asked: "okay the file i sent so you can use things from it as example 
 | 94 | Accent muted and the focus ring | Accent muted sits behind the selected tab's icon and edges a tappable card under a mouse. The keyboard focus ring is the green accent itself (it was the ink colour), because a whisper-level ring would fall below the 3:1 a focus ring needs. | Claude default, 16 Dec | Tell Claude. |
 | 95 | No page gradient | The page stays one flat colour. A faint warm gradient was allowed "at most", but it would sit behind text and the automatic contrast check cannot measure text on a gradient. | Claude default, 16 Dec | Tell Claude. |
 
+
+## L. Colour you can see, V17 (Wednesday 16 December 2026)
+
+After V16 the owner said: "and the app is still white and blank" (word for word). V17 keeps the V16 hues and makes them clearly visible, calm and premium. Palette, contrast and pictures: `design/COLOUR-V17.md`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 96 | How strong the colour is | Confident in icons, round actions, the sign-in header and a few summary cards; everything else stays neutral. This replaces "whisper tint only" in decision 91. | Owner asked, Claude chose, 16 Dec | Tell Claude. |
+| 97 | Role colours on "Who are you?" | Solid chips with a white glyph: Parent clay, Student sea teal, Teacher sun ochre, School admin hill green. | Claude default, 16 Dec | Tell Claude. |
+| 98 | Sign-in header | A soft sea-green wash (`#e2ede8` Day, `#15211d` Night) behind the logo, app name and tagline, flat behind the text and fading into the page below it. The only gradient in the app, and no text sits on it. This narrows decision 95 (no page gradient) to "no gradient behind text". | Claude default, 16 Dec | Tell Claude. |
+| 99 | Quick actions on Home | Solid circles in their area's colour with a white glyph; actions with no area (Fees, Invite) are graphite. | Claude default, 16 Dec | Tell Claude. |
+| 100 | Summary cards on Home | A light wash of their area (children's attendance cards, the admin's attendance tiles, the teacher's form class, a student's merit points). Numbers that are not a status take the area's deeper shade; status numbers keep red, amber or green. | Claude default, 16 Dec | Tell Claude. |
+| 101 | Selected tab and chosen calendar day | The selected tab's icon is the green accent on a solid pale-green pill. The chosen day in the calendar is sand with white text (it was black); the green event dots stay. | Claude default, 16 Dec | Tell Claude. |
+| 102 | The page itself | Unchanged: warm ivory by Day, deep hill-tinted off-black by Night. A tinted page as well would have put colour everywhere. | Claude default, 16 Dec | Tell Claude. |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.

@@ -28,10 +28,10 @@ type Mode = 'email' | 'student';
 /** The roles a person can say they are, for the wording on this screen only.
  *  Owner, 14 December 2026: only parents, students, teachers and school admins. */
 const ROLES = [
-  { key: 'parent', label: 'Parent', plural: 'Parents', detail: 'Attendance, grades, the bus and messages', icon: Users, tint: 'bg-fill' },
-  { key: 'student', label: 'Student', plural: 'Students', detail: 'Your timetable, homework, grades and bus', icon: GraduationCap, tint: 'bg-fill' },
-  { key: 'teacher', label: 'Teacher', plural: 'Teachers', detail: 'Register, marks and messages', icon: School, tint: 'bg-fill' },
-  { key: 'admin', label: 'School admin', plural: 'School Admins', detail: 'Principal and office: the whole school', icon: Building2, tint: 'bg-fill' },
+  { key: 'parent', label: 'Parent', plural: 'Parents', detail: 'Attendance, grades, the bus and messages', icon: Users, area: 'messages' },
+  { key: 'student', label: 'Student', plural: 'Students', detail: 'Your timetable, homework, grades and bus', icon: GraduationCap, area: 'learning' },
+  { key: 'teacher', label: 'Teacher', plural: 'Teachers', detail: 'Register, marks and messages', icon: School, area: 'marks' },
+  { key: 'admin', label: 'School admin', plural: 'School Admins', detail: 'Principal and office: the whole school', icon: Building2, area: 'attendance' },
 ] as const;
 type RoleKey = (typeof ROLES)[number]['key'];
 const ROLE_KEY = 'sh-signin-role';
@@ -360,7 +360,7 @@ export function SignIn() {
               <li key={r.key}>
                 <button type="button" onClick={() => chooseRole(r.key)}
                   className="sh-chunky flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink" aria-hidden="true">
+                  <span data-area={r.area} className="sh-solid-chip grid size-11 shrink-0 place-items-center rounded-[14px]" aria-hidden="true">
                     <r.icon className="size-[22px]" />
                   </span>
                   <span className="min-w-0 flex-1">

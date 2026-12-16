@@ -114,7 +114,7 @@ export function StudentHome() {
               </Section>
 
               {points && (
-                <TaskCard to="/merits" icon={Award} title={tn('student.points', points.total)} detail={points.term ?? t('student.pointsDetail')} />
+                <TaskCard summary to="/merits" icon={Award} title={tn('student.points', points.total)} detail={points.term ?? t('student.pointsDetail')} />
               )}
 
               <Section title={t('student.lessonsToday')}>

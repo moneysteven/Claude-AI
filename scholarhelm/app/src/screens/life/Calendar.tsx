@@ -102,10 +102,10 @@ export default function CalendarPage() {
                         <button type="button" onClick={() => setDay(selected ? null : d)} aria-pressed={selected} aria-label={label}
                           data-day={d} data-has-events={n > 0 ? '' : undefined}
                           className={`relative mx-auto flex size-11 flex-col items-center justify-center rounded-full text-body transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                            selected ? 'bg-helm font-bold text-white' : d === today ? 'font-bold text-helm' : ''}`}>
+                            selected ? 'sh-area-selected font-bold' : d === today ? 'font-bold text-helm' : ''}`}>
                           <span aria-hidden="true">{Number(d.slice(8))}</span>
                           {/* The little green dot the owner asked for: the brand green (6.9:1 by Day, 10:1 by Night on the card). */}
-                          {n > 0 && <span aria-hidden="true" data-dot="" className={`absolute bottom-1 size-1.5 rounded-full ${selected ? 'bg-white' : 'bg-accent'}`} />}
+                          {n > 0 && <span aria-hidden="true" data-dot="" className={`absolute bottom-1 size-1.5 rounded-full ${selected ? '' : 'bg-accent'}`} />}
                         </button>
                       </td>
                     );

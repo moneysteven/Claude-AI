@@ -35,6 +35,20 @@ describe('areaOf (V16 colour layer)', () => {
     }
   });
 
+  it('V17: every area has a visible chip tint, a solid fill and a card wash, Day and Night', () => {
+    const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf8');
+    for (const a of ['marks', 'attendance', 'learning', 'messages', 'calendar']) {
+      for (const k of ['100', 'solid', 'wash']) {
+        const found = css.match(new RegExp(`--color-area-${a}-${k}: #`, 'g')) ?? [];
+        expect(found.length, `${a} ${k}, Day and Night`).toBe(2);
+      }
+      expect(css).toContain(`[data-area="${a}"] { --area-chip: var(--color-area-${a}-100); --area-solid: var(--color-area-${a}-solid); --area-wash: var(--color-area-${a}-wash); }`);
+    }
+    for (const tok of ['--color-solid-neutral', '--color-on-solid', '--color-wash-header', '--color-accent-pill']) {
+      expect((css.match(new RegExp(`${tok}: `, 'g')) ?? []).length, `${tok}: Day, high contrast and Night`).toBe(3);
+    }
+  });
+
   it('the canvas is never pure black or pure white', () => {
     const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf8');
     const pages = [...css.matchAll(/--color-page: (#[0-9a-f]{6});/g)].map((m) => m[1]);

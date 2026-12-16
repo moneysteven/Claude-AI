@@ -77,7 +77,7 @@ export function TeacherHome({ school }: { school: string | null }) {
               {others.length > 0 && (
                 <div className="space-y-3">
                   {others.map((c) => (
-                    <section key={c.id} aria-labelledby={`fc-${c.id}`} className="sh-chunky px-4 py-3.5">
+                    <section key={c.id} aria-labelledby={`fc-${c.id}`} data-area="attendance" className="sh-chunky sh-area-card px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-good-50 text-good"><ClipboardCheck className="size-[22px]" /></span>
                         <span className="min-w-0 flex-1">

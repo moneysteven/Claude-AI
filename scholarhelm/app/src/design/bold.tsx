@@ -192,7 +192,8 @@ export function StatusPill({ tone, children }: { tone: PillTone; children: React
 }
 
 /** A chunky card for one thing to do: round-cornered icon, title, grey detail, a pill on the right. */
-export function TaskCard({ to, icon: Icon, title, detail, pill }: { to?: string; icon: LucideIcon; title: ReactNode; detail?: ReactNode; pill?: ReactNode }) {
+export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false }:
+  { to?: string; icon: LucideIcon; title: ReactNode; detail?: ReactNode; pill?: ReactNode; summary?: boolean }) {
   const inner = (
     <>
       <span aria-hidden="true" data-area={areaOf(to)} className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><Icon className="size-[22px]" /></span>
@@ -203,8 +204,10 @@ export function TaskCard({ to, icon: Icon, title, detail, pill }: { to?: string;
       {pill}
     </>
   );
-  const cls = 'sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3 text-ink no-underline hover:no-underline';
-  return to ? <Link to={to} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
+  // A summary card (V17) takes a light wash of its area.
+  const cls = `sh-chunky ${summary ? 'sh-area-card' : ''} flex min-h-[72px] items-center gap-3.5 px-4 py-3 text-ink no-underline hover:no-underline`;
+  const area = summary ? areaOf(to) : undefined;
+  return to ? <Link to={to} data-area={area} className={cls}>{inner}</Link> : <div data-area={area} className={cls}>{inner}</div>;
 }
 
 /* ------------------------------------------------------------ rings (C) */

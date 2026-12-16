@@ -10,9 +10,11 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
   return (
     <div className="relative min-h-dvh bg-page">
       <main id="main" className={`mx-auto px-5 pb-12 pt-3 ${wide ? 'max-w-2xl' : 'max-w-[420px]'}`}>
+        {/* V17: a soft sea-green wash behind the logo and title (flat behind the text, fading below). */}
+        <div className="sh-auth-wash -mt-3 pt-3">
         <DemoBanner />
         {top}
-        <div className="flex flex-col items-center pt-4 text-center">
+        <div className="flex flex-col items-center pb-2 pt-4 text-center">
           <img src="/brand/logo-192.webp" fetchPriority="high" alt={t('auth.logoAlt')} width={88} height={88}
             className="size-[88px] rounded-[24px] object-cover shadow-[0_3px_0_var(--color-line)]" />
           <h1 className="sh-display mt-5 text-huge text-balance" id="page-title" tabIndex={-1}>
@@ -20,7 +22,9 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
           </h1>
           {intro && <div className="mt-1.5 text-body text-ink-600">{intro}</div>}
         </div>
-        <div className={bare ? 'mt-7' : 'sh-card mt-7 rounded-card border border-transparent bg-white p-5'}>{children}</div>
+        </div>
+        <div aria-hidden="true" className="sh-auth-fade" />
+        <div className={bare ? '' : 'sh-card rounded-card border border-transparent bg-white p-5'}>{children}</div>
         <p className="mt-8 text-center text-caption text-ink-600">{t('auth.poweredBy')}</p>
       </main>
     </div>

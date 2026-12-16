@@ -210,10 +210,10 @@ export function FamilyHome() {
                   {d.children.map((c) => {
                     const r = isLow(c, fallback);
                     return (
-                      <Link key={c.id} to="/attendance" onClick={() => setSelectedChild(c.id)}
-                        className="sh-chunky flex flex-col items-center gap-0.5 px-3 pb-4 pt-5 text-center text-ink no-underline hover:no-underline">
+                      <Link key={c.id} to="/attendance" onClick={() => setSelectedChild(c.id)} data-area="attendance"
+                        className="sh-chunky sh-area-card flex flex-col items-center gap-0.5 px-3 pb-4 pt-5 text-center text-ink no-underline hover:no-underline">
                         <Ring pct={c.attendance_rate} tone={r.low ? 'red' : 'green'}>
-                          <span aria-hidden="true" className="sh-display grid size-[50px] place-items-center rounded-full bg-fill text-title-sm">{c.first_name.slice(0, 1)}</span>
+                          <span aria-hidden="true" className="sh-area-chip sh-display grid size-[50px] place-items-center rounded-full text-title-sm">{c.first_name.slice(0, 1)}</span>
                         </Ring>
                         <span className="sh-display mt-2.5 text-row">{c.first_name}<span className="sr-only"> {c.last_name}</span></span>
                         <span className="text-caption text-ink-600">{c.class ?? ''}</span>

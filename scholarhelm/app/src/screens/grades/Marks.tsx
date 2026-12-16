@@ -101,7 +101,7 @@ function KidMarks({ kid, rows, scales, named }: { kid: Kid; rows: MarkRow[]; sca
                   </span>
                   {lpc == null ? <span className="shrink-0 text-meta text-ink-600">{t('marks.notMarked')}</span> : (
                     <span className="shrink-0 text-right tabular-nums">
-                      <span className="sh-display block text-title-sm leading-tight">{`${lpc}%`}</span>
+                      <span className="sh-display sh-area-num block text-title-sm leading-tight">{`${lpc}%`}</span>
                       {gradeText(lpc, scales.get(latest!.school_id)).includes(' · ') && (
                         <span className="block text-caption text-ink-600">{t('marks.grade', { grade: gradeText(lpc, scales.get(latest!.school_id)).split(' · ')[1]! })}</span>
                       )}

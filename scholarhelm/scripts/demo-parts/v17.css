@@ -1,0 +1,101 @@
+/* ===================================================================
+   V17 (owner, Wednesday 16 December 2026): "and the app is still white
+   and blank". The V16 hues, now clearly visible but still calm, the same
+   values as the app (docs/design/COLOUR-V17.md):
+   - round quick actions solid in their area's colour with a white glyph
+     (actions with no area are graphite);
+   - icon chips on cards take a tint you can see, the icon in the deeper
+     shade;
+   - summary cards on Home (the children, merit points) take a light wash
+     of their area;
+   - the selected tab's icon sits on a solid pale-green pill;
+   - "Who are you?": each role has its own solid chip (Parent clay,
+     Student teal, Teacher ochre, School Admin hill green) and a soft
+     sea-green wash sits behind the logo and title. The wash is flat
+     behind the text and only fades out below it (v17.js measures where
+     the title block ends).
+   Layout, spacing, logo, the black hero with its gold rim, the demo
+   label and the status colours are unchanged.
+   =================================================================== */
+:root {
+  --v17-marks-100: #f1dfb4; --v17-marks-solid: #a3741c; --v17-marks-wash: #f8efdc;
+  --v17-attendance-100: #d4e6d8; --v17-attendance-solid: #3f7a54; --v17-attendance-wash: #ebf3ec;
+  --v17-learning-100: #cfe5e4; --v17-learning-solid: #2f7477; --v17-learning-wash: #e8f2f1;
+  --v17-messages-100: #f3d6c8; --v17-messages-solid: #b05f3e; --v17-messages-wash: #f9ebe4;
+  --v17-calendar-100: #e7dcc8; --v17-calendar-solid: #857257; --v17-calendar-wash: #f2ece1;
+  --v17-neutral-solid: #2c3036; --v17-on-solid: #ffffff;
+  --v17-wash-header: #e2ede8; --v17-accent-pill: #d3e8de;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --v17-marks-100: #3b3018; --v17-marks-solid: #926a22; --v17-marks-wash: #2a2416;
+    --v17-attendance-100: #1e3326; --v17-attendance-solid: #44805c; --v17-attendance-wash: #172419;
+    --v17-learning-100: #1a3335; --v17-learning-solid: #357a7d; --v17-learning-wash: #132426;
+    --v17-messages-100: #3d251b; --v17-messages-solid: #a95b3c; --v17-messages-wash: #2c1c15;
+    --v17-calendar-100: #332d22; --v17-calendar-solid: #7b6b52; --v17-calendar-wash: #25221b;
+    --v17-neutral-solid: #3a3e3d; --v17-on-solid: #fffaf2;
+    --v17-wash-header: #15211d; --v17-accent-pill: #18392a;
+  }
+}
+:root[data-theme="dark"] {
+  --v17-marks-100: #3b3018; --v17-marks-solid: #926a22; --v17-marks-wash: #2a2416;
+  --v17-attendance-100: #1e3326; --v17-attendance-solid: #44805c; --v17-attendance-wash: #172419;
+  --v17-learning-100: #1a3335; --v17-learning-solid: #357a7d; --v17-learning-wash: #132426;
+  --v17-messages-100: #3d251b; --v17-messages-solid: #a95b3c; --v17-messages-wash: #2c1c15;
+  --v17-calendar-100: #332d22; --v17-calendar-solid: #7b6b52; --v17-calendar-wash: #25221b;
+  --v17-neutral-solid: #3a3e3d; --v17-on-solid: #fffaf2;
+  --v17-wash-header: #15211d; --v17-accent-pill: #18392a;
+}
+
+/* ---------- The same areas as V16, with the new strengths ---------- */
+body[data-v16-area="marks"],
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="grades"], [data-go="mygrades"], [data-go="mysba"], [data-go="gradebook"], [data-tool="merits"]) {
+  --v17-chip: var(--v17-marks-100); --v17-solid: var(--v17-marks-solid); --v17-wash: var(--v17-marks-wash);
+}
+body[data-v16-area="attendance"], .v13-kid,
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="office"], [data-tool="absnote"], [data-tool="staffatt"], [data-tool="pathw"]) {
+  --v17-chip: var(--v17-attendance-100); --v17-solid: var(--v17-attendance-solid); --v17-wash: var(--v17-attendance-wash);
+}
+body[data-v16-area="learning"],
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="timetable"], [data-tool="homework"], [data-tool="hwman"], [data-tool="study"]) {
+  --v17-chip: var(--v17-learning-100); --v17-solid: var(--v17-learning-solid); --v17-wash: var(--v17-learning-wash);
+}
+body[data-v16-area="messages"],
+:is(.v13-q, .v13-task, .v13-mini):is([data-go="texts"], [data-go="notices"], [data-go="school"]) {
+  --v17-chip: var(--v17-messages-100); --v17-solid: var(--v17-messages-solid); --v17-wash: var(--v17-messages-wash);
+}
+body[data-v16-area="calendar"],
+:is(.v13-q, .v13-task, .v13-mini)[data-scroll="#sec-docs"] {
+  --v17-chip: var(--v17-calendar-100); --v17-solid: var(--v17-calendar-solid); --v17-wash: var(--v17-calendar-wash);
+}
+/* The kids' rings keep the attendance hue even on a neutral screen. */
+.v13-kid { --v16-ink: var(--v16-attendance); }
+
+/* Round quick actions: solid, white glyph. */
+.v13-qc { background: var(--v17-solid, var(--v17-neutral-solid)) !important; color: var(--v17-on-solid) !important; }
+/* Icon chips: a tint you can see. Lessons over or on now keep their own look. */
+.v13-tic { background: var(--v17-chip, var(--v14-fill)); }
+.v13-kav { background: var(--v17-chip, var(--v14-fill)) !important; color: var(--v16-ink, var(--v14-ink)) !important; }
+/* Summary cards on Home: a light wash of their area. */
+.v13-kid, .v13-mini[data-tool="merits"] { background: var(--v17-wash, var(--v14-card)) !important; }
+
+/* The selected tab: the accent icon on a solid pill. */
+body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--v17-accent-pill); }
+
+/* ---------- "Who are you?" ---------- */
+.role-card .role-ico, .role-card .role-ico svg { color: var(--v17-on-solid) !important; }
+.role-card[data-role="parent"] .role-ico { background: var(--v17-messages-solid) !important; }
+.role-card[data-role="student"] .role-ico { background: var(--v17-learning-solid) !important; }
+.role-card[data-role="teacher"] .role-ico { background: var(--v17-marks-solid) !important; }
+.role-card[data-role="admin"] .role-ico { background: var(--v17-attendance-solid) !important; }
+.role-card[data-role="driver"] .role-ico, .role-card[data-role="security"] .role-ico { background: var(--v17-neutral-solid) !important; }
+/* The wash: flat down to just below the title block (--v17-wash-end, set by v17.js), then a short fade. */
+body.auth-screen {
+  background: linear-gradient(var(--v17-wash-header) 0, var(--v17-wash-header) var(--v17-wash-end, 380px), var(--v14-page) calc(var(--v17-wash-end, 380px) + 32px)) no-repeat, var(--v14-page) !important;
+}
+/* Grey text on the wash: the V16 secondary text colour (4.8:1 by Day, 6.2:1 by Night on the wash). */
+body.auth-screen :is(#navbar .nav-school, .auth-hero p) { color: var(--v16-text-secondary) !important; }
+/* On sign-in screens the "Demo data – not real" label keeps its look; its orange text is a shade deeper by Day so it
+   reads at 4.5:1 or better on the page and on the wash (it was 4.0:1). Night is unchanged (6.3:1). */
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) body.auth-screen :is(.demo-pill, .pill-more) { color: #8a3f06 !important; } }
+:root[data-theme="light"] body.auth-screen :is(.demo-pill, .pill-more) { color: #8a3f06 !important; }

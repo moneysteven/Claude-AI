@@ -37,9 +37,10 @@ interface AdminToday {
 }
 
 function Tile({ label, value, tone, to }: { label: string; value: string; tone?: 'danger' | 'warn' | 'good'; to: string }) {
-  const colour = tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'text-ink';
+  // V17: the tile takes the attendance wash; a number with no status takes the area's deeper shade.
+  const colour = tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'sh-area-num';
   return (
-    <Link to={to} className="sh-chunky flex min-h-[88px] flex-col justify-between px-3.5 py-3 text-ink no-underline hover:no-underline">
+    <Link to={to} data-area="attendance" className="sh-chunky sh-area-card flex min-h-[88px] flex-col justify-between px-3.5 py-3 text-ink no-underline hover:no-underline">
       <span className="text-caption text-ink-600">{label}</span>
       <span className={`sh-display text-large tabular-nums ${colour}`}>{value}</span>
     </Link>

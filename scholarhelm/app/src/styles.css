@@ -36,7 +36,7 @@
   --color-accent: #0b6b4f;      /* the one accent: the main button on a screen */
   --color-accent-edge: #064a36; /* the darker bottom edge of the green button */
   --color-accent-hover: #095c44; /* the accent's hover and pressed state */
-  --color-accent-muted: rgba(11, 107, 79, 0.16); /* the accent at whisper level: selected tab pill, card hover edge */
+  --color-accent-muted: rgba(11, 107, 79, 0.16); /* the accent at whisper level: card hover edge (V17: the tab pill is --color-accent-pill) */
   /* V16 named roles. They point at the tokens above, so Day, Night and high contrast follow. */
   --color-canvas: var(--color-page);
   --color-panel: var(--color-white);
@@ -56,6 +56,29 @@
   --color-area-messages-50: #f5e5dc;
   --color-area-calendar: #76664c;
   --color-area-calendar-50: #eee7da;
+  /* V17 (owner, 16 December 2026: "the app is still white and blank"): colour you can see.
+     -100 a clearly visible chip tint (the deeper shade on it 4.1:1 or better), -solid a confident
+     fill for the primary round actions and the role chips (white glyph on it 4.1:1 or better),
+     -wash a light card tint for summary cards (every text and status colour on it 4.5:1 or better). */
+  --color-area-marks-100: #f1dfb4;
+  --color-area-marks-solid: #a3741c;
+  --color-area-marks-wash: #f8efdc;
+  --color-area-attendance-100: #d4e6d8;
+  --color-area-attendance-solid: #3f7a54;
+  --color-area-attendance-wash: #ebf3ec;
+  --color-area-learning-100: #cfe5e4;
+  --color-area-learning-solid: #2f7477;
+  --color-area-learning-wash: #e8f2f1;
+  --color-area-messages-100: #f3d6c8;
+  --color-area-messages-solid: #b05f3e;
+  --color-area-messages-wash: #f9ebe4;
+  --color-area-calendar-100: #e7dcc8;
+  --color-area-calendar-solid: #857257;
+  --color-area-calendar-wash: #f2ece1;
+  --color-solid-neutral: #2c3036; /* round actions with no area (Fees, Invite): graphite, white glyph 13:1 */
+  --color-on-solid: #ffffff;      /* the glyph on a solid chip */
+  --color-wash-header: #e2ede8;   /* the soft sea-green wash behind the logo on sign-in screens (text 15.1:1, grey 4.8:1) */
+  --color-accent-pill: #d3e8de;   /* the selected tab's pill (accent icon on it 5.1:1) */
   --color-on-accent: #ffffff;
   --color-fill: #ebe8e2;        /* round icons, chips, search bars, segmented controls */
   --color-track: #e4e1da;       /* empty part of bars and rings */
@@ -164,6 +187,10 @@ html[data-contrast="high"] {
   --color-hero-red: #ffffff;
   --color-hero-btn: #ffffff;
   --color-hero-on: #000000;
+  --color-solid-neutral: #000000;
+  --color-on-solid: #ffffff;
+  --color-wash-header: #ffffff;
+  --color-accent-pill: transparent;
 }
 /* ===================================================================
    Night (follows the phone setting). V16: a deep off-black page tinted
@@ -205,6 +232,25 @@ html[data-contrast="high"] {
     --color-area-messages-50: #2c1c15;
     --color-area-calendar: #c9b796;
     --color-area-calendar-50: #25221b;
+    --color-area-marks-100: #3b3018;
+    --color-area-marks-solid: #926a22;
+    --color-area-marks-wash: #2a2416;
+    --color-area-attendance-100: #1e3326;
+    --color-area-attendance-solid: #44805c;
+    --color-area-attendance-wash: #172419;
+    --color-area-learning-100: #1a3335;
+    --color-area-learning-solid: #357a7d;
+    --color-area-learning-wash: #132426;
+    --color-area-messages-100: #3d251b;
+    --color-area-messages-solid: #a95b3c;
+    --color-area-messages-wash: #2c1c15;
+    --color-area-calendar-100: #332d22;
+    --color-area-calendar-solid: #7b6b52;
+    --color-area-calendar-wash: #25221b;
+    --color-solid-neutral: #3a3e3d;
+    --color-on-solid: #fffaf2;
+    --color-wash-header: #15211d;
+    --color-accent-pill: #18392a;
     --color-on-accent: #0f1419;
     --color-fill: #232524;
     --color-track: #2d302f;
@@ -453,7 +499,7 @@ a.sh-chunky:active, button.sh-chunky:active { transform: scale(0.975) !important
 .sh-btn-chunky { border-radius: 14px !important; }
 .sh-daychip { background: var(--color-white); color: var(--color-ink); border-radius: 16px; box-shadow: var(--shadow-card); }
 .sh-daychip[aria-selected="true"], .sh-daychip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-page); box-shadow: var(--shadow-lift); }
-.sh-quick { background: var(--area-tint, var(--color-white)); color: var(--area-ink, var(--color-ink)); box-shadow: var(--shadow-card); }
+.sh-quick { box-shadow: var(--shadow-card); } /* colour: V17, at the end */
 a:active .sh-quick { transform: scale(0.92); }
 .sh-quick { transition: transform 0.35s var(--sh-ios); }
 .sh-tick { background: var(--color-white); color: transparent; box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--color-line); }
@@ -595,15 +641,13 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
 [data-area="messages"] { --area-ink: var(--color-area-messages); --area-tint: var(--color-area-messages-50); }
 [data-area="calendar"] { --area-ink: var(--color-area-calendar); --area-tint: var(--color-area-calendar-50); }
 html[data-contrast="high"] [data-area] { --area-ink: var(--color-ink); --area-tint: var(--color-white); }
-.sh-area-chip { background: var(--area-tint, var(--color-fill)); color: var(--area-ink, var(--color-ink)); }
+.sh-area-chip { color: var(--area-ink, var(--color-ink)); } /* background: V17, at the end */
 .sh-area-icon { color: var(--area-ink, var(--color-ink-600)); }
 
-/* The selected tab: a whisper of the accent behind its icon. */
+/* The selected tab: a pill behind its icon (its colour is set in V17 below). */
 .sh-tab-icon { position: relative; display: grid; place-items: center; }
 .sh-tab-icon > svg { position: relative; }
 .sh-tab-icon::before { content: ""; position: absolute; inset: -3px -15px; border-radius: 999px; background: transparent; transition: background-color 0.3s var(--sh-ios); }
-.sh-tabbar a[aria-current="page"] .sh-tab-icon::before { background: var(--color-accent-muted); }
-html[data-contrast="high"] .sh-tabbar a[aria-current="page"] .sh-tab-icon::before { background: transparent; }
 
 /* Cards you can tap show a whisper-level edge under a mouse. */
 @media (hover: hover) {
@@ -612,3 +656,48 @@ html[data-contrast="high"] .sh-tabbar a[aria-current="page"] .sh-tab-icon::befor
 @media (prefers-reduced-motion: reduce) {
   .sh-tab-icon::before { transition: none; }
 }
+
+/* ===================================================================
+   V17 (owner, Wednesday 16 December 2026: "and the app is still white
+   and blank"). The same hues as V16, now clearly visible but still calm:
+   round quick actions and the role chips are solid with a white glyph,
+   icon chips take a visible tint, summary cards on Home take a light
+   wash of their area with the number in the area's deeper shade, the
+   selected tab sits on a solid pill, and sign-in screens have a soft
+   sea-green wash behind the logo. Flat colours behind text only, so the
+   automatic contrast check measures every word. Status colours still
+   only mean status.
+   =================================================================== */
+[data-area="marks"] { --area-chip: var(--color-area-marks-100); --area-solid: var(--color-area-marks-solid); --area-wash: var(--color-area-marks-wash); }
+[data-area="attendance"] { --area-chip: var(--color-area-attendance-100); --area-solid: var(--color-area-attendance-solid); --area-wash: var(--color-area-attendance-wash); }
+[data-area="learning"] { --area-chip: var(--color-area-learning-100); --area-solid: var(--color-area-learning-solid); --area-wash: var(--color-area-learning-wash); }
+[data-area="messages"] { --area-chip: var(--color-area-messages-100); --area-solid: var(--color-area-messages-solid); --area-wash: var(--color-area-messages-wash); }
+[data-area="calendar"] { --area-chip: var(--color-area-calendar-100); --area-solid: var(--color-area-calendar-solid); --area-wash: var(--color-area-calendar-wash); }
+html[data-contrast="high"] [data-area] { --area-chip: var(--color-white); --area-solid: var(--color-black); --area-wash: var(--color-white); }
+
+/* Icon chips: a tint you can see, the icon in the deeper shade. */
+.sh-area-chip { background: var(--area-chip, var(--color-fill)); }
+/* Round quick actions: solid, white glyph. Actions with no area are graphite. */
+.sh-quick { background: var(--area-solid, var(--color-solid-neutral)); color: var(--color-on-solid); }
+/* A solid chip (the role cards on "Who are you?"). */
+.sh-solid-chip { background: var(--area-solid, var(--color-solid-neutral)); color: var(--color-on-solid); }
+/* Summary cards on Home: a light wash of their area; the big number in the deeper shade. */
+.sh-chunky.sh-area-card { background: var(--area-wash, var(--color-white)); }
+.sh-area-num { color: var(--area-ink, var(--color-ink)); }
+/* Drawings in empty states pick up the screen's tint. */
+[data-area] .sh-illo .il-fill, [data-area] .sh-illo .il-leaf { fill: var(--area-chip, var(--color-fill)); }
+/* A chosen day in the calendar: the area's solid colour. */
+.sh-area-selected { background: var(--area-solid, var(--color-helm)); color: var(--color-on-solid); }
+.sh-area-selected [data-dot] { background: var(--color-on-solid); }
+
+/* The selected tab: the accent icon on a solid pill. */
+.sh-tabbar a[aria-current="page"] .sh-tab-icon::before { background: var(--color-accent-pill); }
+html[data-contrast="high"] .sh-tabbar a[aria-current="page"] .sh-tab-icon::before { background: transparent; }
+
+/* Sign-in screens: a soft sea-green wash behind the logo and title. The
+   text sits on the flat colour (measured); only the empty strip below
+   fades into the page. The sides bleed to the screen edge without
+   widening the page. */
+.sh-auth-wash { background: var(--color-wash-header); border-image: conic-gradient(var(--color-wash-header) 0 0) fill 0 / / 0 100vmax; }
+.sh-auth-fade { height: 28px; border-image: linear-gradient(var(--color-wash-header), var(--color-page)) fill 0 / / 0 100vmax; }
+html[data-contrast="high"] .sh-auth-wash, html[data-contrast="high"] .sh-auth-fade { border-image: none; }
