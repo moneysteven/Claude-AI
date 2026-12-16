@@ -414,6 +414,28 @@ These are the features a school app needs that the demo shows but the real app d
 - `search › staff find student by name; families cannot` (pgTAP)
 - `primary › new features work for primary schools`
 
+### Step 4c: signed permission slips and the rest of the "not done" list (owner, Wednesday 16 December 2026)
+
+Owner: "okay for the permission slips after they click yes or no there needs to be a section for them to sign digitally and whats not done yet do them". Status and test counts: `docs/CHANGES-2026-12-16.md`, "Step 4c".
+
+1. **Signed permission slips.** After Yes or No, a Sign section (draw, typed full name, "I am the parent or guardian of ..."); nothing counts until signed; typed name alone with a keyboard or screen reader; stored on the server with the time and the account; the teacher's list shows each signature; change before the answer-by date only by signing again.
+
+**Acceptance tests (step 4c)**
+- `slips › answer needs a signature` (pgTAP, API)
+- `slips › drawn signature checked on the server` (pgTAP)
+- `slips › typed name alone counts as the signature` (pgTAP)
+- `slips › signatures seen only by the family and the class's staff` (pgTAP)
+- `slips › change before the deadline only by signing again` (pgTAP)
+- `slips › signing is in the audit log` (pgTAP)
+- `slips › oversized signature refused` (API)
+- `slips › signed answer stored with the signer's account` (API)
+- `slips › another family cannot read the signature` (API)
+- `slips › teacher view shows the signature, name and time` (API)
+- `slips › signature points are whole numbers inside the box` (unit)
+- `consent › parent answers for own child (screen)`: now draws a signature with a finger, types the name and ticks the line (Playwright)
+- `consent › teacher sees who has not answered`: now also sees the signature, name and time (Playwright)
+- `slips › keyboard only: typed name signs` (Playwright)
+
 ---
 
 ## Step 5: Independent review and launch readiness

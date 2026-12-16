@@ -136,6 +136,18 @@ The owner replied "go" to the plan in `docs/PHASES.md` (step 0) with no changes.
 - Q37 PIN with no signal: off.
 - Q28 answered Tuesday 15 December 2026: "mix B And C and continue". The mix is written down in `docs/design/STEP2-MIX-BC.md`. Because the owner said "continue", the Home check runs alongside the rest of step 2b rather than blocking it: Home pictures are sent first, and later screens are adjusted if the owner asks.
 
+## J. Step 4c (Wednesday 16 December 2026)
+
+The owner asked: "okay for the permission slips after they click yes or no there needs to be a section for them to sign digitally and whats not done yet do them" (word for word in `SPEC.md`).
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 75 | Signing a permission slip | After Yes or No, a "Sign" section: draw with a finger or mouse (optional), type your full name, tick "I am the parent or guardian of <child>", then "Sign and send". Nothing counts until signed. | Owner asked for signing, 16 Dec; the details are a Claude default | Tell Claude. |
+| 76 | Signing without drawing | The typed full name alone is a signature, for everyone (not only keyboard or screen reader users), and the screen says so plainly. The teacher sees "Signed with the typed name (no drawing)". Making drawing required would shut out people who cannot draw. | Claude default, 16 Dec | Tell Claude if a drawing must be required for sighted mouse or touch users. |
+| 77 | How the drawing is kept | As stroke data (whole-number points in a 320 by 120 box, at most 40 strokes, 1,200 points, 16 KB), checked number by number on the server; drawn back as lines. No picture file is made, uploaded or opened. Safer than an image: nothing to decode, and the server can check it exactly. | Claude default, 16 Dec | Tell Claude. |
+| 78 | Changing a signed answer | Allowed up to the answer-by date, and only by signing again (the new signature replaces the old one; the audit log keeps every version). A first answer is still accepted after the answer-by date, up to the day itself, as before. | Claude default, 16 Dec | Tell Claude. |
+| 79 | Old answers | Answers given before signing existed did not have a signature, so they were removed when signing was added (only demo and test data existed). | Claude default, 16 Dec | Not to be changed. |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.

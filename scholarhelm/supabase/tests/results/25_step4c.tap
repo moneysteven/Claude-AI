@@ -1,0 +1,55 @@
+
+
+ok 1 - slips › answer needs a signature
+ok 2 - slips: the parent or guardian line must be ticked
+ok 3 - slips: a missing tick is refused
+ok 4 - slips: the typed name must be a name (letters, spaces, hyphens, apostrophes)
+ok 5 - slips: a one-letter name is refused
+ok 6 - slips: nothing is answered until it is signed
+ok 7 - slips › drawn signature checked on the server
+ok 8 - slips: a point outside the box is refused
+ok 9 - slips: a negative point is refused
+ok 10 - slips: only whole numbers
+ok 11 - slips: a stroke must have pairs of numbers
+ok 12 - slips: text in place of a number is refused
+ok 13 - slips: a single dot is not a signature
+ok 14 - slips: more than 40 strokes is refused
+ok 15 - slips: a stroke of more than 600 points is refused
+ok 16 - slips: a signature over 16 KB or 1,200 points is refused
+ok 17 - slips: a drawn signature is kept
+ok 18 - slips: the name, the parent or guardian line and the kind are stored
+ok 19 - slips: the signer's account is stored
+ok 20 - slips: the time is stored by the server
+
+ok 21 - slips › typed name alone counts as the signature
+ok 22 - slips: a typed-only signature keeps no drawing
+
+ok 23 - slips › signatures seen only by the family and the class's staff
+ok 24 - slips: the teacher sees the drawing, the account and the time
+ok 25 - slips: the class teacher reads the signed row
+
+ok 26 - slips: the school admin reads the signatures
+
+ok 27 - slips: another class's teacher reads no signatures
+
+ok 28 - slips: another family reads no signatures
+
+ok 29 - slips: a student reads no signatures, not even their own slip
+
+ok 30 - slips: another school's admin reads no signatures
+
+ok 31 - slips: another school's parent reads no signatures
+
+ok 32 - slips: the family reads its own signed answers
+ok 33 - slips: the family list shows who signed
+ok 34 - slips: a change without a new signature is refused
+ok 35 - slips: the refused change left the signed answer as it was
+ok 36 - slips › change before the deadline only by signing again
+ok 37 - slips: the new signature replaces the old one
+
+ok 38 - slips: after the answer-by date the answer cannot be changed
+ok 39 - slips: the family list says it can no longer be changed
+ok 40 - slips › signing is in the audit log
+ok 41 - slips: the audit log keeps the signature that was replaced
+ok 42 - slips: a drawn answer must have a drawing (database rule)
+1..42

@@ -51,14 +51,14 @@ reset role;
 select ok(exists (select 1 from public.notifications where user_id = tests.uid('parent_a1') and kind = 'permission_slip'), 'consent: the class''s parents are told');
 select ok(not exists (select 1 from public.notifications where user_id = tests.uid('parent_a2') and kind = 'permission_slip'), 'consent: other classes'' parents are not told');
 select tests.login('parent_a1');
-select lives_ok(format('select public.answer_permission_slip(%L, %L, true, %L)', (select id from slip), tests.uid('student_a1'), 'She has her inhaler.'),
+select lives_ok(format('select public.answer_permission_slip(%L, %L, true, %L, %L, true, %L)', (select id from slip), tests.uid('student_a1'), 'Pam Parentone', '[[10,10,40,30,80,20]]', 'She has her inhaler.'),
   'consent › parent answers for own child only');
-select throws_ok(format('select public.answer_permission_slip(%L, %L, true)', (select id from slip), tests.uid('student_a2')), 'PT403', null,
+select throws_ok(format('select public.answer_permission_slip(%L, %L, true, %L, null, true)', (select id from slip), tests.uid('student_a2'), 'Pam Parentone'), 'PT403', null,
   'consent: a parent cannot answer for another family''s child');
 select is(jsonb_array_length(public.family_permission_slips()), 1, 'consent: the parent sees the slip for their child');
 select throws_ok(format('select public.permission_slip_status(%L)', (select id from slip)), 'PT403', null, 'consent: a parent cannot see the whole class''s answers');
 select is((select count(*)::int from public.permission_slip_replies), 1, 'consent: a parent reads only their own child''s answer');
-select throws_ok(format('insert into public.permission_slip_replies (slip_id, student_id, school_id, answer, answered_by) values (%L, %L, %L, true, %L)',
+select throws_ok(format('insert into public.permission_slip_replies (slip_id, student_id, school_id, answer, answered_by, signed_name, declaration, signature_kind) values (%L, %L, %L, true, %L, ''Pam Parentone'', ''I am the parent or guardian of Sasha.'', ''typed'')',
   (select id from slip), tests.uid('student_a2'), tests.uid('school_a'), tests.uid('parent_a1')), '42501', null, 'consent: no direct writes');
 select tests.login('parent_a2');
 select is(jsonb_array_length(public.family_permission_slips()), 0, 'consent: another class''s parent does not see it');
@@ -283,7 +283,7 @@ select lives_ok(format('select public.save_report_card(%L, %L, %L, true)', tests
 select tests.login('parent_b');
 select ok(public.school_calendar(tests.uid('school_b'), (now() at time zone 'America/Jamaica')::date, (now() at time zone 'America/Jamaica')::date + 30)
           @> '[{"title": "Harvest assembly"}]', 'primary: the family sees the calendar');
-select lives_ok(format('select public.answer_permission_slip(%L, %L, true)', (select id from slip_b), tests.uid('student_b1')), 'primary: the parent answers the slip');
+select lives_ok(format('select public.answer_permission_slip(%L, %L, true, %L, null, true)', (select id from slip_b), tests.uid('student_b1'), 'Paula Primary'), 'primary: the parent answers the slip');
 select ok(public.book_meeting((select (x ->> 'slot_id')::uuid from jsonb_array_elements(public.family_meetings() -> 'free') x limit 1), tests.uid('student_b1')) is not null,
   'primary: the parent books a meeting');
 select is(public.weekly_summary() -> 'children' -> 0 ->> 'class', '1 Blue', 'primary: the weekly card shows the school''s class name');

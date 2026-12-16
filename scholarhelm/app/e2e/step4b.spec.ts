@@ -2,7 +2,7 @@
 // fresh demo load; anything a test adds is taken away at the end.
 import { expect, test } from '@playwright/test';
 import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
-import { freshPage, noSeriousA11yProblems, sql } from './step4-shared';
+import { freshPage, noSeriousA11yProblems, signSlip, sql } from './step4-shared';
 
 test.describe.serial('step 4b calendar', () => {
   test.afterAll(() => { sql(`delete from public.calendar_events where title like '%(e2e)'`); });
@@ -18,14 +18,18 @@ test.describe.serial('step 4b calendar', () => {
     await page.getByLabel('First day').fill('2026-12-16');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText('Added to the calendar.')).toBeVisible();
-    await page.locator('[data-day="2026-12-16"]').click();
+    // Today is chosen when the calendar opens; tapping a chosen day closes it, so tap only if it is not chosen.
+    const day = page.locator('[data-day="2026-12-16"]');
+    if ((await day.getAttribute('aria-pressed')) !== 'true') await day.click();
     await expect(page.locator('[data-day-panel]')).toContainText('Science fair (e2e)');
 
     await freshPage(page);
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/calendar');
-    await page.locator('[data-day="2026-12-16"]').click();
+    const day2 = page.locator('[data-day="2026-12-16"]');
+    await expect(day2).toBeVisible();
+    if ((await day2.getAttribute('aria-pressed')) !== 'true') await day2.click();
     await expect(page.locator('[data-day-panel]')).toContainText('Science fair (e2e)');
     await noSeriousA11yProblems(page);
   });
@@ -65,6 +69,8 @@ test.describe.serial('step 4b permission slips', () => {
     await noSeriousA11yProblems(page);
     await card.getByLabel('Note for the teacher (optional)').fill('Packed lunch, no nuts.');
     await card.getByRole('button', { name: /^Yes, .* may go$/ }).click();
+    // Step 4c: the answer is not sent until it is signed.
+    await signSlip(page, card, 'Andrea Demofamily');
     await expect(card.locator('[data-answer="yes"]')).toBeVisible();
   });
 
@@ -78,6 +84,10 @@ test.describe.serial('step 4b permission slips', () => {
     const pupils = Number(sql(`select count(*) from public.students s join public.classes c on c.id = s.class_id where c.name = '7A' and c.school_id = (select id from public.schools where short_code = 'DHS') and s.deleted_at is null and s.status = 'enrolled'`));
     await expect(waiting.getByRole('heading')).toHaveText(`Still waiting (${pupils - 1})`);
     await expect(page.getByText('Packed lunch, no nuts.')).toBeVisible();
+    // Step 4c: each signed answer shows the drawn signature, the name and the time.
+    const row = page.locator('[data-signed-row]').first();
+    await expect(row.getByRole('img', { name: 'Signature of Andrea Demofamily' })).toBeVisible();
+    await expect(row).toContainText(/Signed by Andrea Demofamily, \w+day \d{1,2} \w+ \d{4}, \d{1,2}:\d{2} (am|pm)/);
     await noSeriousA11yProblems(page);
     await page.getByRole('button', { name: 'Send one reminder' }).click();
     await expect(page.getByText(`Reminder sent to the families of ${pupils - 1} children.`)).toBeVisible();
@@ -90,6 +100,35 @@ test.describe.serial('step 4b permission slips', () => {
     await page.getByRole('button', { name: 'Send to parents' }).click();
     await expect(page.getByText('The slip is sent. Each parent is told in the app.')).toBeVisible();
     await expect(page.getByRole('button', { name: /Museum visit \(e2e\)/ })).toBeVisible();
+  });
+
+  test('slips › keyboard only: typed name signs', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/slips');
+    const card = page.getByRole('region', { name: /Trip to Hope Gardens \(DEMO\) · Kemar/ });
+    await expect(card.locator('[data-answer="yes"]')).toBeVisible();
+    // Change the answer with the keyboard only: No, then sign with the typed name alone.
+    await card.getByLabel('Note for the teacher (optional)').focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(card.getByRole('button', { name: /^No, .* may not go$/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    const section = card.locator('[data-sign-section]');
+    await expect(section.getByRole('heading', { name: 'Sign' })).toBeFocused();
+    await expect(section).toContainText('your typed full name then counts as your signature');
+    await page.keyboard.press('Tab');
+    await expect(section.getByLabel('Your full name')).toBeFocused();
+    await page.keyboard.type('Andrea Demofamily');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    await expect(section.getByLabel(/I am the parent or guardian of Kemar/)).toBeChecked();
+    await page.keyboard.press('Tab');
+    await expect(section.getByRole('button', { name: 'Sign and send' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(card.locator('[data-answer="no"]')).toBeVisible();
+    await expect(card).toContainText('Signed with the typed name (no drawing)');
+    await noSeriousA11yProblems(page);
   });
 });
 
@@ -275,6 +314,7 @@ test.describe.serial('step 4b primary', () => {
     await page.goto('/slips');
     const card = page.getByRole('region', { name: /Visit to the fire station \(DEMO\)/ });
     await card.getByRole('button', { name: /^Yes, .* may go$/ }).click();
+    await signSlip(page, card, 'Demo Primaryparent');
     await expect(card.locator('[data-answer="yes"]')).toBeVisible();
     // A meeting with the 3 Blue teacher.
     await page.goto('/meetings');

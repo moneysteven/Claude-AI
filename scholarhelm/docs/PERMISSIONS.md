@@ -50,7 +50,7 @@ Key: **R** read, **W** change (always through a server function), **own** themse
 | Notifications | R, W own | R, W own | R, W own | R, W own |
 | Accounts and set-up codes (step 4) | W own password with own code | W own password with own code | W own password with own code | W create parents, students and staff (invite or import, fresh sign-in), W new code; R the code once, on screen or printed slip |
 | School calendar (step 4b) | R own school (own audience) | R child's school | R school | R, W events (term dates, holidays, exams, events) |
-| Permission slips (step 4b) | no | R child's slips; W Yes or No for own child | R, W send to classes taught; R who answered; W one reminder | R school; W send to any class |
+| Permission slips (step 4b, signed since 4c) | no | R child's slips and own signed answers; W Yes or No for own child, signed (name, parent or guardian line, drawing or typed name) | R, W send to classes taught; R who answered with each signature; W one reminder | R school, with signatures; W send to any class |
 | Parent and teacher meetings (step 4b) | no | R open times at their child's school; W book with their child's teachers only (one per slot, one per teacher per child), cancel own | R, W own slots; R own bookings; W cancel | no (a school admin who also teaches uses the teacher side) |
 | Weekly summary (step 4b) | no | R child (one card each) | W "send progress to parent" for pupils taught | no |
 | Term report card (step 4b) | R own, released only | R child, released only | R pupils taught; form teacher W comment and release | R, W school |

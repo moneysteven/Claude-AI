@@ -1,7 +1,7 @@
 // Shared by the step 4 and 4b end-to-end tests.
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 const DB = process.env.SCHOLARHELM_TEST_DB_URL ?? process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 export const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'utf8' }).trim();
@@ -18,4 +18,27 @@ export async function noSeriousA11yProblems(page: Page) {
 /** Signs the current person out on this page (storage cleared), ready for the next person. */
 export async function freshPage(page: Page) {
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+}
+
+/** Step 4c: draws a short signature in the slip's sign box, types the name, ticks the line and sends. */
+export async function signSlip(page: Page, card: Locator, name: string) {
+  const section = card.locator('[data-sign-section]');
+  await expect(section.getByRole('heading', { name: 'Sign' })).toBeFocused();
+  const pad = section.locator('[data-signature-pad]');
+  // Into the middle of the screen, clear of the tab bar at the bottom.
+  await pad.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(500); // let any smooth scroll finish before reading where the box is
+  const box = await pad.boundingBox();
+  if (!box) throw new Error('No signature box');
+  // A finger on the phone: touch events through the browser's own input (CDP).
+  const cdp = await page.context().newCDPSession(page);
+  const pt = (i: number) => ({ x: box.x + box.width * (0.1 + i * 0.06), y: box.y + box.height * (0.6 + (i % 2 ? -0.25 : 0.15)) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(0)] });
+  for (let i = 1; i <= 12; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(i)] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect(pad).toHaveAttribute('data-empty', 'false');
+  await section.getByLabel('Your full name').fill(name);
+  await section.getByLabel(/I am the parent or guardian of/).check();
+  await section.getByRole('button', { name: 'Sign and send' }).click();
 }

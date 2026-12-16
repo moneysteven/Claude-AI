@@ -38,4 +38,9 @@ fourth="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" \
   node scripts/api-step4-test.mjs | tee supabase/tests/results/api-step4-tests.txt
 fifth="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ]
+# Step 4c (16 December 2026): signed permission slips, and the rest of the
+# owner's "whats not done yet" list. Needs psql.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" \
+  node scripts/api-step4c-test.mjs | tee supabase/tests/results/api-step4c-tests.txt
+sixth="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ]

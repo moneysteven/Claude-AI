@@ -402,11 +402,11 @@ A used code never works again. `people_new_setup_code(p_school, p_user)` (school
 | `school_calendar(p_school, p_from, p_to)` | anyone of that school (in the event's audience) | `[{id, from, to, kind, title, details}]`, with term starts and ends and the school's holidays added; `kind` is `term`, `holiday`, `exam` or `event` |
 | `add_calendar_event(...)`, `remove_calendar_event(p_event)` | school admin | 60 changes an hour |
 | `send_permission_slip(p_class, p_title, p_details, p_event_on, p_reply_by)` | a teacher of that class, or school admin | Notifies each family; 20 a day |
-| `answer_permission_slip(p_slip, p_student, p_yes, p_note?)` | a guardian of that child | Yes or No; can be changed until the day of the trip or activity |
+| `answer_permission_slip(p_slip, p_student, p_yes, p_signed_name, p_signature, p_declared, p_note?)` | a guardian of that child | Yes or No, **signed** (step 4c): typed full name (letters, spaces, hyphens, apostrophes; 2 to 80), `p_declared` must be true ("I am the parent or guardian of ..."), `p_signature` is the drawing as strokes `[[x, y, x, y, ...], ...]` (whole numbers, x 0 to 320, y 0 to 120, at most 40 strokes, 600 points a stroke, 1,200 points, 16 KB) or null for the typed name alone. Returns `{answer, signed_name, answered_at, signature_kind}`. A first answer is accepted until the day itself; a change only up to the answer-by date, and only with a new signature. 60 an hour |
 | `remind_permission_slip(p_slip)` | the sender | Once per slip, only to families who have not answered |
 | `staff_permission_slips(p_school)` **logged** | teacher (own classes) or admin | Slips with answer counts |
-| `permission_slip_status(p_slip)` **logged** | the sender or admin | Each child: yes, no or waiting |
-| `family_permission_slips()` **logged** | parent | Slips for their own children |
+| `permission_slip_status(p_slip)` **logged** | the class's teachers or admin | Each child: yes, no or waiting; for a signed answer the typed name, the signature strokes (or `typed`), the parent or guardian line, the time and the signer's account name |
+| `family_permission_slips()` **logged** | parent | Slips for their own children, with their signed answer and `can_answer` (false after the day itself, or after the answer-by date once answered) |
 | `open_meeting_slots(p_school, p_day, p_start, p_count, p_minutes, p_place?)` | teacher | Opens a run of slots; 30 an hour |
 | `book_meeting(p_slot, p_student, p_note?)` | a guardian of a child the teacher teaches | One booking per slot (unique index in the database: a second booking is `conflict`), one per teacher per child |
 | `cancel_meeting_booking(p_booking)`, `cancel_meeting_slot(p_slot)` | the parent who booked or the teacher | |
