@@ -332,4 +332,18 @@ export const STEP4_EN = {
   'handin.recent': 'Recent homework',
   'handin.dueOn': 'Due {date}',
   'handin.who': 'Who handed in',
+
+  // Search
+  'search.title': 'Find a student or class',
+  'search.label': 'Name, student number or class',
+  'search.helpTeacher': 'Only the pupils and classes you teach.',
+  'search.helpAdmin': 'The whole school.',
+  'search.find': 'Find',
+  'search.notDone': 'Not searched',
+  'search.students': 'Students ({n})',
+  'search.noStudents': 'No students found.',
+  'search.classes': 'Classes ({n})',
+  'search.noClasses': 'No classes found.',
+  'search.onePupil': '1 pupil',
+  'search.pupils': '{n} pupils',
 } as const;

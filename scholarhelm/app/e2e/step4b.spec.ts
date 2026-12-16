@@ -221,3 +221,28 @@ test.describe.serial('step 4b hand-in', () => {
     await noSeriousA11yProblems(page);
   });
 });
+
+test.describe('step 4b search', () => {
+  test('search › staff find student by name (screen)', async ({ page }) => {
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
+    await getThrough(page);
+    await page.goto('/more');
+    await page.getByRole('link', { name: /Find a student or class/ }).click();
+    await page.getByLabel('Name, student number or class').fill('Kemar');
+    await page.getByRole('button', { name: 'Find' }).click();
+    await expect(page.locator('[data-found-students]')).toContainText('Demofamily, Kemar');
+    await page.getByLabel('Name, student number or class').fill('7A');
+    await page.getByRole('button', { name: 'Find' }).click();
+    await expect(page.locator('[data-found-classes]')).toContainText('7A');
+    await noSeriousA11yProblems(page);
+    expect(Number(sql(`select count(*) from public.audit_log where action = 'list_open' and new_data ->> 'fn' = 'staff_search' and at > now() - interval '5 minutes'`))
+      + Number(sql(`select count(*) from public.audit_log where action = 'list_open' and note like '%staff_search%' and at > now() - interval '5 minutes'`))).toBeGreaterThan(0);
+  });
+
+  test('search › families cannot open search', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/search');
+    await expect(page.getByLabel('Name, student number or class')).toHaveCount(0);
+  });
+});

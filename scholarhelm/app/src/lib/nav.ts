@@ -95,8 +95,8 @@ export const ACADEMICS: Record<'student' | 'parent' | 'teacher' | 'school_admin'
 export const SCHOOL_LIFE: Record<'student' | 'parent' | 'teacher' | 'school_admin', string[]> = {
   student: ['/calendar', '/report'],
   parent: ['/calendar', '/summary', '/slips', '/meetings', '/report'],
-  teacher: ['/calendar', '/slips', '/meetings', '/progress', '/report'],
-  school_admin: ['/calendar', '/slips', '/report'],
+  teacher: ['/calendar', '/slips', '/meetings', '/progress', '/report', '/search'],
+  school_admin: ['/calendar', '/slips', '/report', '/search'],
 };
 
 /** Every route a role may open (tabs plus pages reached from them). */

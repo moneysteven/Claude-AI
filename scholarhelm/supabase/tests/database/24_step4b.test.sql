@@ -228,5 +228,26 @@ select throws_ok(format('select public.homework_handins(%L)', tests.uid('hw_7a')
 select tests.login('admin_b');
 select throws_ok(format('select public.homework_handins(%L)', tests.uid('hw_7a')), 'PT403', null, 'handin: another school cannot see who handed in');
 
+-- =====================================================================
+-- search › staff find student by name; families cannot
+-- =====================================================================
+select tests.login('teacher_a1');
+select ok(public.staff_search(tests.uid('school_a'), 'Parentone') -> 'students' @> jsonb_build_array(jsonb_build_object('id', tests.uid('student_a1'))),
+  'search › staff find student by name; families cannot');
+select throws_ok(format('select public.staff_search(%L, %L)', tests.uid('school_a'), 'a'), 'PT400', null, 'search: at least 2 letters');
+select ok(not (public.staff_search(tests.uid('school_a'), 'DHS-0002') -> 'students' @> jsonb_build_array(jsonb_build_object('id', tests.uid('student_a2')))),
+  'search: a teacher finds only pupils they teach');
+select ok(public.staff_search(tests.uid('school_a'), '7A') -> 'classes' @> '[{"name": "7A"}]', 'search: a teacher finds their class by name');
+select ok(not (public.staff_search(tests.uid('school_a'), '8B') -> 'classes' @> '[{"name": "8B"}]'), 'search: but not a class they do not teach');
+select ok(public.staff_search(tests.uid('school_a'), '%%') -> 'students' = '[]'::jsonb, 'search: % is a plain character, not a wildcard');
+select tests.login('admin_a');
+select ok(public.staff_search(tests.uid('school_a'), 'DHS-0002') -> 'students' @> jsonb_build_array(jsonb_build_object('id', tests.uid('student_a2'))),
+  'search: the admin searches the whole school');
+select throws_ok(format('select public.staff_search(%L, %L)', tests.uid('school_b'), 'Bree'), 'PT403', null, 'search: not another school');
+select tests.login('parent_a1');
+select throws_ok(format('select public.staff_search(%L, %L)', tests.uid('school_a'), 'Parentone'), 'PT403', null, 'search: parents cannot search');
+select tests.login('student_a1');
+select throws_ok(format('select public.staff_search(%L, %L)', tests.uid('school_a'), 'Parentone'), 'PT403', null, 'search: students cannot search');
+
 select * from finish();
 rollback;
