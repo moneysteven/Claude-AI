@@ -33,4 +33,9 @@ third="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" MAILPIT_URL="${MAILPIT_URL:-}" \
   node scripts/api-security-v3-test.mjs | tee supabase/tests/results/api-security-v3-tests.txt
 fourth="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ]
+# Step 4 (16 December 2026): accounts with set-up codes (Edge Functions
+# create_accounts and set-up), the people import, the picker. Needs psql.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" \
+  node scripts/api-step4-test.mjs | tee supabase/tests/results/api-step4-tests.txt
+fifth="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ]
