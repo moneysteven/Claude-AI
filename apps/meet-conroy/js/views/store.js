@@ -37,7 +37,7 @@ import { BOOKS, bookPDF } from './purchases.js';
 import { WHOP } from '../data.js';
 import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t)
 import { rulesFor } from '../advice.js';
-import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage, promoClash, fitPromos } from '../money.js';
+import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage, promoClash, fitPromos, isolateTitle } from '../money.js';
 export { splitSale, parsePrice };
 
 export const meta = { title: 'Storefront' };
@@ -245,7 +245,7 @@ export async function mount(root, ctx) {
         <div class="st-prod__cover">${coverHTML(p)}</div>
         <div class="st-prod__body">
           <div class="st-prod__tags">${statusPill(p)}${p.sample ? '<span class="pill pill--caps">Sample</span>' : ''}</div>
-          <h3 class="st-prod__title" id="st-p-${esc(p.id)}" translate="no">${esc(p.title)}</h3>
+          <h3 class="st-prod__title" id="st-p-${esc(p.id)}" translate="no"><bdi>${esc(p.title)}</bdi></h3>
           <p class="st-prod__kind">${esc(p.kind)} · ${esc(p.format || 'File')}</p>
           <p class="st-prod__meta"><span class="st-prod__price tnum">${esc(data.usd(p.price))}</span><span class="st-prod__sold">${soldOf(p.id) === 1 ? '1 sold' : `${soldOf(p.id)} sold`}</span></p>
           <div class="st-prod__act">
@@ -293,7 +293,7 @@ export async function mount(root, ctx) {
       const url = linkFor(p);
       return `<li class="st-link" data-id="${esc(p.id)}">
         <span class="st-link__cover">${coverHTML(p, { cls: 'st-cover--sm' })}</span>
-        <span class="st-link__body"><span class="st-link__t" translate="no">${esc(p.title)}</span><code class="st-link__url" translate="no">${esc(linkText(url))}</code></span>
+        <span class="st-link__body"><span class="st-link__t" translate="no"><bdi>${esc(p.title)}</bdi></span><code class="st-link__url" translate="no">${esc(linkText(url))}</code></span>
         <span class="st-link__act">
           <button class="btn btn--solid btn--sm" type="button" data-copy="${esc(p.id)}">${icon('copy')}<span>Copy</span></button>
           <button class="btn btn--ghost btn--sm" type="button" data-share="${esc(p.id)}">${icon('share')}<span>Share</span></button>
@@ -317,7 +317,7 @@ export async function mount(root, ctx) {
         <div class="st-co__bar"><span>${icon('lock')}Secure checkout</span><span class="st-co__by" translate="no">Whop</span></div>
         <div class="st-co__shop"><span class="st-co__mono" aria-hidden="true" translate="no">${esc(ctx.business.monogram(biz.name))}</span><span class="st-co__name" translate="no">${esc(biz.name)}</span></div>
         <div class="st-co__cover">${coverHTML(p)}</div>
-        <p class="st-co__title"${p.placeholder ? '' : ' translate="no"'}>${esc(p.title)}</p>
+        <p class="st-co__title"${p.placeholder ? '' : ' translate="no"'}><bdi>${esc(p.title)}</bdi></p>
         <p class="st-co__promise"${p.placeholder ? '' : ' translate="no"'}>${esc(firstSentence(p.desc) || t('What your buyer gets, in one line.'))}</p>
         <p class="st-co__price tnum">${esc(data.usd(p.price))}</p>
         <ul class="st-co__get" role="list">
@@ -342,8 +342,8 @@ export async function mount(root, ctx) {
     return `<ul class="st-sales__list" role="list">${sales.map((s, i) => `
       <li class="st-sale"${i >= cut ? ' hidden' : ''}>
         <span class="st-sale__av" aria-hidden="true" translate="no">${esc(initials(s.buyer))}</span>
-        <span class="st-sale__body"><span class="st-sale__who" translate="no">${esc(s.buyer)}</span>
-          <span class="st-sale__what"><span translate="no">${esc(s.title)}</span> · <time datetime="${esc(s.date)}">${esc(data.relDay(s.date))}</time></span></span>
+        <span class="st-sale__body"><span class="st-sale__who" translate="no"><bdi>${esc(s.buyer)}</bdi></span>
+          <span class="st-sale__what"><bdi translate="no">${esc(s.title)}</bdi> · <time datetime="${esc(s.date)}">${esc(data.relDay(s.date))}</time></span></span>
         <span class="st-sale__amt tnum">${esc(data.usd(s.price))}</span>
         <span class="st-sale__st">${s.status === 'paid'
           ? `<span class="pill pill--success">${icon('check-circle')}Paid · confirmed by Whop</span>`
@@ -546,7 +546,7 @@ export async function mount(root, ctx) {
         ${navigator.share ? `<button class="btn btn--ghost btn--block" type="button" data-native>${icon('share')}<span>More ways to share</span></button>` : ''}
       </div>`;
     const s = ui.openSheet({ title: p.title, eyebrow: 'Share your payment link', body, size: 'sm', className: 'st-sheet' });
-    s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
+    isolateTitle(s, p.title);
     body.querySelector('[data-copy-msg]').addEventListener('click', () => copyText(msg, 'Message copied'));
     body.querySelector('[data-native]')?.addEventListener('click', async () => { try { await navigator.share({ title: p.title, text: msg }); } catch (e) {} });
   }

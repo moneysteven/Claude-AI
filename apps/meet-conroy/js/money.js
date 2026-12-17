@@ -554,6 +554,13 @@ async function copyText(text, okMsg) {
   toast(t('Press and hold the link to copy it'), { icon: 'info' });
   return false;
 }
+/** A sheet titled with something a person typed (a link or product title): kept as written (never translated) and
+ *  isolated in <bdi>, so "Box braids." keeps its full stop at the end in a right-to-left page (fix batch 2, U7). */
+export function isolateTitle(s, text) {
+  const h = s && s.sheet && s.sheet.querySelector('.sheet__title'); if (!h) return;
+  const b = document.createElement('bdi'); b.textContent = String(text ?? '');
+  h.setAttribute('translate', 'no'); h.replaceChildren(b);
+}
 function openLinkShare(l) {
   const msg = shareText(l), body = document.createElement('div');
   body.className = 'mo-share';
@@ -567,7 +574,7 @@ function openLinkShare(l) {
     </div>
     <p class="small muted">${esc(t('It goes from your phone. Meet Conroy never sends it for you.'))}</p>`;
   const s = sheet({ title: l.title, eyebrow: t('Share your payment link'), body, size: 'sm', className: 'mo-sheet' });
-  s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
+  isolateTitle(s, l.title);
   body.querySelector('[data-copy-msg]').addEventListener('click', () => copyText(msg, 'Message copied'));
   body.querySelector('[data-native]')?.addEventListener('click', async () => { try { await navigator.share({ title: l.title, text: msg }); } catch (e) {} });
   return s;
@@ -605,7 +612,7 @@ function openLinkQR(l, bizId) {
     return { filename: `${base}.png`, mime: 'image/png', data: png };
   }, { name: t('QR code for {title}', { title: l.title }) })));
   const s = sheet({ title: l.title, eyebrow: t('Payment link · QR code'), body: el, size: 'md', className: 'mo-sheet' });
-  s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
+  isolateTitle(s, l.title);
   s.closed.then(() => { gone = true; });
   return s;
 }

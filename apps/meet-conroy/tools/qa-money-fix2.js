@@ -2,10 +2,12 @@
 // before the fix (the review's screenshots in scratchpad money/review) and passing after. Run through tools/qa.js
 // (node tools/qa.js --r2=money-fix2), which passes its helpers in. CommonJS.
 //
-//   U6   phones: "How payments work" sits right under the quick actions (it opens there); 5 customers, then "Show all"
+//   U6   phones and tablets (375, 768): "How payments work" sits right under the quick actions (it opens there); 5
+//        customers, then "Show all"
 //        laptops: it stays the open side card beside the tabs
 //   U7   Arabic: a typed name ending in a full stop keeps the stop at its end (Money, today's receipts, Quotes & Invoices,
-//        Conroy's receipt card)
+//        Conroy's receipt card, Storefront's sales); a link title ending in one too, in its row and as the title of its
+//        Sales, More, Share and QR sheets
 //   U8   Get paid with Whop: no "including to Jamaican bank accounts"; a separate "Coming when Whop allows it" row
 //   U9   a business without Whop set up sees "Set up Whop first" in place of Withdraw (its button opens Get paid);
 //        with US$0 Withdraw is off and says "Nothing to withdraw yet."; money.withdraw() refuses without Whop
@@ -39,13 +41,14 @@ module.exports = async function moneyFix2(h) {
   };
   // U7: every shown text that is a typed name ending in a full stop ("Monique B.") must keep the stop at its end. For a
   // name in Latin letters that is to the right of its first letter, whatever the page's direction. → the names drawn wrong
-  const badStops = (page, sel) => page.evaluate(s => {
-    const bad = [], seen = [];
+  // (rx: another typed text to look for, such as a link title ending in a full stop)
+  const badStops = (page, sel, rx = null) => page.evaluate(([s, src]) => {
+    const bad = [], seen = [], want = src ? new RegExp(src) : /^[A-Z][A-Za-z'-]+(?: [A-Z][A-Za-z'-]+)* [A-Z]\.$/;
     document.querySelectorAll(s).forEach(root => {
       const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let n = tw.nextNode(); n; n = tw.nextNode()) {
         const v = n.nodeValue, m = v.trim();
-        if (!/^[A-Z][A-Za-z'-]+(?: [A-Z][A-Za-z'-]+)* [A-Z]\.$/.test(m)) continue;
+        if (!want.test(m)) continue;
         const i0 = v.indexOf(m), iz = i0 + m.length - 1, r = document.createRange();
         r.setStart(n, i0); r.setEnd(n, i0 + 1); const a = r.getBoundingClientRect();
         r.setStart(n, iz); r.setEnd(n, iz + 1); const z = r.getBoundingClientRect();
@@ -55,10 +58,10 @@ module.exports = async function moneyFix2(h) {
       }
     });
     return { bad: [...new Set(bad)], seen: seen.length };
-  }, sel);
+  }, [sel, rx ? rx.source : null]);
 
   /* ================================================================ U6 · "How payments work" near the top on phones; 5 customers */
-  for (const w of [375, 1440]) {
+  for (const w of [375, 768, 1440]) {
     const where = `fix U6 How payments work @${w}`;
     console.log(`\n# ${where}`);
     const ctx = await newContext(browser, w);
@@ -114,6 +117,27 @@ module.exports = async function moneyFix2(h) {
       const b = await badStops(page, '.sheet-layer.is-open');
       check(b.seen >= 3 && !b.bad.length, where, `Receipts for today's sales: ${b.seen} names (${b.bad.join(', ') || 'none wrong'})`);
       await closeSheets(page);
+      // a link title typed with a full stop: in the list, and as the title of its Sales, More, Share and QR sheets
+      const LT = 'Silk press and trim.', LTX = /^Silk press and trim\.$/;
+      const made = await M(page, 'makeLink', { title: LT, priceCents: 2500 });
+      if (made && made.ok) {
+        await hashGo(page, 'money?tab=more'); await hashGo(page, 'money');
+        const row = `#view [data-link="${made.link.id}"]`;
+        const l0 = await badStops(page, row, LTX);
+        const sheets = [];
+        for (const k of ['sales', 'more', 'share', 'qr']) {
+          await page.click(`${row} [data-lk="${k}"]`); await openSheet(page); await page.waitForTimeout(250);
+          const r = await badStops(page, '.sheet-layer.is-open .sheet__title', LTX);
+          sheets.push(`${k}: ${r.seen ? (r.bad.length ? 'wrong' : 'right') : 'not seen'}`);
+          await closeSheets(page);
+        }
+        check(l0.seen >= 1 && !l0.bad.length && sheets.every(x => /right$/.test(x)), where, `the link "${LT}": its row ${l0.seen ? (l0.bad.length ? 'wrong' : 'right') : 'not seen'}; sheet titles ${sheets.join(', ')}`);
+      } else problem(where, `could not make a link to test (${JSON.stringify(made)})`);
+      // Storefront: the sales list and the share sheet of a product
+      await hashGo(page, 'store'); await page.waitForTimeout(400);
+      await page.evaluate(() => document.querySelectorAll('#view .st-sale[hidden]').forEach(e => { e.hidden = false; }));
+      const sf = await badStops(page, '#view .st-sales__list');
+      check(sf.seen >= 5 && !sf.bad.length, where, `Storefront sales: ${sf.seen} names (${sf.bad.join(', ') || 'none wrong'})`);
       await hashGo(page, 'invoice?id=R-0002&from=money'); await page.waitForTimeout(500);
       const c = await badStops(page, '#view');
       check(c.seen >= 2 && !c.bad.length, where, `Quotes & Invoices: ${c.seen} names (${c.bad.join(', ') || 'none wrong'})`);

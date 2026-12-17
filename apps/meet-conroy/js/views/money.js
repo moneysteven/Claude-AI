@@ -480,8 +480,7 @@ export async function mount(root, ctx) {
     const body = list.length ? `<ul class="mo-list" role="list">${list.map(s => `<li class="mo-item"><div class="mo-item__main"><p class="mo-item__t">${nm(s.buyer)} <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
         <p class="mo-item__s"><span class="tnum">${day(s.paidAt.slice(0, 10))}</span> · <span>${tr(M.STATUS_WORDS[s.status] || 'Paid')}</span></p></div></li>`).join('')}</ul>`
       : `<p class="mo-empty">${tr('No sales with this link yet.')}</p>`;
-    const s = openSheet({ title: l.title, eyebrow: t('Sales with this link'), body, size: 'sm', className: 'mo-sheet' });
-    s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
+    M.isolateTitle(openSheet({ title: l.title, eyebrow: t('Sales with this link'), body, size: 'sm', className: 'mo-sheet' }), l.title);
   }
   async function stopLinkFlow(l) {
     const ok = await M.confirmSheet({ title: t('Stop this link?'), eyebrow: t('Payment link'), body: `<p>${tr('People who open it can no longer pay. Sales made with it stay.')}</p><p class="small muted">${nm(l.title)}</p>`,
@@ -496,7 +495,7 @@ export async function mount(root, ctx) {
     const foot = `<button class="btn btn--danger btn--block" type="button" data-stop>${icon('close')}<span>${tr('Stop this link')}</span></button>
       <button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Close')}</button>`;
     const s = openSheet({ title: l.title, eyebrow: t('Payment link'), body, foot, size: 'sm', className: 'mo-sheet' });
-    s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
+    M.isolateTitle(s, l.title);
     s.foot.querySelector('[data-stop]').addEventListener('click', () => { s.close('stop'); stopLinkFlow(l); });
   }
   async function makeSaleReceipt(sale) {
