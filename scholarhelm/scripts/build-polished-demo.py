@@ -822,6 +822,9 @@ _js = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_
 _css = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_CSS)
 if "</script" in _js.lower() or "</style" in _css.lower():
     fail("[r5 parts] a part closes its own tag")
+# Owner comment, 17 December 2026: the Settings button on the welcome screen opened nothing
+# (with no role the screen was forced back to "Who are you?"). Settings now opens before a role is picked.
+rep("v19 settings before a role", '    if (!S.role) S.tab = "role";', '    if (!S.role && S.tab !== "settings") S.tab = "role";')
 rep("r5 parts JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
 rep("r5 parts CSS", "\n</style>\n\n<header", "\n" + _css + "</style>\n\n<header")
 
