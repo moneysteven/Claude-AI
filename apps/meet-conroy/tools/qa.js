@@ -40,7 +40,7 @@
 // QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2]   only the static + round 2 (+ round 3) checks
 // Money (docs/CHANGES-2026-12-16.md, --r2=money): #money in every route × width pass; the Storefront top without the fee
 // line while "Meet Conroy fee (8%)" still explains each sale; locked on arrival (no balance, payout or card markup in the
 // page); no code → "Keep Money private"; the PIN pad every time (5 wrong → the 30 s wait); the password for password
@@ -2392,9 +2392,11 @@ async function moneyFlows(browser, base, url) {
           const rfW = await page.$eval('.sheet-layer.is-open .sheet', e => !!e.querySelector('.mo-whopline'));
           check(rfW, where, 'the refund sheet names Whop');
           await page.click('.sheet-layer.is-open [data-rf="part"]');
-          await page.fill('#mo-rf-amt', '99999'); await page.click('.sheet-layer.is-open [data-go]'); await page.waitForTimeout(250);
-          const e1 = await page.$eval('#mo-rf-amt-e', e => e.textContent.trim());
-          check(/Use an amount from US\$0\.01 up to US\$/.test(e1), where, `a part refund above the sale is refused ("${e1}")`);
+          await page.fill('#mo-rf-amt', '99999'); await page.waitForTimeout(250);
+          // fix batch 2, U11: the button keeps saying "Refund" and stays off; the line under the amount says how much can go back
+          const e1 = await page.evaluate(() => { const b = document.querySelector('.sheet-layer.is-open [data-go]');
+            return { msg: document.getElementById('mo-rf-amt-e')?.textContent.trim() || '', label: b?.textContent.replace(/\s+/g, ' ').trim() || '', off: !!b?.disabled }; });
+          check(/You can refund up to US\$/.test(e1.msg) && e1.label === 'Refund' && e1.off, where, `a part refund above the sale is refused: [${e1.label}] off, "${e1.msg}"`);
           await page.click('.sheet-layer.is-open [data-rf="all"]'); await page.click('.sheet-layer.is-open [data-go]');
           const done = await page.waitForFunction(id => /Refunded \(Sample\)/.test(document.querySelector(`#view [data-sale="${id}"]`)?.textContent || ''), saleId, { timeout: 5000 }).then(() => true, () => false);
           check(done, where, 'Refund all → the sale says "Refunded (Sample)"');
@@ -2408,8 +2410,8 @@ async function moneyFlows(browser, base, url) {
         return { on: s.querySelectorAll('input[type=checkbox]:checked').length, all: s.querySelector('[data-all]').disabled, has: /Has R-\d{4}/.test(s.textContent) }; });
       check(td.on >= 3 && td.all && td.has, where, `today's sales: ${td.on} ticked, "One receipt for all of them" off for different buyers, "Has R-…" on a sale with a receipt`);
       await page.click('.sheet-layer.is-open [data-td-make]');
-      await page.waitForSelector('.sheet-layer.is-open [data-td-done] .dl', { timeout: 6000 }).catch(() => {});
-      const z = await grab(page, () => page.click('.sheet-layer.is-open [data-td-done] .dl'), where, "Receipts for today's sales · ZIP", 'zip');
+      await page.waitForSelector('.sheet-layer.is-open [data-td-done] [data-td-all]', { timeout: 6000 }).catch(() => {});
+      const z = await grab(page, () => page.click('.sheet-layer.is-open [data-td-done] [data-td-all]'), where, "Receipts for today's sales · ZIP", 'zip');
       if (z && JSZip) {
         const zip = await JSZip.loadAsync(z.buf), files = Object.values(zip.files).filter(f => !f.dir);
         const sizes = await Promise.all(files.map(f => f.async('uint8array').then(u => u.length)));
@@ -2496,8 +2498,12 @@ async function moneyFlows(browser, base, url) {
         check(lkT.feeAbove && /8%/.test(lkT.fee) && lkT.whop, where, 'the 8% fee note sits above the price; the sheet names Whop');
         check(lkT.soon.length === 2 && lkT.soon.every(s => /Coming when Whop allows it/.test(s)), where, `pause and pick-how-many say "Coming when Whop allows it" (${lkT.soon.join(' | ')})`);
         await page.click('.sheet-layer.is-open [data-make]');
-        const made = await page.waitForSelector('#view .mo-link', { timeout: 6000 }).then(() => true, () => false);
+        const made = await page.waitForSelector('#view .mo-link', { state: 'attached', timeout: 6000 }).then(() => true, () => false);
         check(made, where, 'US$9.00 is accepted and the link is listed');
+        // fix batch 2, U12: the sheet stays open on the new link (Copy, WhatsApp, Share, QR); [Done] closes it
+        const doneStep = await page.waitForSelector('.sheet-layer.is-open [data-lk-done] [data-done="copy"]', { timeout: 4000 }).then(() => true, () => false);
+        check(doneStep, where, 'after [Make the link] the sheet shows the new link with Copy, WhatsApp, Share and QR');
+        if (doneStep) { await page.waitForTimeout(400); await page.click('.sheet-layer.is-open .sheet__foot [data-sheet-close]'); await page.waitForSelector('.sheet-layer', { state: 'detached', timeout: 4000 }).catch(() => {}); }
         if (made) {
           await page.waitForTimeout(500);
           const lurl = await page.$eval('#view .mo-link .mo-url', e => 'https://' + e.textContent.trim());
@@ -2976,6 +2982,9 @@ async function moneyFlows(browser, base, url) {
     // fix batch 1 (the 16 December review): one check per finding, tools/qa-money-fix.js
     const fixQA = path.join(__dirname, 'qa-money-fix.js');
     if (want('money-fix') && fs.existsSync(fixQA)) await require(fixQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
+    // fix batch 2 (the 16 December review, U6-U17): tools/qa-money-fix2.js
+    const fix2QA = path.join(__dirname, 'qa-money-fix2.js');
+    if (want('money-fix2') && fs.existsSync(fix2QA)) await require(fix2QA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */
     for (const w of R2ONLY ? [] : [375, 1440]) {

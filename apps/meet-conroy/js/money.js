@@ -254,7 +254,9 @@ function getPaidSheet(id) {
   return new Promise(resolve => {
     const lines = [
       'Sell with your own Checkout Page, payment links, QR codes, "Pay now" buttons and an e-book Storefront.',
-      'See what you\'ve earned and withdraw it through Whop, including to Jamaican bank accounts, right here in the app.',
+      // "including to Jamaican bank accounts" is not confirmed with Whop yet (Confirm with Whop item 17), so it sits
+      // in its own "Coming when Whop allows it" line below until Whop confirms it (fix batch 2, U8)
+      'See what you\'ve earned and withdraw it through Whop, right here in the app.',
       'Whop, Inc., a separate company from Meet Conroy, will confirm your ID through Sumsub, a verification company, and check your bank details before it pays you.',
       'Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.',
     ];
@@ -266,6 +268,7 @@ function getPaidSheet(id) {
         ${lines.map(l => `<li>${esc(t(l))}</li>`).join('')}
         <li>${esc(t('Each sale: 8% Meet Conroy fee + {fee}. Lowest price: US$9.', { fee: WHOP.processingFee }))}</li>
       </ol>
+      <p class="mo-soonrow"><span>${esc(t('Payouts to Jamaican bank accounts'))}</span><span class="pill pill--quiet">${esc(t(SOON))}</span></p>
       <label class="mo-check mo-getpaid__agree"><input type="checkbox" data-agree-box>
         <span class="mo-check__box" aria-hidden="true">${icon('check', { stroke: 3 })}</span>
         <span><strong>${esc(t('I understand and agree.'))}</strong> ${esc(t("I agree to Whop's Terms and Privacy Policy and Meet Conroy's Terms, and I agree that Whop and its partners may check my ID and payment details."))}</span></label>
@@ -277,14 +280,17 @@ function getPaidSheet(id) {
         <p><strong>${esc(t('Fees:'))}</strong> ${esc(t("8% Meet Conroy fee + {fee} per sale. Lowest price US$9, so you always keep more than the fees. Whop's payout fees apply when you withdraw.", { fee: WHOP.processingFee }))}</p>
         <p class="small">${ownerLink('Whop Terms')} · ${ownerLink('Whop Privacy Policy')} · ${ownerLink('Sumsub Privacy Notice')} · ${esc(t('Meet Conroy Terms'))} · ${esc(t('Meet Conroy Privacy Policy'))}</p>
       </div>`;
-    const foot = `<button class="btn btn--gold btn--lg btn--block" type="button" data-continue disabled>${esc(t('Continue'))}</button>
+    const foot = `<button class="btn btn--gold btn--lg btn--block" type="button" data-continue disabled aria-describedby="mo-gp-hint">${esc(t('Continue'))}</button>
+      <p class="hint mo-getpaid__hint" id="mo-gp-hint">${esc(t('Tick the box above to continue.'))}</p>
       <div class="mo-getpaid__row">
         <button class="btn btn--ghost" type="button" data-more aria-expanded="false" aria-controls="mo-gp-more">${esc(t('Learn more'))}</button>
         <button class="btn btn--quiet" type="button" data-sheet-close>${esc(t('Not now'))}</button></div>`;
     const s = sheet({ title: t('Get paid with Whop'), eyebrow: t('Payments by Whop'), body, foot, size: 'md', className: 'mo-sheet mo-gp' });
     let agreed = false;
     const box = body.querySelector('[data-agree-box]'), go = s.foot.querySelector('[data-continue]'), more = s.foot.querySelector('[data-more]');
-    box.addEventListener('change', () => { go.disabled = !box.checked; });
+    const hint = s.foot.querySelector('#mo-gp-hint');
+    // the greyed Continue says why it is off: "Tick the box above to continue." (fix batch 2, U17)
+    box.addEventListener('change', () => { go.disabled = !box.checked; hint.hidden = box.checked; });
     more.addEventListener('click', () => {
       const p = body.querySelector('#mo-gp-more'), open = p.hidden;
       p.hidden = !open; more.setAttribute('aria-expanded', String(open));
@@ -610,6 +616,48 @@ export function linkActions(id, { bizId = null } = {}) {
   return { copy: () => copyText(l.url, 'Link copied'), share: () => { openLinkShare(l); }, qr: () => { openLinkQR(l, bizId); } };
 }
 
+// The maker's last step: the sheet stays open on the new link with Copy, WhatsApp, Share and QR, like Conroy's
+// link card, so the next step is in view (fix batch 2, U12). A typed title sits in <bdi> so it reads right in Arabic.
+function linkDone(s, l, bizId, note = '') {
+  const what = `<bdi translate="no">${esc(l.title)}</bdi> · ${esc(fmtUSD(l.priceCents))}${l.billing === 'monthly' ? ` ${esc(t('a month'))}` : ''}`;
+  const title = s.sheet.querySelector('.sheet__title');
+  if (title) { title.textContent = t('Payment link ready.'); title.removeAttribute('translate'); }
+  const form = s.body.querySelector('form');
+  const done = document.createElement('div');
+  done.className = 'mo-done'; done.dataset.lkDone = '';
+  done.innerHTML = `
+    <p class="mo-done__what">${what}</p>
+    ${note ? `<p class="small muted">${esc(note.trim())}</p>` : ''}
+    <p class="label" id="mo-done-url-l">${esc(t('Your payment link'))}</p>
+    <p class="mo-done__url" aria-labelledby="mo-done-url-l"><code translate="no" data-done-url>${esc(l.url)}</code></p>
+    <div class="mo-done__btns">
+      <button class="btn btn--gold btn--block" type="button" data-done="copy">${icon('copy')}<span>${esc(t('Copy link'))}</span></button>
+      <a class="btn btn--solid btn--block" href="https://wa.me/?text=${encodeURIComponent(shareText(l))}" target="_blank" rel="noopener" data-done="whatsapp">${icon('message-share')}<span>${esc(t('Send on WhatsApp'))}</span></a>
+      <button class="btn btn--ghost btn--block" type="button" data-done="share">${icon('share')}<span>${esc(t('Share'))}</span></button>
+      <button class="btn btn--ghost btn--block" type="button" data-done="qr">${icon('qr')}<span>${esc(t('QR code'))}</span></button>
+    </div>
+    <p class="small muted">${esc(t('It goes from your phone. Meet Conroy never sends it for you.'))}</p>
+    <p class="mo-whopline small">${icon('shield')}<span>${esc(t(WHOP_LINE))}</span></p>`;
+  if (form) form.replaceWith(done); else s.body.replaceChildren(done);
+  s.foot.innerHTML = `<button class="btn btn--quiet btn--block" type="button" data-sheet-close>${esc(t('Done'))}</button>`;
+  done.addEventListener('click', e => {
+    const b = e.target.closest('[data-done]'); if (!b) return;
+    if (b.dataset.done === 'copy') copyText(l.url, 'Link copied');
+    else if (b.dataset.done === 'share') openLinkShare(l);
+    else if (b.dataset.done === 'qr') openLinkQR(l, bizId);
+  });
+  s.body.scrollTop = 0;
+  requestAnimationFrame(() => done.querySelector('[data-done="copy"]')?.focus({ preventScroll: true }));
+  toast(t('Payment link ready.') + note, { tone: 'success', icon: 'link' });
+  announce(t('Payment link ready.') + note);
+  // the button that opened the maker may have been redrawn with the list: land on the new link instead of nowhere
+  s.closed.then(() => {
+    const a = document.activeElement;
+    if (a && a !== document.body && a.isConnected) return;
+    const row = document.querySelector(`[data-link="${CSS.escape(l.id)}"]`);
+    (row?.querySelector('button:not([disabled])') || row)?.focus({ preventScroll: false });
+  });
+}
 /** The link maker sheet ("New payment link"). prefill has makeLink's fields. → Promise<Link|null> */
 export function openLinkMaker(prefill = {}) {
   return (async () => {
@@ -691,10 +739,9 @@ export function openLinkMaker(prefill = {}) {
           return;
         }
         made = r.link;
-        s.close('made');
         const note = r.leftOutOf?.length ? ` ${t('{codes} won’t lower this one, so it never goes below US$9.', { codes: r.leftOutOf.join(', ') })}` : '';
-        toast(t('Payment link ready.') + note, { tone: 'success', icon: 'link' });
-        announce(t('Payment link ready.') + note);
+        resolve(made); // the list behind the sheet shows the new link straight away
+        linkDone(s, made, b.id, note);
       });
       s.closed.then(() => resolve(made));
     });
@@ -1010,11 +1057,13 @@ export function answerDispute(saleId, { accept = false, text = '' } = {}) {
   sSave(id, st);
   return { ok: true, sale: salesOf(id).find(x => x.id === saleId), sample: true };
 }
-/** → { ok: true, sample: true } (nothing paid out) | { ok: false, error: 'locked'|'amount', message } */
+/** → { ok: true, sample: true } (nothing paid out) | { ok: false, error: 'locked'|'not-ready'|'amount', message } */
 export function withdraw({ amountCents } = {}) {
   if (!open()) return LOCKED;
+  // nothing to pay out to before Get paid with Whop is set up (fix batch 2, U9)
+  if (!whopReady(business.active().id)) return { ok: false, error: 'not-ready', message: 'Set up Whop first to withdraw.' };
   const b = balance(), amt = int(amountCents);
-  if (!Number.isFinite(amt) || amt < 1 || amt > b.availableCents) return { ok: false, error: 'amount', message: b.availableCents ? 'Use an amount up to {max}.' : 'There is nothing to withdraw yet.', vars: { max: fmtUSD(b.availableCents) } };
+  if (!Number.isFinite(amt) || amt < 1 || amt > b.availableCents) return { ok: false, error: 'amount', message: b.availableCents ? 'Use an amount up to {max}.' : 'Nothing to withdraw yet.', vars: { max: fmtUSD(b.availableCents) } };
   return { ok: true, sample: true };
 }
 

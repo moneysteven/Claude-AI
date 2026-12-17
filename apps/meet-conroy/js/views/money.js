@@ -34,6 +34,11 @@ document.addEventListener('mc:view', e => { lastView = e.detail?.id || null; });
 const TABS = ['paid', 'locked', 'more'];
 const tr = (s, v) => esc(t(s, v));                                    // translated, then escaped (values may be typed by a person)
 const usd = c => `<bdi class="tnum">${esc(M.fmtUSD(c))}</bdi>`;
+// a name or title a person typed, isolated so its own direction holds in a right-to-left page: "Monique B." keeps its
+// full stop at the end in Arabic (U7). Escaped first, always.
+const nm = s => `<bdi translate="no">${esc(s)}</bdi>`;
+// a translated sentence with one typed value in it: the sentence is escaped, the value is escaped and isolated (U7)
+const trn = (s, key, val, vars = {}) => esc(t(s, { ...vars, [key]: '\uE000' })).replace('\uE000', nm(val));
 const day = iso => (iso ? esc(fmtDate(iso, { day: 'numeric', month: 'short' })) : '');
 const SALE_PILL = { paid: 'pill--success', waiting: 'pill--warn', refunded: 'pill--quiet', 'part-refunded': 'pill--warn', disputed: 'pill--danger' };
 const LINK_PILL = { active: ['Active', 'pill--success'], ended: ['Ended', 'pill--quiet'], 'sold-out': ['Sold out', 'pill--warn'], stopped: ['Stopped', 'pill--quiet'] };
@@ -42,18 +47,24 @@ const PAYOUT_WORDS = { paid: [() => t('Paid'), 'pill--success'], 'on-its-way': [
 const TX_WORDS = { done: [() => t('Done'), 'pill--quiet'], pending: [() => t('Pending'), 'pill--warn'], declined: [() => t('Declined'), 'pill--danger'] };
 
 /* "More from Whop" (D3.12): what it is, and where it stands in Meet Conroy. */
+// Instant payout waits on Whop (payout fees and timing: Confirm with Whop 6), so it is "Coming when Whop allows it" here
+// and in the Withdraw sheet alike (U10).
 const MORE = {
   now: ['Payment links', 'Receipts', 'Invoices with a Whop pay link', 'Your Whop balance', 'Payout history', 'Withdraw through Whop',
     'Payout method through Whop', 'Whop card: look, freeze and spending', 'Refunds', 'Disputes: answer in text', 'Promo codes', 'Customers'],
   next: ['Monthly memberships: pause, cancel, extend', 'Sales reports and exports', 'Affiliates', 'Reviews', 'Shipping for physical items',
-    'Card spending limits', 'Dispute photos', 'Instant payout'],
+    'Card spending limits', 'Dispute photos'],
   wait: ['Several items in one link (cart)', 'Pausing a link', 'Letting buyers pick how many', 'Whop cards for sellers in your country',
     'Apple Pay and Google Pay for the card', 'Marking an invoice paid in cash inside Whop', 'Paying your Meet Conroy plan from your Whop balance',
-    "Re-sending Whop's receipt email"],
+    "Re-sending Whop's receipt email", 'Instant payout'],
 };
-const MORE_STATUS = { now: ['In Meet Conroy now', 'pill--success'], next: ['Coming next', 'pill--gold'], wait: ['Waiting on Whop', 'pill--quiet'] };
-const MORE_SAYS = {
-  now: 'You can do this in Money now. Whop does the work behind it.',
+// An "In Meet Conroy now" row opens the feature itself (U13), in the same order as MORE.now: the link maker, a section
+// of Get paid, the invoice with a Whop pay link, or a card behind the code (asked first, as everywhere).
+const MORE_OPEN = ['link', ['paid', 'mo-rc-h'], 'invoice', ['locked', 'mo-bal-h'], ['locked', 'mo-pay-h'], 'withdraw',
+  ['locked', 'mo-pay-h'], ['locked', 'mo-card-h'], ['locked', 'mo-ref-h'], ['locked', 'mo-ref-h'], ['paid', 'mo-pr-h'], ['paid', 'mo-cu-h']];
+// [group heading, row pill, pill colour]
+const MORE_STATUS = { now: ['In Meet Conroy now', 'In Meet Conroy now', 'pill--success'], next: ['Coming next', 'Coming next', 'pill--gold'], wait: ['Waiting on Whop', M.soonWords, 'pill--quiet'] };
+const MORE_SAYS = {                                                   // "now" rows open the feature itself (U13)
   next: 'Meet Conroy will add this next.',
   wait: 'Meet Conroy will add this when Whop allows it.',
 };
@@ -62,7 +73,7 @@ export async function mount(root, ctx) {
   const biz = ctx.biz || business.active(), sample = M.isSampleBiz(biz.id), today = jaToday(), arrived = lastView !== 'money';
   const pwAcct = (() => { try { return password.uses(password.currentId()); } catch (e) { return false; } })();
   let tab = TABS.includes(ctx.params.get('tab')) ? ctx.params.get('tab') : 'paid';
-  let showAllSales = false;
+  let showAllSales = false, showAllCustomers = false;
   const unbinds = { paid: [], locked: [] };
   const sig = { signal: ctx.signal };
   root.dataset.tab = tab;
@@ -86,6 +97,20 @@ export async function mount(root, ctx) {
   </section>
 
   <div class="mo-layout">
+    <section class="card mo-how" aria-labelledby="mo-how-h">
+      <p class="eyebrow eyebrow--gold">${tr('The fee, explained once')}</p>
+      <h2 class="mo-how__h" id="mo-how-h" data-how-h>${tr('How payments work')}</h2>
+      <div class="mo-how__body" id="mo-how-body">
+        <ol class="mo-how__list" role="list">
+          <li>${tr('Your buyer pays through Whop.')}</li>
+          <li>${tr("Meet Conroy's fee is 8% of each sale. There's no minimum fee.")}</li>
+          <li>${tr("Whop's processing fee: {fee}.", { fee: WHOP.processingFee })}</li>
+          <li>${tr('The rest goes to your Whop balance. You withdraw it through Whop.')}</li>
+          <li>${tr('The lowest price is US$9, so you always keep more than the fees.')}</li>
+        </ol>
+        <p class="mo-how__whop">${icon('shield')}<span>${tr(M.WHOP_LINE)}</span></p>
+      </div>
+    </section>
     <div class="mo-main">
       <div class="tabs mo-tabs" role="tablist" aria-label="${tr('Money')}">
         <button class="tab" type="button" role="tab" id="mo-t-paid" aria-controls="mo-p-paid" data-tab="paid">${tr('Get paid')}</button>
@@ -96,23 +121,27 @@ export async function mount(root, ctx) {
       <section class="tab-panel mo-panel" id="mo-p-locked" role="tabpanel" aria-labelledby="mo-t-locked" tabindex="0"></section>
       <section class="tab-panel mo-panel" id="mo-p-more" role="tabpanel" aria-labelledby="mo-t-more" tabindex="0"></section>
     </div>
-    <aside class="card mo-how" aria-labelledby="mo-how-h">
-      <p class="eyebrow eyebrow--gold">${tr('The fee, explained once')}</p>
-      <h2 class="mo-how__h" id="mo-how-h">${tr('How payments work')}</h2>
-      <ol class="mo-how__list" role="list">
-        <li>${tr('Your buyer pays through Whop.')}</li>
-        <li>${tr("Meet Conroy's fee is 8% of each sale. There's no minimum fee.")}</li>
-        <li>${tr("Whop's processing fee: {fee}.", { fee: WHOP.processingFee })}</li>
-        <li>${tr('The rest goes to your Whop balance. You withdraw it through Whop.')}</li>
-        <li>${tr('The lowest price is US$9, so you always keep more than the fees.')}</li>
-      </ol>
-      <p class="mo-how__whop">${icon('shield')}<span>${tr(M.WHOP_LINE)}</span></p>
-    </aside>
   </div>`;
 
   const $ = s => root.querySelector(s);
   const panels = { paid: $('#mo-p-paid'), locked: $('#mo-p-locked'), more: $('#mo-p-more') };
   fitDisplay($('.mo-title'));
+
+  /* ---------------------------------------------------------------- "How payments work" (U6) */
+  // Phones and tablets: right under the quick actions, as one row that opens (a disclosure button inside the heading),
+  // so the fee is explained near the top without pushing the tabs down. Laptops (1280+): the open side card beside the
+  // tabs, with a plain heading. The words are the same in both.
+  const wide = window.matchMedia('(min-width: 1280px)');
+  function paintHow() {
+    const h = $('[data-how-h]'), body = $('#mo-how-body'), title = tr('How payments work');
+    if (wide.matches) { h.innerHTML = title; body.hidden = false; return; }
+    const open = h.querySelector('button')?.getAttribute('aria-expanded') === 'true';
+    h.innerHTML = `<button class="mo-how__btn" type="button" aria-expanded="${open}" aria-controls="mo-how-body"><span>${title}</span>${icon('chevron-down', { cls: 'mo-how__chev' })}</button>`;
+    body.hidden = !open;
+    h.querySelector('button').addEventListener('click', e => { const b = e.currentTarget, now = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(now)); body.hidden = !now; });
+  }
+  paintHow();
+  wide.addEventListener('change', paintHow, sig);
 
   /* ---------------------------------------------------------------- set-up card (D1.2) */
   function renderSetup() {
@@ -139,7 +168,7 @@ export async function mount(root, ctx) {
       const sold = l.limit != null ? tr('{n} of {max} sold', { n: l.sold, max: l.limit }) : tr('{n} sold', { n: l.sold });
       return `<li class="mo-item mo-link" data-link="${esc(l.id)}">
         <div class="mo-item__main">
-          <p class="mo-item__t" translate="no">${esc(l.title)}</p>
+          <p class="mo-item__t" translate="no">${nm(l.title)}</p>
           <p class="mo-item__s">${usd(l.priceCents)} · <span>${tr(M.billingWords(l))}</span> · <span class="tnum">${sold}</span>${l.endsOn ? ` · <span>${tr('Ends {date}', { date: fmtDate(l.endsOn, { day: 'numeric', month: 'short' }) })}</span>` : ''}</p>
           <p class="mo-item__s"><code class="mo-url" translate="no">${esc(l.url.replace(/^https:\/\//, ''))}</code></p>
         </div>
@@ -161,12 +190,12 @@ export async function mount(root, ctx) {
   function saleRow(s) {
     const refundedWord = s.status === 'refunded' ? (sample ? 'Refunded (Sample)' : 'Refunded') : s.status === 'part-refunded' ? (sample ? 'Part refunded (Sample)' : 'Part refunded') : M.STATUS_WORDS[s.status];
     const link = s.linkId ? M.listLinks({ bizId: biz.id }).find(l => l.id === s.linkId) : null;
-    const items = s.items.map(i => `${i.qty} × ${i.title}`).join(', ');
+    const items = s.items.map(i => `${i.qty} × ${nm(i.title)}`).join(', ');
     return `<li class="mo-item mo-sale" data-sale="${esc(s.id)}">
       <div class="mo-item__main">
-        <p class="mo-item__t"><span translate="no">${esc(s.buyer)}</span> <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
-        <p class="mo-item__s" translate="no">${esc(items)}</p>
-        <p class="mo-item__s"><span>${tr('Yours after the 8% fee')}</span>: ${usd(s.afterFeeCents)} · <span class="tnum">${day(s.paidAt.slice(0, 10))}</span>${link ? ` · <span>${tr('From the link {title}', { title: link.title })}</span>` : ''}</p>
+        <p class="mo-item__t">${nm(s.buyer)} <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
+        <p class="mo-item__s" translate="no">${items}</p>
+        <p class="mo-item__s"><span>${tr('Yours after the 8% fee')}</span>: ${usd(s.afterFeeCents)} · <span class="tnum">${day(s.paidAt.slice(0, 10))}</span>${link ? ` · <span>${trn('From the link {title}', 'title', link.title)}</span>` : ''}</p>
         ${s.dispute && s.dispute.state === 'open' ? `<p class="mo-item__warn">${icon('alert')}<span>${tr("The buyer's bank is asking about this sale. Answer by {date}.", { date: fmtDate(s.dispute.answerBy, { day: 'numeric', month: 'short' }) })}</span></p>` : ''}
       </div>
       <div class="mo-item__tags"><span class="pill ${SALE_PILL[s.status] || ''}">${tr(refundedWord)}</span></div>
@@ -192,7 +221,7 @@ export async function mount(root, ctx) {
     const list = M.listReceipts({ bizId: biz.id });
     const rows = list.slice(0, 12).map(r => `<li class="mo-item mo-rcpt" data-rcpt="${esc(r.id)}">
         <div class="mo-item__main">
-          <p class="mo-item__t"><button class="mo-item__link" type="button" data-rc="open"><span class="tnum" translate="no">${esc(r.id)}</span> · <span translate="no">${esc(r.buyer)}</span></button> <span class="mo-item__amt"><bdi class="tnum">${esc(M.fmtIn(r.totalCents, r.currency))}</bdi></span></p>
+          <p class="mo-item__t"><button class="mo-item__link" type="button" data-rc="open"><span class="tnum" translate="no">${esc(r.id)}</span> · ${nm(r.buyer)}</button> <span class="mo-item__amt"><bdi class="tnum">${esc(M.fmtIn(r.totalCents, r.currency))}</bdi></span></p>
           <p class="mo-item__s"><span>${tr(M.PAID_BY_WORDS[r.paidBy] || 'Other')}</span> · <span class="tnum">${day(r.paidOn)}</span> · <span>${tr(r.items.length === 1 ? '1 item' : '{n} items', { n: r.items.length })}</span></p>
         </div>
         <div class="mo-item__tags">${r.sample ? `<span class="pill pill--caps">${tr('Sample')}</span>` : ''}${r.by === 'conroy' ? `<span class="pill pill--quiet">${tr('Made by Conroy')}</span>` : ''}</div>
@@ -243,9 +272,10 @@ export async function mount(root, ctx) {
   }
   function customersHTML() {
     const list = M.listCustomers({ bizId: biz.id });
-    const rows = list.slice(0, 20).map(c => `<li class="mo-item mo-cust">
+    const shown = showAllCustomers ? list : list.slice(0, 5);
+    const rows = shown.map(c => `<li class="mo-item mo-cust">
         <div class="mo-item__main">
-          <p class="mo-item__t" translate="no">${esc(c.name)}</p>
+          <p class="mo-item__t" translate="no">${nm(c.name)}</p>
           <p class="mo-item__s"><span>${tr(c.count === 1 ? '1 purchase' : '{n} purchases', { n: c.count })}</span> · ${usd(c.totalCents)} · <span>${tr('Last {date}', { date: fmtDate(c.last, { day: 'numeric', month: 'short' }) })}</span></p>
           ${c.email || c.phone ? `<p class="mo-item__s" translate="no">${esc([c.email, c.phone].filter(Boolean).join(' · '))}</p>` : ''}
         </div>
@@ -253,7 +283,9 @@ export async function mount(root, ctx) {
       </li>`).join('');
     return `<section class="mo-sec" aria-labelledby="mo-cu-h">
       ${secHead('mo-cu-h', 'Customers')}
-      ${list.length ? `<ul class="mo-list" role="list">${rows}</ul>` : `<p class="mo-empty">${icon('users')}<span>${tr('The people who buy from you show here.')}</span></p>`}
+      ${list.length ? `<ul class="mo-list" role="list">${rows}</ul>
+        ${list.length > shown.length ? `<button class="btn btn--quiet btn--sm mo-more" type="button" data-act="all-customers">${tr('Show all {n} customers', { n: list.length })}</button>` : ''}`
+        : `<p class="mo-empty">${icon('users')}<span>${tr('The people who buy from you show here.')}</span></p>`}
     </section>`;
   }
   function renderPaid() {
@@ -295,12 +327,21 @@ export async function mount(root, ctx) {
       </dl>
     </section>`;
   }
-  function payoutsHTML(p) {
+  // U9: Withdraw only where it can work. Whop not set up: "Set up Whop first to withdraw." with [Get paid with Whop] in its
+  // place. Set up with nothing available: Withdraw is off, and the line beside it says why.
+  function withdrawHTML(p, b) {
+    if (!p.connected) return `<div class="mo-pay__cta"><p class="small muted" id="mo-wd-why">${tr('Set up Whop first to withdraw.')}</p>
+      <button class="btn btn--gold" type="button" data-act="setup" aria-describedby="mo-wd-why">${tr('Get paid with Whop')}</button></div>`;
+    if (!(b.availableCents > 0)) return `<div class="mo-pay__cta"><button class="btn btn--gold" type="button" data-act="withdraw" disabled aria-describedby="mo-wd-why">${icon('arrow-up-right')}<span>${tr('Withdraw')}</span></button>
+      <p class="small muted" id="mo-wd-why">${tr('Nothing to withdraw yet.')}</p></div>`;
+    return `<button class="btn btn--gold" type="button" data-act="withdraw">${icon('arrow-up-right')}<span>${tr('Withdraw')}</span></button>`;
+  }
+  function payoutsHTML(p, b) {
     const rows = p.list.map(x => { const [w, c] = PAYOUT_WORDS[x.status] || PAYOUT_WORDS.paid; return `<li class="mo-item">
         <div class="mo-item__main"><p class="mo-item__t">${usd(x.amountCents)}</p><p class="mo-item__s"><span class="tnum">${day(x.date)}</span> · <span>${tr('To your bank account')}</span></p></div>
         <div class="mo-item__tags"><span class="pill ${c}">${esc(w())}</span></div></li>`; }).join('');
     return `<section class="card mo-pay" data-mo-payouts aria-labelledby="mo-pay-h">
-      <div class="mo-sec__head"><h2 class="mo-sec__h" id="mo-pay-h">${tr('Payouts')}</h2><button class="btn btn--gold" type="button" data-act="withdraw">${icon('arrow-up-right')}<span>${tr('Withdraw')}</span></button></div>
+      <div class="mo-sec__head"><h2 class="mo-sec__h" id="mo-pay-h">${tr('Payouts')}</h2>${withdrawHTML(p, b)}</div>
       ${rows ? `<ul class="mo-list" role="list">${rows}</ul>` : `<p class="mo-empty">${icon('money')}<span>${tr('Your payouts from Whop show here.')}</span></p>`}
       <div class="mo-pay__method"><div><h3 class="mo-h3">${tr('Payout method')}</h3><p class="small muted">${tr("Set up and change it on Whop's secure screen.")}</p></div>
         <button class="btn btn--ghost btn--sm" type="button" data-act="payout-method">${tr("Open Whop's payout screen (Sample)")}</button></div>
@@ -319,7 +360,7 @@ export async function mount(root, ctx) {
     }
     const k = c.card, frozen = k.status === 'frozen', pct = k.monthLimitCents ? Math.min(100, Math.round(k.spentThisMonthCents * 100 / k.monthLimitCents)) : 0;
     const rows = (tx.list || []).map(x => { const [w, cl] = TX_WORDS[x.status] || TX_WORDS.done; return `<li class="mo-item">
-        <div class="mo-item__main"><p class="mo-item__t" translate="no">${esc(x.merchant)}</p><p class="mo-item__s">${day(x.date)}</p></div>
+        <div class="mo-item__main"><p class="mo-item__t" translate="no">${nm(x.merchant)}</p><p class="mo-item__s">${day(x.date)}</p></div>
         <div class="mo-item__tags"><span class="mo-item__amt">${usd(x.amountCents)}</span><span class="pill ${cl}">${esc(w())}</span></div></li>`; }).join('');
     return `<section class="card mo-card" data-mo-card aria-labelledby="mo-card-h">
       <div class="mo-sec__head"><h2 class="mo-sec__h" id="mo-card-h">${tr('Whop card')}</h2>${c.sample ? `<span class="pill pill--caps">${tr('Sample')}</span>` : ''}</div>
@@ -339,13 +380,20 @@ export async function mount(root, ctx) {
     </section>`;
   }
   function refundsHTML() {
-    const list = M.listSales({ bizId: biz.id, limit: 500 }).filter(s => s.dispute || s.refundedCents > 0);
+    const all = M.listSales({ bizId: biz.id, limit: 500 }), list = all.filter(s => s.dispute || s.refundedCents > 0);
+    // U16: the newest sales that can be refunded, each with [Refund], right here (Money is already open)
+    const can = all.filter(s => (s.status === 'paid' || s.status === 'part-refunded') && !(s.dispute && s.dispute.state === 'open')).slice(0, 3);
+    const canRows = can.map(s => `<li class="mo-item" data-sale="${esc(s.id)}">
+        <div class="mo-item__main"><p class="mo-item__t">${nm(s.buyer)} <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
+          <p class="mo-item__s"><span class="tnum">${day(s.paidAt.slice(0, 10))}</span>${s.refundedCents ? ` · <span>${tr('Refunded {amount}', { amount: M.fmtUSD(s.refundedCents) })}</span>` : ''}</p></div>
+        <div class="mo-item__act"><button class="btn btn--ghost btn--sm" type="button" data-sl="refund">${tr('Refund')}</button></div>
+      </li>`).join('');
     const rows = list.map(s => {
       const open = s.dispute && s.dispute.state === 'open';
       const word = s.dispute ? (s.dispute.state === 'open' ? t('Disputed') : s.dispute.state === 'sent' ? t('Your side was sent (Sample)') : t('Accepted (Sample)'))
         : s.status === 'refunded' ? t('Refunded (Sample)') : t('Part refunded (Sample)');
       return `<li class="mo-item" data-sale="${esc(s.id)}">
-        <div class="mo-item__main"><p class="mo-item__t"><span translate="no">${esc(s.buyer)}</span> <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
+        <div class="mo-item__main"><p class="mo-item__t">${nm(s.buyer)} <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
           ${open ? `<p class="mo-item__warn">${icon('alert')}<span>${tr("The buyer's bank is asking about this sale. Answer by {date}.", { date: fmtDate(s.dispute.answerBy, { day: 'numeric', month: 'short' }) })}</span></p>`
             : s.refundedCents ? `<p class="mo-item__s">${tr('Refunded {amount}', { amount: M.fmtUSD(s.refundedCents) })}</p>` : ''}</div>
         <div class="mo-item__tags"><span class="pill ${open ? 'pill--danger' : 'pill--quiet'}">${esc(word)}</span></div>
@@ -356,7 +404,10 @@ export async function mount(root, ctx) {
     return `<section class="card mo-ref" data-mo-refunds aria-labelledby="mo-ref-h">
       <div class="mo-sec__head"><h2 class="mo-sec__h" id="mo-ref-h">${tr('Refunds and disputes')}</h2></div>
       ${rows ? `<ul class="mo-list" role="list">${rows}</ul>` : `<p class="mo-empty">${tr('No refunds or disputes.')}</p>`}
-      <p class="small muted">${tr('Refund a sale from the sales list under Get paid. Whop emails the buyer about the refund.')}</p>
+      ${can.length ? `<h3 class="mo-h3" id="mo-ref-can-h">${tr('Refund a sale')}</h3>
+        <ul class="mo-list" role="list" aria-labelledby="mo-ref-can-h">${canRows}</ul>
+        ${all.length > can.length ? `<button class="btn btn--quiet btn--sm mo-more" type="button" data-act="to-sales">${tr('Show all {n} sales', { n: all.length })}</button>` : ''}` : ''}
+      <p class="small muted">${tr('Whop emails the buyer about the refund.')}</p>
     </section>`;
   }
   function renderLocked() {
@@ -366,20 +417,20 @@ export async function mount(root, ctx) {
     const b = M.balance(), po = M.payouts(), c = M.card(), tx = M.cardTransactions({ limit: 10 });
     if (!b.ok || !po.ok || !c.ok) { p.innerHTML = lockHTML(); return; }
     p.innerHTML = `
-      <div class="mo-open"><p class="mo-open__t" role="status">${icon('check-circle')}<span>${tr('Unlocked. Locks after 2 minutes without use.')}</span></p>
+      <div class="mo-open"><p class="mo-open__t" role="status" tabindex="-1">${icon('check-circle')}<span>${tr('Unlocked. Locks after 2 minutes without use.')}</span></p>
         <button class="btn btn--quiet btn--sm" type="button" data-act="lock-now">${icon('lock')}<span>${tr('Lock now')}</span></button></div>
       ${st.how === 'none' ? `<p class="mo-warn">${icon('alert')}<span>${tr('No code on this device.')}</span><a class="btn btn--ghost btn--sm" href="#account">${tr('Set one')}</a></p>` : ''}
-      <div class="mo-grid">${balanceHTML(b)}${payoutsHTML(po)}${cardHTML(c, tx)}${refundsHTML()}</div>`;
+      <div class="mo-grid">${balanceHTML(b)}${payoutsHTML(po, b)}${cardHTML(c, tx)}${refundsHTML()}</div>`;
   }
 
   /* ---------------------------------------------------------------- More from Whop */
   function renderMore() {
     panels.more.innerHTML = `
       <p class="mo-more__lead">${tr('Everything else Whop does for sellers, and where it stands in Meet Conroy.')}</p>
-      ${Object.keys(MORE).map(k => { const [w, c] = MORE_STATUS[k]; return `<section class="mo-sec" aria-labelledby="mo-more-${k}">
+      ${Object.keys(MORE).map(k => { const [w, pw, c] = MORE_STATUS[k]; return `<section class="mo-sec" aria-labelledby="mo-more-${k}">
         <div class="mo-sec__head"><h2 class="mo-sec__h" id="mo-more-${k}">${tr(w)}</h2></div>
         <ul class="mo-list mo-list--more" role="list">${MORE[k].map((name, i) => `<li><button class="list-row mo-more__row" type="button" data-more="${k}:${i}">
-          <span class="list-row__body"><span class="list-row__title">${tr(name)}</span></span><span class="pill ${c}">${tr(w)}</span>${icon('chevron-right', { cls: 'mo-chev' })}</button></li>`).join('')}</ul>
+          <span class="list-row__body"><span class="list-row__title">${tr(name)}</span></span><span class="pill ${c}">${tr(pw)}</span>${icon('chevron-right', { cls: 'mo-chev' })}</button></li>`).join('')}</ul>
       </section>`; }).join('')}
       <p class="mo-whopline small">${icon('shield')}<span>${tr(M.WHOP_LINE)}</span></p>`;
   }
@@ -413,7 +464,7 @@ export async function mount(root, ctx) {
   document.addEventListener('mc:money', e => {
     if (!root.isConnected) return;
     const d = e.detail || {};
-    if (d.setUp) { renderSetup(); renderPaid(); return; }
+    if (d.setUp) { renderSetup(); renderPaid(); renderLocked(); return; }
     renderLocked();
     if (d.unlocked === false) announce(t('Money locked'));
   }, sig);
@@ -426,14 +477,14 @@ export async function mount(root, ctx) {
   const lockedNow = () => { toast(t('Money locked. Unlock it to carry on.'), { icon: 'lock' }); };
   function linkSalesSheet(l) {
     const list = M.listSales({ bizId: biz.id, limit: 500 }).filter(s => (l.fromStore ? !s.linkId && s.items[0] && s.items[0].title === l.title : s.linkId === l.id));
-    const body = list.length ? `<ul class="mo-list" role="list">${list.map(s => `<li class="mo-item"><div class="mo-item__main"><p class="mo-item__t"><span translate="no">${esc(s.buyer)}</span> <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
+    const body = list.length ? `<ul class="mo-list" role="list">${list.map(s => `<li class="mo-item"><div class="mo-item__main"><p class="mo-item__t">${nm(s.buyer)} <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
         <p class="mo-item__s"><span class="tnum">${day(s.paidAt.slice(0, 10))}</span> · <span>${tr(M.STATUS_WORDS[s.status] || 'Paid')}</span></p></div></li>`).join('')}</ul>`
       : `<p class="mo-empty">${tr('No sales with this link yet.')}</p>`;
     const s = openSheet({ title: l.title, eyebrow: t('Sales with this link'), body, size: 'sm', className: 'mo-sheet' });
     s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
   }
   async function stopLinkFlow(l) {
-    const ok = await M.confirmSheet({ title: t('Stop this link?'), eyebrow: t('Payment link'), body: `<p>${tr('People who open it can no longer pay. Sales made with it stay.')}</p><p class="small muted" translate="no">${esc(l.title)}</p>`,
+    const ok = await M.confirmSheet({ title: t('Stop this link?'), eyebrow: t('Payment link'), body: `<p>${tr('People who open it can no longer pay. Sales made with it stay.')}</p><p class="small muted">${nm(l.title)}</p>`,
       confirm: t('Stop the link'), cancel: t('Keep it'), danger: true });
     if (!ok) return;
     if (M.stopLink(l.id, { bizId: biz.id })) { toast(t('Link stopped.'), { tone: 'success', icon: 'check' }); renderPaid(); }
@@ -450,7 +501,7 @@ export async function mount(root, ctx) {
   }
   async function makeSaleReceipt(sale) {
     const ok = await M.confirmSheet({ title: t('Make a receipt for this sale?'), eyebrow: t('Receipts'),
-      body: `<p><span translate="no">${esc(sale.buyer)}</span> · ${usd(sale.totalCents)}</p><p class="small muted">${tr('Paid by card through Whop. You can download it or send it from your phone.')}</p>`,
+      body: `<p>${nm(sale.buyer)} · ${usd(sale.totalCents)}</p><p class="small muted">${tr('Paid by card through Whop. You can download it or send it from your phone.')}</p>`,
       confirm: t('Make the receipt'), cancel: t('Not now') });
     if (!ok) return;
     const r = M.receiptsForSales([sale.id], { bizId: biz.id });
@@ -465,7 +516,7 @@ export async function mount(root, ctx) {
     const body = document.createElement('form');
     body.className = 'mo-refund'; body.noValidate = true; body.id = 'mo-rf-form';
     body.innerHTML = `
-      <p><span translate="no">${esc(sale.buyer)}</span> · ${usd(sale.totalCents)}${sale.refundedCents ? ` · <span>${tr('Refunded {amount}', { amount: M.fmtUSD(sale.refundedCents) })}</span>` : ''}</p>
+      <p>${nm(sale.buyer)} · ${usd(sale.totalCents)}${sale.refundedCents ? ` · <span>${tr('Refunded {amount}', { amount: M.fmtUSD(sale.refundedCents) })}</span>` : ''}</p>
       <div class="seg mo-seg" role="radiogroup" aria-label="${tr('How much')}">
         <button type="button" role="radio" data-rf="all" aria-checked="true" tabindex="0">${tr('Refund all')}</button>
         <button type="button" role="radio" data-rf="part" aria-checked="false" tabindex="-1">${tr('Refund part')}</button></div>
@@ -476,18 +527,38 @@ export async function mount(root, ctx) {
         <textarea class="textarea" id="mo-rf-why" rows="2" maxlength="200" translate="no"></textarea></div>
       <p class="small muted">${tr('Whop emails the buyer about the refund.')}</p>
       <p class="mo-whopline small">${icon('shield')}<span>${tr(M.WHOP_LINE)}</span></p>`;
-    const foot = `<button class="btn btn--danger btn--lg btn--block" type="submit" form="mo-rf-form" data-go>${tr('Refund {amount}', { amount: M.fmtUSD(left) })}</button>
+    const foot = `<button class="btn btn--danger btn--lg btn--block" type="submit" form="mo-rf-form" data-go aria-describedby="mo-rf-amt-e">${tr('Refund {amount}', { amount: M.fmtUSD(left) })}</button>
       <button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Keep the sale')}</button>`;
     const s = M.guardSheet(openSheet({ title: t('Refund this sale'), eyebrow: sample ? t('Payments by Whop · Sample') : t('Payments by Whop'), body, foot, size: 'sm', className: 'mo-sheet' }));
     let part = false;
     const go = s.foot.querySelector('[data-go]'), amtIn = body.querySelector('#mo-rf-amt'), err = body.querySelector('#mo-rf-amt-e');
     // js/amount.js reads it: "4,5" is US$4.50 (it was read as US$45.00), F4
     const amount = () => { if (!part) return left; const r = M.parseAmount(amtIn.value); return r.ok ? r.cents : NaN; };
-    const label = () => { const a = amount(); go.textContent = t('Refund {amount}', { amount: Number.isFinite(a) && a > 0 ? M.fmtUSD(a) : '' }).trim(); };
+    // U11: the button only ever names an amount that can be refunded; otherwise it says "Refund", is off, and the line
+    // under the field says why ("You can refund up to US$20.00."). A half-typed "12." is not called wrong while the person
+    // is still typing; once they leave the field it is.
+    let typing = false;
+    const why = () => {
+      if (!part) return '';
+      const raw = amtIn.value.trim(), a = amount();
+      if (!raw) return '';
+      if (!Number.isFinite(a)) return typing && /[.,]$/.test(raw) ? '' : t(M.AMOUNT_FORMAT_MESSAGE);
+      if (a > left) return t('You can refund up to {left}.', { left: M.fmtUSD(left) });
+      if (a < 1) return t('Use an amount from US$0.01 up to {left}.', { left: M.fmtUSD(left) });
+      return '';
+    };
+    const label = () => {
+      const a = amount(), fine = Number.isFinite(a) && a >= 1 && a <= left, msg = why();
+      go.textContent = fine ? t('Refund {amount}', { amount: M.fmtUSD(a) }) : t('Refund');
+      go.disabled = !fine;
+      err.textContent = msg;
+      if (msg) amtIn.setAttribute('aria-invalid', 'true'); else amtIn.removeAttribute('aria-invalid');
+    };
     const segs = [...body.querySelectorAll('[data-rf]')];
     const pick = b => { part = b.dataset.rf === 'part'; segs.forEach(x => { const on = x === b; x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; }); body.querySelector('[data-rf-amount]').hidden = !part; if (part) amtIn.focus(); label(); };
     segs.forEach((b, i) => { b.addEventListener('click', () => pick(b)); b.addEventListener('keydown', e => { const rtl = document.documentElement.dir === 'rtl'; const d = { ArrowRight: rtl ? -1 : 1, ArrowDown: 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = segs[(i + d + segs.length) % segs.length]; n.focus(); pick(n); }); });
-    amtIn.addEventListener('input', () => { err.textContent = ''; amtIn.removeAttribute('aria-invalid'); label(); });
+    amtIn.addEventListener('input', () => { typing = true; label(); });
+    amtIn.addEventListener('change', () => { typing = false; label(); });
     body.addEventListener('submit', e => {
       e.preventDefault();
       const a = amount();
@@ -503,7 +574,7 @@ export async function mount(root, ctx) {
   async function disputeFlow(sale, accept) {
     if (!M.lockState().unlocked) { const ok = await unlock('Type your code to answer this dispute.', { show: false }); if (!ok) return; }
     if (accept) {
-      const ok = await M.confirmSheet({ title: t('Accept this dispute?'), eyebrow: t('Payments by Whop'), body: `<p>${tr('The money stays with the buyer.')}</p><p class="small muted"><span translate="no">${esc(sale.buyer)}</span> · ${usd(sale.totalCents)}</p>`,
+      const ok = await M.confirmSheet({ title: t('Accept this dispute?'), eyebrow: t('Payments by Whop'), body: `<p>${tr('The money stays with the buyer.')}</p><p class="small muted">${nm(sale.buyer)} · ${usd(sale.totalCents)}</p>`,
         confirm: t('Accept it'), cancel: t('Not now'), danger: true, guard: true });
       if (!ok) return;
       const r = M.answerDispute(sale.id, { accept: true });
@@ -515,7 +586,7 @@ export async function mount(root, ctx) {
     body.className = 'mo-dispute'; body.noValidate = true; body.id = 'mo-dp-form';
     body.innerHTML = `
       <p>${tr("The buyer's bank is asking about this sale. Answer by {date}.", { date: fmtDate(sale.dispute.answerBy, { day: 'numeric', month: 'short' }) })}</p>
-      <p class="small muted"><span translate="no">${esc(sale.buyer)}</span> · ${usd(sale.totalCents)}</p>
+      <p class="small muted">${nm(sale.buyer)} · ${usd(sale.totalCents)}</p>
       <div class="field"><label class="label" for="mo-dp-text">${tr('What happened, in your own words')}</label>
         <textarea class="textarea" id="mo-dp-text" rows="5" maxlength="2000" translate="no" aria-describedby="mo-dp-e"></textarea>
         <p class="mo-err" id="mo-dp-e" role="status" aria-live="polite"></p></div>
@@ -532,6 +603,8 @@ export async function mount(root, ctx) {
   }
   function withdrawFlow() {
     const b = M.balance(); if (!b.ok) { lockedNow(); return; }
+    if (!M.whopReady(biz.id)) { toast(t('Set up Whop first to withdraw.'), { icon: 'info' }); return; }            // U9
+    if (!(b.availableCents > 0)) { toast(t('Nothing to withdraw yet.'), { icon: 'info' }); return; }
     const body = document.createElement('form');
     body.className = 'mo-withdraw'; body.noValidate = true; body.id = 'mo-wd-form';
     body.innerHTML = `
@@ -587,7 +660,7 @@ export async function mount(root, ctx) {
         ${sales.map(s => { const can = !s.receiptId && s.status !== 'waiting' && s.status !== 'refunded'; return `<label class="mo-check${can ? '' : ' is-off'}">
           <input type="checkbox" value="${esc(s.id)}" data-buyer="${esc(s.buyer.toLowerCase())}" ${can ? 'checked' : 'disabled'}>
           <span class="mo-check__box" aria-hidden="true">${icon('check', { stroke: 3 })}</span>
-          <span class="mo-check__t"><span translate="no">${esc(s.buyer)}</span> · ${usd(s.totalCents)}
+          <span class="mo-check__t">${nm(s.buyer)} · ${usd(s.totalCents)}
             ${s.receiptId ? `<span class="pill pill--quiet">${tr('Has {id}', { id: s.receiptId })}</span>` : s.status === 'waiting' ? `<span class="pill pill--warn">${tr('Waiting')}</span>` : ''}</span></label>`; }).join('')}
       </fieldset>
       <div class="field"><span class="label" id="mo-td-how">${tr('How many receipts')}</span>
@@ -618,10 +691,20 @@ export async function mount(root, ctx) {
       const made = r.receipts.map(x => x.id), done = body.querySelector('[data-td-done]');
       body.querySelectorAll('fieldset, .field').forEach(n => { n.hidden = true; });
       done.hidden = false;
+      // U14: every new receipt can go straight to its buyer (WhatsApp, Email, the phone's Share); the one file holds them all
       done.innerHTML = `<p class="mo-today__ok">${icon('check-circle')}<span>${made.length === 1 ? tr('Made {id}.', { id: made[0] }) : tr('Made {n} receipts: {ids}.', { n: made.length, ids: made.join(', ') })}</span></p>
-        ${made.length === 1 ? dlButton({ label: t('Download PDF'), variant: 'gold', size: 'lg', block: true }) : dlButton({ label: t('Save all in one file'), format: 'ZIP', variant: 'gold', size: 'lg', block: true })}`;
+        ${made.length === 1 ? dlButton({ label: t('Download PDF'), variant: 'gold', size: 'lg', block: true, attrs: 'data-td-all' }) : dlButton({ label: t('Save all receipts in one file'), format: 'ZIP', variant: 'gold', size: 'lg', block: true, attrs: 'data-td-all' })}
+        <ul class="mo-list mo-today__rcpts" role="list">${r.receipts.map(x => `<li class="mo-today__rc" data-rcpt="${esc(x.id)}">
+          <p class="mo-today__rc-t"><span class="tnum" translate="no">${esc(x.id)}</span> · ${nm(x.buyer)} · <span class="mo-item__amt"><bdi class="tnum">${esc(M.fmtIn(x.totalCents, x.currency))}</bdi></span></p>
+          <div class="mo-today__rc-act" role="group" aria-label="${tr('Send or download {id}', { id: x.id })}">
+            <button class="btn btn--ghost btn--sm" type="button" data-rc="whatsapp">${icon('message-share')}<span>${tr('WhatsApp')}</span></button>
+            <button class="btn btn--ghost btn--sm" type="button" data-rc="email">${icon('mail')}<span>${tr('Email')}</span></button>
+            <button class="btn btn--ghost btn--sm" type="button" data-rc="device">${icon('share')}<span>${tr('Share')}</span></button>
+          </div></li>`).join('')}</ul>
+        <p class="small muted">${tr('It goes from your phone. Meet Conroy never sends it for you.')}</p>`;
       s.foot.innerHTML = `<button class="btn btn--quiet btn--block" type="button" data-sheet-close>${tr('Done')}</button>`;
-      const dl = done.querySelector('.dl');
+      done.addEventListener('click', ev => { const b = ev.target.closest('[data-rc]'); if (b) M.shareReceipt(b.closest('[data-rcpt]').dataset.rcpt, b.dataset.rc, { bizId: biz.id }); });
+      const dl = done.querySelector('[data-td-all]');
       unbind = bindDownload(dl, () => (made.length === 1 ? M.receiptFile(made[0], { bizId: biz.id }) : M.receiptsZip(made, { bizId: biz.id })), { name: made.length === 1 ? `${t('Receipt')} ${made[0]}` : t("Today's receipts") });
       dl.focus();
       announce(t('Receipts ready.'));
@@ -702,10 +785,28 @@ export async function mount(root, ctx) {
     }
     renderPaid();
   }
+  // a section of the page, in view and focused (its heading), on the tab that holds it (U13)
+  function showSection(key, id) {
+    if (tab !== key) selectTab(TABS.indexOf(key));
+    const h = root.querySelector(`#${id}`); if (!h) return;
+    h.setAttribute('tabindex', '-1');
+    h.scrollIntoView({ block: 'start' });
+    h.focus({ preventScroll: true });
+  }
+  async function openFeature(i) {
+    const to = MORE_OPEN[i];
+    if (to === 'link') { M.openLinkMaker().then(l => { if (l && root.isConnected) renderPaid(); }); return; }
+    if (to === 'invoice') { invoiceWithWhop(); return; }
+    const [key, id] = to === 'withdraw' ? ['locked', 'mo-pay-h'] : to;
+    if (key === 'locked' && !M.lockState().unlocked) { const ok = await unlock('', { show: false }); if (!ok || !root.isConnected) return; }
+    showSection(key, id);
+    if (to === 'withdraw' && M.whopReady(biz.id)) { const b = M.balance(); if (b.ok && b.availableCents > 0) withdrawFlow(); }
+  }
   function moreSheet(key) {
     const [k, i] = key.split(':'), name = MORE[k] && MORE[k][+i];
     if (!name) return;
-    const [w, c] = MORE_STATUS[k];
+    if (k === 'now') { openFeature(+i); return; }                                   // U13: open the feature itself
+    const [, w, c] = MORE_STATUS[k];
     openSheet({ title: t(name), eyebrow: t('More from Whop'), size: 'sm', className: 'mo-sheet',
       body: `<p><span class="pill ${c}">${tr(w)}</span></p><p>${tr(MORE_SAYS[k])}</p><p class="mo-whopline small">${icon('shield')}<span>${tr('Provided by Whop')}. ${tr(M.WHOP_LINE)}</span></p>`,
       foot: `<button class="btn btn--solid btn--block" type="button" data-sheet-close>${tr('Got it')}</button>` });
@@ -723,8 +824,10 @@ export async function mount(root, ctx) {
       if (act === 'link') { M.openLinkMaker().then(l => { if (l && root.isConnected) { renderPaid(); if (tab !== 'paid') selectTab(0); } }); return; }
       if (act === 'today') return todaySheet();
       if (act === 'invoice') return invoiceWithWhop();
-      if (act === 'setup') { M.openGetPaid({ bizId: biz.id }).then(() => { if (root.isConnected) { renderSetup(); renderPaid(); } }); return; }
+      if (act === 'setup') { M.openGetPaid({ bizId: biz.id }).then(() => { if (root.isConnected) { renderSetup(); renderPaid(); renderLocked(); } }); return; }
       if (act === 'all-sales') { showAllSales = true; renderPaid(); panels.paid.querySelector('#mo-sales-h')?.scrollIntoView({ block: 'start' }); return; }
+      if (act === 'all-customers') { showAllCustomers = true; renderPaid(); showSection('paid', 'mo-cu-h'); return; }   // U6
+      if (act === 'to-sales') { showAllSales = true; renderPaid(); showSection('paid', 'mo-sales-h'); return; }       // U16
       if (act === 'promo') return promoSheet();
       if (act === 'lock-now') { M.lockMoney('manual'); toast(t('Money locked'), { icon: 'lock' }); panels.locked.querySelector('[data-unlock]')?.focus(); return; }
       if (act === 'withdraw') return withdrawFlow();

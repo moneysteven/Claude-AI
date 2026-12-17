@@ -402,7 +402,7 @@ const DRAW = {
       const l = M.listLinks().find(x => x.id === c.ref);
       if (!l) return shell(c, { title: tr('Payment link ready.'), body: `<p class="cx-money__p">${tr('It’s in Money, under Payment links.')}</p>`, acts: openBtn(c) });
       return shell(c, { title: tr('Payment link ready.'),
-        body: `<p class="cx-money__big"><span translate="no">${esc(l.title)}</span> · <span class="tnum">${usd(l.priceCents)}</span>${l.billing === 'monthly' ? ` <span>${tr('a month')}</span>` : ''}</p>
+        body: `<p class="cx-money__big"><bdi translate="no">${esc(l.title)}</bdi> · <span class="tnum">${usd(l.priceCents)}</span>${l.billing === 'monthly' ? ` <span>${tr('a month')}</span>` : ''}</p>
           <p class="cx-money__url" translate="no">${esc(l.url)}</p>`,
         acts: `${btn(c, 'money-copy', 'Copy link', { cls: 'btn--gold', ic: 'copy' })}${btn(c, 'money-share', 'Share', { ic: 'share' })}${btn(c, 'money-qr', 'QR code', { ic: 'qr' })}${openBtn(c)}` });
     }
@@ -422,8 +422,8 @@ const DRAW = {
       const r = M.listReceipts().find(x => x.id === c.ref);
       if (!r) return shell(c, { title: tr('Receipt made.'), body: `<p class="cx-money__p">${tr('It’s in Quotes & Invoices.')}</p>`, acts: openBtn(c) });
       return shell(c, { title: tr('Receipt {id} made.', { id: r.id }),
-        body: `<p class="cx-money__big"><span translate="no">${esc(r.buyer)}</span> · <span class="tnum">${esc(M.fmtIn(r.totalCents, r.currency))}</span></p>
-          <p class="cx-money__p">${r.items.map(i => `<span translate="no">${i.qty} × ${esc(i.desc)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>`,
+        body: `<p class="cx-money__big"><bdi translate="no">${esc(r.buyer)}</bdi> · <span class="tnum">${esc(M.fmtIn(r.totalCents, r.currency))}</span></p>
+          <p class="cx-money__p">${r.items.map(i => `<span translate="no">${i.qty} × <bdi>${esc(i.desc)}</bdi></span>`).join('<span aria-hidden="true"> · </span>')}</p>`,
         acts: `${dlButton({ label: 'PDF', variant: 'gold', size: 'sm', name: t('Receipt {id}', { id: r.id }), attrs: `data-act="money-pdf" data-card="${esc(c.id)}"` })}
           ${dlButton({ label: 'Image', format: 'PNG', variant: 'ghost', size: 'sm', name: t('Receipt {id}', { id: r.id }), attrs: `data-act="money-png" data-card="${esc(c.id)}"` })}
           ${btn(c, 'money-wa', 'WhatsApp', { ic: 'message-share' })}${btn(c, 'money-email', 'Email', { ic: 'mail' })}${btn(c, 'money-open', 'Open the receipt', { ic: 'arrow-up-right' })}` });
@@ -476,7 +476,7 @@ const DRAW = {
     const rows = sales.map(s => {
       const can = !s.receiptId && s.status !== 'waiting' && s.status !== 'refunded';
       return `<label class="cx-money__check${can ? '' : ' is-off'}"><input type="checkbox" name="sale" value="${esc(s.id)}" data-buyer="${esc(s.buyer.toLowerCase())}"${can && on.has(s.id) ? ' checked' : ''}${can ? '' : ' disabled'}>
-        <span class="cx-money__check-t"><span translate="no">${esc(s.buyer)}</span> · <span class="tnum">${usd(s.totalCents)}</span>
+        <span class="cx-money__check-t"><bdi translate="no">${esc(s.buyer)}</bdi> · <span class="tnum">${usd(s.totalCents)}</span>
         ${s.receiptId ? ` <span class="pill pill--quiet">${tr('Has {id}', { id: s.receiptId })}</span>` : s.status === 'waiting' ? ` <span class="pill pill--warn">${tr('Waiting')}</span>` : s.status === 'refunded' ? ` <span class="pill pill--quiet">${tr('Refunded')}</span>` : ''}</span></label>`;
     }).join('');
     const body = `<fieldset class="cx-money__sales"><legend class="label">${tr('Today’s sales')}</legend>${rows}</fieldset>
@@ -521,7 +521,7 @@ const DRAW = {
     if (c.state === 'done') {
       const s = M.listSales({ limit: 500 }).find(x => x.id === c.ref);
       return shell(c, { title: tr('Refunded (Sample).'),
-        body: s ? `<p class="cx-money__big"><span translate="no">${esc(s.buyer)}</span> · <span class="tnum">${usd(s.refundedCents || 0)}</span></p><p class="cx-money__p">${tr('Whop emails the buyer about the refund.')}</p>` : '',
+        body: s ? `<p class="cx-money__big"><bdi translate="no">${esc(s.buyer)}</bdi> · <span class="tnum">${usd(s.refundedCents || 0)}</span></p><p class="cx-money__p">${tr('Whop emails the buyer about the refund.')}</p>` : '',
         acts: openBtn(c) });
     }
     const sales = M.listSales({ limit: 500 }).filter(refundable).slice(0, 30);
@@ -545,8 +545,11 @@ const DRAW = {
     if (c.state !== 'open') return codeFirst(c, 'Unlock to continue');
     const b = M.balance();
     if (!b.ok) return codeFirst(c, 'Unlock to continue');
-    const amt = c.f.amount || dollars(b.availableCents);
+    // nothing to withdraw to before Get paid with Whop is set up, as on the Money screen (fix batch 2, U9)
+    if (!b.connected) return shell(c, { title: titleOf(c), body: `<p class="cx-money__p">${tr('Set up Whop first to withdraw.')}</p>`, acts: `${btn(c, 'money-getpaid', 'Get paid with Whop', { cls: 'btn--gold', ic: 'arrow-right' })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
+    const amt = c.f.amount || (b.availableCents ? dollars(b.availableCents) : '');
     const body = `<p class="cx-money__p" data-secret>${tr('Available')} <strong class="tnum">${usd(b.availableCents)}</strong></p>
+      ${b.availableCents ? '' : `<p class="hint">${tr('Nothing to withdraw yet.')}</p>`}
       ${field(c, 'amount', 'Amount (US$)', usdInput(c, 'amount', amt, { hint: true }), tr('Up to {max}', { max: M.fmtUSD(b.availableCents) }))}
       <p class="cx-money__p">${tr('Whop shows its fee and when it arrives before you confirm.')}</p>
       <p class="cx-money__fraud">${icon('alert', { size: 14 })}<span>${tr(M.FRAUD_LINE)}</span></p>`;

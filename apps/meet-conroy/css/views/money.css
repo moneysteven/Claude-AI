@@ -43,13 +43,24 @@
 .v-money .mo-how__list>li::marker{color:var(--gold-text, var(--gold));font-weight:800}
 .v-money .mo-how__whop{display:flex;gap:8px;margin:4px 0 0;font-size:var(--small);color:var(--muted);line-height:1.5}
 .v-money .mo-how__whop svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
-/* phones and tablets: "How payments work" sits under Get paid only */
-@media (max-width:1279px){.v-money[data-tab="locked"] .mo-how,.v-money[data-tab="more"] .mo-how{display:none}}
-/* laptops: the panels beside a sticky side card */
+/* phones and tablets: "How payments work" sits right under the quick actions as one row that opens (U6); its heading
+   holds the disclosure button */
+.v-money .mo-how__body{display:flex;flex-direction:column;gap:10px}
+.v-money .mo-how__body[hidden]{display:none}
+.v-money .mo-how__btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:-4px 0;padding:4px 0;
+  border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;border-radius:var(--radius-sm)}
+.v-money .mo-how__btn:focus-visible{outline:2.5px solid var(--focus);outline-offset:4px}
+.v-money .mo-how__chev{flex:none;width:20px;height:20px;color:var(--gold-text);transition:transform var(--fast)}
+.v-money .mo-how__btn[aria-expanded="true"] .mo-how__chev{transform:rotate(180deg)}
+.v-money .mo-how:has(.mo-how__btn[aria-expanded="false"]){gap:4px}
+/* laptops: the panels beside the open, sticky side card (it comes first in the page, so it is placed in column 2) */
 @media (min-width:1280px){
   .v-money .mo-layout{grid-template-columns:minmax(0,1fr) 340px}
-  .v-money .mo-how{position:sticky;top:calc(var(--topbar-h) + 16px)}
+  .v-money .mo-main{grid-column:1;grid-row:1}
+  .v-money .mo-how{grid-column:2;grid-row:1;position:sticky;top:calc(var(--topbar-h) + 16px)}
 }
+/* a section opened from More from Whop or [Show all] lands below the sticky top bar (U13) */
+.v-money .mo-sec__h,.v-money .mo-h3{scroll-margin-top:calc(var(--topbar-h) + var(--safe-t, 0px) + 14px)}
 
 /* ---------------------------------------------------------------- sections and rows */
 .v-money .mo-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -183,7 +194,7 @@
 .mo-sheet .mo-code-in{text-transform:uppercase;letter-spacing:.06em}
 
 @media (prefers-reduced-motion:reduce){
-  .v-money .mo-face{transition:none}
+  .v-money .mo-face,.v-money .mo-how__chev{transition:none}
   .mo-check__box{transition:none}
 }
 /* a promo code that would take some items below US$9: "Leave it out?" (fix batch 1, U5) */
@@ -203,3 +214,25 @@
   .v-money .mo-tab__long{display:none}
   .v-money .mo-tab__short{display:inline}
 }
+/* the Payouts card: Withdraw, or why not yet (U9) */
+.v-money .mo-pay__cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;min-width:0}
+.v-money .mo-pay__cta p{margin:0;max-width:30ch}
+/* receipts for today's sales: each new receipt with its own WhatsApp, Email and Share (U14) */
+.mo-today .mo-today__rcpts{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.mo-today .mo-today__rc{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mo-today .mo-today__rc-t{margin:0;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.mo-today .mo-today__rc-act{display:flex;flex-wrap:wrap;gap:8px}
+.mo-today .mo-today__done>.small{margin:0}
+/* the link maker's done step: the link, then what to do with it (U12) */
+.mo-sheet .mo-done{display:flex;flex-direction:column;gap:14px;outline:none}
+.mo-sheet .mo-done__what{margin:0;font-weight:800;font-size:1.0625rem;line-height:1.4;overflow-wrap:anywhere}
+.mo-sheet .mo-done__url{margin:0;padding:12px 14px;border-radius:var(--radius-sm);background:var(--char);border:1px solid var(--line);
+  font:600 .875rem/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;unicode-bidi:plaintext}
+/* one button per row on phones (long words such as "Send on WhatsApp" never squeeze); two per row from 560 px */
+.mo-sheet .mo-done__btns{display:grid;grid-template-columns:1fr;gap:8px}
+.mo-sheet .mo-done__btns .btn{min-width:0;white-space:normal}
+@media (min-width:560px){.mo-sheet .mo-done__btns{grid-template-columns:1fr 1fr}.mo-sheet .mo-done__btns>:first-child{grid-column:1 / -1}}
+.mo-sheet .mo-done p.small{margin:0}
+/* Get paid with Whop: why Continue is greyed (U17) */
+.mo-gp .mo-getpaid__hint{margin:-2px 0 2px;text-align:center}
+.mo-gp .mo-getpaid__hint[hidden]{display:none}

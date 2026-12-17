@@ -516,7 +516,7 @@ export async function mount(root, ctx) {
     <div class="iv-side">
       <section class="iv-preview" aria-labelledby="iv-pv-h">
         <div class="iv-preview__head">
-          <div class="iv-preview__t"><h2 class="eyebrow" id="iv-pv-h">The PDF</h2><span class="small muted">What <span data-who translate="no">${esc(st.client.split(' ')[0] || 'your client')}</span> gets</span></div>
+          <div class="iv-preview__t"><h2 class="eyebrow" id="iv-pv-h">The PDF</h2><span class="small muted">What <bdi data-who translate="no">${esc(st.client.split(' ')[0] || 'your client')}</bdi> gets</span></div>
           <span class="iv-accent" data-accent></span>
         </div>
         <div class="iv-stage"><figure class="pp" role="img"></figure></div>
@@ -595,7 +595,7 @@ export async function mount(root, ctx) {
     const m = docModel(st, biz);
     const mono = business.monogram(biz.name);
     const rows = st.items.length ? st.items.map((it, i) => `<tr${i === flash ? ' class="is-new"' : ''} style="--r:${Math.min(i, 5)}">
-        <td class="pp__desc" translate="no">${esc(it.desc) || '<span class="pp__ph">Item</span>'}</td><td class="pp__qty tnum">${it.qty}</td>
+        <td class="pp__desc" translate="no">${esc(it.desc) ? `<bdi>${esc(it.desc)}</bdi>` : '<span class="pp__ph">Item</span>'}</td><td class="pp__qty tnum">${it.qty}</td>
         <td class="pp__price tnum">${fmt(it.price)}</td><td class="pp__amt tnum">${fmt(lineTotal(it))}</td></tr>`).join('')
       : `<tr><td class="pp__desc" colspan="4"><span class="pp__ph">Add what you did</span></td></tr>`;
     const pay = m.payment;
@@ -603,13 +603,13 @@ export async function mount(root, ctx) {
       <div class="pp__band">
         <svg class="pp__rings" viewBox="0 0 280 120" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".7">${[46, 82, 118, 154, 190].map(r => `<circle cx="210" cy="10" r="${r}"/>`).join('')}</g><circle cx="210" cy="10" r="3" fill="currentColor"/></svg>
         <div class="pp__brand"><span class="pp__mono" translate="no">${esc(mono)}</span>
-          <div class="pp__who"><p class="pp__biz" translate="no">${esc(biz.name)}</p>${m.from.length ? `<p class="pp__from" translate="no">${m.from.map(f => `<span>${esc(f)}</span>`).join('<span class="pp__dot">·</span>')}</p>` : ''}</div></div>
+          <div class="pp__who"><p class="pp__biz" translate="no"><bdi>${esc(biz.name)}</bdi></p>${m.from.length ? `<p class="pp__from" translate="no">${m.from.map(f => `<span><bdi>${esc(f)}</bdi></span>`).join('<span class="pp__dot">·</span>')}</p>` : ''}</div></div>
         <div class="pp__doc"><p class="pp__kind">${m.word}</p><p class="pp__no tnum" translate="no">${esc(st.id)}</p></div>
       </div>
       <div class="pp__body">
-        <div class="pp__titlerow"><p class="pp__title">${m.client ? `${m.word} for <span translate="no">${esc(m.client)}</span>` : m.word}</p>${m.badge ? `<span class="pp__badge pp__badge--${m.badge.tone}">${m.badge.label}</span>` : ''}</div>
+        <div class="pp__titlerow"><p class="pp__title">${m.client ? `${m.word} for <bdi translate="no">${esc(m.client)}</bdi>` : m.word}</p>${m.badge ? `<span class="pp__badge pp__badge--${m.badge.tone}">${m.badge.label}</span>` : ''}</div>
         ${sample ? '<p class="pp__chips"><span class="pp__chip pp__chip--sample">Sample data</span></p>' : ''}
-        <div class="pp__parties">${m.parties.map(p => `<div><p class="pp__k">${p.k}</p><p class="pp__v${p.ph ? ' pp__ph' : ''}"${p.k === 'Bill to' || p.k === 'Prepared for' || p.k === 'Received from' ? ' translate="no"' : ''}>${esc(p.v)}</p>${p.s ? `<p class="pp__s tnum">${esc(p.s)}</p>` : ''}</div>`).join('')}</div>
+        <div class="pp__parties">${m.parties.map(p => `<div><p class="pp__k">${p.k}</p><p class="pp__v${p.ph ? ' pp__ph' : ''}"${p.k === 'Bill to' || p.k === 'Prepared for' || p.k === 'Received from' ? ' translate="no"' : ''}><bdi>${esc(p.v)}</bdi></p>${p.s ? `<p class="pp__s tnum">${esc(p.s)}</p>` : ''}</div>`).join('')}</div>
         <table class="pp__table">
           <thead><tr><th>Item</th><th class="pp__qty">Qty</th><th class="pp__price">Price</th><th class="pp__amt">Amount</th></tr></thead>
           <tbody>${rows}</tbody>
@@ -625,7 +625,7 @@ export async function mount(root, ctx) {
             <div class="pp__card"><div class="pp__cardk"><p class="pp__cardl">${m.total.label}</p><p class="pp__cards">${esc(m.total.sub)}</p></div><p class="pp__grand tnum">${m.total.value}</p></div>
           </div>
         </div>
-        ${m.note ? `<p class="pp__note" translate="no">${esc(m.note)}</p>` : ''}
+        ${m.note ? `<p class="pp__note" translate="no" dir="auto">${esc(m.note)}</p>` : ''}
         ${m.whop ? `<p class="pp__note pp__note--whop">${esc(WHOP_LINE)}</p>` : ''}
         <footer class="pp__foot">${sample ? '<span class="pp__footsample">Sample data</span>' : ''}<span class="pp__footl">${m.footer.split(' · ').map(x => `<span>${esc(x)}</span>`).join(' · ')}</span><span class="pp__pg tnum">Page 1 of ${pages()}</span></footer>
       </div>`;
@@ -685,7 +685,7 @@ export async function mount(root, ctx) {
     return `<li class="iv-rec__item${on ? ' is-on' : ''}">
       <a class="list-row" href="#invoice?id=${esc(id)}${fromQ}"${on ? ' aria-current="page"' : ''}>
         <span class="icon-tile">${icon(quote ? 'file' : type === 'receipt' ? 'check-circle' : 'receipt')}</span>
-        <span class="list-row__body"><span class="list-row__title" translate="no">${esc(client)}</span>
+        <span class="list-row__body"><span class="list-row__title" translate="no"><bdi>${esc(client)}</bdi></span>
           <span class="list-row__sub tnum">${sub.map(x => `<span>${esc(x)}</span>`).join(' · ')}</span></span>
         <span class="list-row__trail"><span class="pill ${c}">${w}</span></span>
       </a>
