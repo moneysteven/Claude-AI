@@ -41,7 +41,8 @@ const nm = s => `<bdi translate="no">${esc(s)}</bdi>`;
 const trn = (s, key, val, vars = {}) => esc(t(s, { ...vars, [key]: '\uE000' })).replace('\uE000', nm(val));
 const day = iso => (iso ? esc(fmtDate(iso, { day: 'numeric', month: 'short' })) : '');
 const SALE_PILL = { paid: 'pill--success', waiting: 'pill--warn', refunded: 'pill--quiet', 'part-refunded': 'pill--warn', disputed: 'pill--danger' };
-const LINK_PILL = { active: ['Active', 'pill--success'], ended: ['Ended', 'pill--quiet'], 'sold-out': ['Sold out', 'pill--warn'], stopped: ['Stopped', 'pill--quiet'] };
+// literal t('…') calls: the sample shows only Active and Sold out, so the string crawl never meets Ended or Stopped (release check)
+const LINK_PILL = { active: [() => t('Active'), 'pill--success'], ended: [() => t('Ended'), 'pill--quiet'], 'sold-out': [() => t('Sold out'), 'pill--warn'], stopped: [() => t('Stopped'), 'pill--quiet'] };
 // the locked part: literal t('…') calls, because the string crawl cannot unlock (CHANGES-2026-12-16 A3)
 const PAYOUT_WORDS = { paid: [() => t('Paid'), 'pill--success'], 'on-its-way': [() => t('On its way'), 'pill--warn'], failed: [() => t('Failed'), 'pill--danger'] };
 const TX_WORDS = { done: [() => t('Done'), 'pill--quiet'], pending: [() => t('Pending'), 'pill--warn'], declined: [() => t('Declined'), 'pill--danger'] };
@@ -172,7 +173,7 @@ export async function mount(root, ctx) {
           <p class="mo-item__s">${usd(l.priceCents)} · <span>${tr(M.billingWords(l))}</span> · <span class="tnum">${sold}</span>${l.endsOn ? ` · <span>${tr('Ends {date}', { date: fmtDate(l.endsOn, { day: 'numeric', month: 'short' }) })}</span>` : ''}</p>
           <p class="mo-item__s"><code class="mo-url" translate="no">${esc(l.url.replace(/^https:\/\//, ''))}</code></p>
         </div>
-        <div class="mo-item__tags">${l.fromStore ? `<span class="pill pill--quiet">${tr('From your Storefront')}</span>` : ''}<span class="pill ${c}">${tr(w)}</span>${l.sample ? `<span class="pill pill--caps">${tr('Sample')}</span>` : ''}</div>
+        <div class="mo-item__tags">${l.fromStore ? `<span class="pill pill--quiet">${tr('From your Storefront')}</span>` : ''}<span class="pill ${c}">${esc(w())}</span>${l.sample ? `<span class="pill pill--caps">${tr('Sample')}</span>` : ''}</div>
         <div class="mo-item__act" role="group" aria-label="${tr('Actions for {title}', { title: l.title })}">
           <button class="btn btn--solid btn--sm" type="button" data-lk="copy" ${l.status === 'stopped' ? 'disabled' : ''}>${icon('copy')}<span>${tr('Copy')}</span></button>
           <button class="btn btn--ghost btn--sm" type="button" data-lk="share" ${l.status === 'stopped' ? 'disabled' : ''}>${icon('share')}<span>${tr('Share')}</span></button>

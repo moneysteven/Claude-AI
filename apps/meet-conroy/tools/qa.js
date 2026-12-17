@@ -40,7 +40,7 @@
 // QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release]   only the static + round 2 (+ round 3) checks
 // Money (docs/CHANGES-2026-12-16.md, --r2=money): #money in every route × width pass; the Storefront top without the fee
 // line while "Meet Conroy fee (8%)" still explains each sale; locked on arrival (no balance, payout or card markup in the
 // page); no code → "Keep Money private"; the PIN pad every time (5 wrong → the 30 s wait); the password for password
@@ -2441,6 +2441,10 @@ async function moneyFlows(browser, base, url) {
       const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
       const swViews = (sw.match(/\.\.\.\[([^\]]*)\]\s*\.flatMap/) || [])[1] || '';
       check(/'js\/money\.js'/.test(sw) && /'money'/.test(swViews) && /css\/views\/\$\{v\}\.css/.test(sw), where, 'sw.js caches js/money.js, js/views/money.js and css/views/money.css');
+      // release check: every shared module is in the offline shell (Welcome imports js/theme-tiles.js, Conroy js/conroy-money.js;
+      // one missing and that screen can't open offline)
+      const notShell = fs.readdirSync(path.join(ROOT, 'js')).filter(f => /\.js$/.test(f) && !sw.includes(`'js/${f}'`));
+      check(!notShell.length, where, notShell.length ? `sw.js does not cache ${notShell.map(f => 'js/' + f).join(', ')}: offline, the screens that import them can't open` : 'sw.js caches every shared module in js/ (js/theme-tiles.js and js/conroy-money.js among them)');
     } catch (e) { problem(where, `could not finish: ${why(e)}`); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();
@@ -2985,6 +2989,9 @@ async function moneyFlows(browser, base, url) {
     // fix batch 2 (the 16 December review, U6-U17): tools/qa-money-fix2.js
     const fix2QA = path.join(__dirname, 'qa-money-fix2.js');
     if (want('money-fix2') && fs.existsSync(fix2QA)) await require(fix2QA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
+    // the release check (17 December): tools/qa-money-release.js
+    const relQA = path.join(__dirname, 'qa-money-release.js');
+    if (want('money-release') && fs.existsSync(relQA)) await require(relQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */
     for (const w of R2ONLY ? [] : [375, 1440]) {

@@ -347,12 +347,15 @@ export function restoreCard(p, id) {
 const fid = (c, k) => `cxm-${c.id}-${k}`;
 function errHTML(c, k) { return `<p class="cx-money__err" id="${fid(c, k)}-e" role="alert">${c.err?.[k] ? esc(c.err[k]) : ''}</p>`; }
 const inv = (c, k) => (c.err?.[k] ? ' aria-invalid="true"' : '');
+// one-word labels: literal t('…') calls, because the string list only takes loose sentences of two words or more (release check)
+const WORD = { confirm: () => t('Confirm'), then: () => t('Then'), code: () => t('Code') };
+const lbl = l => (typeof l === 'function' ? esc(l()) : tr(l));
 function field(c, k, label, control, hint = '') {
-  return `<div class="field cx-money__f cx-money__f--${k}"><label class="label" for="${fid(c, k)}">${tr(label)}</label>${control}${hint ? `<p class="hint" id="${fid(c, k)}-h">${hint}</p>` : ''}${errHTML(c, k)}</div>`;
+  return `<div class="field cx-money__f cx-money__f--${k}"><label class="label" for="${fid(c, k)}">${lbl(label)}</label>${control}${hint ? `<p class="hint" id="${fid(c, k)}-h">${hint}</p>` : ''}${errHTML(c, k)}</div>`;
 }
 const desc = (c, k, hint) => `aria-describedby="${hint ? `${fid(c, k)}-h ` : ''}${fid(c, k)}-e"`;
 const usdInput = (c, k, val, { hint = false, ph = '' } = {}) => `<div class="input-wrap cx-money__usd"><span class="cx-money__cur" aria-hidden="true"><bdi>US$</bdi></span><input class="input input--num" id="${fid(c, k)}" name="${k}" inputmode="decimal" autocomplete="off"${ph ? ` placeholder="${esc(ph)}"` : ''} value="${esc(val || '')}" ${desc(c, k, hint)}${inv(c, k)}></div>`;
-const btn = (c, act, label, { cls = 'btn--quiet', ic = '', dis = false } = {}) => `<button type="${act === 'money-confirm' ? 'submit' : 'button'}" class="btn ${cls} btn--sm" data-act="${act}" data-card="${esc(c.id)}"${dis ? ' disabled' : ''}>${ic ? icon(ic) : ''}<span>${tr(label)}</span></button>`;
+const btn = (c, act, label, { cls = 'btn--quiet', ic = '', dis = false } = {}) => `<button type="${act === 'money-confirm' ? 'submit' : 'button'}" class="btn ${cls} btn--sm" data-act="${act}" data-card="${esc(c.id)}"${dis ? ' disabled' : ''}>${ic ? icon(ic) : ''}<span>${lbl(label)}</span></button>`;
 const openBtn = c => btn(c, 'money-open', 'Open in Money', { ic: 'arrow-up-right' });
 
 function shell(c, { title, body = '', sum = '', acts = '', form = false }) {
@@ -414,7 +417,7 @@ const DRAW = {
       </div>
       ${field(c, 'ends', 'Ends on (optional)', `<input class="input" id="${fid(c, 'ends')}" name="ends" type="date" min="${data.addDays(today(), 1)}" max="${data.addDays(today(), 365)}" value="${esc(f.endsOn || '')}" ${desc(c, 'ends')}${inv(c, 'ends')}>`)}`;
     return shell(c, { title: titleOf(c), body, sum: linkSum(c), form: true,
-      acts: `${btn(c, 'money-confirm', 'Confirm', { cls: 'btn--gold', ic: 'check' })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
+      acts: `${btn(c, 'money-confirm', WORD.confirm, { cls: 'btn--gold', ic: 'check' })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
   },
   receipt(c) {
     const f = c.f;
@@ -436,10 +439,12 @@ const DRAW = {
       </li>`).join('');
     const opts = ['', ...PAID_BY].map(k => `<option value="${k}"${(f.paidBy || '') === k ? ' selected' : ''}${k ? '' : ' disabled'}>${k ? tr(M.PAID_BY_WORDS[k]) : tr('Pick how they paid')}</option>`).join('');
     const own = ownCurrency(business.active().id);
+    // the column row (cx-money__cols) is already in the app's language through tr(), so it is marked translate="no": the
+    // page translator would otherwise read the Patois word for How many, How much, as the English key How much (release check)
     const body = `${field(c, 'buyer', 'Received from', `<input class="input" id="${fid(c, 'buyer')}" name="buyer" maxlength="80" autocomplete="off" translate="no" value="${esc(f.buyer || '')}" ${desc(c, 'buyer')}${inv(c, 'buyer')}>`)}
       <fieldset class="cx-money__items" aria-describedby="${fid(c, 'items')}-e">
         <legend class="label">${tr('What they bought')}</legend>
-        <div class="cx-money__cols" aria-hidden="true"><span>${tr('What')}</span><span>${tr('How many')}</span><span>${tr('Price each')} <bdi data-cur-sign>(${esc(curSignOf(f.currency))})</bdi></span></div>
+        <div class="cx-money__cols" aria-hidden="true" translate="no"><span>${tr('What')}</span><span>${tr('How many')}</span><span>${tr('Price each')} <bdi data-cur-sign>(${esc(curSignOf(f.currency))})</bdi></span></div>
         <ol class="cx-money__lines" role="list">${lines}</ol>
         ${(f.items || []).length < 10 ? btn(c, 'money-addline', 'Add a line', { ic: 'plus' }) : ''}
         ${errHTML(c, 'items')}
@@ -450,7 +455,7 @@ const DRAW = {
       </div>
       <div class="cx-money__two">
         ${field(c, 'currency', 'Currency', `<select class="select" id="${fid(c, 'currency')}" name="currency" ${desc(c, 'currency')}${whop ? ' disabled' : ''}><option value="USD"${whop || f.currency === 'USD' ? ' selected' : ''}>US$</option>${own !== 'USD' ? `<option value="${esc(own)}"${!whop && f.currency === own ? ' selected' : ''}>${esc(own)}</option>` : ''}</select>`)}
-        ${field(c, 'then', 'Then', `<select class="select" id="${fid(c, 'then')}" name="then" ${desc(c, 'then')}><option value="make"${f.then === 'make' || !f.then ? ' selected' : ''}>${tr('Just make it')}</option><option value="whatsapp"${f.then === 'whatsapp' ? ' selected' : ''}>${tr('Send by WhatsApp')}</option><option value="email"${f.then === 'email' ? ' selected' : ''}>${tr('Send by email')}</option></select>`)}
+        ${field(c, 'then', WORD.then, `<select class="select" id="${fid(c, 'then')}" name="then" ${desc(c, 'then')}><option value="make"${f.then === 'make' || !f.then ? ' selected' : ''}>${tr('Just make it')}</option><option value="whatsapp"${f.then === 'whatsapp' ? ' selected' : ''}>${tr('Send by WhatsApp')}</option><option value="email"${f.then === 'email' ? ' selected' : ''}>${tr('Send by email')}</option></select>`)}
       </div>
       <div class="cx-money__two">
         ${field(c, 'phone', 'Their phone (optional)', `<input class="input" id="${fid(c, 'phone')}" name="phone" type="tel" maxlength="40" autocomplete="off" translate="no" value="${esc(f.phone || '')}" ${desc(c, 'phone')}${inv(c, 'phone')}>`)}
@@ -458,7 +463,7 @@ const DRAW = {
       </div>`;
     const v = receiptOK(c);
     return shell(c, { title: titleOf(c), body, sum: receiptSum(c), form: true,
-      acts: `${btn(c, 'money-confirm', 'Confirm', { cls: 'btn--gold', ic: 'check', dis: !v })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
+      acts: `${btn(c, 'money-confirm', WORD.confirm, { cls: 'btn--gold', ic: 'check', dis: !v })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
   },
   'receipts-today'(c) {
     if (c.state === 'done') {
@@ -486,7 +491,7 @@ const DRAW = {
         <p class="hint" data-mode-hint${picked.length > 1 && !oneBuyer ? '' : ' hidden'}>${tr('Different buyers: one receipt each.')}</p>
       </fieldset>${errHTML(c, 'sales')}`;
     return shell(c, { title: titleOf(c), body, sum: todaySum(c), form: true,
-      acts: `${btn(c, 'money-confirm', 'Confirm', { cls: 'btn--gold', ic: 'check', dis: !(c.f.ids || []).length })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
+      acts: `${btn(c, 'money-confirm', WORD.confirm, { cls: 'btn--gold', ic: 'check', dis: !(c.f.ids || []).length })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
   },
   balance(c) {
     if (c.state !== 'open') return codeFirst(c, 'Unlock to see it');
@@ -538,7 +543,7 @@ const DRAW = {
       ${field(c, 'reason', 'Reason (optional)', `<textarea class="textarea" id="${fid(c, 'reason')}" name="reason" rows="2" maxlength="200" translate="no" ${desc(c, 'reason')}>${esc(f.reason || '')}</textarea>`)}
       <p class="cx-money__p">${tr('Whop emails the buyer about the refund.')}</p>`;
     return shell(c, { title: titleOf(c), body, sum: refundSum(c), form: true,
-      acts: `${btn(c, 'money-confirm', 'Confirm', { cls: 'btn--gold', ic: 'lock' })}${btn(c, 'money-cancel', 'Keep the sale')}${openBtn(c)}` });
+      acts: `${btn(c, 'money-confirm', WORD.confirm, { cls: 'btn--gold', ic: 'lock' })}${btn(c, 'money-cancel', 'Keep the sale')}${openBtn(c)}` });
   },
   withdraw(c) {
     if (c.state === 'done') return shell(c, { title: tr('Sample: nothing was paid out.'), body: `<p class="cx-money__p">${tr('In the real app, Whop pays it out to your bank.')}</p>`, acts: openBtn(c) });
@@ -554,7 +559,7 @@ const DRAW = {
       <p class="cx-money__p">${tr('Whop shows its fee and when it arrives before you confirm.')}</p>
       <p class="cx-money__fraud">${icon('alert', { size: 14 })}<span>${tr(M.FRAUD_LINE)}</span></p>`;
     return shell(c, { title: titleOf(c), body, form: true,
-      acts: `${btn(c, 'money-confirm', 'Confirm', { cls: 'btn--gold', ic: 'check', dis: !b.availableCents })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
+      acts: `${btn(c, 'money-confirm', WORD.confirm, { cls: 'btn--gold', ic: 'check', dis: !b.availableCents })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
   },
   promo(c) {
     const f = c.f;
@@ -564,7 +569,7 @@ const DRAW = {
         body: `<p class="cx-money__big"><span class="cx-money__code" translate="no">${esc(c.ref || '')}</span>${p ? ` · <span>${esc(t(M.promoWords(p)))}</span>` : ''}</p>`,
         acts: `${btn(c, 'money-copycode', 'Copy code', { cls: 'btn--gold', ic: 'copy' })}${openBtn(c)}` });
     }
-    const body = `${field(c, 'code', 'Code', `<input class="input cx-money__code" id="${fid(c, 'code')}" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no" value="${esc(f.code || '')}" ${desc(c, 'code', true)}${inv(c, 'code')}>`, tr('Use 3 to 20 letters or numbers, like WELCOME10.'))}
+    const body = `${field(c, 'code', WORD.code, `<input class="input cx-money__code" id="${fid(c, 'code')}" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no" value="${esc(f.code || '')}" ${desc(c, 'code', true)}${inv(c, 'code')}>`, tr('Use 3 to 20 letters or numbers, like WELCOME10.'))}
       <div class="cx-money__two">
         ${field(c, 'percent', 'Percent off', `<input class="input input--num" id="${fid(c, 'percent')}" name="percent" inputmode="numeric" autocomplete="off" placeholder="10" value="${esc(f.percent || '')}" ${desc(c, 'percent')}${inv(c, 'percent')}>`)}
         ${field(c, 'ends', 'Ends on (optional)', `<input class="input" id="${fid(c, 'ends')}" name="ends" type="date" min="${data.addDays(today(), 1)}" max="${data.addDays(today(), 365)}" value="${esc(f.endsOn || '')}" ${desc(c, 'ends')}${inv(c, 'ends')}>`)}
@@ -572,7 +577,7 @@ const DRAW = {
       ${field(c, 'for', 'Only for', `<select class="select" id="${fid(c, 'for')}" name="for" translate="no" ${desc(c, 'for', true)}${inv(c, 'for')}><option value="">${tr('All your links')}</option>${promoLinks().map(l => `<option value="${esc(l.id)}"${l.id === f.appliesTo ? ' selected' : ''}>${esc(`${l.title} · ${M.fmtUSD(l.priceCents)}`)}</option>`).join('')}</select>`, tr('A code never takes a price below US$9.'))}
       <div data-leave-wrap>${leaveHTML(c)}</div>`;
     return shell(c, { title: titleOf(c), body, sum: promoSum(c), form: true,
-      acts: `${btn(c, 'money-confirm', 'Confirm', { cls: 'btn--gold', ic: 'check' })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
+      acts: `${btn(c, 'money-confirm', WORD.confirm, { cls: 'btn--gold', ic: 'check' })}${btn(c, 'money-cancel', 'Cancel')}${openBtn(c)}` });
   },
 };
 function codeFirst(c, label) {

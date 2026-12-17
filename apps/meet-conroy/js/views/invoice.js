@@ -223,7 +223,8 @@ export function docModel(st, biz = business.active()) {
   const cb = contactBits(biz);
   const from = [biz.area, cb.phone, cb.email].filter(Boolean);
   const dueText = st.due === st.issued ? 'On receipt' : longDate(st.due);
-  const paidBy = PAID_BY[st.paidBy] || PAID_BY.cash;
+  // in the app's language here: the PDF translates labels, never values (release check: "Cash" stayed English in Arabic)
+  const paidBy = t(PAID_BY[st.paidBy] || PAID_BY.cash);
   const online = !receipt && !quote && !!st.payOnline;
   const payment = receipt
     ? { title: 'Payment', lines: [['Paid by', paidBy], ['Reference', st.id]], text: '' }
@@ -234,7 +235,7 @@ export function docModel(st, biz = business.active()) {
   const base = cb.web ? `${cb.web} · Made with Meet Conroy` : 'Made with Meet Conroy · meetconroy.si';
   return {
     sample, word, quote, receipt, status, client, items, sum, whop,
-    title: client ? `${word} for ${client}` : word,
+    title: client ? t('{word} for {name}', { word: t(word), name: client }) : word,      // the PDF title, translated whole (as the PNG's)
     badge: status === 'paid' || receipt ? { label: 'Paid', tone: 'success' } : status === 'overdue' ? { label: 'Overdue', tone: 'danger' } : null,
     from,
     parties: receipt
