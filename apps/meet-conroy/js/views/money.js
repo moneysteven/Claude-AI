@@ -104,8 +104,8 @@ export async function mount(root, ctx) {
       <div class="mo-how__body" id="mo-how-body">
         <ol class="mo-how__list" role="list">
           <li>${tr('Your buyer pays through Whop.')}</li>
-          <li>${tr("Meet Conroy's fee is 8% of each sale. There's no minimum fee.")}</li>
-          <li>${tr("Whop's processing fee: {fee}.", { fee: WHOP.processingFee })}</li>
+          <li>${tr("Meet Conroy's fee is 3% of each sale. There's no minimum fee.")}</li>
+          <li><span>${tr("Whop's processing fee: {fee}.", { fee: WHOP.processingFee })}</span> <span>${tr('Whop sets this fee and can change it.')}</span></li>
           <li>${tr('The rest goes to your Whop balance. You withdraw it through Whop.')}</li>
           <li>${tr('The lowest price is US$9, so you always keep more than the fees.')}</li>
         </ol>
@@ -196,7 +196,7 @@ export async function mount(root, ctx) {
       <div class="mo-item__main">
         <p class="mo-item__t">${nm(s.buyer)} <span class="mo-item__amt">${usd(s.totalCents)}</span></p>
         <p class="mo-item__s" translate="no">${items}</p>
-        <p class="mo-item__s"><span>${tr('Yours after the 8% fee')}</span>: ${usd(s.afterFeeCents)} · <span class="tnum">${day(s.paidAt.slice(0, 10))}</span>${link ? ` · <span>${trn('From the link {title}', 'title', link.title)}</span>` : ''}</p>
+        <p class="mo-item__s"><span>${tr('Yours after the 3% fee')}</span>: ${usd(s.afterFeeCents)} · <span class="tnum">${day(s.paidAt.slice(0, 10))}</span>${link ? ` · <span>${trn('From the link {title}', 'title', link.title)}</span>` : ''}</p>
         ${s.dispute && s.dispute.state === 'open' ? `<p class="mo-item__warn">${icon('alert')}<span>${tr("The buyer's bank is asking about this sale. Answer by {date}.", { date: fmtDate(s.dispute.answerBy, { day: 'numeric', month: 'short' }) })}</span></p>` : ''}
       </div>
       <div class="mo-item__tags"><span class="pill ${SALE_PILL[s.status] || ''}">${tr(refundedWord)}</span></div>
@@ -322,10 +322,11 @@ export async function mount(root, ctx) {
       <h3 class="mo-h3">${tr('This month')}</h3>
       <dl class="kv mo-kv">
         <dt>${tr('Sold')}</dt><dd>${usd(b.monthSoldCents)}</dd>
-        <dt>${tr('Meet Conroy fee (8%)')}</dt><dd><bdi class="tnum">−${esc(M.fmtUSD(b.monthFeeCents))}</bdi></dd>
-        <dt>${tr('After the 8% fee')}</dt><dd>${usd(b.monthAfterFeeCents)}</dd>
-        <dt>${tr("Whop's processing fee")}</dt><dd class="mo-owner">${tr('[Owner to fill in]')}</dd>
+        <dt>${tr('Meet Conroy fee (3%)')}</dt><dd><bdi class="tnum">−${esc(M.fmtUSD(b.monthFeeCents))}</bdi></dd>
+        <dt>${tr('After the 3% fee')}</dt><dd>${usd(b.monthAfterFeeCents)}</dd>
+        <dt>${tr("Whop's processing fee")}</dt><dd><bdi class="tnum" data-whop-fee>${esc(WHOP.processingFee)}</bdi></dd>
       </dl>
+      <p class="small muted mo-bal__whopfee">${tr('Whop sets this fee and can change it.')}</p>
     </section>`;
   }
   // U9: Withdraw only where it can work. Whop not set up: "Set up Whop first to withdraw." with [Get paid with Whop] in its

@@ -38,16 +38,17 @@
 // wrong code, the email's "Change my PIN" → a new PIN → in, waits cleared, the code is single use; the keypad stays
 // left to right in Arabic; Account: turning it off needs the PIN; storage never holds the PIN's digits);
 // QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
-// PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
+// PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
+// shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
 //   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release]   only the static + round 2 (+ round 3) checks
 // Money (docs/CHANGES-2026-12-16.md, --r2=money): #money in every route × width pass; the Storefront top without the fee
-// line while "Meet Conroy fee (8%)" still explains each sale; locked on arrival (no balance, payout or card markup in the
+// line while "Meet Conroy fee (3%)" still explains each sale; locked on arrival (no balance, payout or card markup in the
 // page); no code → "Keep Money private"; the PIN pad every time (5 wrong → the 30 s wait); the password for password
 // accounts; it locks again on leave, after 2 minutes (a fake clock), in the background, on a business switch and on
-// [Lock now]; no 13-19 digit card-number-like run on the page; nothing in storage; US$9 and 8% in cents; receipts that
+// [Lock now]; no 13-19 digit card-number-like run on the page; nothing in storage; US$9 and 3% in cents; receipts that
 // add up; typed "<img onerror>" as text in Money, Quotes & Invoices, PDFs and CSVs; the fraud notice that Escape can't
-// close; Get paid's tick box; the link maker (US$8.99 refused, US$8.28, "Coming when Whop allows it", copy, QR, stop);
+// close; Get paid's tick box; the link maker (US$8.99 refused, US$8.73, "Coming when Whop allows it", copy, QR, stop);
 // receipts (Back says Money, R-0001, PDF, PNG, wa.me, mailto); today's ZIP; Pay online in the invoice PDF; freeze and
 // card details; refunds behind the code; "Download all my data"; Arabic + Day and Night layouts. --r2=money-b runs
 // tools/qa-money-b.js (Build B) when it exists.
@@ -511,6 +512,41 @@ async function round2Flows(browser, base, url) {
     }
   }
 
+  /* ---------- the owner, 17 December 2026 (docs/CHANGES-2026-12-17.md item 2): nothing under a "tell me about it" box
+     counts, measures or fills up while people type. Each of the three paths, 40 words typed key by key: no word count,
+     no "Keep going", no progress line or bar (a visible element 1-8 px tall and wider than 60 px), no <progress>,
+     <meter> or progressbar, no maxlength; "Say as much as you like. There’s no limit." stays above the box. */
+  if (want('onboarding')) {
+    const FORTY = Array.from({ length: 40 }, (_, i) => ['fresh', 'juice', 'market', 'regulars', 'Saturday', 'mango', 'order', 'deliver'][i % 8]).join(' ');
+    for (const [p, box] of [['have', '#wl-does'], ['start', '#wl-does'], ['explore', '#wl-love']]) {
+      const where = `typing: no counter under the "${p}" box @375`;
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 375, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.click('.wl__next'); await page.click(`.wl-path[data-path="${p}"]`);
+        await page.waitForSelector(`${box}`, { state: 'visible', timeout: 5000 });
+        await page.click(box); await page.keyboard.type(FORTY, { delay: 0 }); await page.waitForTimeout(400);
+        const r = await page.evaluate(sel => {
+          const panel = document.querySelector('[data-panel="tell"]'), ta = document.querySelector(sel), field = ta.closest('[data-field]');
+          const shown = e => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0; };
+          const lines = [...panel.querySelectorAll('*')].filter(e => shown(e) && !e.closest('.wl-chips') && (() => { const b = e.getBoundingClientRect(); return b.height >= 1 && b.height <= 8 && b.width > 60; })())
+            .map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
+          return { words: ta.value.trim().split(/\s+/).length, max: ta.hasAttribute('maxlength') || ta.maxLength > 0, lines,
+            bars: panel.querySelectorAll('progress, meter, [role="progressbar"], [role="meter"], .wl-count, [data-count]').length,
+            said: /\b\d+\s+words?\b|Keep going|characters? left|words? left|\d+\s*\/\s*\d+/i.test(field.textContent),
+            hint: /Say as much as you like\. There’s no limit\./.test(field.textContent), describedBy: ta.getAttribute('aria-describedby') || '' };
+        }, box);
+        check(r.words === 40, where, `typed 40 words into ${box} (${r.words})`);
+        check(!r.said && !r.bars && !r.lines.length, where, r.said || r.bars || r.lines.length ? `something under the box measures what they wrote: ${JSON.stringify(r)}` : 'no word count, no "Keep going", no progress line or bar under the box');
+        check(!r.max, where, `the box has no maxlength`);
+        check(r.hint && !/-c\b/.test(r.describedBy), where, `"Say as much as you like. There’s no limit." stays; aria-describedby is "${r.describedBy}"`);
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+  }
+
   /* ---------- round 3 Welcome (§R3.2): Country beside Language, no length limits, "I only want the CRM", #welcome?account=new */
   if (want('onboarding')) {
     const where = 'onboarding round 3 @375';
@@ -668,10 +704,11 @@ async function round2Flows(browser, base, url) {
         check(box.tag === 'TEXTAREA' && !box.max, where, 'the describing box is a textarea with no maxlength');
         await page.focus('#wl-does'); await page.keyboard.insertText(LONG);                 // one insertion, like a paste
         await page.waitForTimeout(500);
-        const got = await page.evaluate(() => { const e = document.querySelector('#wl-does'); return { len: e.value.length, h: e.getBoundingClientRect().height, count: (document.querySelector('#wl-does-c [data-count]')?.textContent || '').trim() }; });
+        const got = await page.evaluate(() => { const e = document.querySelector('#wl-does'), f = e.closest('[data-field]');
+          return { len: e.value.length, h: e.getBoundingClientRect().height, count: !!document.querySelector('#wl-does-c, [data-count], .wl-count'), said: /\b\d[\d,.\s\u202f\u00a0]*\s?words?\b|Keep going|characters? left/i.test(f?.textContent || '') }; });
         const draft = await lsJSON(page, 'mc-welcome-draft');
         check(got.len === LONG.length && got.h > 150, where, `the box holds all ${LONG.length.toLocaleString()} characters and grows (${Math.round(got.h)} px)`);
-        check(/^3[,.\s\u202f\u00a0]?0\d\d words\. Keep going if you like\. I read every word\.$/.test(got.count), where, `the word count encourages, never warns ("${got.count}")`);
+        check(!got.count && !got.said, where, 'after the paste, nothing under the box counts the words or fills up (the owner, 17 December 2026)');
         check(draft && draft.does === LONG, where, `the saved draft (mc-welcome-draft) keeps the 3,000-word paste intact (${(draft?.does || '').length.toLocaleString()} characters)`);
         await page.fill('#wl-name', 'QA Long Juice'); await page.fill('#wl-owner', 'Dana');
         await page.click('.wl__next');
@@ -996,13 +1033,13 @@ async function round2Flows(browser, base, url) {
           const e1 = await page.evaluate(() => ({ about: document.querySelector('#acc-e-about').getAttribute('maxlength'), does: document.querySelector('#acc-e-does').getAttribute('maxlength'),
             ctry: (document.querySelector('.sheet-layer.is-open [data-e-ctry-v]')?.textContent || '').replace(/\s+/g, ' ').trim() }));
           await page.fill('#acc-e-about', long); await page.waitForTimeout(150);
-          const cnt = await page.$eval('.sheet-layer.is-open [data-e-count]', e => e.textContent.trim()).catch(() => '');
+          const cnt = await page.evaluate(() => { const l = document.querySelector('.sheet-layer.is-open'); return { el: !!l?.querySelector('[data-e-count], .acc-edit__count'), said: /\b\d[\d,.\s\u202f\u00a0]*\s?words?\b|Keep going/i.test(l?.querySelector('#acc-e-about')?.closest('.field')?.textContent || '') }; });
           await page.click('.sheet-layer.is-open [data-e-country]'); await openSheet(page);
           await page.fill('.sheet-layer.is-open #ctry-q', 'barba'); await page.waitForTimeout(200);
           await page.click('.sheet-layer.is-open .ctry__row[data-country="BB"]'); await page.waitForTimeout(500);
           await page.click('.sheet-layer.is-open [data-save]'); await page.waitForTimeout(500);
           const saved = await page.evaluate(async () => { const b = await import('/js/business.js'), c = await import('/js/country.js'); const p = b.active(); return { n: (p.about.match(/\S+/g) || []).length, c: p.country, cur: p.currency, acct: c.getCountry() }; });
-          check(e1.about === null && e1.does === null && /1400 words/.test(cnt) && saved.n === 1400, where, `Edit details: no maxlength on "What it does" / "In your words", the word count encourages ("${cnt}"), all 1,400 words saved (${saved.n})`);
+          check(e1.about === null && e1.does === null && !cnt.el && !cnt.said && saved.n === 1400, where, `Edit details: no maxlength on "What it does" / "In your words", no word count under them, all 1,400 words saved (${saved.n})`);
           check(/Trinidad and Tobago · TTD/.test(e1.ctry) && saved.c === 'BB' && saved.cur === 'BBD' && saved.acct === 'TT', where, `Edit details › Country ("${e1.ctry}") changes this business only (now ${saved.c} ${saved.cur}; the account stays ${saved.acct})`);
         } else problem(where, 'could not open Account › Edit details');
 
@@ -2114,7 +2151,7 @@ async function round2Flows(browser, base, url) {
     try {
       await go('store');
       // CHANGES-2026-12-16 D4: the fee line left the top of the Storefront; the fee is still explained for each sale
-      check(await page.evaluate(() => !document.querySelector('.st-hero__fee') && !/Meet Conroy fee: 8% of each sale/.test(document.querySelector('.st-hero')?.textContent || '') && /Meet Conroy fee \(8%\)/.test(document.querySelector('#view').textContent)), where, 'no fee line at the top; "Meet Conroy fee (8%)" still explains each sale');
+      check(await page.evaluate(() => !document.querySelector('.st-hero__fee') && !/Meet Conroy fee: \d+% of each sale/.test(document.querySelector('.st-hero')?.textContent || '') && /Meet Conroy fee \(3%\)/.test(document.querySelector('#view').textContent)), where, 'no fee line at the top; "Meet Conroy fee (3%)" still explains each sale');
       await page.locator('.v-store [data-add]').first().click(); await openSheet(page);
       await page.fill('#stf-title', 'QA Pricing Guide');
       await page.fill('#stf-price', '8.99');
@@ -2123,14 +2160,20 @@ async function round2Flows(browser, base, url) {
       check(bad.open && bad.inv === 'true' && /US\$9/.test(bad.msg), where, `US$8.99 is refused ("${bad.msg}")`);
       await page.fill('#stf-price', '9'); await page.waitForTimeout(200);
       const hint = await page.$eval('[data-price-hint]', e => e.textContent.trim());
-      check(/US\$0\.72/.test(hint) && /8%/.test(hint), where, `at US$9 the hint shows the 8% fee ("${hint}")`);
+      check(/US\$0\.27/.test(hint) && /US\$8\.73/.test(hint) && /3%/.test(hint) && !/8%/.test(hint), where, `at US$9 the hint shows the 3% fee, US$0.27, and US$8.73 left ("${hint}")`);
       await page.click('.sheet-layer.is-open [data-save]');
       const closed = await page.waitForFunction(() => !document.querySelector('.sheet-layer.is-open'), null, { timeout: 5000 }).then(() => true, () => false);
       await page.waitForTimeout(500);
       const added = await page.$$eval('.st-prod', ps => (ps.find(p => /QA Pricing Guide/.test(p.textContent))?.querySelector('.st-prod__price')?.textContent || '').trim());
       check(closed && /^US\$9(\.00)?$/.test(added), where, `US$9 is accepted and the product shows at ${added || '(not listed)'}`);
-      const split = await page.$eval('#view', e => /Meet Conroy fee \(8%\)[\s\S]{0,40}US\$0\.72/.test(e.textContent));
-      check(split, where, 'the split for US$9 shows the 8% fee (US$0.72)');
+      const split = await page.$eval('#view', e => /Meet Conroy fee \(3%\)[\s\S]{0,40}US\$0\.27/.test(e.textContent));
+      check(split, where, 'the split for US$9 shows the 3% fee (US$0.27)');
+      // Whop's processing fee is the owner's figure now, never "[Owner to fill in]", with "Whop sets this fee and can change it."
+      const wf = await page.evaluate(() => { const v = document.querySelector('#view'), row = v.querySelector('.st-split__row--whop dd'), foot = v.querySelector('.st-split__foot')?.textContent || '';
+        return { row: (row?.textContent || '').trim(), foot: foot.replace(/\s+/g, ' ').trim(), owner: [...v.querySelectorAll('.st-split, .st-payouts')].some(x => /\[Owner to fill in(: Whop's processing fee)?\]/.test(x.textContent)),
+          you: (v.querySelector('.st-split__you')?.textContent || '').trim() }; });
+      check(wf.row === '2.7% + US$0.30' && /2\.7% \+ US\$0\.30\. Whop sets this fee and can change it\./.test(wf.foot) && !wf.owner && wf.you === 'US$8.73', where,
+        `Whop's processing fee shows "${wf.row}" (not [Owner to fill in]); the note says Whop sets it and can change it; You get ${wf.you} (before Whop's fee) (${JSON.stringify(wf)})`);
       const ws = await page.evaluate(auditSrc());
       check(!ws.words.length, where, ws.words.length ? `banned word: ${ws.words.map(x => x.text).join(' | ')}` : 'no banned words');
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
@@ -2205,7 +2248,7 @@ function pdfText(buf) {
 /**
  * Money (#money, js/money.js, js/views/money.js): the code is asked every time the balance and card open; nothing from
  * the balance, payouts or card is in the page before that; it locks again on leave / 2 minutes / background / business
- * switch / Lock now; no card-number-like run anywhere; US$9 and 8% in cents; receipts add up; typed text is escaped in
+ * switch / Lock now; no card-number-like run anywhere; US$9 and 3% in cents; receipts add up; typed text is escaped in
  * screens, PDFs and CSVs; the fraud notice blocks; the link maker; receipts (PDF, PNG, WhatsApp, email); today's ZIP;
  * Pay online on an invoice; the card; refunds; "Download all my data"; Arabic + Day. --r2=money runs only these.
  */
@@ -2256,9 +2299,12 @@ async function moneyFlows(browser, base, url) {
     try {
       // the Storefront top: no fee line there; the fee is still explained where payments are
       await go('store');
-      const st = await page.evaluate(() => ({ span: !!document.querySelector('.st-hero__fee'), top: /Meet Conroy fee: 8% of each sale/.test(document.querySelector('.st-hero')?.textContent || ''),
-        split: /Meet Conroy fee \(8%\)/.test(document.querySelector('#view').textContent), money: !!document.querySelector('#view a[href^="#money"]') }));
-      check(!st.span && !st.top && st.split && st.money, where, `Storefront: no fee line at the top; "Meet Conroy fee (8%)" still explains each sale; [Open Money] is there (${JSON.stringify(st)})`);
+      const st = await page.evaluate(() => ({ span: !!document.querySelector('.st-hero__fee'), top: /Meet Conroy fee: \d+% of each sale/.test(document.querySelector('.st-hero')?.textContent || ''),
+        split: /Meet Conroy fee \(3%\)/.test(document.querySelector('#view').textContent), money: !!document.querySelector('#view a[href^="#money"]'),
+        owner: /\[Owner to fill in(: Whop's processing fee)?\]/.test(document.querySelector('#view').textContent), whop: (document.querySelector('#view').textContent.match(/2\.7% \+ US\$0\.30/g) || []).length,
+        sets: /Whop sets this fee and can change it\./.test(document.querySelector('#view').textContent) }));
+      check(!st.span && !st.top && st.split && st.money, where, `Storefront: no fee line at the top; "Meet Conroy fee (3%)" still explains each sale; [Open Money] is there (${JSON.stringify(st)})`);
+      check(!st.owner && st.whop >= 2 && st.sets, where, `Storefront: Whop's processing fee shows 2.7% + US$0.30 (${st.whop} times), never [Owner to fill in]; "Whop sets this fee and can change it."`);
 
       // locked on arrival (A3); the Whop line and the fraud reminder; the sidebar link (A18, A19)
       await go('money');
@@ -2268,22 +2314,24 @@ async function moneyFlows(browser, base, url) {
         how: (document.querySelector('.mo-how')?.textContent || '').replace(/\s+/g, ' '), cur: document.querySelector('.sidebar [data-nav="money"]')?.getAttribute('aria-current'),
         lockWhop: !!document.querySelector('#mo-p-locked .mo-lock__whop') }));
       check(hdr.whop && hdr.fraud && hdr.lockWhop, where, 'the Whop line and the fraud reminder are at the top of Money; the lock panel names Whop too');
-      check(/8% of each sale/.test(hdr.how) && /US\$9/.test(hdr.how) && /Whop, Inc\./.test(hdr.how) && /\[Owner to fill in/.test(hdr.how), where, '"How payments work" explains the 8% fee, US$9, Whop\'s fee as [Owner to fill in] and names Whop, Inc.');
+      check(/3% of each sale/.test(hdr.how) && !/8%/.test(hdr.how) && /US\$9/.test(hdr.how) && /Whop, Inc\./.test(hdr.how) && /Whop's processing fee: 2\.7% \+ US\$0\.30\. Whop sets this fee and can change it\./.test(hdr.how) && !/\[Owner to fill in/.test(hdr.how), where,
+        '"How payments work" explains the 3% fee, US$9, Whop\'s fee as 2.7% + US$0.30 ("Whop sets this fee and can change it."), never [Owner to fill in], and names Whop, Inc.');
       check(hdr.cur === 'page', where, `the sidebar "Money" link is current on #money (aria-current="${hdr.cur}")`);
 
-      // US$9 and 8% in cents; receipts with several lines add up (in the app's own module)
+      // US$9 and 3% in cents (to the nearest cent, half up); receipts with several lines add up (in the app's own module)
       const math = await page.evaluate(async ([x, f]) => {
         const M = await import('/js/money.js'); const bad = [];
-        for (let p = 900; p <= 250000; p += 37) { const s = M.feeSplit(p); if (!Number.isInteger(s.feeCents) || s.feeCents !== Math.round(p * 8 / 100) || s.feeCents + s.afterFeeCents !== p) bad.push(p); }
+        for (let p = 900; p <= 250000; p += 37) { const s = M.feeSplit(p); if (!Number.isInteger(s.feeCents) || s.feeCents !== Math.floor((p * 3 + 50) / 100) || s.feeCents + s.afterFeeCents !== p) bad.push(p); }
         const r = M.makeReceipt({ buyer: x, paidBy: 'cash', items: [{ desc: 'Wash and set', qty: 2, unitCents: 450050 }, { desc: x, qty: 3, unitCents: 1999 }, { desc: 'Edge up', qty: 1, unitCents: 1 }] });
         const r2 = M.makeReceipt({ buyer: f, paidBy: 'bank', items: [{ desc: 'Deposit', qty: 1, unitCents: 2500 }] });
         const l = M.makeLink({ title: x, priceCents: 1200, billing: 'one_time' });
-        return { bad: bad.slice(0, 5), s9: M.feeSplit(900), s40: M.feeSplit(4000), c899: M.checkPrice('8.99'), c9: M.checkPrice('9.00'), c1999: M.checkPrice('19.99'), c9005: M.checkPrice('9.005'),
+        return { bad: bad.slice(0, 5), s9: M.feeSplit(900), s40: M.feeSplit(4000), half: [M.feeSplit(50).feeCents, M.feeSplit(1050).feeCents, M.feeSplit(1049).feeCents], pct: M.FEE_PCT, c899: M.checkPrice('8.99'), c9: M.checkPrice('9.00'), c1999: M.checkPrice('19.99'), c9005: M.checkPrice('9.005'),
           l899: M.makeLink({ title: 'Too low', priceCents: 899 }).ok, promo: M.makePromo({ code: 'QALOW', percentOff: 60 }),
           rc: r.ok ? { id: r.receipt.id, total: r.receipt.totalCents, lines: r.receipt.items.length } : { err: r.message }, rc2: r2.ok ? r2.receipt.id : r2.message, link: l.ok ? l.link.id : l.message,
           lines41: M.makeReceipt({ buyer: 'Too many', paidBy: 'cash', items: Array.from({ length: 41 }, () => ({ desc: 'x', qty: 1, unitCents: 100 })) }).ok };
       }, [XSS, FORMULA]);
-      check(!math.bad.length && math.s9.feeCents === 72 && math.s9.afterFeeCents === 828 && math.s40.afterFeeCents === 3680, where, math.bad.length ? `8% math is off for ${math.bad.join(', ')} cents` : '8% in whole cents: US$9 → US$0.72 fee, US$8.28 left; US$40 → US$36.80; fee + rest = price for 6,700 prices');
+      check(!math.bad.length && math.pct === 3 && math.s9.feeCents === 27 && math.s9.afterFeeCents === 873 && math.s40.feeCents === 120 && math.s40.afterFeeCents === 3880 && math.half.join() === '2,32,31', where,
+        math.bad.length ? `3% math is off for ${math.bad.join(', ')} cents` : `3% in whole cents: US$9 → US$0.27 fee, US$8.73 left; US$40 → US$38.80; half a cent rounds up (US$0.50 → 2¢, US$10.50 → 32¢, US$10.49 → 31¢: ${math.half.join(', ')}); fee + rest = price for 6,700 prices`);
       check(!math.c899.ok && math.c899.error === 'min' && math.c9.ok && math.c9.cents === 900 && math.c1999.cents === 1999 && !math.c9005.ok && !math.l899, where, 'US$8.99 refused (min), US$9.00 → 900 cents, 19.99 → 1999 cents, 9.005 refused; makeLink refuses 899 cents');
       check(!math.promo.ok && math.promo.error === 'below-min', where, `a promo code that takes a US$9 product below US$9 is refused ("${math.promo.message || ''}")`);
       check(math.rc.total === 2 * 450050 + 3 * 1999 + 1 && math.rc.lines === 3 && !math.lines41, where, `a receipt with 3 lines adds up in cents (${math.rc.total}); 41 lines are refused`);
@@ -2337,8 +2385,10 @@ async function moneyFlows(browser, base, url) {
       const run1 = await cardRun(page);
       check(!run1, where, run1 ? `a card-number-like run of digits is on the page: "${run1}"` : 'no 13-19 digit card-number-like run anywhere on the page');
       check(!(await storageLeak(page)).length, where, 'after the PIN, storage still holds no figures, no card digits, no unlock flag');
-      const lockedW = await page.evaluate(() => ({ pay: !!document.querySelector('[data-mo-payouts] .mo-whopline') && !!document.querySelector('[data-mo-payouts] .mo-fraud'), bal: /Owner to fill in/.test(document.querySelector('[data-mo-balance]')?.textContent || '') }));
-      check(lockedW.pay && lockedW.bal, where, 'the payouts card carries the Whop line and the fraud reminder; Whop\'s processing fee says [Owner to fill in]');
+      const lockedW = await page.evaluate(() => { const b = (document.querySelector('[data-mo-balance]')?.textContent || '').replace(/\s+/g, ' ');
+        return { pay: !!document.querySelector('[data-mo-payouts] .mo-whopline') && !!document.querySelector('[data-mo-payouts] .mo-fraud'), bal: !/Owner to fill in/.test(b) && (document.querySelector('[data-mo-balance] [data-whop-fee]')?.textContent || '').trim() === '2.7% + US$0.30',
+          sets: /Whop sets this fee and can change it\./.test(b), pct: /Meet Conroy fee \(3%\)/.test(b) && /After the 3% fee/.test(b) && !/8%/.test(b) }; });
+      check(lockedW.pay && lockedW.bal && lockedW.sets && lockedW.pct, where, `the payouts card carries the Whop line and the fraud reminder; "This month" says Meet Conroy fee (3%) and Whop's processing fee 2.7% + US$0.30, with "Whop sets this fee and can change it." (${JSON.stringify(lockedW)})`);
 
       // the card (A15): freeze → confirm → Frozen; card details show no digits beyond the last four
       await page.click('#view [data-act="freeze"]'); await openSheet(page);
@@ -2481,7 +2531,8 @@ async function moneyFlows(browser, base, url) {
           await page.click('.sheet-layer.is-open .mo-gp .mo-getpaid__agree');
           const on = await page.$eval('.sheet-layer.is-open .mo-gp [data-continue]', b => !b.disabled);
           check(off && on, where, 'Get paid with Whop: [Continue] stays off until "I understand and agree." is ticked');
-          check(/Whop, Inc\./.test(words) && /8% Meet Conroy fee/.test(words) && /US\$9/.test(words), where, 'Get paid with Whop names Whop, Inc., the 8% fee and the US$9 lowest price');
+          check(/Whop, Inc\./.test(words) && /3% Meet Conroy fee \+ 2\.7% \+ US\$0\.30/.test(words) && /Whop sets this fee and can change it\./.test(words) && !/8%|Owner to fill in: Whop/.test(words) && /US\$9/.test(words), where,
+            'Get paid with Whop names Whop, Inc., the 3% fee + Whop\'s 2.7% + US$0.30 ("Whop sets this fee and can change it.") and the US$9 lowest price');
           await page.click('.sheet-layer.is-open .mo-gp [data-continue]');
         } else problem(where, 'Get paid with Whop did not open after the notice');
       }
@@ -2498,8 +2549,8 @@ async function moneyFlows(browser, base, url) {
         const lkT = await page.evaluate(() => { const s = document.querySelector('.sheet-layer.is-open .mo-lk'), fee = s.querySelector('.mo-feenote'), price = s.querySelector('#mo-lk-price');
           return { get: s.querySelector('[data-get]').textContent, feeAbove: !!(fee && price && (fee.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING)), fee: fee?.textContent || '',
             soon: [...s.querySelectorAll('.mo-soon li')].map(l => l.textContent.replace(/\s+/g, ' ').trim()), whop: !!s.querySelector('.mo-whopline') }; });
-        check(/US\$8\.28/.test(lkT.get), where, `at US$9: "${lkT.get.trim()}"`);
-        check(lkT.feeAbove && /8%/.test(lkT.fee) && lkT.whop, where, 'the 8% fee note sits above the price; the sheet names Whop');
+        check(/US\$8\.73/.test(lkT.get) && /3%/.test(lkT.get) && /before Whop's processing fee/.test(lkT.get), where, `at US$9: "${lkT.get.trim()}" (Whop's fee is not taken out)`);
+        check(lkT.feeAbove && /3% of each sale/.test(lkT.fee) && /2\.7% \+ US\$0\.30/.test(lkT.fee) && /Whop sets this fee and can change it\./.test(lkT.fee) && lkT.whop, where, `the 3% fee note (with Whop's 2.7% + US$0.30) sits above the price; the sheet names Whop ("${lkT.fee.trim()}")`);
         check(lkT.soon.length === 2 && lkT.soon.every(s => /Coming when Whop allows it/.test(s)), where, `pause and pick-how-many say "Coming when Whop allows it" (${lkT.soon.join(' | ')})`);
         await page.click('.sheet-layer.is-open [data-make]');
         const made = await page.waitForSelector('#view .mo-link', { state: 'attached', timeout: 6000 }).then(() => true, () => false);
@@ -2709,6 +2760,21 @@ async function moneyFlows(browser, base, url) {
     const hits = [];
     for (const f of shared) fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (BANNED_WORDS.test(l)) hits.push(`${f}:${i + 1}`); });
     check(!hits.length, where, hits.length ? `banned word in shared files: ${hits.join(', ')}` : `no banned words in ${shared.length} shared files`);
+    // the owner, 17 December 2026: no textarea a person writes their story in has a maxlength, and nothing in Welcome or
+    // Account › Edit details counts their words (the old word count's strings and classes are gone)
+    const STORY = { 'welcome.js': ['wl-love', 'wl-does', 'wl-more'], 'account.js': ['acc-e-does', 'acc-e-about'], 'notes.js': ['nt-text'], 'conroy.js': ['cx-input'], 'home.js': ['pl-extra'], 'crm.js': ['crm-c-notes'] };
+    const capped = [], missing = [];
+    for (const [f, ids] of Object.entries(STORY)) {
+      const src = fs.readFileSync(path.join(ROOT, 'js', 'views', f), 'utf8');
+      for (const id of ids) {
+        const tags = [...src.matchAll(/<textarea\b[^>]*>/g)].map(m => m[0]).filter(tag => tag.includes(`id="${id}"`));
+        if (!tags.length) missing.push(`${f} #${id}`); else if (tags.some(tag => /\bmaxlength\s*=/i.test(tag))) capped.push(`${f} #${id}`);
+      }
+    }
+    check(!capped.length && !missing.length, where, capped.length || missing.length ? `story boxes: ${capped.length ? `maxlength on ${capped.join(', ')}` : ''}${missing.length ? ` not found: ${missing.join(', ')}` : ''}`
+      : `no maxlength on the ${Object.values(STORY).flat().length} boxes where people write their story (Welcome, Edit details, Smart Notes, Conroy, Home, CRM notes)`);
+    const counted = ['welcome.js', 'account.js'].filter(f => /wl-count|data-e-count|acc-edit__count|Keep going|\{n\} words/.test(fs.readFileSync(path.join(ROOT, 'js', 'views', f), 'utf8')));
+    check(!counted.length, where, counted.length ? `a word count is still in ${counted.join(', ')}` : 'no word count in Welcome or Account › Edit details (no wl-count, data-e-count, "Keep going", "{n} words")');
     // round 3 §R3.6 (docs/SECURITY.md): no key-shaped string in anything we ship (what tools/build_preview.py ships: css/ js/
     // vendor/ assets/, plus index.html, sw.js, the manifest and the built preview page). Keys live on the server only.
     const SECRET_PATTERNS = [['Whop key', /apik_[0-9A-Za-z_-]{8,}/], ['Stripe secret key', /sk_(live|test)_[0-9A-Za-z]{8,}/], ['Stripe live key', /pk_live_[0-9A-Za-z]{8,}/],

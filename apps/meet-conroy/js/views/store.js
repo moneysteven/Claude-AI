@@ -1,10 +1,12 @@
 // #store · Storefront (Whop), the seller side (CHANGES §7, §8). Owned by the store builder. Contract: docs/VIEW-CONTRACT.md.
 // CSS: css/views/store.css (.v-store).
 //
-// Fixed facts (never change): the Meet Conroy fee is 8% of each sale; the lowest price for a product is US$9.
-// Unknowns stay visible: Whop's own processing fee, the payout schedule, the real Whop sign-in, and whether the
-// "Made with Meet Conroy" line stays on paid storefronts are all [Owner to fill in: …]. Nothing here invents them:
-// "You get" is the price minus the 8% fee, shown as "before Whop's processing fee".
+// The owner's facts (js/data.js WHOP): the Meet Conroy fee is 3% of each sale (was 8% until 17 December 2026); the lowest
+// price for a product is US$9; Whop's processing fee is "2.7% + US$0.30" per payment, set by Whop (it can change it), and
+// shown with "Whop sets this fee and can change it." once in each explanation. Unknowns stay visible: the payout schedule,
+// the real Whop sign-in, and whether the "Made with Meet Conroy" line stays on paid storefronts are [Owner to fill in: …].
+// "You get" is the price minus the Meet Conroy fee, worked out from WHOP.feePct, shown as "before Whop's processing fee"
+// (Whop's fee is never taken out of it).
 //
 // The one orchestrated moment: the shop window. The product covers stand stacked, then fan out like books on a
 // display table, and a gold glint crosses the front cover (reduced motion: they rest fanned).
@@ -24,7 +26,7 @@
 // gone; the fee stays wherever payments are explained: the Whop card and steps, "Each sale, explained" (price, fee,
 // Whop's fee, you get), the price step of Add a product, the sales stats and CSV, the Payouts card, js/data.js WHOP,
 // Purchases and Conroy. Payment links, receipts, balance, payouts and the Whop card are in Money (#money, js/money.js);
-// "Connect Whop" opens Money's "Get paid with Whop" (fraud notice first). The sample data and the 8% / US$9 helpers now
+// "Connect Whop" opens Money's "Get paid with Whop" (fraud notice first). The sample data and the fee / US$9 helpers now
 // live in js/money.js (one source for both screens).
 import { dlButton, runDownload, showPreview } from '../ui.js';
 import { csv, slug, fetchBlob, qrSVG, qrPNG, fmtBytes, platform } from '../downloads.js';
@@ -43,7 +45,7 @@ export { splitSale, parsePrice };
 export const meta = { title: 'Storefront' };
 
 const SALES_SHOWN = 5;
-const FEE_PCT = WHOP.feePct;        // Meet Conroy fee, % of each sale (fixed: 8, js/data.js WHOP)
+const FEE_PCT = WHOP.feePct;        // Meet Conroy fee, % of each sale (3, js/data.js WHOP: the owner's, 17 December 2026)
 const MIN_PRICE = WHOP.minPriceUSD; // lowest product price, US$ (fixed: 9, js/data.js WHOP)
 const KINDS = [
   { id: 'E-book', kick: 'An e-book' }, { id: 'Guide', kick: 'A practical guide' }, { id: 'Template', kick: 'Templates' },
@@ -60,7 +62,7 @@ const STATUS = {
 /* The sample salon's store (SAMPLE: made-up products, buyers and sales for the demo): SAMPLE_PRODUCTS and SAMPLE_SALES
    are in js/money.js, so Storefront and Money show the same ones. */
 
-/* ------------------------------------------------------------------ money: cents, so 8% never drifts */
+/* ------------------------------------------------------------------ money: cents, so the fee never drifts */
 // splitSale(price) -> { price, fee, you } in cents and parsePrice(raw) -> { value } | { value?, error } are js/money.js's.
 const toCents = v => Math.round(Number(v) * 100);
 const money = c => `US$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -178,7 +180,7 @@ export async function mount(root, ctx) {
     return `
       <div class="st-stat"><span class="st-stat__k">Paid sales</span><span class="st-stat__v tnum" data-count="${paid.length}">${paid.length}</span><span class="st-stat__s">confirmed by Whop</span></div>
       <div class="st-stat"><span class="st-stat__k">Sales total</span><span class="st-stat__v tnum">${money(totals.price)}</span><span class="st-stat__s">from paid sales</span></div>
-      <div class="st-stat st-stat--you"><span class="st-stat__k">Yours after the 8% fee</span><span class="st-stat__v tnum">${money(totals.you)}</span><span class="st-stat__s">before Whop's processing fee</span></div>`;
+      <div class="st-stat st-stat--you"><span class="st-stat__k">Yours after the 3% fee</span><span class="st-stat__v tnum">${money(totals.you)}</span><span class="st-stat__s">before Whop's processing fee</span></div>`;
   }
 
   function stepsHTML() {
@@ -275,8 +277,8 @@ export async function mount(root, ctx) {
       </div>
       <dl class="st-split__rows">
         <div class="st-split__row"><dt>Price</dt><dd class="tnum">${money(x.price)}</dd></div>
-        <div class="st-split__row st-split__row--fee"><dt><span class="st-key st-key--fee" aria-hidden="true"></span>Meet Conroy fee (8%)</dt><dd class="tnum"><bdi>−${money(x.fee)}</bdi></dd></div>
-        <div class="st-split__row st-split__row--whop"><dt><span class="st-key st-key--whop" aria-hidden="true"></span>Whop's processing fee</dt><dd class="st-owner">[Owner to fill in]</dd></div>
+        <div class="st-split__row st-split__row--fee"><dt><span class="st-key st-key--fee" aria-hidden="true"></span>Meet Conroy fee (3%)</dt><dd class="tnum"><bdi>−${money(x.fee)}</bdi></dd></div>
+        <div class="st-split__row st-split__row--whop"><dt><span class="st-key st-key--whop" aria-hidden="true"></span>Whop's processing fee</dt><dd><bdi class="tnum" data-whop-fee>${esc(WHOP.processingFee)}</bdi></dd></div>
         <div class="st-split__row st-split__row--you"><dt><span class="st-key st-key--you" aria-hidden="true"></span>You get</dt><dd><span class="st-split__you tnum">${money(x.you)}</span><span class="st-split__note">before Whop's processing fee</span></dd></div>
       </dl>`;
   }
@@ -400,7 +402,7 @@ export async function mount(root, ctx) {
         </div>
         <div data-split-chips>${splitChipsHTML()}</div>
         <div class="st-split__out" data-split-rows>${splitRowsHTML()}</div>
-        <p class="st-split__foot">The Meet Conroy fee is always 8% of the price, rounded to the nearest cent. Whop's own processing fee comes off as well: <span class="st-owner">[Owner to fill in: Whop's processing fee]</span>.</p>
+        <p class="st-split__foot">The Meet Conroy fee is always 3% of the price, rounded to the nearest cent. Whop's own processing fee comes off as well: <bdi class="tnum">${esc(WHOP.processingFee)}</bdi>. <span>Whop sets this fee and can change it.</span></p>
       </section>
 
       <section class="st-sec st-links" aria-labelledby="st-links-h">
@@ -446,9 +448,10 @@ export async function mount(root, ctx) {
         <p class="muted">Whop pays out what your sales earn, to the payout method on your Whop account.</p>
         <dl class="kv st-payouts__kv">
           <dt>Schedule</dt><dd class="st-owner">[Owner to fill in: schedule]</dd>
-          ${isSample ? `<dt>Earned so far (sample)</dt><dd class="tnum">${money(totals.you)}</dd><dt>Whop's processing fee</dt><dd class="st-owner">[Owner to fill in]</dd>` : '<dt>Earned so far</dt><dd class="tnum">US$0.00</dd>'}
+          ${isSample ? `<dt>Earned so far (sample)</dt><dd class="tnum">${money(totals.you)}</dd>` : '<dt>Earned so far</dt><dd class="tnum">US$0.00</dd>'}
+          <dt>Whop's processing fee</dt><dd><bdi class="tnum">${esc(WHOP.processingFee)}</bdi></dd>
         </dl>
-        <p class="small muted">${isSample ? 'Earned so far is after the 8% Meet Conroy fee and before Whop\'s processing fee.' : 'Your first payout shows up here after your first paid sale.'}</p>
+        <p class="small muted">${isSample ? '<span>Earned so far is after the 3% Meet Conroy fee and before Whop\'s processing fee.</span>' : '<span>Your first payout shows up here after your first paid sale.</span>'} <span>Whop sets this fee and can change it.</span></p>
         <a class="btn btn--ghost btn--sm st-payouts__money" href="#money?tab=locked">${icon('lock')}<span>Open Money</span></a>
       </section>
     </div>
@@ -677,17 +680,18 @@ export async function mount(root, ctx) {
       <dl class="kv">
         <dt>Status</dt><dd><span class="pill pill--success"><span class="pill__dot"></span>Connected</span></dd>
         <dt>Store</dt><dd>Sample store</dd>
-        <dt>Meet Conroy fee</dt><dd>8% of each sale</dd>
-        <dt>Whop's processing fee</dt><dd class="st-owner">[Owner to fill in]</dd>
+        <dt>Meet Conroy fee</dt><dd>3% of each sale</dd>
+        <dt>Whop's processing fee</dt><dd><bdi class="tnum">${esc(WHOP.processingFee)}</bdi></dd>
         <dt>Payouts</dt><dd class="st-owner">[Owner to fill in: schedule]</dd>
       </dl>
+      <p class="small muted">Whop sets this fee and can change it.</p>
       <p class="muted">This is the sample store for the demo, so no real money moves. In the real app you set up Whop once, and your products, payment links, sales and payouts show up here and in Money.</p>` : `
       <ol class="st-whopsheet__steps" role="list">
         <li><span class="st-step__n" aria-hidden="true">1</span><span>Sign in to Whop, or make a Whop account.</span></li>
         <li><span class="st-step__n" aria-hidden="true">2</span><span>Allow Meet Conroy to set up your products and payment links.</span></li>
         <li><span class="st-step__n" aria-hidden="true">3</span><span>Come back here. Your store is ready to sell.</span></li>
       </ol>
-      <p class="muted">Whop takes the payments and pays you out. Meet Conroy's fee is 8% of each sale. Whop's own processing fee: <span class="st-owner">[Owner to fill in]</span>.</p>
+      <p class="muted">Whop takes the payments and pays you out. Meet Conroy's fee is 3% of each sale. Whop's own processing fee: <bdi class="tnum">${esc(WHOP.processingFee)}</bdi>. <span>Whop sets this fee and can change it.</span></p>
       <div class="st-whopsheet__note"><span class="icon-tile">${icon('info')}</span><p>Connecting isn't switched on in this preview yet: <span class="st-owner">[Owner to fill in: Whop sign-in (OAuth) for the real app]</span>. You can still add products and see your checkout page.</p></div>`;
     ui.openSheet({ title: connected ? 'Connected to Whop' : 'Connect Whop', eyebrow: 'Storefront', body, size: 'sm', className: 'st-sheet',
       foot: '<button class="btn btn--solid btn--block" type="button" data-sheet-close>Got it</button>' });
@@ -711,11 +715,11 @@ export async function mount(root, ctx) {
       ${p.desc ? `<p class="st-ps__desc" translate="no">${esc(p.desc)}</p>` : ''}
       <dl class="kv st-ps__kv">
         <dt>Price</dt><dd class="tnum">${money(x.price)}</dd>
-        <dt>Meet Conroy fee (8%)</dt><dd class="tnum"><bdi>−${money(x.fee)}</bdi></dd>
-        <dt>Whop's processing fee</dt><dd class="st-owner">[Owner to fill in]</dd>
+        <dt>Meet Conroy fee (3%)</dt><dd class="tnum"><bdi>−${money(x.fee)}</bdi></dd>
+        <dt>Whop's processing fee</dt><dd><bdi class="tnum">${esc(WHOP.processingFee)}</bdi></dd>
         <dt class="total">You get</dt><dd class="total tnum">${money(x.you)}</dd>
       </dl>
-      <p class="small muted st-ps__before">You get is before Whop's processing fee.</p>
+      <p class="small muted st-ps__before"><span>You get is before Whop's processing fee.</span> <span>Whop sets this fee and can change it.</span></p>
       ${url ? `
       <div class="st-ps__link">
         <p class="label">Payment link</p>
@@ -875,7 +879,7 @@ export async function mount(root, ctx) {
       const r = parsePrice(priceIn.value), h = q('[data-price-hint]');
       if (r.error) { h.textContent = t('The lowest price is US$9.'); return r; }
       const x = splitSale(r.value);
-      h.textContent = t('You get {you} of each sale before Whop\'s processing fee. The Meet Conroy fee is {fee} (8%).', { you: money(x.you), fee: money(x.fee) });
+      h.textContent = t('You get {you} of each sale before Whop\'s processing fee. The Meet Conroy fee is {fee} (3%).', { you: money(x.you), fee: money(x.fee) });
       return r;
     };
     priceHint();
@@ -1065,8 +1069,8 @@ export async function mount(root, ctx) {
   function salesCSV() {
     return csv(sales.map(s => {
       const x = splitSale(s.price);
-      return { Date: s.date, Buyer: `${s.buyer} (sample)`, Product: s.title, 'Price (US$)': (x.price / 100).toFixed(2), 'Meet Conroy fee 8% (US$)': (x.fee / 100).toFixed(2),
-        "Whop's processing fee": '[Owner to fill in]', "You get before Whop's fee (US$)": (x.you / 100).toFixed(2),
+      return { Date: s.date, Buyer: `${s.buyer} (sample)`, Product: s.title, 'Price (US$)': (x.price / 100).toFixed(2), [`Meet Conroy fee ${FEE_PCT}% (US$)`]: (x.fee / 100).toFixed(2),
+        "Whop's processing fee": WHOP.processingFee, "You get before Whop's fee (US$)": (x.you / 100).toFixed(2),
         Status: s.status === 'paid' ? 'Paid · confirmed by Whop' : 'Waiting for Whop to confirm' };
     }));
   }

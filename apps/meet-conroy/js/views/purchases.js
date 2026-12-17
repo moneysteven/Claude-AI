@@ -84,7 +84,7 @@ export async function mount(root, ctx) {
       <span class="icon-tile icon-tile--lg pu-sell__icon">${icon('store')}</span>
       <span class="pu-sell__text">
         <span class="pu-sell__h">Selling? Open your Storefront</span>
-        <span class="pu-sell__sub">Sell your own guides and files with a checkout page and payment links on Whop. The Meet Conroy fee is 8% of each sale.</span>
+        <span class="pu-sell__sub">Sell your own guides and files with a checkout page and payment links on Whop. The Meet Conroy fee is 3% of each sale.</span>
       </span>
       ${icon('chevron-right', { cls: 'pu-sell__chev' })}
     </a>

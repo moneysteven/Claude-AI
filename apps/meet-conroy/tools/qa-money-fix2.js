@@ -83,7 +83,7 @@ module.exports = async function moneyFix2(h) {
         if (r.toggle) {
           await page.click('#view .mo-how summary, #view .mo-how [aria-expanded]'); await page.waitForTimeout(300);
           const o = await page.evaluate(() => { const l = document.querySelector('#view .mo-how__list'); return { shown: !!l && l.checkVisibility(), text: (l?.innerText || '').replace(/\s+/g, ' ') }; });
-          check(o.shown && /8% of each sale/.test(o.text) && /US\$9/.test(o.text), where, `opened, it explains the 8% fee and US$9 ("${o.text.slice(0, 70)}…")`);
+          check(o.shown && /3% of each sale/.test(o.text) && !/8%/.test(o.text) && /US\$9/.test(o.text), where, `opened, it explains the 3% fee and US$9 ("${o.text.slice(0, 70)}…")`);
           await page.focus('#view .mo-how summary, #view .mo-how [aria-expanded]'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
           check(!await page.evaluate(() => document.querySelector('#view .mo-how__list').checkVisibility()), where, 'Enter on it closes it again (keyboard)');
         }

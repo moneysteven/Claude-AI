@@ -25,14 +25,14 @@ test("checkouts.idempotent: the same key gives the same order and one Whop check
   assert.equal(body.mode, "payment");
   assert.deepEqual(
     { currency: body.variant.currency, billing_type: body.variant.billing_type, initial_price: body.variant.initial_price, application_fee_amount: body.variant.application_fee_amount, visibility: body.variant.visibility },
-    { currency: "usd", billing_type: "one_time", initial_price: 19.99, application_fee_amount: 1.6, visibility: "hidden" },
+    { currency: "usd", billing_type: "one_time", initial_price: 19.99, application_fee_amount: 0.6, visibility: "hidden" },
   );
   assert.ok(!("trial_period_days" in body.variant), "no trials, ever");
   assert.equal(body.redirect_url, `${APP_ORIGIN}/whop/return?order=${a.json.orderId}`);
   assert.equal(body.metadata.mc_order_id, a.json.orderId);
   const order = await h.store.getOrder(a.json.orderId);
-  assert.equal(order.feeCents, 160);
-  assert.ok(h.store._audit().some((x) => x.action === "checkout.created" && x.details.feeCents === 160));
+  assert.equal(order.feeCents, 60);
+  assert.ok(h.store._audit().some((x) => x.action === "checkout.created" && x.details.feeCents === 60));
 });
 
 test("checkouts.refuses: own product, paused product, product without a file, seller not ready, already owned, unknown product", async (t) => {
@@ -90,12 +90,12 @@ test("products.pause_deletes_open_checkout_links and price changes apply to new 
   await h.req("POST", `/v1/products/${product.id}/resume`, { user: seller });
   const upd = await h.req("PATCH", `/v1/products/${product.id}`, { user: seller, body: { priceCents: 4900 } });
   assert.equal(upd.status, 200, upd.text);
-  assert.equal(upd.json.product.feeCents, 392);
+  assert.equal(upd.json.product.feeCents, 147);
   const co2 = await h.checkout(buyer, product.id);
   assert.equal(co2.json.priceCents, 4900);
   const last = h.fake.callsTo("createCheckoutConfiguration").at(-1);
   assert.equal(last.body.variant.initial_price, 49);
-  assert.equal(last.body.variant.application_fee_amount, 3.92);
+  assert.equal(last.body.variant.application_fee_amount, 1.47);
   assert.ok(h.store._audit().some((a) => a.action === "product.price_changed"));
   // The price never goes to Whop's product; only title/description do.
   for (const c of h.fake.callsTo("updateProduct")) assert.ok(!("price" in c.body) && !("initial_price" in c.body));

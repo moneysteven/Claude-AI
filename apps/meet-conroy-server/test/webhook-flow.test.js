@@ -238,14 +238,14 @@ test("webhook.fee_check: a failed fee read never blocks the unlock; a wrong fee 
   h.fake.hook("listPayments", (req) => ({
     status: 200,
     json: {
-      data: [{ id: p.id, status: "paid", substatus: "succeeded", total: 20, subtotal: 20, refunded_amount: 0, currency: "usd", created_at: p.created_at, paid_at: p.paid_at, application_fee: { id: "apfee_1", amount: 1.2, amount_captured: 1.2, amount_refunded: 0, currency: "usd", created_at: p.created_at } }],
+      data: [{ id: p.id, status: "paid", substatus: "succeeded", total: 20, subtotal: 20, refunded_amount: 0, currency: "usd", created_at: p.created_at, paid_at: p.paid_at, application_fee: { id: "apfee_1", amount: 0.45, amount_captured: 0.45, amount_refunded: 0, currency: "usd", created_at: p.created_at } }],
       page_info: { end_cursor: null, start_cursor: null, has_next_page: false, has_previous_page: false },
     },
   }));
   const tick = await h.req("POST", "/v1/internal/tick", { origin: null, headers: { authorization: `Bearer ${h.config.cronSecret}` } });
   assert.equal(tick.status, 200, tick.text);
-  assert.equal((await h.store.getOrder(orderId)).feeSeenCents, 120);
-  assert.ok(h.store._audit().some((a) => a.action === "order.fee_mismatch" && a.details.expectedCents === 160 && a.details.seenCents === 120));
+  assert.equal((await h.store.getOrder(orderId)).feeSeenCents, 45);
+  assert.ok(h.store._audit().some((a) => a.action === "order.fee_mismatch" && a.details.expectedCents === 60 && a.details.seenCents === 45));
   assert.ok(h.logs.some((l) => l.includes('"order.fee_mismatch"') && l.includes('"alert":true')));
 });
 

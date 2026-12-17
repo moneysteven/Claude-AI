@@ -2,7 +2,7 @@
   "name": "meet-conroy-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Meet Conroy's selling server: Whop subaccounts, products, checkout with the fixed 8% platform fee, signed webhooks.",
+  "description": "Meet Conroy's selling server: Whop subaccounts, products, checkout with the 3% platform fee, signed webhooks.",
   "type": "module",
   "engines": {
     "node": ">=20"

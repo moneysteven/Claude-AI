@@ -486,7 +486,7 @@ export async function mount(root, ctx) {
       ${R ? '' : `<div class="iv-whop" data-whop-row ${st.type === 'invoice' ? '' : 'hidden'}>
         <div class="toggle-row">
           <div><span class="label iv-whop__l" id="iv-whop-l">Let them pay online through Whop</span>${sample ? ' <span class="pill pill--caps">Sample</span>' : ''}
-            <p class="hint" id="iv-whop-s" data-whop-note ${st.payOnline ? '' : 'hidden'}>Paid through Whop. Meet Conroy's fee is 8% of what is paid.</p></div>
+            <p class="hint" id="iv-whop-s" data-whop-note ${st.payOnline ? '' : 'hidden'}>Paid through Whop. Meet Conroy's fee is 3% of what is paid.</p></div>
           <button type="button" class="switch" role="switch" aria-checked="${!!st.payOnline}" aria-labelledby="iv-whop-l" aria-describedby="iv-whop-s" data-payonline><span class="switch__track"></span></button>
         </div>
       </div>`}

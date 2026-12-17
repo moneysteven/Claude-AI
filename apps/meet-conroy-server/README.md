@@ -1,7 +1,7 @@
 # Meet Conroy server
 
 The server behind selling in Meet Conroy. It gives every seller a Whop subaccount under the owner's Whop
-platform account, keeps their products, creates checkout links with the fixed 8% platform fee, takes signed
+platform account, keeps their products, creates checkout links with Meet Conroy's 3% platform fee, takes signed
 webhooks from Whop, and unlocks a buyer's file only after Whop confirms the payment.
 
 Payments, checkout, identity verification and payouts are provided by Whop. This server never sees a card number
@@ -20,7 +20,8 @@ environment.
 
 | Rule | Where it is enforced |
 |---|---|
-| Fee = 8% of the price, rounded half-up to the cent: `floor((cents * 8 + 50) / 100)` | `src/money.js`, and a Postgres check constraint |
+| Fee = 3% of the price, rounded half-up to the cent: `floor((cents * 3 + 50) / 100)` (the owner's figure since 17 December 2026; it was 8%) | `src/money.js`, and a Postgres check constraint (`fee_is_3_percent`) |
+| Whop's processing fee, 2.7% + US$0.30 per payment, is Whop's own: Whop sets it and can change it. It is never part of our fee, and `sellerGetsBeforeWhopFeeCents` is the price minus our 3% only, "before Whop's processing fee" | `src/money.js` computes only Meet Conroy's 3% |
 | Lowest price US$9.00, highest US$10,000.00, USD only, integer cents | `src/money.js`, `src/validate.js`, constraints |
 | The app never sends a fee; the server computes it | `src/validate.js` refuses unknown fields, so a fee sent by a client is a 400 |
 | A file unlocks only from a verified `payment.succeeded` webhook, after re-reading the payment from Whop | `src/webhooks/handle.js` |
@@ -136,7 +137,7 @@ Create it in Whop under Developer, API keys, named "Meet Conroy server". Tick ex
 | `company:balance:read` | Read a seller's status, capabilities and required actions; find a seller's own subaccount by `external_id` if Whop reports a conflict | `retrieveAccount`, `listAccounts` |
 | `access_pass:create` | Create a product on a seller's subaccount | `createProduct` |
 | `access_pass:update` | Change a product's title and description | `updateProduct` |
-| `checkout_configuration:create` | Create a checkout link with the 8% fee | `createCheckoutConfiguration` |
+| `checkout_configuration:create` | Create a checkout link with the 3% fee | `createCheckoutConfiguration` |
 | `checkout_configuration:delete` | Close open links on pause and expiry | `deleteCheckoutConfiguration` |
 | `payment:basic:read` | Re-read payments, read the fee back, reconcile | `retrievePayment`, `listPayments` |
 | `payment:manage` | Refund a seller's own sale | `refundPayment` |
@@ -166,10 +167,11 @@ when the app goes live (check supabase.com/pricing).
 2. **Sign-in.** In Authentication, turn on the sign-in method the app uses, and use the asymmetric JWT signing
    keys (so `AUTH_MODE=jwks` works; `hs256` with the legacy secret is the fallback).
 3. **Extensions.** In Database, Extensions, turn on `pg_cron` and `pg_net`.
-4. **Database.** Run `adapters/sql/schema.sql` in the SQL editor (or `psql "<connection string>" -f
-   adapters/sql/schema.sql`). It is safe to run again. It creates the private `mc_private` tables, the `mc_api`
-   functions (callable by the service role only), the private `product-files` bucket and the nightly
-   housekeeping jobs.
+4. **Database.** Run `adapters/sql/schema.sql` in the SQL editor (or `psql -v ON_ERROR_STOP=1 "<connection string>"
+   -f adapters/sql/schema.sql`; without `ON_ERROR_STOP=1`, psql keeps going after an error and still reports
+   success). It is safe to run again. It creates the private `mc_private` tables, the `mc_api` functions (callable
+   by the service role only), the private `product-files` bucket and the nightly housekeeping jobs. If it shows any
+   ERROR, nothing was changed: stop and ask before deploying the server.
 5. **Expose the API schema.** In Project Settings, Data API, add `mc_api` to "Exposed schemas". Do **not** expose
    `mc_private`.
 6. **Secrets.** Set every required variable from the table above except `SUPABASE_URL`,
@@ -274,22 +276,28 @@ curl -sS https://api.whop.com/api/v1/webhooks \
 
 (Use `sandbox-api.whop.com` for the sandbox.)
 
-### 3. The 8% backstop
+### 3. The 3% backstop
 
-Every checkout the server creates already carries the 8% fee (`application_fee_amount`). As a backstop for sales a
-seller makes directly in Whop, set the platform's default subaccount markup for **payments only** to 8%
-(percentage 8, fixed 0). Whop applies it only to payments that have no checkout application fee, so no sale pays
-twice. Do not set the `payment_methods` or `card_regions` rows: they would override it.
+Every checkout the server creates already carries the 3% fee (`application_fee_amount`). As a backstop for sales a
+seller makes directly in Whop, set the platform's default subaccount markup for **payments only** to 3%
+(percentage 3, fixed 0). Whop applies it only to payments that have no checkout application fee, so no sale pays
+twice. Do not set the `payment_methods` or `card_regions` rows: they would override it. If it was set to 8% before
+17 December 2026, set it again to 3%.
 
 ```
 curl -sS -X PATCH https://api.whop.com/api/v1/accounts/<biz_platform>/fees \
   -H "Authorization: Bearer $WHOP_SETUP_API_KEY" -H "Api-Version-Date: 2026-12-09-3" \
-  -H "Content-Type: application/json" -H "Idempotency-Key: mc:setup:fees:v1" \
-  -d '{"child_markups":{"payments":{"percentage":8,"fixed":0}}}'
+  -H "Content-Type: application/json" -H "Idempotency-Key: mc:setup:fees:v2" \
+  -d '{"child_markups":{"payments":{"percentage":3,"fixed":0}}}'
 ```
 
-Then `npm run whop:check` shows the markup, and you **delete the setup key** in Whop and run
-`unset WHOP_SETUP_API_KEY`.
+(The Idempotency-Key is new, so Whop can never answer with a saved reply to the earlier 8% request.)
+
+Whop's own processing fee, 2.7% + US$0.30 per payment, comes off the seller's proceeds as well. Whop sets it and
+can change it; this markup does not include it.
+
+Then `npm run whop:check` shows the markup and says whether it matches the 3%, and you **delete the setup key** in
+Whop and run `unset WHOP_SETUP_API_KEY`.
 
 ## Read-only check
 
@@ -301,7 +309,8 @@ WHOP_ENV=sandbox npm run whop:check      # the sandbox host
 It only sends GET requests (`/accounts/me`, `/permissions`, `/accounts/<biz>/fees`) and prints status codes, the
 account id and title, the granted permission names (missing runtime permissions and any that should not be
 there: it asks about every permission name Whop defines, in batches if needed), and the fee mode and payments
-markup. It never prints the key and never writes to Whop. A 403 on
+markup. The markup must be 3% (`FEE_PERCENT`) or not set; any other figure, such as the old 8%, needs attention.
+It never prints the key and never writes to Whop. A 403 on
 `/accounts/me` is expected for the runtime key (it has no `company:basic:read`): set `WHOP_PLATFORM_ACCOUNT_ID`.
 It exits with code 2 when something needs attention.
 
@@ -356,8 +365,8 @@ automatically. On Cloudflare or Node, update `SUPABASE_SERVICE_ROLE_KEY` yoursel
 - Webhooks: Standard Webhooks signature with HMAC-SHA256 checked first (no IP block ever stops a signed delivery),
   constant-time compare, a 5-minute window, stored event ids, and a re-read from Whop before any change. Re-reads are
   ordered by Whop's own clock, so an old one never overwrites a newer refund; a revoked file stays revoked; a
-  payment with a promo code or a total below the price never unlocks; a fee below 8% holds the file for review
-  (`test/webhook-verify.test.js`, `test/webhook-flow.test.js`, `test/security-payments.test.js`).
+  payment with a promo code or a total below the price never unlocks; a fee below the order's 3% holds the file for
+  review (`test/webhook-verify.test.js`, `test/webhook-flow.test.js`, `test/security-payments.test.js`).
 - One onboarding request at a time per user, one open refund per sale, and a subaccount is linked only if Whop
   shows it is this user's own.
 - Strict CORS for `APP_ORIGIN` only, security headers on every response, a 16 KB JSON body cap, strict input

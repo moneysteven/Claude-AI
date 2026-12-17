@@ -6,8 +6,8 @@ test("flow: seller sets up, lists a product, a buyer pays, the file unlocks, the
   const h = createHarness(t);
   const seller = await h.seller("sam");
   const product = await h.product(seller, { priceCents: 2000 });
-  assert.equal(product.feeCents, 160);
-  assert.equal(product.sellerGetsBeforeWhopFeeCents, 1840);
+  assert.equal(product.feeCents, 60);
+  assert.equal(product.sellerGetsBeforeWhopFeeCents, 1940);
 
   const buyer = h.user("bea");
   const co = await h.checkout(buyer, product.id);
@@ -37,10 +37,10 @@ test("flow: seller sets up, lists a product, a buyer pays, the file unlocks, the
   assert.equal(sales.status, 200, sales.text);
   assert.equal(sales.json.sales.length, 1);
   assert.equal(sales.json.sales[0].status, "paid");
-  assert.equal(sales.json.sales[0].feeCents, 160);
+  assert.equal(sales.json.sales[0].feeCents, 60);
   assert.equal(sales.json.sales[0].canRefund, true);
 
   // The fee was read back from listPayments and matched.
   const stored = await h.store.getOrder(co.json.orderId);
-  assert.equal(stored.feeSeenCents, 160);
+  assert.equal(stored.feeSeenCents, 60);
 });

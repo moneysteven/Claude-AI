@@ -251,9 +251,11 @@ keyboard (15–128 characters, not the company's or the person's name, not a com
   sellers and buyers today; the CRM gets the same).
 
 ### 2.5 The fee and prices are worked out on the server
-- **What:** the 8% seller fee, the US$9 minimum product price, the Enterprise price (US$25 per person a month, as many
-  seats as needed), seat counts, totals and refunds are all computed on the server from our own records. The app
-  never sends a fee, a total or a price to charge; the server refuses those fields.
+- **What:** the 3% seller fee (the owner's since 17 December 2026; it was 8%), the US$9 minimum product price, the
+  Enterprise price (US$25 per person a month, as many seats as needed), seat counts, totals and refunds are all
+  computed on the server from our own records. The app never sends a fee, a total or a price to charge; the server
+  refuses those fields. Whop's own processing fee (2.7% + US$0.30 per payment) is Whop's: Whop sets it and can change
+  it, and the app shows it beside ours without taking it out of what a seller is told they receive.
 - **Why:** a price sent from the app can be edited before it is sent.
 - **How we check:** the server's schemas refuse unknown fields such as `feeCents`, `price` or `total` (`DESIGN.md`
   9.3). Money is in whole cents, never decimals (`src/money.js`, `test/money.test.js`). After each payment the server

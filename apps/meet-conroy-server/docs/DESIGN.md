@@ -1,13 +1,18 @@
 # Meet Conroy server: design
 
-Version 1 design, 12 December 2026. The endpoints are in [API.md](API.md).
+Version 1 design, 12 December 2026; updated 17 December 2026 (the fee is 3%, it was 8%; Whop's processing fee
+added). The endpoints are in [API.md](API.md).
 
 This folder is the server for Meet Conroy's selling features. It sits next to the app (`apps/meet-conroy`), not
 inside it, so it can never ship with the front end.
 
-Two rules never change:
-- Meet Conroy's platform fee is **8% of the price, rounded to the nearest cent**.
+Two rules that neither the app nor a seller can change:
+- Meet Conroy's platform fee is **3% of the price, rounded to the nearest cent** (half up). The owner set 3% on
+  17 December 2026; it was 8%.
 - The lowest product price is **US$9.00**.
+
+Whop's own processing fee, **2.7% + US$0.30 per payment**, is separate: Whop sets it and can change it. It also comes
+out of the seller's proceeds, and nothing in this server adds it to or takes it out of our numbers.
 
 There are no trial periods, and nothing is offered at no cost. The app tells people plainly that payments,
 checkout, verification and payouts are provided by Whop.
@@ -18,13 +23,13 @@ checkout, verification and payouts are provided by Whop.
 
 | # | Decision | Why, in one line |
 |---|---|---|
-| 1 | **Fee: both mechanisms.** Every checkout our app creates carries `application_fee_amount` = 8% (exact cents, our rounding). The platform also sets `child_markups.payments = {percentage: 8, fixed: 0}` as a backstop. | The spec says the markup covers only payments *without* a checkout application fee, so a payment pays one or the other, never both. |
+| 1 | **Fee: both mechanisms.** Every checkout our app creates carries `application_fee_amount` = 3% (exact cents, our rounding). The platform also sets `child_markups.payments = {percentage: 3, fixed: 0}` as a backstop. | The spec says the markup covers only payments *without* a checkout application fee, so a payment pays one or the other, never both. |
 | 2 | **Pin `Api-Version-Date: 2026-12-09-3`**, as a constant in code. | That is the version of the OpenAPI spec we checked every call against. We do not use the SDK, so its older default does not apply. |
 | 3 | **Zero runtime dependencies.** Standard `fetch`, WebCrypto, `Request`/`Response`, ES modules. | A tiny supply chain. The same code runs on Node 20+, Deno (Supabase Edge Functions) and Cloudflare Workers. |
 | 4 | **Hosted Whop pages only in v1** (account links for verification and payouts). The server mints **no** Whop access tokens. | No Whop credential of any kind ever reaches a browser. |
 | 5 | **Two Whop keys.** A narrow *runtime* key lives on the server. A *setup* key is used once by the owner and then deleted. | If the runtime key ever leaked, it could not move money out, change fees or edit webhooks. |
 | 6 | **Money in integer cents, USD only.** Converted to Whop's dollar amounts only at the Whop boundary. | No floating-point money anywhere in our logic. |
-| 7 | **The database enforces the fee too.** A check constraint rejects any order whose fee is not 8% of its price. | Defence in depth: a bug in the code still cannot save a wrong fee. |
+| 7 | **The database enforces the fee too.** A check constraint (`fee_is_3_percent`) rejects any new order whose fee is not 3% of its price (a sale saved at 8% before 17 December 2026 keeps its 8%; section 8). | Defence in depth: a bug in the code still cannot save a wrong fee. |
 | 8 | **Files unlock only from a signed `payment.succeeded` webhook, after re-reading the payment from Whop.** | The browser, the return page and the webhook body itself are never trusted. |
 | 9 | **Recommended host: Supabase** (Edge Functions + Postgres + Auth + Storage). | One bill, one dashboard, and the sign-in and database the later phases need. |
 | 10 | **Product pause is our own gate**, plus deleting open checkout links. Whop's publish/unpublish are not used. | The spec says those two only control the whop.com marketplace listing. |
@@ -37,7 +42,7 @@ It does:
 - create a Whop subaccount for each seller, on first use;
 - hand out fresh Whop-hosted links for verification ("onboarding") and payouts;
 - create and edit products, with the price and the fee decided on the server;
-- create one checkout link per order, with the 8% fee on it;
+- create one checkout link per order, with the 3% fee on it;
 - receive Whop's webhooks, verify them, and record payments, refunds and disputes;
 - unlock a buyer's file after a verified payment, and give short-lived download links;
 - list a seller's sales and let a seller refund their own sale;
@@ -124,17 +129,21 @@ needs no scope and checks whichever key calls it.
 - All amounts in our code and database are **integers in US cents**. Currency is always `usd`.
 - `MIN_PRICE_CENTS = 900` (US$9.00). Fixed forever.
 - `MAX_PRICE_CENTS = 1_000_000` (US$10,000.00). A sanity cap against typos. The owner can confirm it (Q13).
-- `FEE_PERCENT = 8`. Fixed forever.
-- `feeCents(price) = Math.floor((price * 8 + 50) / 100)`. That is "8%, rounded to the nearest cent".
-  - With whole-cent prices an exact half cent cannot happen (8p − 50 is never a multiple of 100), so any rounding
-    mode gives the same answer.
-  - Examples: 900 → 72; 999 → 80; 2000 → 160; 4900 → 392; 1,000,000 → 80,000.
+- `FEE_PERCENT = 3`. Set by the owner on 17 December 2026 (it was 8). Neither the app nor a seller can change it.
+- `feeCents(price) = Math.floor((price * 3 + 50) / 100)`. That is "3%, rounded to the nearest cent, half up".
+  - An exact half cent does happen at 3%: every price that ends in 50 cents (3 × 950 = 2,850 hundredths of a cent,
+    so US$9.50 → 28.5 → 29 cents). Half up means it rounds to the higher cent.
+  - Examples: 900 → 27; 906 → 27; 917 → 28; 950 → 29; 999 → 30; 2000 → 60; 4000 → 120; 4900 → 147;
+    1,000,000 → 30,000 (US$10,000 → US$300).
 - `sellerGetsBeforeWhopFeeCents = price − fee`. The app shows it as "You get US$X before Whop's processing fee".
+  Whop's processing fee (2.7% + US$0.30 per payment, set by Whop, can change) is never subtracted here. On a US$9.00
+  sale that is US$8.73 before Whop's fee, about US$8.19 after it (US$9 − US$0.27 − US$0.543); on US$40.00 it is
+  US$38.80 before Whop's fee.
 - A price that is not a safe integer, is below 900 or above the cap is refused. Below 900 gives **422
   `price_below_minimum`** with the message "The lowest price is US$9.00."
 
 **At the Whop boundary only:**
-- To Whop: `cents / 100` as a JSON number (2000 → `20`, 160 → `1.6`, 72 → `0.72`). Whop's fields are in major units:
+- To Whop: `cents / 100` as a JSON number (2000 → `20`, 60 → `0.6`, 27 → `0.27`). Whop's fields are in major units:
   "5.00 means $5.00 for USD" (`application_fee_amount`), and `initial_price` is "in the variant currency".
   A unit test checks every cent value from 900 to 1,000,000: the JSON text has at most two decimals and parses back to
   the same cents.
@@ -152,31 +161,32 @@ needs no scope and checks whichever key calls it.
 |---|---|---|
 | Field | `variant.application_fee_amount` on `createCheckoutConfiguration` | `child_markups.payments` on `updateAccountFees` (`PATCH /accounts/{platform biz}/fees`) |
 | Unit | Major currency units per unit, fixed amount: "Application fee the platform collects per unit, in the variant currency (5.00 means $5.00 for USD)." | `percentage` "where `2` means 2%", plus `fixed` "in US dollars" |
-| We send | `round(price × 8%)` in dollars, e.g. `1.6` | `{ "percentage": 8, "fixed": 0 }` |
+| We send | `round(price × 3%)` in dollars, e.g. `0.6` | `{ "percentage": 3, "fixed": 0 }` |
 | Scope | `checkout_configuration:create` | `company:update_child_fees` (setup key only) |
 | Covers | Only checkouts our app creates | "The markup on payments the subaccount collects **without a checkout application fee**" — so every other subaccount sale, such as one a seller makes inside Whop |
 | Rounding | Ours, exact | Whop's, not documented |
-| Rules | "Must be positive and below the initial price." "Only valid for subaccounts with a parent account." "Collection is capped to remaining proceeds." | Change only if `GET …/fees` shows `adjustable: true` and `maximum.percentage ≥ 8` |
+| Rules | "Must be positive and below the initial price." "Only valid for subaccounts with a parent account." "Collection is capped to remaining proceeds." | Change only if `GET …/fees` shows `adjustable: true` and `maximum.percentage ≥ 3` |
 | Seen per payment | `application_fee { amount, amount_captured, amount_refunded }` on `GET /payments` list items | Only as `platform_markup_fee` lines in financial activity |
 
 **Decision: use both.**
 - **A on every app checkout.** It gives the exact cents the owner's rule asks for. Each payment shows its fee.
 - **B as a backstop**, set once by the owner's setup script. It covers sales made outside the app.
 - The spec text guarantees they never stack: B skips any payment that carries A.
-- Neither changes what the buyer pays. Both come out of the seller's proceeds, on top of Whop's own fees.
+- Neither changes what the buyer pays. Both come out of the seller's proceeds, on top of Whop's own processing fee
+  (2.7% + US$0.30 per payment; Whop sets it and can change it).
 
 **Checks that keep it honest:**
-- The DB rejects an order whose `fee_cents` is not 8% of `price_cents` (section 8).
+- The DB rejects an order whose `fee_cents` is not 3% of `price_cents` (section 8).
 - After each paid order, the server reads the payment's list item (`listPayments` with `query = pay_…`) and compares
   `application_fee.amount` with our `fee_cents`. A mismatch is audit-logged and alerted. A fee read back **below**
-  8% (or missing) also puts the buyer's access on hold (`paused`) until the owner reviews it, because a payment that
-  slipped past the 8% must not deliver the file silently. A fee read that **fails** (Whop unreachable) never blocks
-  the buyer: the scheduled job retries it.
+  the order's 3% (or missing) also puts the buyer's access on hold (`paused`) until the owner reviews it, because a
+  payment that slipped past the 3% must not deliver the file silently. A fee read that **fails** (Whop unreachable)
+  never blocks the buyer: the scheduled job retries it.
 - A payment that carries a promo code, or whose `total` is below the price, never unlocks (section 5.4), so a
-  100%-off code cannot turn into a $0 sale with no 8%.
-- The setup script refuses to set B unless `payments` is `adjustable` and its `maximum` allows 8%, and unless no
+  100%-off code cannot turn into a $0 sale with no 3%.
+- The setup script refuses to set B unless `payments` is `adjustable` and its `maximum` allows 3%, and unless no
   `payment_methods` or `card_regions` row has a custom markup (correction 9).
-- Sandbox test: one app checkout shows exactly one 8% deduction (an `application_fee`) and no
+- Sandbox test: one app checkout shows exactly one 3% deduction (an `application_fee`) and no
   `platform_markup_fee` for that payment.
 
 **If B is not allowed** on the owner's account: we run A alone. The owner can then choose to make sellers' Whop teams
@@ -255,7 +265,7 @@ view-only (`subaccount_team_view_only`, Q5), so sales can only start from the ap
     "currency": "usd",
     "billing_type": "one_time",
     "initial_price": 20,
-    "application_fee_amount": 1.6,
+    "application_fee_amount": 0.6,
     "product_id": "<prod_, from our store>",
     "title": "<product title, max 80>",
     "visibility": "hidden",
@@ -291,7 +301,7 @@ Only a signed webhook can unlock a file. Steps for `payment.succeeded` (section 
    - `currency == "usd"`;
    - `subtotal` equals the order's `price_cents`;
    - `promo_code_id` is null (no promo codes on our sales: a 100%-off code would make a $0 "paid" payment and Whop
-     caps the fee at what is left, so the 8% would be lost);
+     caps the fee at what is left, so the 3% would be lost);
    - `total` is present and at least `price_cents` (tax added on top or a surcharge only raises it).
 5. In one database transaction: record the event ID, set the order to `paid`, grant the entitlement, write the audit
    row. Re-reads are ordered by **Whop's own clock**: the payment's `updated_at` is stored on the order, and a re-read
@@ -303,7 +313,7 @@ Only a signed webhook can unlock a file. Steps for `payment.succeeded` (section 
    mismatch. If that refund call fails, the answer is 503 so Whop retries.
 7. Any other mismatch is recorded as `payment.mismatch` in the audit log, alerted, and answered with 200 (so Whop does
    not retry forever).
-8. Then, outside the transaction, the fee check from section 4. A fee read back **below** the 8% puts the
+8. Then, outside the transaction, the fee check from section 4. A fee read back **below** the 3% puts the
    entitlement on hold (`paused`, audit `entitlement.paused` with reason `fee_hold`) until the owner reviews it.
 
 A payment with no `mc_order_id` (a sale made directly in Whop) is stored as an external sale. It is listed for the
@@ -603,12 +613,13 @@ create table mc_private.orders (
   whop_refunded_cents integer not null default 0 check (whop_refunded_cents >= 0), -- Whop's refunded_amount: no cap
   whop_updated_at     timestamptz,           -- payment.updated_at of the newest re-read applied (orders re-reads)
   fee_seen_cents      integer,               -- application_fee.amount read back from Whop
-  fee_hold            boolean not null default false, -- fee below 8%: entitlement held for the owner
+  fee_hold            boolean not null default false, -- fee below 3%: entitlement held for the owner
   created_at          timestamptz not null default now(),
   expires_at          timestamptz not null,
   paid_at             timestamptz,
   updated_at          timestamptz not null default now(),
-  constraint fee_is_8_percent check (fee_cents = (price_cents * 8 + 50) / 100),
+  constraint fee_is_3_percent check (fee_cents = (price_cents * 3 + 50) / 100  -- replaced fee_is_8_percent (Dec 17)
+    or (created_at < timestamptz '2026-12-17 00:00:00-05' and fee_cents = (price_cents * 8 + 50) / 100)),
   constraint buyer_is_not_seller check (buyer_user_id <> seller_user_id)
 );
 
@@ -686,6 +697,18 @@ create table mc_private.audit_log (
   row_hash     bytea not null
 );
 ```
+
+**The fee change (17 December 2026).** The fee check was `fee_is_8_percent`. Running `adapters/sql/schema.sql`
+again on a database made before then drops it and adds `fee_is_3_percent`, fully checked. Every new order must be 3%.
+A sale saved at 8% before 17 December 2026 (Jamaica time) stays valid, because its entitlement, refunds and audit
+rows point at it and it cannot be removed; a new order cannot be backdated, since `mc_api.create_order` never sets
+`created_at`. The sales list shows each sale's own saved fee, not today's rate. If an order saved at 8% on or after
+that date is there, the check cannot be added: the file stops at the first error (in the SQL editor, or with
+`psql -v ON_ERROR_STOP=1`) and rolls back, so nothing is left half-changed. Plain `psql -f` without
+`ON_ERROR_STOP=1` keeps going and still exits 0, though it too changes nothing. If it shows any ERROR, nothing was
+changed: stop and ask before deploying the server (`sql.fee_migration` and `sql.fee_migration_old_file` in
+`test/store-postgres.test.js`). The next fee change adds its own dated clause the same way. The fee check in
+section 4 compares Whop's figure with each order's own `fee_cents`.
 
 **Row-level security** (repeat `enable` and `force` for every table above):
 
@@ -1074,7 +1097,7 @@ store, in `test/store-postgres.test.js`, named after the finding):
 | A6 | Old-price links kept after a price rise | Price change deletes open links (5.2) | `security.AUTHZ-6` |
 | A7 | A reused client key mixes an old order with another product | Subject in the derived ID, strict reuse checks (5.3) | `security.AUTHZ-7`, `security.PAY-11` |
 | A8 | Disconnected seller still adds files and refunds | `seller_not_ready` (9.2) | `security.AUTHZ-8` |
-| P1 | $0 or discounted payment unlocks; 8% lost | `promo_code_id` null and `total ≥ price`; fee hold (5.4) | `security.PAY-1` … `1d`, `sql.security.PAY-1` |
+| P1 | $0 or discounted payment unlocks; 3% lost | `promo_code_id` null and `total ≥ price`; fee hold (5.4) | `security.PAY-1` … `1d`, `sql.security.PAY-1` |
 | P2 | Webhook fulfilment switched off by forged posts from Whop's IP | Verify first; IP block only for failed signatures (6.2) | `security.PAY-2`, `webhook.bad_signature_flood_blocks_ip` |
 | P3 | Stale re-read overwrites a refund; revoked restored | Ordering by `updated_at`, monotonic refunds, final revoke (6.3) | `security.PAY-3`, `3b`, `sql.security.PAY-3` |
 | P4 | Refund with tax on top fails a constraint forever | Whop numbers in their own columns (6.3) | `sql.security.PAY-4` |
@@ -1103,7 +1126,7 @@ store, in `test/store-postgres.test.js`, named after the finding):
 | `company:balance:read` | Read a seller's status, including `capabilities` and `required_actions` (filled in only with this scope); find a seller's own subaccount by `external_id` when Whop reports a conflict | `retrieveAccount`, `listAccounts` |
 | `access_pass:create` | Create a product on a seller's subaccount | `createProduct` |
 | `access_pass:update` | Edit a product's title and description | `updateProduct` |
-| `checkout_configuration:create` | Create a checkout link with the 8% fee | `createCheckoutConfiguration` |
+| `checkout_configuration:create` | Create a checkout link with the 3% fee | `createCheckoutConfiguration` |
 | `checkout_configuration:delete` | Kill open links on pause and expiry | `deleteCheckoutConfiguration` |
 | `payment:basic:read` | Re-read payments; read the fee back; reconcile | `retrievePayment`, `listPayments` |
 | `payment:manage` | Refund a seller's own sale | `refundPayment` |
@@ -1123,7 +1146,7 @@ Admin.
 | Permission | Why | operationId |
 |---|---|---|
 | `company:basic:read` | Learn the platform `biz_` | `retrieveRequestingAccount` (`GET /accounts/me`) |
-| `company:update_child_fees` | Read the fee schedule and set the 8% backstop markup | `retrieveAccountFees`, `updateAccountFees` |
+| `company:update_child_fees` | Read the fee schedule and set the 3% backstop markup | `retrieveAccountFees`, `updateAccountFees` |
 | `developer:manage_webhook` | Create the webhook, list webhooks, send a test event | `createWebhook`, `listWebhooks`, `testWebhook` |
 | `company:update` (only if the owner says yes to Q5 or Q10) | `subaccount_team_view_only`, `subaccount_notifications` | `updateAccountPreferences` |
 | `payout:account:update` (only if the owner says yes to Q6) | `covers_subaccount_negative_balances` (cannot be undone by the owner) | `updateAccountPreferences` |
@@ -1137,8 +1160,10 @@ Admin.
    (`npm run whop:check` makes the same check, read-only, at any time.) If
    `company:create_child` is missing, Platforms is not enabled for this account (Q1).
 3. `retrieveAccountFees`. Print `subaccount_fee_mode` and the `child_markups.payments` row (`adjustable`, `maximum`).
-4. If allowed: `updateAccountFees` with `{ "child_markups": { "payments": { "percentage": 8, "fixed": 0 } } }`. Read
-   it back. Check that no `payment_methods` or `card_regions` row is `custom`.
+4. If allowed: `updateAccountFees` with `{ "child_markups": { "payments": { "percentage": 3, "fixed": 0 } } }`. Read
+   it back. Check that no `payment_methods` or `card_regions` row is `custom`. (A markup set to 8% before
+   17 December 2026 is set again to 3%; `npm run whop:check` flags any figure other than 3% (not set is allowed) and any
+   fixed amount.)
 5. `listWebhooks`. If none points at our URL: `createWebhook` with our URL, the event list from 6.4,
    `child_resource_events: true`, `api_version_date: "2026-12-09-3"`, title "Meet Conroy subaccounts". Show the
    secret once.
@@ -1161,7 +1186,7 @@ payouts.
 5. Buy the US$20.00 product through `purchase_url` with `4242 4242 4242 4242`. Check:
    - `payment.succeeded` arrives and is verified;
    - the order is `paid` and the file downloads;
-   - `listPayments` shows `application_fee.amount` = 1.6;
+   - `listPayments` shows `application_fee.amount` = 0.6 (3% of US$20.00);
    - financial activity shows no `platform_markup_fee` for that payment.
 6. The hidden inline variant is still buyable through `purchase_url`. (If not, drop `visibility` and re-test.)
 7. Checkout creation works without `plan:create`. If 403, add it (section 13).
@@ -1195,9 +1220,9 @@ The build cannot settle these. Defaults are what the server does until the owner
    answers it: `company:create_child` is either granted or not.
 2. **Which key is it, and please rotate it.** Is the key you have a sandbox or a production key, and does it belong
    to the platform account? The key pasted in chat must be replaced by two new keys with the lists in section 13.
-3. **Is the 8% returned when a sale is refunded or lost in a dispute?** No Whop page says. The sandbox test (14.9)
+3. **Is the 3% returned when a sale is refunded or lost in a dispute?** No Whop page says. The sandbox test (14.9)
    shows it, or ask Whop support.
-4. **May we set the 8% backstop markup?** It depends on `adjustable` and `maximum` for your account. Default: set it
+4. **May we set the 3% backstop markup?** It depends on `adjustable` and `maximum` for your account. Default: set it
    if allowed.
 5. **Sales made directly in Whop.** Should sellers' Whop teams be view-only (`subaccount_team_view_only`), so every
    sale starts in the app (and the US$9 minimum always holds)? We don't yet know if this also blocks the seller's
@@ -1220,12 +1245,12 @@ The build cannot settle these. Defaults are what the server does until the owner
 15. **Payout fees.** Who pays withdrawal fees, you (`covered_payout_fees`) or the seller? Default: the seller.
 16. **Tax.** Keep sellers responsible (`tax_remitted_by: "none"`, Whop's default for subaccounts)? Default: yes, and
     tell sellers.
-17. **When does your 8% become available?** No page says whether it waits for the payment's settlement or holds.
+17. **When does your 3% become available?** No page says whether it waits for the payment's settlement or holds.
 18. **Installed app behaviour.** Whop's hosted pages inside an installed iPhone app (standalone PWA) or in-app
     browsers are untested. They open as full pages; the sandbox and smoke tests will show any problem.
 19. **Hosting.** Supabase is recommended (section 11). Please confirm.
 20. **Near-full partial refunds.** A seller and buyer working together could refund 99% through the app, keep the
-    file with the buyer and settle the rest elsewhere (if Whop returns the 8% in proportion, Q3). Today a partial
+    file with the buyer and settle the rest elsewhere (if Whop returns the 3% in proportion, Q3). Today a partial
     refund of 90% or more of what is left is alerted to you. Should access end above a threshold (for example 50%),
     or should partial refunds through the app be capped? Default: alert only.
 21. **Unlock from the scheduled job.** If Whop ever loses a `payment.succeeded`, the buyer waits for you to step in.

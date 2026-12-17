@@ -307,7 +307,6 @@ body.day .acc-sheet .acc-edit__preview{background:var(--char-3)}
 .acc-sheet .acc-edit__grow{resize:none;overflow-y:auto;line-height:1.5}
 .acc-sheet .acc-edit__does{min-height:52px}
 .acc-sheet .acc-edit__about{min-height:120px}
-.acc-sheet .acc-edit__count{font-weight:700;color:var(--gold-text)}
 .acc-sheet .acc-edit__ctry{width:100%;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--char)}
 body.day .acc-sheet .acc-edit__ctry{background:var(--char-3)}
 .acc-sheet .acc-edit__ctry:hover{border-color:var(--gold-line)}

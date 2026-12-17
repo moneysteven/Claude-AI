@@ -3,7 +3,7 @@
 
 import { ApiError } from "../http/errors.js";
 import { schemas, listQuery, UUID_RE, WHOP_ID_RE } from "../validate.js";
-import { MoneyError, parseWhopMoney, sellerGetsBeforeWhopFeeCents, feeCents } from "../money.js";
+import { MoneyError, parseWhopMoney } from "../money.js";
 import { deriveId } from "../crypto.js";
 import { isDisputed } from "../derive.js";
 import { withIdempotency, readIdempotencyKey } from "../idempotency.js";
@@ -36,8 +36,9 @@ function saleView(item) {
     productId: o.productId,
     productTitle: item.productTitle || null,
     priceCents: o.priceCents,
-    feeCents: feeCents(o.priceCents),
-    sellerGetsBeforeWhopFeeCents: sellerGetsBeforeWhopFeeCents(o.priceCents),
+    // The fee this sale was actually charged (8% before 17 December 2026, 3% since), not today's rate.
+    feeCents: o.feeCents,
+    sellerGetsBeforeWhopFeeCents: o.priceCents - o.feeCents,
     refundedCents: o.refundedCents,
     status: o.status,
     createdAt: o.createdAt,

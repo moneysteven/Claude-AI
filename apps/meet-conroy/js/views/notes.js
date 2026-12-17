@@ -552,7 +552,7 @@ async function mountStarter(root, ctx) {
       <div class="field">
         <label class="label" for="nt-text">Your note</label>
         <div class="nt-first__box">
-          <textarea class="textarea nt-first__ta" id="nt-text" rows="${first ? 5 : 4}" maxlength="8000" translate="no" aria-describedby="nt-text-h" placeholder="${esc(t('Type here…'))}">${esc(ed ? ed.text : '')}</textarea>
+          <textarea class="textarea nt-first__ta" id="nt-text" rows="${first ? 5 : 4}" translate="no" aria-describedby="nt-text-h" placeholder="${esc(t('Type here…'))}">${esc(ed ? ed.text : '')}</textarea>
           ${SR ? `<button class="btn btn--icon nt-mic" type="button" data-mic aria-pressed="false" aria-label="Say it instead of typing">${icon('mic')}</button>` : ''}
         </div>
         <span class="hint" id="nt-text-h" aria-live="polite" data-hint>${SR ? 'Plain words or Patois. Tap the microphone to say it.' : 'Plain words or Patois are fine.'}</span>

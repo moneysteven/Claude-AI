@@ -165,4 +165,4 @@ A clean, trustworthy shop page: a large, beautiful cover image of the real produ
 headline, a one-sentence promise, a short description in plain words, the price stated clearly (US$, minimum US$9),
 what the buyer gets (format, size, how they receive it), and one strong buy button. Brand colour as the accent, lots
 of white space, no fake urgency, no countdown timers, no invented reviews or sales numbers. Fees are shown honestly:
-the Meet Conroy fee is 8% of each sale.
+the Meet Conroy fee is 3% of each sale.

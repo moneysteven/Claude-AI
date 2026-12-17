@@ -61,7 +61,7 @@ function refundStateFromWhop(status) {
 /**
  * Compares a re-read payment with our order. Returns a list of what does not match (empty = all good).
  * A paid payment must have the full price: no promo code, and a total (after discounts, plus any tax
- * added on top) of at least the price. A discounted or zero payment never unlocks a file, and the 8% is
+ * added on top) of at least the price. A discounted or zero payment never unlocks a file, and the 3% is
  * never skipped by a 100%-off code.
  */
 export function paymentMismatches(payment, order, seller) {
@@ -101,7 +101,8 @@ async function recordMismatch(ctx, event, problems, subjectId, extraDetails = {}
 
 /**
  * The fee check (docs/DESIGN.md section 4): reads application_fee.amount back from GET /payments.
- * Less than our 8% (or unreadable) puts the order on hold: access is paused until the owner has looked.
+ * Less than the order's own 3% fee (fee_cents), or unreadable, puts the order on hold: access is paused until
+ * the owner has looked.
  */
 export async function checkFee(ctx, order, seller, { pathKind = "webhook" } = {}) {
   const list = await ctx.whop.listPayments({ accountId: seller.whopAccountId, query: order.whopPaymentId, first: 5 }, { pathKind });

@@ -246,6 +246,14 @@ function dayIn(tx) {
   const w = m[1];
   return w.startsWith('sun') ? 'sun' : w.startsWith('mon') ? 'mon' : w.startsWith('tu') ? 'tue' : w.startsWith('we') ? 'wed' : w.startsWith('th') ? 'thu' : w.startsWith('fr') ? 'fri' : 'sat';
 }
+/* "Build me a website" (docs/CHANGES-2026-12-17.md item 6): Conroy only ever says he'll build them a modern website.
+   How it is made (the method, its name, its prompts) stays on the server and is never named, shown or described here. */
+const SITE = String.raw`(?:web ?sites?|web ?pages?|landing ?pages?)`;
+const WEBSITE_ASK = new RegExp(String.raw`\b(?:build|make|mek|create|design|set up|setup|start)\b[^.?!]{0,25}\b${SITE}\b|\b(?:need|want|wan|waan|like)\s+(?:a\s+|an\s+|one\s+|mi\s+|my\s+|me\s+)?(?:new\s+|own\s+|proper\s+)?${SITE}\b|\b${SITE}\b[^.?!]{0,20}\b(?:for me|fi mi|fi me)\b`);
+const NOT_SITE_JOB = /\b(?:post|posts|caption|captions|card|qr|invoice|receipt|bio)\b/;
+const websiteAsk = tx => WEBSITE_ASK.test(tx) && !NOT_SITE_JOB.test(tx);
+const websiteReply = () => ({ text: t('I’ll build you a modern website. The website maker is on its way to the app. Until then, your Storefront lets you sell online with a payment link.'),
+  links: [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }] });
 const YES = /\b(yes|yeah|yah|ya|yep|sure|ok|okay|go ahead|do it|please do|put (it|that|di|the)|add (it|the|di)|make it|write it)\b/;
 const NO = /\b(no|nah|not now|later|mi good|i'm good|im good)\b/;
 const HELLO = /\b(hi|hello|hey|wah gwaan|wha gwaan|whaap|yo|morning|mornin|good morning|afternoon|evening|evenin|yuh good|you good|how are you|wah deh)\b/;
@@ -269,6 +277,8 @@ function sampleReply(raw, S) {
     if (a === 'tuesday') return { text: `Here's one for Tuesday.`, drafts: [capDraft('tue')], chips: ['Make it shorter'] };
   }
   if (NO.test(tx) && lastC?.ask) return { text: `No problem. I'm right here when you need me.`, chips: ['Write a Sunday post', 'How mi a do today?'], plain: true };
+  // a website: only ever "a modern website", never how it is made
+  if (websiteAsk(tx)) return websiteReply();
 
   // shorter / price tweaks on the last caption
   if (/\b(shorter|short|cut it|less words|mek it short|make it short|too long)\b/.test(tx) && lastCap) {
@@ -1032,7 +1042,7 @@ export function mount(root, ctx) {
       'LANGUAGE: they may write in Jamaican Patois or any language. Understand it fully. Never correct their words and never translate them back to them. Answer in the language set below.',
       S.build ? 'MODE: Build mode is ON. They want a bigger job done: you may use up to 200 words, lay out steps, and give up to 3 caption drafts.'
         : 'MODE: Lowest usage mode. Keep answers under 70 words. One caption draft at most.',
-      `FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers, except this one: ${ENTERPRISE_FACT}. The Meet Conroy seller fee is 8% and the smallest product price on a storefront is US$9. Money looks like ${moneyIn(4500, bizCurrency())} (${bizCurrency()}), or US$9 on the storefront. Conroy prepares money actions as cards the person confirms. He never says a card number.`,
+      `FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers, except this one: ${ENTERPRISE_FACT}. The Meet Conroy seller fee is ${data.WHOP.feePct}% of each sale and the smallest product price on a storefront is US$${data.WHOP.minPriceUSD}. Whop's own processing fee (${data.WHOP.processingFee} per payment) comes off as well: Whop sets it and can change it, so say "before Whop's processing fee" for what a seller receives. Money looks like ${moneyIn(4500, bizCurrency())} (${bizCurrency()}), or US$9 on the storefront. Conroy prepares money actions as cards the person confirms. He never says a card number.`,
       // how Conroy advises (CHANGES 2026-12-12 §R3.3): digital first, a real salesperson, honest, register when the money
       // comes, country-aware; then this business's country and what Conroy knows about its income
       rulesFor(biz),
@@ -1388,6 +1398,9 @@ export function mount(root, ctx) {
       if (n.state === 'done') return { text: `${well}\n\n${t('Let’s turn it into more sales. Want a message for the people who bought, asking them to tell a friend?')}`, ask: 'sales', chips: ['Yes, write it', 'Get my first 10 customers online'] };
       return { text: `${well}\n\n${t('That’s the moment to make it official. Want the steps for {country}?', { country })}`, ask: 'register', chips: ['Yes, show me the steps', 'Write a sales message that closes'] };
     }
+
+    // a website: only ever "a modern website", never how it is made (docs/CHANGES-2026-12-17.md item 6)
+    if (websiteAsk(tx)) return websiteReply();
 
     // advice first: Meet Conroy's own plan price, filing tax, loans and equipment (CHANGES 2026-12-12 §R3.3, §R3.5)
     const adv = adviceIntent(tx);

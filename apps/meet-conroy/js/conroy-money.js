@@ -605,7 +605,7 @@ function linkSum(c) {
   const p = M.checkPrice(c.f.price || '');
   if (!String(c.f.price || '').trim()) return tr('Add a price in US dollars, like 12.');
   if (!p.ok) return tr(p.message);
-  return tr('You’ll receive about {amount} after Meet Conroy’s 8% fee, before Whop’s processing fee.', { amount: M.fmtUSD(M.feeSplit(p.cents).afterFeeCents) });
+  return tr('You’ll receive about {amount} after Meet Conroy’s 3% fee, before Whop’s processing fee.', { amount: M.fmtUSD(M.feeSplit(p.cents).afterFeeCents) });
 }
 const lineOK = i => !!clip(i.desc, 120) && Number.isFinite(centsOf(i.price));
 function receiptOK(c) {

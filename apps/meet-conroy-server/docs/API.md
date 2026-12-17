@@ -27,8 +27,11 @@ features "by Whop". Whop's hosted pages show Whop's own branding and terms. The 
 - A POST with nothing to send uses an empty body or `{}`.
 
 **Money.** Integer US cents, in fields that end in `Cents`. `currency` is always `"usd"`.
-- `feeCents` is always 8% of `priceCents`, rounded to the nearest cent.
-- `sellerGetsBeforeWhopFeeCents = priceCents − feeCents`. Whop's own processing fee comes off after that.
+- `feeCents` is always 3% of `priceCents`, rounded to the nearest cent, half up (2000 → 60, 950 → 29). The owner set
+  3% on 17 December 2026; it was 8%.
+- `sellerGetsBeforeWhopFeeCents = priceCents − feeCents`. Whop's own processing fee, 2.7% + US$0.30 per payment, comes
+  off after that and is not in this figure (Whop sets it and can change it). The app words it "before Whop's
+  processing fee".
 
 **IDs.** Our IDs are UUIDs. Whop IDs never go into a request. One appears in a response
 (`checkoutConfigurationId`) so the app can mount Whop's embedded checkout.
@@ -289,8 +292,8 @@ It needs the same recent sign-in (403 `reauth_required` otherwise).
     "title": "Braid care basics",
     "description": "A 12-page guide…",
     "priceCents": 2000,
-    "feeCents": 160,
-    "sellerGetsBeforeWhopFeeCents": 1840,
+    "feeCents": 60,
+    "sellerGetsBeforeWhopFeeCents": 1940,
     "currency": "usd",
     "status": "active",
     "hasFile": true,
@@ -381,7 +384,7 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 
 ## 6. Buying
 
-### `POST /v1/checkouts` — create a checkout link with the 8% fee
+### `POST /v1/checkouts` — create a checkout link with the 3% fee
 
 - **Auth:** signed-in buyer. **Idempotency-Key:** required. **Rate limit:** 20 per 10 minutes.
 - **Body:** `{ "productId": "<uuid>" }`. Nothing else is accepted: no price, fee, quantity or URL.
@@ -416,7 +419,7 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
     "currency": "usd",
     "billing_type": "one_time",
     "initial_price": 20,
-    "application_fee_amount": 1.6,
+    "application_fee_amount": 0.6,
     "product_id": "<prod_, from our records>",
     "title": "<product title>",
     "visibility": "hidden",
@@ -490,12 +493,12 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
       "productId": "0b7c…uuid",
       "productTitle": "Braid care basics",
       "priceCents": 2000,
-      "feeCents": 160,
-      "sellerGetsBeforeWhopFeeCents": 1840,
+      "feeCents": 60,
+      "sellerGetsBeforeWhopFeeCents": 1940,
       "refundedCents": 0,
       "status": "paid",
-      "createdAt": "2026-12-12T18:00:00Z",
-      "paidAt": "2026-12-12T18:03:10Z",
+      "createdAt": "2026-12-18T18:00:00Z",
+      "paidAt": "2026-12-18T18:03:10Z",
       "canRefund": true
     },
     {
@@ -518,7 +521,9 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 ```
 
 - `source: "app"` is a sale made through Meet Conroy. `source: "whop"` is a sale the seller made directly in Whop.
-  For those, the 8% comes from the platform markup, so its exact cents are Whop's (`feeCents: null`).
+  For those, the 3% comes from the platform markup, so its exact cents are Whop's (`feeCents: null`).
+- `feeCents` is the fee that sale was charged, as saved on the order: 3% since 17 December 2026, 8% for a sale made
+  before then. `sellerGetsBeforeWhopFeeCents` is `priceCents - feeCents`.
 - Read from our records, which the webhooks keep current. No Whop call at request time.
 - **Errors:** 400, 401, 409 `seller_not_ready`, 429.
 

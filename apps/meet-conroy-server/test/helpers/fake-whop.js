@@ -2,7 +2,7 @@
 // Every request is checked against the pinned OpenAPI subset (test/fixtures/whop-openapi-subset.json,
 // extracted from the spec by scripts/dev/extract-openapi-subset.mjs) AND against what our design says
 // we send: path, method, headers (Authorization, Api-Version-Date, Idempotency-Key format), query and
-// body (allowed fields, types, enums, max lengths, money with at most two decimals, the 8% fee).
+// body (allowed fields, types, enums, max lengths, money with at most two decimals, the 3% fee).
 // Problems are collected in `violations`; the harness fails the test when there are any.
 
 import { readFileSync } from "node:fs";
@@ -234,7 +234,7 @@ export function createFakeWhop(opts) {
           account_id: req.pathParams[0],
           parent_account_id: null,
           subaccount_fee_mode: "platform_pays",
-          child_markups: { payments: { adjustable: true, percentage: 8, source: "custom", maximum: { percentage: 25, fixed: null }, default: { percentage: 0, fixed: null }, fixed: money(0), unadjustable_reason: null } },
+          child_markups: { payments: { adjustable: true, percentage: 3, source: "custom", maximum: { percentage: 25, fixed: null }, default: { percentage: 0, fixed: null }, fixed: money(0), unadjustable_reason: null } },
         },
       };
     },
@@ -286,7 +286,7 @@ export function createFakeWhop(opts) {
       const priceCents = Math.round(v.initial_price * 100);
       const feeCents = Math.round(v.application_fee_amount * 100);
       if (priceCents < 900) violate("createCheckoutConfiguration", "price below US$9");
-      if (feeCents !== Math.floor((priceCents * 8 + 50) / 100)) violate("createCheckoutConfiguration", `fee ${feeCents} is not 8% of ${priceCents}`);
+      if (feeCents !== Math.floor((priceCents * 3 + 50) / 100)) violate("createCheckoutConfiguration", `fee ${feeCents} is not 3% of ${priceCents}`);
       if (!(feeCents > 0 && feeCents < priceCents)) violate("createCheckoutConfiguration", "fee must be positive and below the price");
       const prod = state.products.get(v.product_id);
       if (!prod || prod.account_id !== b.account_id) violate("createCheckoutConfiguration", "product must belong to account_id");

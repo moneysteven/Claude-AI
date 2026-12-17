@@ -62,7 +62,7 @@ test("security.PAY-1c: tax added on top (total above the price) still unlocks", 
   assert.equal((await h.store.getEntitlement(buyer.id, orderId)).state, "active");
 });
 
-test("security.PAY-1d: a fee below the 8% holds the file (paused) for the owner to review, instead of only logging", async (t) => {
+test("security.PAY-1d: a fee below the 3% holds the file (paused) for the owner to review, instead of only logging", async (t) => {
   const h = createHarness(t);
   const { buyer, order, orderId } = await sale(h);
   const p = h.fake.createPayment(order.whopCheckoutId);
@@ -74,6 +74,21 @@ test("security.PAY-1d: a fee below the 8% holds the file (paused) for the owner 
   const dl = await h.req("POST", `/v1/orders/${orderId}/download`, { user: buyer });
   assert.notEqual(dl.status, 200);
 });
+
+// At 3% a few cents is a large share of the fee (27 cents on a US$9 sale), so the hold is checked at the last cent:
+// one cent under the order's fee holds the file, exactly the fee unlocks it. 950 is the half-cent case (28.5 -> 29).
+for (const [price, ok, low] of [[2000, 0.6, 0.59], [950, 0.29, 0.28], [900, 0.27, 0.26], [1_000_000, 300, 299.99]]) {
+  test(`security.PAY-1e: at ${price} a fee one cent under 3% holds the file, exactly 3% does not`, async (t) => {
+    for (const [amt, want] of [[low, "paused"], [ok, "active"]]) {
+      const h = createHarness(t);
+      const { buyer, order, orderId } = await sale(h, price);
+      const p = h.fake.createPayment(order.whopCheckoutId);
+      h.fake.state.payments.get(p.id).__fee_override = { id: "apfee_b", amount: amt, amount_captured: amt, amount_refunded: 0, currency: "usd", created_at: p.created_at };
+      await h.webhook("payment.succeeded", { id: p.id });
+      assert.equal((await h.store.getEntitlement(buyer.id, orderId)).state, want, `${amt} on ${price}`);
+    }
+  });
+}
 
 // ---- PAY-2: the webhook kill switch ----------------------------------------------------------------
 test("security.PAY-2: 31 forged posts from Whop's own IP never block a correctly signed delivery from that IP", async (t) => {

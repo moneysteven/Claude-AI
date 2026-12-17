@@ -5,8 +5,11 @@
 // an independent company (plan v2 item 139). This PREVIEW makes no Whop calls and loads no Whop frames: every money
 // number, link URL, card and payout below is SAMPLE data written in this file, and every screen that shows one says so.
 //
-// Fixed rules (never change): the Meet Conroy fee is 8% of each seller sale, with no minimum fee; the lowest seller price
-// is US$9. Money is kept in integer cents. Whop's own processing fee is "[Owner to fill in]" (js/data.js WHOP).
+// The rules (js/data.js WHOP, the owner's): the Meet Conroy fee is 3% of each seller sale (was 8% until 17 December 2026),
+// rounded to the nearest cent (half up), with no minimum fee; the lowest seller price is US$9. Money is kept in integer
+// cents, and every fee amount is worked out from WHOP.feePct, never typed. Whop's own processing fee is WHOP.processingFee
+// ("2.7% + US$0.30" per payment): Whop sets it and can change it. It is shown beside ours and never taken out of
+// "You'll receive about …" (that stays "before Whop's processing fee").
 //
 // The lock (D2). Balance, payouts, the Whop card, refunds and disputes need the person's code EVERY time: unlockMoney()
 // asks through lock.askCode() (the app PIN, a CRM account's password, Face ID / fingerprint when that is on). The open
@@ -43,7 +46,7 @@ import { parseAmount, AMOUNT_FORMAT_MESSAGE } from './amount.js';
 import { receiptDocs, saveDoc, nextDocId, invoiceState, invoicePDF, receiptPNG, invoiceFilename, receiptText, receiptLinks, docCurrency } from './views/invoice.js';
 
 /* ================================================================== constants and helpers */
-export const FEE_PCT = WHOP.feePct;                                   // 8 (fixed)
+export const FEE_PCT = WHOP.feePct;                                   // 3 (the owner's, 17 December 2026; was 8)
 export const MIN_PRICE_CENTS = WHOP.minPriceUSD * 100;                // 900 (fixed)
 export const MAX_PRICE_CENTS = 100000 * 100;                          // a typing-mistake guard, as Storefront
 export const WHOP_LINE = 'Payments, identity checks and payouts are provided by Whop, Inc., an independent company. Meet Conroy does not hold, transfer or store your money.';
@@ -72,12 +75,13 @@ export function fmtUSD(cents) {
   const n = int(cents) || 0, a = Math.abs(n);
   return `${n < 0 ? '-' : ''}US$${(a / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-/** What one sale splits into, in cents: the 8% Meet Conroy fee rounded to the nearest cent; Whop's fee is not known. */
+/** What one sale splits into, in cents: the Meet Conroy fee (FEE_PCT, 3%) to the nearest cent, half up (US$0.50 → 2¢,
+ *  US$9 → 27¢). Whop's processing fee is not taken out here: afterFeeCents is "before Whop's processing fee". */
 export function feeSplit(priceCents) {
-  const p = Math.max(0, int(priceCents) || 0), fee = Math.round(p * FEE_PCT / 100);
+  const p = Math.max(0, int(priceCents) || 0), fee = Math.floor((p * FEE_PCT + 50) / 100);
   return { priceCents: p, feeCents: fee, afterFeeCents: p - fee };
 }
-/** Storefront's split (moved here, one source of the 8%): price in US dollars → { price, fee, you } in cents. */
+/** Storefront's split (moved here, one source of the fee): price in US dollars → { price, fee, you } in cents. */
 export function splitSale(price) { const c = Math.round(Number(price) * 100) || 0; const x = feeSplit(c); return { price: x.priceCents, fee: x.feeCents, you: x.afterFeeCents }; }
 /** Storefront's price reader (moved here, one source of the US$9 rule): { value } or { value?, error: 'empty'|'nan'|'min'|'max' }. */
 // The typed number is read by js/amount.js parseAmount, the one reader for every amount: "9,99" is US$9.99, not US$999
@@ -266,7 +270,7 @@ function getPaidSheet(id) {
       <p class="mo-getpaid__lead">${esc(t(WHOP_LINE))} ${ownerLink('Whop Terms')} · ${ownerLink('Whop Privacy Policy')}</p>
       <ol class="mo-getpaid__list" role="list">
         ${lines.map(l => `<li>${esc(t(l))}</li>`).join('')}
-        <li>${esc(t('Each sale: 8% Meet Conroy fee + {fee}. Lowest price: US$9.', { fee: WHOP.processingFee }))}</li>
+        <li><span>${esc(t('Each sale: 3% Meet Conroy fee + {fee}. Lowest price: US$9.', { fee: WHOP.processingFee }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span></li>
       </ol>
       <p class="mo-soonrow"><span>${esc(t('Payouts to Jamaican bank accounts'))}</span><span class="pill pill--quiet">${esc(t(SOON))}</span></p>
       <label class="mo-check mo-getpaid__agree"><input type="checkbox" data-agree-box>
@@ -277,7 +281,7 @@ function getPaidSheet(id) {
         <p><strong>${esc(t('Who checks it:'))}</strong> ${esc(t('Sumsub confirms your ID for Whop, and Whop checks that your bank account is in your name before paying you.'))}</p>
         <p><strong>${esc(t("How it's protected:"))}</strong> ${esc(t("you enter everything in Whop's own secure screens, so it goes straight to Whop and Sumsub, never to Meet Conroy. Both protect it with strong security and encryption."))}</p>
         <p><strong>${esc(t('Who handles the money:'))}</strong> ${esc(t('Whop, Inc. is a separate company from Steven Scale Solutions (trading as MeetConroy). Meet Conroy does not hold, transfer or store your money. Whop processes payments through its financial partners, such as Stripe, Checkout.com, Adyen and Airwallex.'))}</p>
-        <p><strong>${esc(t('Fees:'))}</strong> ${esc(t("8% Meet Conroy fee + {fee} per sale. Lowest price US$9, so you always keep more than the fees. Whop's payout fees apply when you withdraw.", { fee: WHOP.processingFee }))}</p>
+        <p><strong>${esc(t('Fees:'))}</strong> ${esc(t("3% Meet Conroy fee + {fee} per sale. Lowest price US$9, so you always keep more than the fees. Whop's payout fees apply when you withdraw.", { fee: WHOP.processingFee }))}</p>
         <p class="small">${ownerLink('Whop Terms')} · ${ownerLink('Whop Privacy Policy')} · ${ownerLink('Sumsub Privacy Notice')} · ${esc(t('Meet Conroy Terms'))} · ${esc(t('Meet Conroy Privacy Policy'))}</p>
       </div>`;
     const foot = `<button class="btn btn--gold btn--lg btn--block" type="button" data-continue disabled aria-describedby="mo-gp-hint">${esc(t('Continue'))}</button>
@@ -470,8 +474,8 @@ export function salesRows({ bizId = null } = {}) {
   const sample = isSampleBiz(idOf(bizId));
   return listSales({ bizId, limit: 500 }).map(s => ({ Date: s.paidAt.slice(0, 10), Buyer: sample ? `${s.buyer} (sample)` : s.buyer,
     Items: s.items.map(i => `${i.qty} × ${i.title}`).join('; '), 'Total (US$)': (s.totalCents / 100).toFixed(2),
-    'Meet Conroy fee 8% (US$)': (s.feeCents / 100).toFixed(2), "Whop's processing fee": '[Owner to fill in]',
-    "Yours after the 8% fee, before Whop's fee (US$)": (s.afterFeeCents / 100).toFixed(2), Status: STATUS_WORDS[s.status] || s.status, Receipt: s.receiptId || '' }));
+    [`Meet Conroy fee ${FEE_PCT}% (US$)`]: (s.feeCents / 100).toFixed(2), "Whop's processing fee": WHOP.processingFee,
+    [`Yours after the ${FEE_PCT}% fee, before Whop's fee (US$)`]: (s.afterFeeCents / 100).toFixed(2), Status: STATUS_WORDS[s.status] || s.status, Receipt: s.receiptId || '' }));
 }
 export const STATUS_WORDS = { paid: 'Paid', waiting: 'Waiting', refunded: 'Refunded', 'part-refunded': 'Part refunded', disputed: 'Disputed' };
 
@@ -679,7 +683,7 @@ export function openLinkMaker(prefill = {}) {
         <div class="field"><label class="label" for="mo-lk-title">${esc(t('What are you selling?'))}</label>
           <input class="input" id="mo-lk-title" maxlength="80" autocomplete="off" value="${esc(clean(p.title, 80))}" aria-describedby="mo-lk-title-e" translate="no">
           <p class="mo-err" id="mo-lk-title-e" role="status" aria-live="polite"></p></div>
-        <p class="mo-feenote">${icon('info')}<span>${esc(t("Meet Conroy's fee is 8% of each sale. Whop's processing fee: {fee}.", { fee: WHOP.processingFee }))}</span></p>
+        <p class="mo-feenote">${icon('info')}<span><span>${esc(t("Meet Conroy's fee is 3% of each sale. Whop's processing fee: {fee}.", { fee: WHOP.processingFee }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span></span></p>
         <div class="field"><label class="label" for="mo-lk-price">${esc(t('Price (US$)'))}</label>
           <div class="input-wrap mo-money"><span class="mo-money__cur" aria-hidden="true"><bdi>US$</bdi></span><input class="input input--num" id="mo-lk-price" inputmode="decimal" autocomplete="off" value="${esc(priceIn)}" aria-describedby="mo-lk-price-h mo-lk-price-e mo-lk-get"></div>
           <p class="hint" id="mo-lk-price-h">${esc(t('Lowest price US$9.'))}</p>
@@ -689,7 +693,7 @@ export function openLinkMaker(prefill = {}) {
           <div class="seg mo-seg" role="radiogroup" aria-labelledby="mo-lk-bill-l">
             <button type="button" role="radio" data-bill="one_time" aria-checked="${p.billing !== 'monthly'}" tabindex="${p.billing !== 'monthly' ? 0 : -1}">${esc(t('One time'))}</button>
             <button type="button" role="radio" data-bill="monthly" aria-checked="${p.billing === 'monthly'}" tabindex="${p.billing === 'monthly' ? 0 : -1}">${esc(t('Every month'))}</button></div>
-          <p class="hint" data-bill-hint ${p.billing === 'monthly' ? '' : 'hidden'}>${esc(t('The 8% fee also applies to each monthly payment.'))}</p></div>
+          <p class="hint" data-bill-hint ${p.billing === 'monthly' ? '' : 'hidden'}>${esc(t('The 3% fee also applies to each monthly payment.'))}</p></div>
         <div class="mo-maker__two">
           <div class="field"><label class="label" for="mo-lk-limit">${esc(t('How many can be sold'))}</label>
             <input class="input input--num" id="mo-lk-limit" inputmode="numeric" autocomplete="off" placeholder="${esc(t('No limit'))}" value="${p.limit ? esc(String(int(p.limit))) : ''}" aria-describedby="mo-lk-limit-h mo-lk-limit-e">
@@ -717,7 +721,7 @@ export function openLinkMaker(prefill = {}) {
         if (!raw.trim() && !final) { say('price', ''); get.textContent = ''; return r; }
         if (!r.ok) { say('price', r.message); get.textContent = ''; return r; }
         say('price', r.cents < 2000 ? SMALL_PRICE_WARNING : '', false);
-        get.textContent = t("You'll receive about {amount} after Meet Conroy's 8% fee, before Whop's processing fee.", { amount: fmtUSD(feeSplit(r.cents).afterFeeCents) });
+        get.textContent = t("You'll receive about {amount} after Meet Conroy's 3% fee, before Whop's processing fee.", { amount: fmtUSD(feeSplit(r.cents).afterFeeCents) });
         return r;
       };
       $('#mo-lk-price').addEventListener('input', () => live());

@@ -28,7 +28,7 @@ const ORDER_AUDIT = {
 const ENT_AUDIT = { active: "entitlement.granted", paused: "entitlement.paused", revoked: "entitlement.revoked" };
 
 function fee(price) {
-  return Math.floor((price * 8 + 50) / 100);
+  return Math.floor((price * 3 + 50) / 100); // the database's fee_is_3_percent check (3%, half up)
 }
 
 function canonical(value) {
@@ -312,7 +312,7 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
     // ---- orders ----------------------------------------------------------------------------------
     async createOrder(row) {
       if (orders.has(row.id)) return clone(orders.get(row.id));
-      if (row.feeCents !== fee(row.priceCents)) throw new Error("fee_is_8_percent");
+      if (row.feeCents !== fee(row.priceCents)) throw new Error("fee_is_3_percent");
       if (row.buyerUserId === row.sellerUserId) throw new Error("buyer_is_not_seller");
       const t = nowIso();
       const o = {
@@ -491,7 +491,7 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
       if (prev !== next && ORDER_AUDIT[next]) {
         pending.push({ actorType: "whop", action: ORDER_AUDIT[next], subjectType: "order", subjectId: o.id, requestId, details: { from: prev, to: next, eventType } });
       }
-      // A fee hold (the 8% did not arrive) keeps access paused until the owner has looked.
+      // A fee hold (the 3% did not arrive) keeps access paused until the owner has looked.
       const want = entitlement === "active" && o.feeHold ? "paused" : entitlement;
       const ent = entitlements.get(orderId);
       const t = nowIso();

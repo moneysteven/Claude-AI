@@ -377,9 +377,8 @@ export async function mount(root, ctx) {
           <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button>
         <span class="hint" id="acc-e-ctry-h">Conroy uses this business’s country for registering, tax and its money.</span></div>`}
       <div class="field"><label class="label" for="acc-e-about">In your words</label>
-        <textarea class="textarea acc-edit__grow acc-edit__about" id="acc-e-about" rows="4" aria-describedby="acc-e-about-h acc-e-about-n"></textarea>
-        <span class="hint" id="acc-e-about-h">Say as much as you like. There’s no limit. Your customers, your hours, what you want next: the more you tell me, the better I can help.</span>
-        <span class="hint acc-edit__count tnum" id="acc-e-about-n" data-e-count></span></div>
+        <textarea class="textarea acc-edit__grow acc-edit__about" id="acc-e-about" rows="4" aria-describedby="acc-e-about-h"></textarea>
+        <span class="hint" id="acc-e-about-h">Say as much as you like. There’s no limit. Your customers, your hours, what you want next: the more you tell me, the better I can help.</span></div>
       <div class="field acc-edit__brand"><span class="label" id="acc-e-brand-l">Brand colour</span><div data-brand></div>
         <span class="hint">Used on your monogram, invoices and designs. Gold stays as the accent.</span></div>
       <section class="card card--neural acc-read" aria-labelledby="acc-read-h">
@@ -400,13 +399,8 @@ export async function mount(root, ctx) {
     const draft = () => ({ ...p, name: f.name.value.trim(), does: f.does.value.trim(), industry: f.industry.value.trim(), area: f.area.value.trim(),
       owner: f.owner.value.trim(), about: f.about.value.trim(), stage: d.stage, colors: { ...(p.colors || {}), brand: d.brand }, ai: { ...ai0, ...d.ai } });
     /* the describing boxes grow with what they hold (no limit, CHANGES-2026-12-12 §R3.2), to about half the screen, then
-       scroll inside; the word count only encourages */
+       scroll inside. Nothing under them counts or measures what they write (docs/CHANGES-2026-12-17.md). */
     const growBox = el => { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight + 2, Math.max(160, Math.round(innerHeight * 0.5)))}px`; };
-    const countEl = $('[data-e-count]');
-    const paintCount = () => {
-      const n = (f.about.value.match(/\S+/g) || []).length;
-      countEl.textContent = n === 0 ? t('Start anywhere. Even one line helps.') : n === 1 ? t('1 word. Keep going if you like.') : t('{n} words. Keep going if you like. I read every word.', { n });
-    };
     /* the business's own country (CHANGES-2026-12-12 §R3.3): what Conroy and the CRM say about registering and tax, and
        the money sign. The account's country (Language & region) is the default for new businesses only. */
     const ctryOf = x => (x.country && country.isCountry(x.country) ? String(x.country).toUpperCase() : country.getCountry());
@@ -438,10 +432,9 @@ export async function mount(root, ctx) {
     Object.values(f).forEach(el => el.addEventListener('input', () => {
       if (el === f.name) err.hidden = true;
       if (el.tagName === 'TEXTAREA') growBox(el);
-      if (el === f.about) paintCount();
       preview();
     }));
-    paintStage(); preview(); paintCount();
+    paintStage(); preview();
     requestAnimationFrame(() => { growBox(f.does); growBox(f.about); });
 
     const cw = colorWheel({ label: 'Brand colour', mode: 'any', value: d.brand, resetTo: GOLD,

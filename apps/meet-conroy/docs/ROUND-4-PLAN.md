@@ -34,7 +34,10 @@ House rules (unchanged):
   charge", "no cost", "at no cost" and "no extra cost"** (`CHANGES-2026-12-03.md` §0.1). Use "Included", "Doesn't use
   your plan", "a taster", "a sample chapter", "the starter plan", or name a host's plan in its own words.
 - "Remove business", never "delete" a business. Conroy's line is exactly "I'm here for you".
-- **The 8% seller fee and the US$9 lowest product price never change.**
+- **The seller fee is 3% of each sale (the owner, 17 December 2026: it was 8%) and the lowest product price is US$9.** Only
+  the owner changes them (`js/data.js` `WHOP`). Whop's processing fee is 2.7% + US$0.30 per payment, set by Whop
+  (`WHOP.processingFee`), shown beside ours and never taken out of "You'll receive about …". A website is only ever
+  "a modern website": the method, its name and its prompts are never shown (`docs/CHANGES-2026-12-17.md` item 6).
 - No invented facts, prices, plan names, results or reviews: unknowns show as `[Owner to fill in: …]` or
   `[Owner to confirm: …]`.
 - The ban covers AI rules too: `tools/qa.js` scans every line of every `js/*.js` file for the word, so a rule says
@@ -363,7 +366,7 @@ translation, marked "English original" (§0).
 
 ### The data: `content/plans.json` (written with this plan)
 
-- The shape: `fixed` (the Storefront's 8% and US$9, and "Downloading is included and doesn't use your plan"),
+- The shape: `fixed` (the Storefront's 3% and US$9, and "Downloading is included and doesn't use your plan"),
   `features` (27 ids, each with a label, the words people use to ask for it in English and Patwa, a `route`, a
   `status`, and where needed a `previewNote`, `everyPlan` or `note`), `plans` (id, rank, name, price `{ amount,
   currency, per, unit }`, blurb, includes, limits, what the owner still has to fill in).
@@ -381,7 +384,7 @@ translation, marked "English original" (§0).
   out, and neither ever gets a price line or a **See** button. First money is never sold; the trading guide is never
   upsold (R4-D8, R4-D20).
 - **Known only:** Enterprise, US$25 per person a month, as many seats as needed (`[Owner to confirm: billed monthly; the
-  owner counts as a seat]`), with `crm` and `seats`; the Storefront's 8% and US$9. Every other plan is
+  owner counts as a seat]`), with `crm` and `seats`; the Storefront's 3% and US$9. Every other plan is
   `[Owner to fill in]`. The plan with the browser option is `[Owner to confirm: Java plan]` and lists `ai-browser` and
   `cloud-computer` (owner to confirm the cloud computer is in the same plan), both `coming`.
 - `tools/build_plans.js` turns it into a generated block in **`js/plans.js`** (like `js/house-style.js`); labels and
@@ -403,7 +406,7 @@ translation, marked "English original" (§0).
 
 **Plans screen (`#plans`, title "Plans", back to Account)**
 - Account › Plan row gains **See plans**.
-- Top strip, on every plan: "Storefront: 8% of each sale plus Whop’s processing fee, and products from US$9." ·
+- Top strip, on every plan: "Storefront: 3% of each sale plus Whop’s processing fee (2.7% + US$0.30), and products from US$9." ·
   "Downloading what you make is included and doesn’t use your plan."
 - Features show their status in words: `coming` ones are listed under **Planned for the real app** (never "Included"),
   `preview-only` ones carry their preview note, `not-offered` ones aren't listed.
@@ -457,7 +460,7 @@ discounts or deadlines, pressure or guilt. Never change their plan or pay for th
 Never present a paid plan as the way to make their first money. If a price or limit is blank, say you don't have it
 yet. Features marked "coming" are not ready: say so and name no plan or price. Features marked "not offered" are not on
 any plan. If a feature is in the app but no plan below lists it, tell them they can use it here. On a Storefront the
-seller fee is 8% plus Whop's processing fee, and the lowest product price is US$9.
+seller fee is 3% plus Whop's processing fee (2.7% + US$0.30, set by Whop), and the lowest product price is US$9.
 ```
 
 and the full PLANS rule goes with `plansPrompt(currentId)` (one line per **filled-in** plan, the person's plan, each
@@ -489,7 +492,7 @@ until }), `'mc-plans-asked'` (features asked for that no plan has; included in "
 `plansIssues()` is empty (every plan has a name and a numeric or null price; every included id exists; ranks unique;
 no plan includes a `not-offered` feature; every `status` is one of the four; a `coming` or `not-offered` feature can
 never get a **See** button or a price line; every filled-in plan includes the `everyPlan` features; Enterprise is
-US$25 per person a month; the fixed 8% and US$9 equal `WHOP.feePct` and `WHOP.minPriceUSD`); `build_plans.js
+US$25 per person a month; the 3% and US$9 equal `WHOP.feePct` and `WHOP.minPriceUSD`); `build_plans.js
 --check`; `lowestPlanWith` and `featureFromText` unit tests in English and Patwa ("mek a website", "watch mi trades");
 `plans.statusAnswers` (one test per status); `plans.readyNeverDenied` (every `ready` and `preview-only` feature, asked
 in English and Patwa, never gets "doesn’t do that"); `plans.jobsNotHijacked` (15 job requests such as "make an invoice
@@ -858,7 +861,7 @@ for every business but the sample one, until Whop sign-in exists).
 - No route yet: "Pick how you’ll make it. I’ll do each step with you." Three buttons, each with a line: **Get booked
   for a service** ("People book and pay a deposit online.") · **Sell on WhatsApp and Instagram** ("Your goods, with
   pre-orders and deposits. Good for buyers here.") · **Sell a digital product** ("A guide, e-book or template on your
-  Storefront, from US$9; 8% plus Whop’s processing fee comes off each sale. Good for buyers abroad who pay by card.").
+  Storefront, from US$9; 3% plus Whop’s processing fee comes off each sale. Good for buyers abroad who pay by card.").
   In the preview the digital product is listed **last**, with "Takes payments in the real app." under it (above); in the
   real app, once a business can take Storefront payments, the order follows "Who will buy?".
 - With a route: "Step {n} of {total}: {step}" · gold **Do this with Conroy · Uses your plan** (opens Conroy with the

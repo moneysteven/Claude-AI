@@ -72,10 +72,10 @@ module.exports = async function moneyB(h) {
       await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(500);
       await page.evaluate(async p => (await import('/js/pin.js')).set(p, { email: 'qa-owner@example.com' }), PIN);
 
-      // B1 · a payment link: the card, US$36.80, nothing made before Confirm; Cancel changes nothing
+      // B1 · a payment link: the card, US$38.80 (US$40 less the 3% fee, before Whop's), nothing made before Confirm; Cancel changes nothing
       const links0 = (await money(page, 'listLinks')).length;
       let c = await say(page, 'Make a payment link for my braids at US$40');
-      check(c && c.action === 'link' && c.state === 'pending' && c.vals.price === '40.00' && /US\$36\.80/.test(c.text) && /Payments by Whop/i.test(c.text), where,
+      check(c && c.action === 'link' && c.state === 'pending' && c.vals.price === '40.00' && /US\$38\.80/.test(c.text) && /3% fee, before Whop/.test(c.text) && !/8%/.test(c.text) && /Payments by Whop/i.test(c.text), where,
         `"Make a payment link for my braids at US$40" → a link card: price ${c?.vals.price}, "${(c?.text.match(/You.ll receive about US\$[\d.,]+/) || [''])[0]}", Payments by Whop`);
       check(c && /It runs through Whop\.$/.test(c.said) && c.tag === 'Demo reply', where, `Conroy's line ends "It runs through Whop." and is a Demo reply ("${c?.said}")`);
       check((await money(page, 'listLinks')).length === links0, where, 'no link exists before Confirm');

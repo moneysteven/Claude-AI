@@ -4,7 +4,7 @@
 export const CURRENCY = "usd";
 export const MIN_PRICE_CENTS = 900; // US$9.00. Fixed forever.
 export const MAX_PRICE_CENTS = 1_000_000; // US$10,000.00. Sanity cap (owner question Q13).
-export const FEE_PERCENT = 8; // Fixed forever.
+export const FEE_PERCENT = 3; // Set by the owner, 17 December 2026 (was 8). Sellers cannot change it.
 
 export class MoneyError extends Error {
   /** @param {"not_integer_cents"|"price_below_minimum"|"price_above_maximum"|"bad_whop_amount"|"bad_currency"} code */
@@ -24,9 +24,9 @@ export function assertPriceCents(price) {
 }
 
 /**
- * Meet Conroy's fee: 8% of the price, rounded to the nearest cent (half up).
- * With whole-cent prices an exact half cent cannot happen (8p - 50 is never a multiple of 100),
- * so every rounding mode agrees; the formula is half-up anyway.
+ * Meet Conroy's fee: 3% of the price, rounded to the nearest cent, half up: floor((cents * 3 + 50) / 100).
+ * An exact half cent does happen (every price ending in 50 cents: 950 -> 28.5 -> 29), and it rounds up.
+ * Whop's own processing fee (2.7% + US$0.30 per payment, set by Whop) is separate and is not in here.
  */
 export function feeCents(price) {
   assertPriceCents(price);
@@ -38,7 +38,7 @@ export function sellerGetsBeforeWhopFeeCents(price) {
 }
 
 /**
- * Cents -> the JSON number Whop expects in major units (2000 -> 20, 160 -> 1.6, 72 -> 0.72).
+ * Cents -> the JSON number Whop expects in major units (2000 -> 20, 60 -> 0.6, 27 -> 0.27).
  * Only non-negative safe integers are accepted. The result always round-trips to the same cents.
  */
 export function centsToWhopAmount(cents) {

@@ -93,7 +93,10 @@ create table if not exists mc_private.orders (
   expires_at       timestamptz not null,
   paid_at          timestamptz,
   updated_at       timestamptz not null default date_trunc('milliseconds', now()),
-  constraint fee_is_8_percent check (fee_cents = (price_cents * 8 + 50) / 100),
+  -- 3% for every new order. A sale saved before the fee changed (17 December 2026, Jamaica time) keeps the 8% it
+  -- was charged. A new order cannot be backdated: mc_api.create_order never sets created_at, so it is now().
+  constraint fee_is_3_percent check (fee_cents = (price_cents * 3 + 50) / 100
+    or (created_at < timestamptz '2026-12-17 00:00:00-05' and fee_cents = (price_cents * 8 + 50) / 100)),
   constraint buyer_is_not_seller check (buyer_user_id <> seller_user_id)
 );
 -- Whop's own numbers for the paid payment, uncapped (tax added on top and card surcharges make them larger
@@ -102,8 +105,22 @@ create table if not exists mc_private.orders (
 alter table mc_private.orders add column if not exists whop_total_cents bigint check (whop_total_cents >= 0);
 alter table mc_private.orders add column if not exists whop_refunded_cents bigint not null default 0 check (whop_refunded_cents >= 0);
 alter table mc_private.orders add column if not exists whop_updated_at timestamptz;
--- Set when the 8% fee Whop reports is lower than ours: access stays paused until the owner has looked.
+-- Set when the fee Whop reports is lower than the order's 3%: access stays paused until the owner has looked.
 alter table mc_private.orders add column if not exists fee_hold boolean not null default false;
+-- The fee is 3% (the owner, 17 December 2026; it was 8%). A database made from an earlier copy of this file swaps its
+-- fee_is_8_percent check for the 3% one. Sales saved at 8% before that date stay valid (their refunds, entitlements
+-- and audit rows point at them); only new orders must be 3%. An order saved at 8% on or after that date fails the
+-- check: adding it then stops with "violated by some row" and the whole file rolls back, changing nothing (run it
+-- with psql -v ON_ERROR_STOP=1, or in the SQL editor, so the error stops it; README "Deploy on Supabase" step 4).
+alter table mc_private.orders drop constraint if exists fee_is_8_percent;
+do $$
+begin
+  if not exists (select 1 from pg_catalog.pg_constraint
+                 where conrelid = 'mc_private.orders'::regclass and conname = 'fee_is_3_percent') then
+    alter table mc_private.orders add constraint fee_is_3_percent check (fee_cents = (price_cents * 3 + 50) / 100
+      or (created_at < timestamptz '2026-12-17 00:00:00-05' and fee_cents = (price_cents * 8 + 50) / 100));
+  end if;
+end $$;
 create index if not exists orders_seller_created on mc_private.orders (seller_user_id, created_at desc, id desc);
 create index if not exists orders_buyer_product on mc_private.orders (buyer_user_id, product_id, created_at desc);
 create index if not exists orders_open on mc_private.orders (status, expires_at) where status in ('created','waiting','failed');

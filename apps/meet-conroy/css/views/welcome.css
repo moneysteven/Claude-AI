@@ -175,16 +175,9 @@ body.day .v-welcome .wl__words img{filter:brightness(.62) saturate(1.3)}
 .v-welcome .wl-form [aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 4px var(--danger-soft)}
 .v-welcome .wl-note{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--muted);font-size:var(--small);line-height:1.45}
 .v-welcome .wl-note svg{flex:none;margin-top:2px;color:var(--gold-text)}
-/* the long answer: a roomy box with a live word count that fills toward 60 words */
-.v-welcome .wl-love{display:flex;flex-direction:column;gap:10px}
+/* the long answer: a roomy box, and nothing under it that counts, measures or fills up while they type (the owner,
+   docs/CHANGES-2026-12-17.md: a line under the box made people feel there was a limit) */
 .v-welcome .wl-love__box{min-height:220px;font-size:1.0625rem;line-height:1.6}
-.v-welcome .wl-count{--v:0;display:flex;flex-direction:column;gap:8px}
-.v-welcome .wl-count__bar{position:relative;height:4px;border-radius:4px;background:var(--line-strong);overflow:hidden}
-.v-welcome .wl-count__bar span{position:absolute;inset:0;border-radius:inherit;background:var(--neural);transform-origin:0 50%;transform:scaleX(var(--v));transition:transform .3s var(--ease),background var(--med)}
-[dir="rtl"] .v-welcome .wl-count__bar span{transform-origin:100% 50%}
-.v-welcome .wl-count.is-full .wl-count__bar span{background:var(--metal)}
-.v-welcome .wl-count__text{font:700 var(--small)/1.45 var(--font-body);color:var(--muted)}
-.v-welcome .wl-count.is-full .wl-count__text{color:var(--gold-text)}
 
 /* ---------------------------------------------------------------- 2 · read: Conroy's answer */
 .v-welcome .wl-read{display:flex;flex-direction:column;gap:14px}

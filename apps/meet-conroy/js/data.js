@@ -194,19 +194,20 @@ export const MISSING = [
   'done-by-sss.jpg credit image for Account > About',
   'The Master Sales video and the orientation film (until then: coming soon)',
   'What happens after "Delete my account" (for example a waiting period). Removing a business is settled: keep everything or delete everything, with Undo',
-  "Whop's own processing fee on each sale (shown as [Owner to fill in] in the Storefront)",
   'Whop payout schedule for sellers',
   'Whop sign-in (OAuth) for real storefront connections',
   'The real Whop payment-link URL format (sample links use the reserved domain whop.example)',
   'How long Conroy keeps past conversations',
 ];
 
-/* The Storefront's Whop facts in ONE place, so Storefront, Home, Library, Purchases and Conroy quote the same numbers.
-   feePct and minPriceUSD are FIXED by the build plan and never change. Everything else is the owner's to fill in. */
+/* The Storefront's Whop facts in ONE place, so Storefront, Money, Home, Library, Purchases and Conroy quote the same
+   numbers. feePct and minPriceUSD are set by the owner (docs/CHANGES-2026-12-17.md). Every amount on screen is worked out
+   from feePct (js/money.js feeSplit), never typed. processingFee is Whop's own fee, set by Whop (it can change it): it is
+   shown next to ours, never taken out of "You'll receive about …" (those say "before Whop's processing fee"). */
 export const WHOP = Object.freeze({
-  feePct: 8,                                                         // Meet Conroy fee, % of each sale (fixed)
-  minPriceUSD: 9,                                                    // lowest product price, US$ (fixed)
-  processingFee: '[Owner to fill in: Whop\'s processing fee]',
+  feePct: 3,                                                         // Meet Conroy fee, % of each sale (owner, 17 December 2026; was 8)
+  minPriceUSD: 9,                                                    // lowest product price, US$ (unchanged)
+  processingFee: '2.7% + US$0.30',                                   // Whop's processing fee per payment (owner, 17 December 2026; Whop sets it)
   payoutSchedule: '[Owner to fill in: schedule]',
   oauth: '[Owner to fill in: Whop sign-in (OAuth) for the real app]',
   linkFormat: '[Owner to fill in: the real payment-link URL format]',

@@ -3,8 +3,9 @@
 //   import { RULES, countryContext, incomeSignals, registerNudge, setRegisterNudge } from './advice.js';
 //   RULES                          → the English instruction text every Conroy prompt starts from (chat, Welcome read, plans,
 //                                    captions, Auto Post, Tools): digital first / little capital, a real salesperson, honesty,
-//                                    register when the money comes, country-aware (not a lawyer), plans and prices
-//   RULE_PARTS                     → the same, one entry per rule { capital, sales, honesty, register, country, plans }
+//                                    register when the money comes, country-aware (not a lawyer), plans and prices, and a
+//                                    website only ever as "a modern website" (docs/CHANGES-2026-12-17.md item 6)
+//   RULE_PARTS                     → the same, one entry per rule { capital, sales, honesty, register, country, plans, website }
 //   countryContext(code?)          → one short paragraph for a prompt: the person's country, its registry, tax office and
 //                                    sales-tax name (from js/country.js countryInfo), or "the app doesn't know, ask …"
 //   rulesFor(profile?, { only })   → RULES (or only some parts) + countryContext for that business + what Conroy knows
@@ -27,7 +28,7 @@
 import * as business from './business.js';
 import { store } from './ui.js';
 import { t, getLang } from './i18n.js';
-import { DEMO, jmd } from './data.js';
+import { DEMO, jmd, WHOP } from './data.js';
 import { getCountry, countryInfo, countryNameEn, countryName, money, isCountry } from './country.js';
 
 /* ------------------------------------------------------------------ "ask Conroy at once" links (#conroy?ask=…&send=1) */
@@ -60,7 +61,9 @@ export const RULE_PARTS = Object.freeze({
   honesty: 'HONESTY: Never invent reviews, testimonials, results, numbers, discounts, prices, stock levels, scarcity or deadlines. If a price or fact is unknown, write [YOUR PRICE] or [Owner to fill in: ...], or ask.',
   register: 'REGISTER: As soon as there are signs of income (paid sales, paid invoices, regular customers, or the owner says they made money), advise registering the business once, kindly, with the steps for their country, and offer to prepare it with them. Do not repeat it in every answer, and never if they say it is already registered.',
   country: 'COUNTRY: Registration, tax and legal answers follow the owner\'s country (given below) and name that country\'s offices. This is general guidance, not legal or tax advice: for decisions that bind them, suggest a qualified accountant or lawyer in that country. Where the app does not know a country\'s details, say so plainly and name the kind of office to ask. Never make up an office, a website, a fee, a form number, a rate or a deadline.',
-  plans: `PLANS: ${ENTERPRISE_FACT} (teams and the CRM). Never make up any other Meet Conroy plan price or usage number. On a Storefront the seller fee is 8% and the smallest product price is US$9.`,
+  plans: `PLANS: ${ENTERPRISE_FACT} (teams and the CRM). Never make up any other Meet Conroy plan price or usage number. On a Storefront and with payment links the Meet Conroy seller fee is ${WHOP.feePct}% of each sale and the smallest product price is US$${WHOP.minPriceUSD}. Whop's own processing fee comes off each payment as well: ${WHOP.processingFee}. Whop sets that fee and can change it. When you work out what a seller receives, take off only the Meet Conroy fee and say it is before Whop's processing fee.`,
+  // the owner, 17 December 2026: the website method stays on the server, renamed and never shown
+  website: 'WEBSITE: When they want a website, say you\'ll build them a modern website. Never name, describe or show the method, a skill, a template, a tool or a prompt behind it, and never say how it is made.',
 });
 export const RULES = Object.values(RULE_PARTS).join('\n');
 

@@ -26,7 +26,7 @@ function checkoutBody(order, purchaseUrl) {
   };
 }
 
-/** POST /v1/checkouts — one order, one Whop checkout link, with the 8% fee on it. */
+/** POST /v1/checkouts — one order, one Whop checkout link, with the 3% fee on it. */
 export async function checkoutsCreate(ctx) {
   await ctx.rate.hit("checkouts", ctx.user.userId);
   const key = readIdempotencyKey(ctx.request);

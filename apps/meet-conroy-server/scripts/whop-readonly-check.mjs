@@ -7,10 +7,12 @@
 // Optional: WHOP_ENV=production|sandbox (default production), WHOP_PLATFORM_ACCOUNT_ID=biz_...
 //
 // It prints only HTTP status codes and non-secret fields: account id and title, the granted permission names,
-// and the platform's fee settings for subaccount payments. The key itself is never printed.
+// and the platform's fee settings for subaccount payments (the backstop markup is expected at Meet Conroy's
+// FEE_PERCENT, 3%). The key itself is never printed.
 
 import { readFileSync } from "node:fs";
 import { API_VERSION_DATE, WHOP_BASE_URLS } from "../src/whop/client.js";
+import { FEE_PERCENT, parseWhopMoney } from "../src/money.js";
 import { createRedactor } from "../src/log.js";
 
 // Every permission name in the pinned spec (written by scripts/dev/extract-openapi-subset.mjs). The check
@@ -139,7 +141,9 @@ export async function runCheck({ env, apiKey, platformId, fetchFn, print = conso
     result.ok = false;
   }
 
-  // 3. The platform's fee settings for subaccount payments (the 8% backstop markup).
+  // 3. The platform's fee settings for subaccount payments (the backstop markup, expected at FEE_PERCENT = 3%).
+  //    Not set is allowed (docs/OWNER-CHECKLIST.md 1.6); any other figure, such as the old 8%, needs attention.
+  //    Its fixed part must be 0: Whop's own "+ US$0.30" is Whop's processing fee, not ours.
   const fees = await get(`/accounts/${encodeURIComponent(biz)}/fees`);
   out(`GET /accounts/{id}/fees -> ${fees.status}`);
   if (fees.status === 200 && fees.json) {
@@ -149,7 +153,28 @@ export async function runCheck({ env, apiKey, platformId, fetchFn, print = conso
     if (pay && typeof pay === "object") {
       const max = pay.maximum && typeof pay.maximum.percentage === "number" ? pay.maximum.percentage : "?";
       out(`  child_markups.payments: percentage ${pay.percentage}, adjustable ${pay.adjustable === true}, maximum percentage ${max}, source ${pay.source}`);
-      result.backstopPercent = pay.percentage;
+      // A percentage sent as plain decimal text ("3") is read as the number it spells.
+      const pct = typeof pay.percentage === "string" && /^\d+(\.\d+)?$/.test(pay.percentage) ? Number(pay.percentage) : pay.percentage;
+      result.backstopPercent = pct;
+      if (pct === FEE_PERCENT) {
+        out(`  backstop markup: ${FEE_PERCENT}%, matches Meet Conroy's fee`);
+      } else if (pct === 0 || pct === null || pct === undefined) {
+        out(`  backstop markup: not set (optional; the app's own ${FEE_PERCENT}% is on every app checkout)`);
+      } else {
+        out(`  backstop markup: ${String(pct).slice(0, 16)}% does not match Meet Conroy's ${FEE_PERCENT}% fee. Set it to ${FEE_PERCENT}% (docs/OWNER-CHECKLIST.md 1.6).`);
+        result.ok = false;
+      }
+      let fixedCents = 0;
+      try {
+        fixedCents = pay.fixed == null ? 0 : parseWhopMoney(pay.fixed);
+      } catch {
+        fixedCents = null;
+      }
+      result.backstopFixedCents = fixedCents;
+      if (fixedCents !== 0) {
+        out("  backstop fixed markup is set; it must be 0 (Whop's US$0.30 is Whop's own fee, not ours). See docs/OWNER-CHECKLIST.md 1.6.");
+        result.ok = false;
+      }
     } else {
       out("  child_markups.payments: (not present)");
     }

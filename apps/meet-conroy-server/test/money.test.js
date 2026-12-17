@@ -5,44 +5,64 @@ import {
   MIN_PRICE_CENTS, MAX_PRICE_CENTS, FEE_PERCENT, MoneyError,
 } from "../src/money.js";
 import { createHarness } from "./helpers/harness.js";
+import { createMemoryStore } from "../adapters/store-memory.js";
 
-// Reference: 8% of p cents, rounded half up, in exact integer arithmetic (BigInt).
+// Reference: 3% of p cents, rounded half up, in exact integer arithmetic (BigInt).
 function referenceFee(p) {
-  const n = BigInt(p) * 8n; // fee in hundredths of a cent
+  const n = BigInt(p) * 3n; // fee in hundredths of a cent
   const q = n / 100n;
   const r = n % 100n;
   return Number(r >= 50n ? q + 1n : q);
 }
 
-test("money.constants: 8% fee and US$9 minimum are fixed", () => {
-  assert.equal(FEE_PERCENT, 8);
+test("money.constants: 3% fee (the owner, 17 December 2026; was 8%) and the US$9 minimum", () => {
+  assert.equal(FEE_PERCENT, 3);
   assert.equal(MIN_PRICE_CENTS, 900);
   assert.equal(MAX_PRICE_CENTS, 1_000_000);
 });
 
 test("money.fee_table: the owner's examples", () => {
-  assert.equal(feeCents(900), 72); // US$9.00 -> 72 cents
-  assert.equal(feeCents(2000), 160); // US$20.00 -> US$1.60
-  assert.equal(feeCents(1999), 160); // US$19.99 -> 159.92 -> US$1.60
-  assert.equal(feeCents(999), 80); // 79.92 -> 80
-  assert.equal(feeCents(4900), 392);
-  assert.equal(feeCents(1_000_000), 80_000); // big price: US$10,000 -> US$800
-  assert.equal(sellerGetsBeforeWhopFeeCents(2000), 1840);
-  assert.equal(sellerGetsBeforeWhopFeeCents(900), 828);
+  assert.equal(feeCents(900), 27); // US$9.00 -> 27 cents
+  assert.equal(feeCents(2000), 60); // US$20.00 -> 60 cents
+  assert.equal(feeCents(1999), 60); // US$19.99 -> 59.97 -> 60 cents
+  assert.equal(feeCents(999), 30); // 29.97 -> 30
+  assert.equal(feeCents(4000), 120); // US$40.00 -> US$1.20
+  assert.equal(feeCents(4900), 147);
+  assert.equal(feeCents(1_000_000), 30_000); // big price: US$10,000 -> US$300
+  assert.equal(sellerGetsBeforeWhopFeeCents(2000), 1940);
+  assert.equal(sellerGetsBeforeWhopFeeCents(900), 873); // US$8.73 before Whop's processing fee
+  assert.equal(sellerGetsBeforeWhopFeeCents(4000), 3880); // US$38.80 before Whop's processing fee
 });
 
 test("money.rounding: half up at the cent, just below and just above the half", () => {
-  // 906 * 8% = 72.48 -> 72 ; 907 * 8% = 72.56 -> 73
-  assert.equal(feeCents(906), 72);
-  assert.equal(feeCents(907), 73);
-  // 1006 -> 80.48 -> 80 ; 1007 -> 80.56 -> 81
-  assert.equal(feeCents(1006), 80);
-  assert.equal(feeCents(1007), 81);
-  // 1231 -> 98.48 -> 98 ; 1232 -> 98.56 -> 99
-  assert.equal(feeCents(1231), 98);
-  assert.equal(feeCents(1232), 99);
-  // An exact half cent cannot happen with whole-cent prices: 8p is never 50 mod 100.
-  for (let p = MIN_PRICE_CENTS; p < MIN_PRICE_CENTS + 1000; p++) assert.notEqual((p * 8) % 100, 50);
+  // 906 * 3% = 27.18 -> 27 ; 917 * 3% = 27.51 -> 28 ; 983 * 3% = 29.49 -> 29
+  assert.equal(feeCents(906), 27);
+  assert.equal(feeCents(917), 28);
+  assert.equal(feeCents(983), 29);
+  // 1017 -> 30.51 -> 31 ; 1083 -> 32.49 -> 32
+  assert.equal(feeCents(1017), 31);
+  assert.equal(feeCents(1083), 32);
+  // An exact half cent happens at 3% (every price ending in 50 cents) and rounds up.
+  assert.equal(feeCents(950), 29); // 28.5 -> 29
+  assert.equal(feeCents(1050), 32); // 31.5 -> 32
+  assert.equal(feeCents(9950), 299); // 298.5 -> 299
+  for (let p = MIN_PRICE_CENTS; p < MIN_PRICE_CENTS + 1000; p++) {
+    const half = (p * 3) % 100 === 50;
+    assert.equal(half, p % 100 === 50, `half cent at ${p}`);
+    if (half) assert.equal(feeCents(p), (p * 3 + 50) / 100, `half up at ${p}`);
+  }
+});
+
+test("money.memory_store_check: the in-memory store refuses any fee but 3%, as the database's fee_is_3_percent does", async () => {
+  const store = createMemoryStore({ clock: { now: () => Date.now() }, whopEnv: "sandbox" });
+  const row = (priceCents, fee, id) => ({
+    id, productId: "p1", sellerUserId: "s1", buyerUserId: "b1", priceCents, feeCents: fee, expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  });
+  for (const [price, fee] of [[2000, 160], [2000, 59], [2000, 61], [950, 28], [900, 72], [900, 0]]) {
+    await assert.rejects(store.createOrder(row(price, fee, `o-${price}-${fee}`)), /fee_is_3_percent/, `${fee} on ${price}`);
+  }
+  assert.equal((await store.createOrder(row(2000, 60, "o-ok"))).feeCents, 60);
+  assert.equal((await store.createOrder(row(950, 29, "o-half"))).feeCents, 29);
 });
 
 test("money.fee_exhaustive: every price from US$9 to US$10,000 matches exact half-up rounding", () => {
@@ -84,6 +104,8 @@ test("money.whop_boundary: cents -> dollars has at most two decimals and round-t
   assert.equal(centsToWhopAmount(2000), 20);
   assert.equal(centsToWhopAmount(160), 1.6);
   assert.equal(centsToWhopAmount(72), 0.72);
+  assert.equal(centsToWhopAmount(60), 0.6); // the 3% fee on US$20
+  assert.equal(centsToWhopAmount(27), 0.27); // the 3% fee on US$9
   assert.equal(centsToWhopAmount(7), 0.07);
   assert.equal(JSON.stringify(centsToWhopAmount(1999)), "19.99");
   for (let c = 0; c <= MAX_PRICE_CENTS; c++) {
@@ -144,7 +166,7 @@ test("products.rejects_price_below_900 (422) and products.rejects_float_price (4
 
   r = await post(900);
   assert.equal(r.status, 201);
-  assert.equal(r.json.product.feeCents, 72);
+  assert.equal(r.json.product.feeCents, 27);
   // Nothing below the minimum reached Whop.
   assert.equal(h.fake.callsTo("createProduct").length, 1);
 });
@@ -165,5 +187,5 @@ test("checkouts.rejects_fee_field and every other client-chosen money field", as
   assert.equal(ok.status, 201);
   const [call] = h.fake.callsTo("createCheckoutConfiguration");
   assert.equal(call.body.variant.initial_price, 20);
-  assert.equal(call.body.variant.application_fee_amount, 1.6);
+  assert.equal(call.body.variant.application_fee_amount, 0.6);
 });

@@ -42,17 +42,25 @@ function run(cmd, args, input) {
   return spawnSync(full[0], full[1], { input, encoding: "utf8", timeout: 30_000 });
 }
 
-function psql(sql, vars = {}) {
-  const args = ["-h", dir, "-U", "postgres", "-d", "postgres", "-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1"];
+function psql(sql, vars = {}, db = "postgres") {
+  const args = ["-h", dir, "-U", "postgres", "-d", db, "-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1"];
   for (const [k, v] of Object.entries(vars)) args.push("-v", `${k}=${v}`);
   return run(join(PG, "psql"), args, sql);
 }
 
-function sqlOk(sql, vars) {
-  const r = psql(sql, vars);
+function sqlOk(sql, vars, db) {
+  const r = psql(sql, vars, db);
   if (r.status !== 0) throw new Error(`psql failed: ${r.stderr}`);
   return r.stdout.trim();
 }
+
+/** Runs a whole SQL file the way README "Deploy on Supabase" step 4 says: psql -v ON_ERROR_STOP=1 -f. */
+function runFile(file, db = "postgres") {
+  return run(join(PG, "psql"), ["-h", dir, "-U", "postgres", "-d", db, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", "set client_min_messages = warning", "-f", file]);
+}
+
+const feeChecks = (db) => sqlOk(`select string_agg(conname || ':' || convalidated, ',' order by conname) from pg_catalog.pg_constraint
+                                where conrelid = 'mc_private.orders'::regclass and conname like 'fee_is_%';`, {}, db);
 
 before(() => {
   if (!PG) return;
@@ -140,7 +148,7 @@ maybe("sql.full_flow: setup, sale, replayed webhook, download, refund and sales 
   const { h, store, pr } = pgHarness(t);
   const seller = await h.seller("pgs");
   const product = await h.product(seller, { priceCents: 1999 });
-  assert.equal(product.feeCents, 160);
+  assert.equal(product.feeCents, 60);
   const buyer = h.user("pgb");
   const co = await h.checkout(buyer, product.id);
   assert.equal(co.status, 201, co.text);
@@ -158,7 +166,7 @@ maybe("sql.full_flow: setup, sale, replayed webhook, download, refund and sales 
   assert.equal(sqlOk(`select count(*) from mc_private.audit_log where action = 'entitlement.granted' and subject_id = :'o';`, { o: co.json.orderId }), "1");
   const dl = await h.req("POST", `/v1/orders/${co.json.orderId}/download`, { user: buyer });
   assert.equal(dl.status, 200, dl.text);
-  assert.equal((await store.getOrder(co.json.orderId)).feeSeenCents, 160);
+  assert.equal((await store.getOrder(co.json.orderId)).feeSeenCents, 60);
 
   const key = h.newIdem();
   const rf = await h.req("POST", `/v1/sales/${co.json.orderId}/refund`, { user: seller, body: { amountCents: 500 }, idem: key });
@@ -201,7 +209,7 @@ maybe("sql.idor: another seller's ids return nothing from the SQL functions eith
   assert.equal(sqlOk(`select title || '/' || status from mc_private.products where id = :'id';`, { id: pb.id }), "Braid care basics/active");
 });
 
-maybe("sql.constraints: the 8% fee, the US$9 minimum and buyer-is-not-seller hold even for direct writes", async () => {
+maybe("sql.constraints: the 3% fee, the US$9 minimum and buyer-is-not-seller hold even for direct writes", async () => {
   const s = randomUUID();
   const b = randomUUID();
   const pid = randomUUID();
@@ -211,15 +219,17 @@ maybe("sql.constraints: the 8% fee, the US$9 minimum and buyer-is-not-seller hol
          select mc_api.create_product(jsonb_build_object('id', :'pid', 'sellerUserId', :'s', 'title', 'T', 'priceCents', 2000));`, { s, b, pid });
   const order = (fee, buyer = b, price = 2000) =>
     psql(`set role service_role; select mc_api.create_order(jsonb_build_object('row', jsonb_build_object('id', gen_random_uuid(), 'productId', :'pid', 'sellerUserId', :'s', 'buyerUserId', :'buyer', 'priceCents', ${price}, 'feeCents', ${fee}, 'expiresAt', now() + interval '1 day')));`, { pid, s, buyer });
-  assert.equal(order(160).status, 0);
+  assert.equal(order(60).status, 0);
   let r = order(0);
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /fee_is_8_percent/);
-  r = order(159);
-  assert.match(r.stderr, /fee_is_8_percent/);
-  r = order(160, s);
+  assert.match(r.stderr, /fee_is_3_percent/);
+  r = order(59);
+  assert.match(r.stderr, /fee_is_3_percent/);
+  r = order(160); // the old 8% fee is refused now
+  assert.match(r.stderr, /fee_is_3_percent/);
+  r = order(60, s);
   assert.match(r.stderr, /buyer_is_not_seller/);
-  r = order(72, b, 899);
+  r = order(27, b, 899);
   assert.notEqual(r.status, 0);
   r = psql(`set role service_role; select mc_api.create_product(jsonb_build_object('id', gen_random_uuid(), 'sellerUserId', :'s', 'title', 'T', 'priceCents', 899));`, { s });
   assert.match(r.stderr, /price_cents_check/);
@@ -421,4 +431,124 @@ maybe("sql.security.PAY-1: a promo payment never unlocks; a low fee holds the fi
   assert.equal(r.status, 200, r.text);
   assert.equal(h.fake.callsTo("refundPayment").at(-1).headers["idempotency-key"], `mc:refund-dup:v1:${dup.id}`);
   assert.equal((await store.getOrder(orderId)).whopPaymentId, low.id);
+});
+
+maybe("sql.fee_migration: running the file again swaps an earlier database's 8% check for the 3% one, and never half-way", async () => {
+  const s = randomUUID();
+  const b = randomUUID();
+  const pid = randomUUID();
+  sqlOk(`insert into auth.users (id, email, email_confirmed_at) values (:'s', 'mig-s@x.test', now()), (:'b', 'mig-b@x.test', now());
+         set role service_role;
+         select mc_api.begin_seller_create(jsonb_build_object('userId', :'s'));
+         select mc_api.create_product(jsonb_build_object('id', :'pid', 'sellerUserId', :'s', 'title', 'T', 'priceCents', 2000));`, { s, b, pid });
+  const checks = () => feeChecks();
+  const rerun = () => runFile(join(dir, "schema.sql"));
+  assert.equal(checks(), "fee_is_3_percent:true");
+  // A table as the earlier file made it: the 8% check (NOT VALID only because this database already holds 3% orders),
+  // with one order saved at 8% at the very moment the fee changed (midnight, 17 December 2026, Jamaica time). An 8%
+  // sale from before that moment is kept (sql.fee_migration_old_file); one from then on is not allowed.
+  const oldOrder = randomUUID();
+  sqlOk(`alter table mc_private.orders drop constraint fee_is_3_percent;
+         alter table mc_private.orders add constraint fee_is_8_percent check (fee_cents = (price_cents * 8 + 50) / 100) not valid;
+         insert into mc_private.orders (id, product_id, seller_user_id, buyer_user_id, price_cents, fee_cents, created_at, expires_at)
+         values (:'o', :'pid', :'s', :'b', 2000, 160, timestamptz '2026-12-17 00:00:00-05', now() + interval '1 day');`, { o: oldOrder, pid, s, b });
+  // With that 8% order there, the file stops at the error and changes nothing.
+  let r = rerun();
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /fee_is_3_percent.*violated by some row/);
+  assert.equal(checks(), "fee_is_8_percent:false");
+  // Without it, the 8% check goes and the 3% one is added and validated.
+  sqlOk(`delete from mc_private.orders where id = :'o';`, { o: oldOrder });
+  r = rerun();
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(checks(), "fee_is_3_percent:true");
+  // Running it once more changes nothing.
+  r = rerun();
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(checks(), "fee_is_3_percent:true");
+});
+
+maybe("sql.fee_migration_old_file: a database made from the 8% file, holding a paid 8% sale, upgrades to 3% and keeps that sale", async () => {
+  // A separate database built from the file exactly as it was before the fee change (test/sql/schema-before-fee-change.sql).
+  const db = `mc_fee_old_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+  sqlOk(`create database ${db};`);
+  try {
+    const oldFile = join(dir, "schema-before-fee-change.sql");
+    copyFileSync(join(here, "sql", "schema-before-fee-change.sql"), oldFile);
+    chmodSync(oldFile, 0o644);
+    for (const f of [join(dir, "supabase-shim.sql"), oldFile]) {
+      const r = runFile(f, db);
+      assert.equal(r.status, 0, r.stderr);
+    }
+    assert.equal(feeChecks(db), "fee_is_8_percent:true");
+    const s = randomUUID();
+    const b = randomUUID();
+    const pid = randomUUID();
+    const o = randomUUID();
+    // A real sale made at 8% before the change: an order (fee 160 on 2000) through the old mc_api.create_order,
+    // paid, with the buyer's entitlement pointing at it.
+    sqlOk(`insert into auth.users (id, email, email_confirmed_at) values (:'s', 'old-s@x.test', now()), (:'b', 'old-b@x.test', now());
+           set role service_role;
+           select mc_api.begin_seller_create(jsonb_build_object('userId', :'s'));
+           select mc_api.create_product(jsonb_build_object('id', :'pid', 'sellerUserId', :'s', 'title', 'T', 'priceCents', 2000));
+           select mc_api.create_order(jsonb_build_object('row', jsonb_build_object('id', :'o', 'productId', :'pid', 'sellerUserId', :'s',
+             'buyerUserId', :'b', 'priceCents', 2000, 'feeCents', 160, 'expiresAt', now() + interval '1 day')));`, { s, b, pid, o }, db);
+    sqlOk(`update mc_private.orders set status = 'paid', created_at = timestamptz '2026-12-10 12:00:00-05',
+             paid_at = timestamptz '2026-12-10 12:03:00-05' where id = :'o';
+           insert into mc_private.entitlements (order_id, buyer_user_id, product_id, state) values (:'o', :'b', :'pid', 'active');`, { o, b, pid }, db);
+
+    // README step 4 on that database: exit 0, the 8% check is gone and the 3% one is added and fully checked.
+    let r = runFile(join(dir, "schema.sql"), db);
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stderr, /ERROR/);
+    assert.equal(feeChecks(db), "fee_is_3_percent:true");
+    // The 8% sale is still there, still paid, its file still unlocked, and it reads back with the 8% it was charged.
+    assert.equal(sqlOk(`select status || ' ' || fee_cents from mc_private.orders where id = :'o';`, { o }, db), "paid 160");
+    assert.equal(sqlOk(`select state from mc_private.entitlements where order_id = :'o';`, { o }, db), "active");
+    assert.equal(sqlOk(`set role service_role; select mc_api.get_sale_for_seller(jsonb_build_object('orderId', :'o', 'sellerUserId', :'s'))->>'feeCents';`, { o, s }, db), "160");
+
+    // New orders: 3% only. An 8% fee is refused even when the caller sends an old createdAt (create_order ignores it).
+    const order = (fee, extra = "") =>
+      psql(`set role service_role; select mc_api.create_order(jsonb_build_object('row', jsonb_build_object('id', gen_random_uuid(), 'productId', :'pid',
+              'sellerUserId', :'s', 'buyerUserId', :'b', 'priceCents', 2000, 'feeCents', ${fee}, 'expiresAt', now() + interval '1 day'${extra})));`, { pid, s, b }, db);
+    r = order(160);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /fee_is_3_percent/);
+    r = order(160, ", 'createdAt', '2026-12-01T00:00:00Z'");
+    assert.match(r.stderr, /fee_is_3_percent/);
+    r = order(60);
+    assert.equal(r.status, 0, r.stderr);
+    // Moving an old sale's date past the change is refused too: the check runs on every write.
+    r = psql(`update mc_private.orders set created_at = now() where id = :'o';`, { o }, db);
+    assert.match(r.stderr, /fee_is_3_percent/);
+
+    // Running the file again changes nothing.
+    r = runFile(join(dir, "schema.sql"), db);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(feeChecks(db), "fee_is_3_percent:true");
+    assert.equal(sqlOk(`select count(*) from mc_private.orders;`, {}, db), "2");
+  } finally {
+    psql(`drop database if exists ${db} with (force);`);
+  }
+});
+
+maybe("sql.sales_old_fee: the sales list shows each sale's own saved fee, 8% for a sale made before the change", async (t) => {
+  const { h } = pgHarness(t);
+  const seller = await h.seller("pgoldfee");
+  const product = await h.product(seller, { priceCents: 2000 });
+  const buyer = h.user("pgoldfeeb");
+  const old = randomUUID();
+  sqlOk(`insert into mc_private.orders (id, product_id, seller_user_id, buyer_user_id, price_cents, fee_cents, status, created_at, paid_at, expires_at)
+         values (:'o', :'p', :'s', :'b', 2000, 160, 'paid', timestamptz '2026-12-10 12:00:00-05', timestamptz '2026-12-10 12:03:00-05',
+                 timestamptz '2026-12-11 12:00:00-05');`, { o: old, p: product.id, s: seller.id, b: buyer.id });
+  const co = await h.checkout(buyer, product.id);
+  assert.equal(co.status, 201, co.text);
+  await h.pay(co.json.orderId);
+  const r = await h.req("GET", "/v1/sales?status=paid", { user: seller });
+  assert.equal(r.status, 200, r.text);
+  const byId = Object.fromEntries(r.json.sales.map((x) => [x.saleId, x]));
+  assert.equal(byId[old].feeCents, 160);
+  assert.equal(byId[old].sellerGetsBeforeWhopFeeCents, 1840);
+  assert.equal(byId[co.json.orderId].feeCents, 60);
+  assert.equal(byId[co.json.orderId].sellerGetsBeforeWhopFeeCents, 1940);
 });

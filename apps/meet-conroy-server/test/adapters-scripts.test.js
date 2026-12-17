@@ -121,7 +121,7 @@ test("adapters.cloudflare_worker: serves routes, takes the IP from CF-Connecting
   void APP_ORIGIN;
 });
 
-test("scripts.whop_readonly_check: GET only, prints status codes and non-secret fields, never the key", async () => {
+test("scripts.whop_readonly_check: GET only, prints status codes and non-secret fields, never the key; the backstop markup must be 3%", async () => {
   const calls = [];
   const fetchFn = async (url, init) => {
     calls.push({ url, init });
@@ -131,7 +131,7 @@ test("scripts.whop_readonly_check: GET only, prints status codes and non-secret 
       const actions = u.searchParams.get("actions").split(",");
       return Response.json({ data: actions.map((a) => ({ action: a, granted: RUNTIME_PERMISSIONS.includes(a) || a === "payout:withdraw_funds" })) });
     }
-    if (u.pathname.endsWith("/fees")) return Response.json({ subaccount_fee_mode: "platform_pays", child_markups: { payments: { percentage: 8, adjustable: true, source: "custom", maximum: { percentage: 25 } } } });
+    if (u.pathname.endsWith("/fees")) return Response.json({ subaccount_fee_mode: "platform_pays", child_markups: { payments: { percentage: 3, adjustable: true, source: "custom", maximum: { percentage: 25 } } } });
     return new Response("{}", { status: 404 });
   };
   const lines = [];
@@ -150,9 +150,62 @@ test("scripts.whop_readonly_check: GET only, prints status codes and non-secret 
   assert.match(text, /id: biz_Platform0001/);
   assert.match(text, /granted: company:create_child, company:balance:read/);
   assert.match(text, /should NOT be on the runtime key: payout:withdraw_funds/);
-  assert.match(text, /child_markups.payments: percentage 8/);
+  assert.match(text, /child_markups.payments: percentage 3/);
+  assert.match(text, /backstop markup: 3%, matches Meet Conroy's fee/);
+  assert.equal(r.backstopPercent, 3);
   assert.equal(r.ok, false, "a do-not-tick permission makes the check fail");
   assert.deepEqual(r.extra, ["payout:withdraw_funds"]);
+
+  // The backstop markup must be Meet Conroy's 3%: the old 8% (or any other figure) needs attention; not set is allowed.
+  const feesCase = async (percentage, fixed) => {
+    const out = [];
+    const res = await runCheck({
+      env: "sandbox", apiKey: TEST_API_KEY, platformId: "biz_Platform0001", print: (l) => out.push(l),
+      fetchFn: async (url) => {
+        const u = new URL(url);
+        if (u.pathname.endsWith("/accounts/me")) return new Response("{}", { status: 403 });
+        if (u.pathname.endsWith("/permissions")) {
+          const actions = u.searchParams.get("actions").split(",");
+          return Response.json({ data: actions.map((a) => ({ action: a, granted: RUNTIME_PERMISSIONS.includes(a) })) });
+        }
+        const payments = { percentage, adjustable: true, source: "custom", maximum: { percentage: 25 } };
+        if (fixed !== undefined) payments.fixed = fixed;
+        return Response.json({ subaccount_fee_mode: "platform_pays", child_markups: { payments } });
+      },
+    });
+    return { res, text: out.join("\n") };
+  };
+  let fc = await feesCase(3);
+  assert.equal(fc.res.ok, true, fc.text);
+  fc = await feesCase(8);
+  assert.equal(fc.res.ok, false);
+  assert.match(fc.text, /backstop markup: 8% does not match Meet Conroy's 3% fee\. Set it to 3%/);
+  fc = await feesCase(0);
+  assert.equal(fc.res.ok, true, fc.text);
+  assert.match(fc.text, /backstop markup: not set/);
+  // A percentage sent as text is read as its number: "3" matches, "8" does not.
+  fc = await feesCase("3");
+  assert.equal(fc.res.ok, true, fc.text);
+  assert.match(fc.text, /backstop markup: 3%, matches Meet Conroy's fee/);
+  assert.doesNotMatch(fc.text, /does not match/);
+  fc = await feesCase("8");
+  assert.equal(fc.res.ok, false);
+  assert.match(fc.text, /backstop markup: 8% does not match Meet Conroy's 3% fee/);
+  // The fixed part must be 0. 3% + US$0.30 (Whop's own fixed fee mixed in) would take 30 cents more from every
+  // direct Whop sale, in any shape Whop sends it; 0 in any shape is fine.
+  for (const fixed of [0.3, "0.30", { amount: "0.30", currency: "usd" }, { amount: "0.30", currency: "jmd" }, "abc"]) {
+    fc = await feesCase(3, fixed);
+    assert.equal(fc.res.ok, false, JSON.stringify(fixed));
+    assert.match(fc.text, /backstop fixed markup is set; it must be 0 \(Whop's US\$0\.30 is Whop's own fee, not ours\)/);
+    assert.match(fc.text, /backstop markup: 3%, matches Meet Conroy's fee/);
+  }
+  fc = await feesCase(0, 0.3);
+  assert.equal(fc.res.ok, false, "a fixed amount alone needs attention too");
+  for (const fixed of [0, "0", "0.00", { amount: "0.00", currency: "usd" }, null]) {
+    fc = await feesCase(3, fixed);
+    assert.equal(fc.res.ok, true, `${JSON.stringify(fixed)}: ${fc.text}`);
+    assert.doesNotMatch(fc.text, /fixed markup/);
+  }
 
   // 403 on /accounts/me (runtime key) with the platform id given: still checks permissions.
   const lines2 = [];

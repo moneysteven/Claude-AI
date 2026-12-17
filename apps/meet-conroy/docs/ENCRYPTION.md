@@ -25,7 +25,7 @@ House rules apply to every line of app text below: plain words, never the word "
   loses every way back in (their devices and their recovery key), nobody can open it again, including us.** Apple,
   Signal, WhatsApp, Proton, Bitwarden and 1Password all work this way and all say so plainly.
 - **So we don't lock everything.** Customers, deals, sales, invoices, Conroy's chats, the Storefront and payments stay
-  readable by our server, because reminders, QuickBooks, reports, Conroy's help and the 8% fee need them. Those stay
+  readable by our server, because reminders, QuickBooks, reports, Conroy's help and the 3% fee need them. Those stay
   **"encrypted on the way and while stored"**, behind the strong protections both apps already have.
 - **What we lock end to end:**
 
@@ -94,7 +94,7 @@ words **"end-to-end" appear only on the locked features** and on the security pa
 | Notes that aren't private, and their summaries | Conroy summarises them |
 | Invoices, targets, Health check, the Monday report | Totals, reports and reminders need them |
 | CRM and accounting (both apps): customers, leads, deals, activities, follow-ups, sales, products, files on records, reports, the security log, QuickBooks documents | Reminders, QuickBooks, reports, the assistant, search, imports, downloads and unusual-activity checks all need them |
-| Storefront products, Whop orders, the 8% fee, the US$9 minimum, payouts | Public listings; the fee and prices are worked out on the server (`SECURITY.md` 2.5); Whop holds the payments |
+| Storefront products, Whop orders, the 3% fee, the US$9 minimum, payouts | Public listings; the fee and prices are worked out on the server (`SECURITY.md` 2.5); Whop holds the payments |
 | What people make in Create (images, video, 3D, clips, websites) | Made by AI and usually posted publicly |
 | Auto Post and social connections | The server posts for the person with sealed tokens |
 | Account email, plan, sign-in records | Needed to sign in, bill and send reset codes |

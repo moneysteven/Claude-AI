@@ -9,8 +9,10 @@
 //   2 · where   "Where are you right now?": I have a business · I want to start one · I don't know what I want yet
 //               · I only want the CRM ("Run your team, customers and accounts in one place.")
 //       tell    the questions for that choice. The describing box has NO length limit: a large box that grows as they
-//               type, "Say as much as you like. There's no limit…", a word count that only encourages. Name fields keep
-//               generous limits. Everything they write is saved (draft + profile.about) and sent to Conroy.
+//               type, "Say as much as you like. There's no limit…". Nothing under it counts, measures or fills up while
+//               they type: no line and no word count (the owner, docs/CHANGES-2026-12-17.md: a line under the box made
+//               people feel there was a limit). Name fields keep generous limits. Everything they write is saved
+//               (draft + profile.about) and sent to Conroy.
 //       read    Conroy reads it (js/ai.js; a personal local read when AI is not here) and answers in a card: what I
 //               understood (have / start) · three business matches (I don't know yet: Start this one / keep all three)
 //   3 · plan    HERE'S WHAT / I'LL DO. Exactly five actions Conroy commits to, each "do → result", digital first with
@@ -893,8 +895,8 @@ export function mount(root, ctx) {
     const out = root.querySelector(`#${el.id}-e`); if (out) out.hidden = true;
     el.setAttribute('aria-describedby', (el.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== `${el.id}-e`).join(' '));
   }
-  /** a box that grows as they type (no cut-off, no limit): up to about 60% of the screen, then it scrolls inside, so the
-   *  word count and Continue stay close by however much they write */
+  /** a box that grows as they type (no cut-off, no limit): up to about 60% of the screen, then it scrolls inside, so
+   *  Continue stays close by however much they write */
   function grow(el) {
     if (!el || el.tagName !== 'TEXTAREA' || !el.isConnected || el.closest('[hidden]')) return;
     el.style.height = 'auto';
@@ -992,15 +994,13 @@ export function mount(root, ctx) {
   }[p] || null);
   const heading = (h, [a, b]) => { h.innerHTML = `<span class="mask"><span>${a}</span></span> <span class="mask"><span class="gold">${b}</span></span>`; };
   const ownerField = () => field('wl-owner', 'What should I call you?', `<input class="input" id="wl-owner" name="owner" autocomplete="given-name" maxlength="60" translate="no" placeholder="Your first name">`, { optional: true });
-  const countBox = id => `<div class="wl-count" id="${id}-c"><span class="wl-count__bar" aria-hidden="true"><span></span></span><span class="wl-count__text" data-count></span></div>`;
 
   function renderTell() {
     const p = draft.path || 'have';
     paintTellWords();
     if (p === 'explore') {
       form.innerHTML = `
-        ${field('wl-love', 'Tell me what you love to do.', `<div class="wl-love"><textarea class="textarea wl-love__box wl-grow" id="wl-love" name="love" rows="7" translate="no" aria-describedby="wl-love-h wl-love-c" placeholder="I love cooking for my family and people always ask me for my curry. I’m good with kids, and I have weekends open…"></textarea>
-          ${countBox('wl-love')}</div>`,
+        ${field('wl-love', 'Tell me what you love to do.', `<textarea class="textarea wl-love__box wl-grow" id="wl-love" name="love" rows="7" translate="no" aria-describedby="wl-love-h" placeholder="I love cooking for my family and people always ask me for my curry. I’m good with kids, and I have weekends open…"></textarea>`,
           { hint: 'Say as much as you like. There’s no limit. Your hobbies, what you’re good at, what people ask you to help with, and how much time and money you have: the more you tell me, the better I can help.' })}
         ${ownerField()}
         <p class="wl-note">${icon('lock', { size: 16 })}<span>What you write stays on this device in this prototype.</span></p>`;
@@ -1008,8 +1008,7 @@ export function mount(root, ctx) {
       const have = p === 'have';
       form.innerHTML = `
         ${field('wl-does', have ? 'What does your business do?' : 'What kind of business do you want to start?',
-    `<div class="wl-love"><textarea class="textarea wl-does wl-grow" id="wl-does" name="does" rows="5" translate="no" aria-describedby="wl-does-h wl-does-c" placeholder="${esc(have ? t('For example: Silk presses and braids from my home salon. My regulars come on Saturdays, and I want more weekday clients.') : t('For example: Hand-poured candles with island scents. I’d sell them online and at weekend markets.'))}"></textarea>
-          ${countBox('wl-does')}</div>`,
+    `<textarea class="textarea wl-does wl-grow" id="wl-does" name="does" rows="5" translate="no" aria-describedby="wl-does-h" placeholder="${esc(have ? t('For example: Silk presses and braids from my home salon. My regulars come on Saturdays, and I want more weekday clients.') : t('For example: Hand-poured candles with island scents. I’d sell them online and at weekend markets.'))}"></textarea>`,
     { hint: 'Say as much as you like. There’s no limit. The more you tell me, the better I can help.' })}
         ${field('wl-ind', have ? 'What industry is it in?' : 'What industry?',
     `<input class="input" id="wl-ind" name="industry" autocomplete="off" translate="no" placeholder="For example: Beauty and hair">
@@ -1021,7 +1020,7 @@ export function mount(root, ctx) {
         <p class="wl-note">${icon('lock', { size: 16 })}<span>What you write stays on this device in this prototype.</span></p>`;
     }
     form.querySelectorAll('[name]').forEach(el => { el.value = draft[el.name] || ''; });
-    paintChips(); paintCount();
+    paintChips();
     requestAnimationFrame(() => form.querySelectorAll('.wl-grow').forEach(grow));
   }
   function paintTellWords() {
@@ -1030,7 +1029,7 @@ export function mount(root, ctx) {
     const lede = panels.tell.querySelector('[data-tell-lede]');
     lede.textContent = cfg.lede; lede.hidden = !cfg.lede;
   }
-  // live: the industry guess (a neural chip leads the row) and the word count for the long answer
+  // live: the industry guess (a neural chip leads the row). Nothing counts what they write.
   let chipT = 0;
   function paintChips() {
     const host = form.querySelector('[data-chips]'); if (!host) return;
@@ -1040,35 +1039,15 @@ export function mount(root, ctx) {
     const v = clean(draft.industry).toLowerCase();
     host.innerHTML = list.map((x, i) => `<button class="chip${i === 0 && g ? ' chip--neural' : ''}" type="button" data-chip aria-pressed="${x.toLowerCase() === v}">${i === 0 && g ? icon('sparkle') : ''}<span>${esc(x)}</span></button>`).join('');
   }
-  /** The word count only encourages: it fills toward 60 words, then keeps cheering. It never warns or stops them. */
-  const COUNT = {
-    explore: n => (n === 1 ? t('1 word. Keep going: what do people ask you to help with?') : n < 20 ? t('{n} words. Keep going: what do people ask you to help with?', { n })
-      : n < 60 ? t('{n} words. Good. A little about your time and money helps too.', { n }) : t('{n} words. That’s great. I can see you clearly now.', { n })),
-    have: n => (n === 1 ? t('1 word. Keep going: who buys from you, and what do they love about it?') : n < 20 ? t('{n} words. Keep going: who buys from you, and what do they love about it?', { n })
-      : n < 60 ? t('{n} words. Good. What’s working well, and what’s hard right now?', { n }) : t('{n} words. That’s great. I can see your business clearly now.', { n })),
-    start: n => (n === 1 ? t('1 word. Keep going: who would buy it, and why?') : n < 20 ? t('{n} words. Keep going: who would buy it, and why?', { n })
-      : n < 60 ? t('{n} words. Good. How much time and money do you have to start?', { n }) : t('{n} words. That’s great. I can see your idea clearly now.', { n })),
-  };
-  function paintCount() {
-    const out = form.querySelector('[data-count]'); if (!out) return;
-    const key = draft.path === 'explore' ? 'explore' : draft.path === 'start' ? 'start' : 'have';
-    const n = words(key === 'explore' ? draft.love : draft.does);
-    out.textContent = n === 0 ? t('Start anywhere. Even one line helps.') : n < 150 ? COUNT[key](n) : t('{n} words. Keep going if you like. I read every word.', { n });
-    const box = form.querySelector('.wl-count');
-    box.style.setProperty('--v', Math.min(1, n / 60).toFixed(3));
-    box.classList.toggle('is-full', n >= 60);
-    if ((n === 20 || n === 60 || n === 150) && paintCount.last !== n) ui.announce(out.textContent);
-    paintCount.last = n;
-  }
-  // with a very long text (a whole document pasted in), measuring the box and counting every word on each key press
-  // makes typing lag, so past 20,000 characters both wait for a short pause in the typing
+  // with a very long text (a whole document pasted in), measuring the box on each key press makes typing lag, so past
+  // 20,000 characters it waits for a short pause in the typing
   let heavyT = 0;
   ctx.onCleanup(() => clearTimeout(heavyT));
   form.addEventListener('input', e => {
     const el = e.target; if (!el.name) return;
     draft[el.name] = el.value; draft.read = null; draft.plan = null; save();
     clearErr(el);
-    const measure = () => { if (el.classList.contains('wl-grow')) grow(el); if (el.name === 'love' || el.name === 'does') paintCount(); };
+    const measure = () => { if (el.classList.contains('wl-grow')) grow(el); };
     clearTimeout(heavyT);
     if (el.value.length > 20000) heavyT = setTimeout(measure, 180); else measure();
     if (el.name === 'does' || el.name === 'name') { clearTimeout(chipT); chipT = setTimeout(paintChips, 220); }
@@ -1817,7 +1796,7 @@ export function mount(root, ctx) {
   document.addEventListener('mc:lang', () => {
     paintLang(); paintCountry(); paintFoot(); paintUnlock(); chooser?.relabel(); pwBox?.refresh();
     if (draft.path && draft.path !== 'crm') { paintTellWords(); heading(panels.read.querySelector('h2'), READ(draft.path)); }
-    if (cur === 'tell') { paintChips(); paintCount(); }
+    if (cur === 'tell') paintChips();
     if (cur === 'read' && draft.read && draft.read.source === 'local') { draft.read = localRead(draft); renderRead(); }
     if (cur === 'plan') renderPlan();
     if (cur === 'depts') renderDepts();

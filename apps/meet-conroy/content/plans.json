@@ -16,14 +16,15 @@
     "Until a plan has its real name, Conroy never names it and the Plans screen shows it as a draft."
   ],
   "version": 1,
-  "updated": "2026-12-15",
-  "status": "Draft, revised after review on 15 December 2026 (features now say ready, preview-only, coming or not-offered). Known: Enterprise (US$25 per person a month) and the Storefront rules (8% seller fee plus Whop's processing fee, US$9 lowest product price). Everything else is waiting for the owner.",
+  "updated": "2026-12-17",
+  "status": "Draft, revised after review on 15 December 2026 (features now say ready, preview-only, coming or not-offered). Known: Enterprise (US$25 per person a month) and the Storefront rules (3% seller fee, the owner's on 17 December 2026 (was 8%), plus Whop's processing fee of 2.7% + US$0.30 per payment, US$9 lowest product price). Everything else is waiting for the owner.",
   "currency": "USD",
   "fixed": {
     "storefront": {
-      "sellerFeePercent": 8,
+      "sellerFeePercent": 3,
+      "whopProcessingFee": "2.7% + US$0.30",
       "minimumProductPriceUSD": 9,
-      "rule": "The same on every plan. Never changes. Matches WHOP.feePct and WHOP.minPriceUSD in js/data.js. Whop's own processing fee comes off each sale as well; always say so next to the 8% (for example: 8% of each sale plus Whop's processing fee)."
+      "rule": "The same on every plan; only the owner changes it. Matches WHOP.feePct, WHOP.minPriceUSD and WHOP.processingFee in js/data.js (the owner set 3% on 17 December 2026; it was 8%). Whop's own processing fee (2.7% + US$0.30 per payment) comes off each sale as well; Whop sets it and can change it. Always say so next to the 3% (for example: 3% of each sale plus Whop's processing fee, 2.7% + US$0.30)."
     },
     "downloads": {
       "rule": "Downloading what you made is included on every plan and doesn't use your plan (existing app wording)."
@@ -46,7 +47,7 @@
     { "id": "health-check", "label": "Business health check", "words": ["health check", "check my business", "how is my business doing"], "status": "ready", "route": "#health" },
     { "id": "storefront", "label": "Storefront (sell digital products through Whop)", "words": ["storefront", "sell online", "sell e-book", "sell ebook", "whop", "payment link", "sell mi book"], "status": "preview-only", "route": "#store", "previewNote": "you can set up products, but it can’t take payments yet." },
     { "id": "first-money", "label": "First money online (step by step to your first sale)", "words": ["first sale", "first money", "make money online", "mek money online", "how fi sell online"], "status": "coming", "route": "#first-money", "everyPlan": true, "note": "Recommended on every plan: Conroy must never present a paid plan as the way to make the first money (docs/ROUND-4-PLAN.md R4.4)." },
-    { "id": "website-builder", "label": "Website builder (download your site as a ZIP)", "words": ["website", "web site", "web page", "landing page", "mek a website", "build a site"], "status": "coming", "route": "#build", "note": "Round 4 (R4.6). The builder sets it to ready when its step is green." },
+    { "id": "website-builder", "label": "Website builder (download your site as a ZIP)", "words": ["website", "web site", "web page", "landing page", "mek a website", "build a site"], "status": "coming", "route": "#build", "note": "Round 4 (R4.6). The builder sets it to ready when its step is green. Customers only ever hear \"I'll build you a modern website\": the method, its name and its prompts stay on the server and never appear in the app, in Conroy's answers, in downloads or in errors (docs/CHANGES-2026-12-17.md item 6)." },
     { "id": "app-builder", "label": "App planner and build prompt", "words": ["build an app", "make an app", "my own app", "mek a app", "app idea"], "status": "coming", "route": "#build?kind=app", "note": "Round 4 (R4.6). A plan, a mock-up and a build prompt, not a finished app. The builder sets it to ready when its step is green." },
     { "id": "trading-guide", "label": "Trading guide, practice and trade journal (education only)", "words": ["trading", "forex", "ic markets", "tradingview", "trade journal", "learn to trade"], "status": "coming", "route": "#trading", "everyPlan": true, "note": "Education only. Never sold or described as a way to make money." },
     { "id": "vault", "label": "Vault (your IDs and papers, locked with your key)", "words": ["vault", "end to end", "end-to-end", "encrypt", "lock my documents", "keep my id safe", "private notes"], "status": "coming", "route": "#vault", "note": "Round 4 (R4.1). The Vault builder sets it to ready when its step is green." },

@@ -390,7 +390,10 @@ Helpers: `jaToday()`, `jaParts()`, `greeting()` → `{part, word}` ("Mornin'"/"A
 `findLibrary`, `findService`. Dates are `'YYYY-MM-DD'` strings in America/Jamaica.
 
 **Never invent facts.** No plan prices, usage numbers, reviews, user counts or stats. Anything open is a visible
-`[Owner to fill in: …]`. Never change the 8% seller fee or the US$9 minimum. Show sample things with a **Sample** label.
+`[Owner to fill in: …]`. The seller fee (3%, `WHOP.feePct`, the owner's since 17 December 2026; it was 8%), Whop's
+processing fee (`WHOP.processingFee`, "2.7% + US$0.30", set by Whop) and the US$9 minimum are the owner's: only the owner
+changes them, in `js/data.js` `WHOP`. Work every fee amount out from `WHOP.feePct` (`money.feeSplit`), never type one. Show
+sample things with a **Sample** label.
 Need more demo rows? Derive them in your view from `DEMO`, and request a data change (§0).
 
 ---
@@ -445,6 +448,12 @@ per business: `ui.store.set(`invoice-draft-${ctx.biz.id}`, …)`.
 Conroy's voice: a warm, sharp best friend. Short sentences, plain words. Light Jamaican warmth only in Conroy's own lines
 ("Mornin'", "Yuh good?"), never forced. Buttons are verbs (Download PDF · Make another · Send to Auto Post · Ask Conroy ·
 Save to this device). Money `J$4,500` / `US$9`, tabular numerals (`.tnum`). Times in America/Jamaica.
+
+**Typing (the owner, 17 December 2026).** Nothing under a box a person writes in counts, measures or fills up while they
+type: no word count, no progress line, no "characters left" (a line under the Welcome box made people feel there was a
+limit). A box where they tell their story or their business (Welcome's three "tell me" boxes and "Anything else",
+Account › Edit details, Smart Notes, Conroy's message box, Home's "Anything else", CRM notes) has no `maxlength`. A hint
+above the box may invite more ("Say as much as you like. There's no limit."). Short fields keep sensible limits.
 
 ## 13. Check your work
 
@@ -834,7 +843,8 @@ Account's keep/delete sheet and Kept businesses → account builder. Welcome's o
 Built, wired into the shell (`js/app.js` imports `js/accounts.js` at boot so the shell's business switcher keeps the
 current account in step) and cached offline (`sw.js` SHELL). Import from a view with `../<module>.js`. The round 3
 house rules on top of §14: every prompt follows `advice.RULES`; Conroy may state one plan price only (Enterprise, US$25
-per person a month, as many seats as needed); the 8% seller fee and the US$9 minimum never change; no tax login, PIN or
+per person a month, as many seats as needed); the seller fee (3%, the owner's since 17 December 2026) and the US$9
+minimum change only when the owner says so; no tax login, PIN or
 code is ever stored.
 
 | builder | owns |
@@ -878,6 +888,8 @@ org's `country` / `currency`; Account › Edit details changes one business's co
 ```js
 import { RULES, rulesFor, countryContext, incomeSignals, registerNudge, setRegisterNudge, planOf } from '../advice.js';
 RULES / RULE_PARTS              // English AI instructions: capital (digital first), sales, honesty, register, country, plans
+                                // (3% + Whop's 2.7% + US$0.30, from WHOP), website (only ever "a modern website": never the
+                                // method, a skill, a template or a prompt; docs/CHANGES-2026-12-17.md item 6)
 rulesFor(profile, { only, country = true, income = true })   // the rules (or some parts) + country context + income line
 countryContext(code)            // one paragraph: the country, its registry, tax office and sales-tax name (or "not known")
 incomeSignals(profile)          // { making, why[] }: paid invoices, logged sales, regular customers, "I made money"
@@ -966,6 +978,14 @@ financial app: every money screen names Whop, Inc. (`money.WHOP_LINE`) and the p
 with the "Sample" pill). The fee is explained in one place, "How payments work" in Money, and where a price is set
 (Storefront's price step, the link maker, Get paid with Whop). The Storefront top has no fee line (D4).
 
+**Fees (the owner, 17 December 2026).** Meet Conroy's fee is 3% of each sale (`WHOP.feePct`, was 8%), to the nearest cent,
+half up; the lowest price stays US$9. Whop's processing fee is `WHOP.processingFee`, written exactly "2.7% + US$0.30"
+(per payment): it replaced every "[Owner to fill in]" for Whop's fee (Storefront's split, product sheet, Whop sheet and
+Payouts card; Money's "How payments work", the balance card's "This month", Get paid with Whop, the link maker; both sales
+CSVs), and each of those explanations says once "Whop sets this fee and can change it." Amounts a seller receives ("You'll
+receive about …", "You get", "Yours after the 3% fee") take off only the Meet Conroy fee and say "before Whop's processing
+fee": Whop's fee is never subtracted inside them.
+
 **Ways in:** sidebar More › Money · Storefront's [Open Money] (payment links, Payouts card) · `#invoice?type=receipt&from=money`
 and back · Tools tile and Home "Get paid" (Build B) · "Open in Money" on Conroy's money cards (Build B).
 
@@ -990,12 +1010,13 @@ detail `{ unlocked: true, how }` | `{ unlocked: false, why }` | `{ setUp: true }
 
 ```js
 // constants and helpers
-export const FEE_PCT;                 // 8, from WHOP.feePct
+export const FEE_PCT;                 // 3, from WHOP.feePct (the owner's, 17 December 2026; was 8)
 export const MIN_PRICE_CENTS;         // 900, from WHOP.minPriceUSD
 export const WHOP_LINE;               // 'Payments, identity checks and payouts are provided by Whop, Inc., an independent company. Meet Conroy does not hold, transfer or store your money.'
 export const FRAUD_LINE;              // 'Fraudulent activity is strictly prohibited. Any attempt to commit fraud will result in serious repercussions.'
 export function fmtUSD(cents)         // → 'US$40.00'
-export function feeSplit(priceCents)  // → { priceCents, feeCents, afterFeeCents }   feeCents = Math.round(priceCents * 8 / 100)
+export function feeSplit(priceCents)  // → { priceCents, feeCents, afterFeeCents }   feeCents = priceCents × 3% to the nearest cent,
+                                      //   half up (US$9 → 27¢, US$40 → US$1.20); afterFeeCents is before Whop's processing fee
 export function checkPrice(raw)       // raw '40' | '40.50' | '9,99' | 40 → { ok: true, cents } | { ok: false, error: 'empty'|'nan'|'comma'|'min'|'max', message }
 export { parseAmount, AMOUNT_FORMAT_MESSAGE }   // from js/amount.js (fix batch 1, F4): the one amount reader for prices, refunds, withdraw,
                                       // promo amounts and Conroy. '9,99' → 999, '1,234.50' / '1.234,50' → 123450; '1.234' and '1,2345' refused
