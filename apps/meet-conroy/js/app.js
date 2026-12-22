@@ -12,6 +12,7 @@ import './accounts.js';                          // round 3: keeps the current a
 import { applyGround } from './ground.js';
 import { initI18n, setTitle, t, getLang } from './i18n.js';
 import { showLock, watchLock } from './lock.js';
+import { createThinking, loadingWord } from './thinking.js';
 
 /* ------------------------------------------------------------------ routes
    tab: which bottom tab lights up (phones) · nav: which sidebar link lights up (computers)
@@ -36,6 +37,7 @@ export const ROUTES = {
   purchases: { title: 'Purchases', tab: 'library', nav: 'purchases', back: 'library' },
   store: { title: 'Storefront', tab: 'library', nav: 'store', back: 'library' },
   health: { title: 'Business health check', tab: 'home', nav: 'health', back: 'home' },
+  run: { title: 'Run my business', tab: 'home', nav: 'run', back: 'home' },   // round 5 part D: the business operating system (sample data)
   account: { title: 'Account', tab: null, nav: 'account', back: 'home' },
   'my-data': { title: 'Download all my data', tab: null, nav: 'account', back: 'account' },
 };
@@ -106,13 +108,24 @@ async function route({ force = false } = {}) {
   setShellState(p.id, base, p.params);           // tab pill + sidebar move right away (live, not snapshotted)
 
   const skelTimer = setTimeout(() => { if (my === token && current) showSkeleton(); }, 140);
-  let mod;
+  let mod, firstBrain = null;
   const css = viewCSS(p.id);                     // the view's stylesheet loads alongside its module, and is in before it mounts
-  if (firstRender && getLang() !== 'en') await Promise.race([langReady, new Promise(r => setTimeout(r, 1200))]);
+  if (firstRender && getLang() !== 'en') {
+    // A2: the very first screen in another language waits for its words (up to 1.2 s): a large brain says "Loading…" in
+    // that language from js/thinking.js's own list, unless the launch is still on screen (it is the emblem already)
+    if (!R.classList.contains('launch-on') && !viewHost.children.length) {
+      firstBrain = createThinking({ size: 'large', label: loadingWord(getLang()), slowAfter: 'off', className: 'view-wait' });
+      viewHost.replaceChildren(firstBrain);
+    }
+    await Promise.race([langReady, new Promise(r => setTimeout(r, 1200))]);
+  }
   try { mod = await import(`./views/${p.id}.js`); }
   catch (e) { console.error(e); mod = { mount: errorView(p.id) }; }
   await css;
   clearTimeout(skelTimer);
+  // a brain that showed stays at least 600 ms in all, so it never flashes on and off (thinking-brain.md 1.5)
+  await Promise.all([firstBrain?.settle(), skelBrain?.isConnected ? skelBrain.settle() : null]);
+  skelBrain = null;
   if (my !== token) return;
 
   const meta = { ...base, ...(mod.meta || {}) };
@@ -232,10 +245,15 @@ function focusView(move) {
   if (move || document.activeElement === document.body) h1.focus({ preventScroll: true });
 }
 
+/* A1 / A3: the screen's code or styles are slow (shown after 140 ms): the grey blocks show the shape of what is coming,
+   with one medium brain centred above them, "Getting it ready…" (it shows at 300 ms from the tap) */
+let skelBrain = null;
 function showSkeleton() {
   const s = document.createElement('section');
   s.className = 'view view-loading'; s.setAttribute('aria-busy', 'true'); s.setAttribute('aria-label', 'Loading');
   s.innerHTML = `<div class="skel skel--title" style="--w:55%"></div>${ui.skeleton('text', 2)}<div class="skel skel--card"></div><div class="skel skel--card" style="--h:120px"></div>`;
+  skelBrain = createThinking({ size: 'medium', label: t('Getting it ready…'), slowAfter: 'off', delay: 160 });
+  s.prepend(skelBrain);
   viewHost.replaceChildren(s);
 }
 

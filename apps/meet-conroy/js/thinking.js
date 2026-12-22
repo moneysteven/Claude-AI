@@ -9,16 +9,20 @@
 //                               actions: [{ label: t('Use my quick plan instead'), onClick: quick, after: 4 }] });
 //   panel.append(tb);  tb.step = 1;  tb.progress = .4;  await tb.done({ glint: true });  tb.fail();
 //   await withThinking(promise, { host: button, label: t('Saving…') });   // only if it takes over 300 ms; at least 600 ms
+//   const tries = retryable(stop); … onRetry: tries.retry … await tries.run(signal => ask({ …, signal }));   // Try again
+//   const end = slowWatch({ say, box, label, onRetry });   // slow + Try again where a lit <conroy-mark> is the brain
 //
 // Attributes: size (small | medium | large), px (an exact size a screen already uses), label, label-hidden (only when
 // words right next to it say the same), announce (polite | off), steps ("a|b|c" or .steps = [...]), step, progress
 // (0..1, real progress only), slow-after (seconds | off; default 20), delay (ms; default 300). Events: retry, slow.
 // The four waits that are on the person (Face ID, fingerprint, face lock, recording) show the calm idle
 // <conroy-mark state="idle"> with words instead: idleWait() builds that.
-import { brainGraph, watchVisible } from './orb.js';
+import { brainGraph, watchVisible, syncBeat } from './orb.js';
 import { t, getLang } from './i18n.js';
 
-export const BEAT = 1600, SLOW_BEAT = 3200, SHOW_DELAY = 300, MIN_SHOW = 600, FADE = 200;
+// FADE_SLOW: the fade in and out for people who ask for less motion (an opacity fade, never a hard on and off; the CSS
+// in css/components.css's reduced-motion exception uses the same .4 s)
+export const BEAT = 1600, SLOW_BEAT = 3200, SHOW_DELAY = 300, MIN_SHOW = 600, FADE = 200, FADE_SLOW = 400;
 const asset = p => new URL('../' + p, import.meta.url).href;
 const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -92,17 +96,7 @@ export function brainArtHTML({ size = 'small', px = 0, rings: withRings = size !
 export function joinBeat(el, { restart = false } = {}) {
   if (!el) return;
   if (restart) { el.setAttribute('data-restart', ''); void el.offsetWidth; el.removeAttribute('data-restart'); }
-  const now = performance.now();
-  el.style.setProperty('--tb-sync', -(now % BEAT) / 1000 + 's');
-  el.style.setProperty('--tb-sync-slow', -(now % SLOW_BEAT) / 1000 + 's');
-  // the layers start on the next frame: line them up to the page clock exactly once they have a start time
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const a = el.querySelector('.tb__glow')?.getAnimations?.()[0] || el.querySelector('.tb__halo')?.getAnimations?.()[0];
-    if (!a || a.startTime == null) return;
-    const s = Number(a.startTime);
-    el.style.setProperty('--tb-sync', -(s % BEAT) / 1000 + 's');
-    el.style.setProperty('--tb-sync-slow', -(s % SLOW_BEAT) / 1000 + 's');
-  }));
+  syncBeat(el);              // js/orb.js: a first guess now, the exact page-clock value once the layers have a start time
 }
 
 /* ------------------------------------------------------------------ <conroy-thinking> */
@@ -253,9 +247,15 @@ class ConroyThinking extends HTMLElement {
       if (a.after > 0) this._later(reveal, a.after * 1000); else reveal();
     });
   }
+  /** Resolves once a brain that showed has been on screen 600 ms in all (at once if it never showed). For the router. */
+  settle() {
+    if (this._phase !== 'on') { this._timers.forEach(clearTimeout); this._timers = []; return Promise.resolve(); }
+    return new Promise(r => setTimeout(r, Math.max(0, MIN_SHOW - (performance.now() - this._shownAt))));
+  }
   /**
    * Finished: removes itself. If it showed, it stays at least 600 ms in all, plays the gold glint if asked, fades out
-   * over 0.2 s. A wait that was over before 300 ms never showed anything. → a promise that resolves once it is gone.
+   * over 0.2 s (0.4 s with reduced motion: a slow fade, never gone in one frame). A wait that was over before 300 ms
+   * never showed anything. → a promise that resolves once it is gone.
    */
   done({ glint = false, label = '', keep = false, focus = null } = {}) {
     if (this._phase === 'done') return this._doneP || Promise.resolve();
@@ -275,7 +275,7 @@ class ConroyThinking extends HTMLElement {
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       setTimeout(() => {
         if (glint && !reduce) this.setAttribute('data-glint', '');
-        setTimeout(() => { this.dataset.phase = 'out'; setTimeout(finish, reduce ? 0 : FADE); }, glint && !reduce ? 600 : 0);
+        setTimeout(() => { this.dataset.phase = 'out'; setTimeout(finish, reduce ? FADE_SLOW : FADE); }, glint && !reduce ? 600 : 0);
       }, left);
     });
     return this._doneP;
@@ -315,6 +315,61 @@ export function createThinking({ size = 'medium', px = 0, label = '', labelHidde
   return el;
 }
 
+/**
+ * Try again for a Smart wait (thinking-brain.md 3.4): one AbortController per attempt, under the screen's own stop.
+ *   const tries = retryable(stopSignal);                         // Stop, closing the sheet, leaving the screen
+ *   box.append(createThinking({ …, onRetry: tries.retry }));
+ *   const r = await tries.run(signal => ask({ …, signal }));     // Try again aborts this attempt and runs it once more
+ * The result is the last attempt's (an attempt aborted by Try again is thrown away, whatever it returned).
+ */
+export function retryable(stop = null) {
+  let cur = null, again = false;
+  return {
+    get busy() { return !!cur; },
+    retry() { if (!cur || stop?.aborted) return; again = true; cur.abort(); },
+    async run(fn) {
+      for (;;) {
+        again = false;
+        const a = cur = new AbortController(), relay = () => a.abort();
+        if (stop?.aborted) a.abort(); else stop?.addEventListener('abort', relay, { once: true });
+        let r, err = null;
+        try { r = await fn(a.signal); } catch (e) { err = e; } finally { stop?.removeEventListener('abort', relay); }
+        if (again && !stop?.aborted) continue;
+        cur = null;
+        if (err) throw err;
+        return r;
+      }
+    },
+  };
+}
+
+/**
+ * The slow message, the offline words and Try again for a wait whose brain is a lit <conroy-mark> (the Account mark
+ * A40, the Auto Post idea card A46), where there is no <conroy-thinking> to do it: after slowAfter seconds say(words)
+ * gets "This is taking longer than usual." (or the offline words) and a Try again button goes into box; offline, the
+ * words say so and coming back online tries again by itself. Try again: say(label), the clock starts again, onRetry().
+ * → stop(): call it when the wait is over (it removes the button).
+ */
+export function slowWatch({ say, box, label = '', slowAfter = 20, onRetry = null }) {
+  let timer = 0, off = false, btn = null, over = false;
+  const drop = () => { btn?.remove(); btn = null; };
+  const arm = () => { clearTimeout(timer); if (slowAfter > 0) timer = setTimeout(slow, slowAfter * 1000); };
+  function paint() {
+    if (btn || !box || typeof onRetry !== 'function') return;
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn btn--ghost btn--sm tb__retry'; btn.textContent = WORDS.retry();
+    btn.addEventListener('click', again);
+    box.append(btn);
+  }
+  function slow() { if (over) return; say(navigator.onLine === false ? WORDS.offline() : WORDS.slow()); paint(); }
+  function again() { if (over) return; drop(); if (label) say(label); arm(); try { onRetry?.(); } catch (e) { console.error(e); } }
+  const goneOff = () => { if (over || typeof onRetry !== 'function') return; off = true; say(WORDS.offline()); };
+  const backOn = () => { if (over || !off) return; off = false; again(); };
+  addEventListener('offline', goneOff); addEventListener('online', backOn);
+  arm();
+  return function stop() { over = true; clearTimeout(timer); drop(); removeEventListener('offline', goneOff); removeEventListener('online', backOn); };
+}
+
 /** The small floating status for waits that have no place of their own on screen (A5: opening storage, fonts, a picture). */
 function floatHost() {
   let f = document.querySelector('.tb-float');
@@ -328,11 +383,12 @@ function floatDone(f) { if (f && --f._n <= 0) f.remove(); }
  * Wait on a promise with a brain that shows only if it takes longer than 300 ms, stays at least 600 ms, then goes.
  * withThinking(promise | () => promise, { host, size: 'small', label, labelHidden, announce, delay: 300, slowAfter: 'off' })
  * host: where the brain goes. A button (or switch, or pill) gets aria-busy and a 20 px brain in place of its icon, with
- * its own words (announce off). No host: a small floating line with the words.
+ * its own words (announce off). No host: a small floating line with the words. swap: an element (the button's label)
+ * whose text says the words while the brain shows, and comes back after.
  */
-export async function withThinking(work, { host = null, size = 'small', label = '', labelHidden, announce, delay = SHOW_DELAY, slowAfter = 'off', onRetry = null } = {}) {
+export async function withThinking(work, { host = null, size = 'small', label = '', labelHidden, announce, delay = SHOW_DELAY, slowAfter = 'off', onRetry = null, swap = null } = {}) {
   const p = Promise.resolve(typeof work === 'function' ? work() : work);
-  let tb = null, fh = null, settled = false;
+  let tb = null, fh = null, settled = false, was = null;
   const ctl = host && host.matches?.('button,.btn,[role="switch"],.pill,.chip');
   if (ctl) host.setAttribute('aria-busy', 'true');
   const timer = setTimeout(() => {
@@ -340,11 +396,13 @@ export async function withThinking(work, { host = null, size = 'small', label = 
     const where = host && host.isConnected ? host : (fh = floatHost());
     tb = createThinking({ size, label: label || WORDS.ready(), labelHidden: labelHidden ?? !!ctl, announce: announce || (ctl ? 'off' : 'polite'), slowAfter, delay: 0, onRetry, inButton: !!ctl });
     if (ctl) where.prepend(tb); else where.append(tb);
+    if (swap) { was = swap.textContent; swap.textContent = label || WORDS.ready(); }   // swap: the button's own words say it too
   }, delay);
   try { return await p; }
   finally {
     settled = true; clearTimeout(timer);
     if (tb) await tb.done();
+    if (swap && was != null && swap.textContent === (label || WORDS.ready())) swap.textContent = was;
     floatDone(fh);
     if (ctl && host.getAttribute('aria-busy') === 'true') host.removeAttribute('aria-busy');
   }

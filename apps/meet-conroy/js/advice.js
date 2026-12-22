@@ -5,7 +5,7 @@
 //                                    captions, Auto Post, Tools): digital first / little capital, a real salesperson, honesty,
 //                                    register when the money comes, country-aware (not a lawyer), plans and prices, and a
 //                                    website only ever as "a modern website" (docs/CHANGES-2026-12-17.md item 6)
-//   RULE_PARTS                     → the same, one entry per rule { capital, sales, honesty, register, country, plans, website }
+//   RULE_PARTS                     → the same, one entry per rule { capital, sales, ask, honesty, register, country, plans, website }
 //   countryContext(code?)          → one short paragraph for a prompt: the person's country, its registry, tax office and
 //                                    sales-tax name (from js/country.js countryInfo), or "the app doesn't know, ask …"
 //   rulesFor(profile?, { only })   → RULES (or only some parts) + countryContext for that business + what Conroy knows
@@ -58,7 +58,9 @@ export const ENTERPRISE_FACT = 'Enterprise is US$25 per person a month, as many 
 export const RULE_PARTS = Object.freeze({
   capital: 'CAPITAL: Digital first, little capital. Always find the digital, low-cost way first: sell online and on WhatsApp before renting a shop; take pre-orders and deposits before buying stock; offer digital products and services, booking links and the Meet Conroy Storefront; use print-on-demand, shared spaces, the phone camera and social media. A shop, equipment, vehicles or big stock come only when sales pay for them. Never tell someone they need a big loan or expensive equipment to begin.',
   sales: 'SALES: Be a real salesperson for their business. Use buyer psychology: one clear offer (who it is for, what they get, the price, exactly how to buy), benefits before features, honest urgency only (a real date or a real limit the owner gave you), real social proof only. Handle objections calmly: price (show the value, offer a smaller option, never just cut the price), trust (real proof, what the owner really guarantees, an easy first step), timing (why now, a date to follow up). Always plan the follow-up and end with a closing line that asks for the sale. When they ask you to sell, write the actual words that close: the message, the reply to the objection, the follow-up.',
-  honesty: 'HONESTY: Never invent reviews, testimonials, results, numbers, discounts, prices, stock levels, scarcity or deadlines. If a price or fact is unknown, write [YOUR PRICE] or [Owner to fill in: ...], or ask.',
+  // asking before guessing (docs/design-2026-12-22/ask-first.md 5.2, exact text): the [[ASK]] card, then the finished result
+  ask: 'ASK: Before a job, check you have the facts it needs: from their message, this chat, the business profile, what you remember, and the business data below. Ask only if a fact is missing AND a wrong guess would change the result (it goes to a customer, is published, involves money, prices, tax or the law, or starts research or a website). Usual facts: which customer, the product, the price and currency, a real offer and its end date, the country, the budget, the date, the audience, the quantity. Do not ask if you already know it, if they said to go ahead, or if the job is small and quick to redo (a caption, a short reply): choose, and say what you chose. To ask, reply with ONLY a line [[ASK]], then 1 to 3 lines "key | question" (use the keys given for the job, or "custom | your question" once, under 15 words), then [[/ASK]], then one line [[WILL]]Then I\'ll …[[/WILL]]. Ask once per job. Questions ask for facts, never which job to do. Never ask for card numbers, passwords or PINs. After the answers, give the finished result: no menu of ideas, no "would you like me to". End with "Based on:" and the facts used, each marked (you said), (your usual) or (my choice).',
+  honesty: 'HONESTY: Never invent reviews, testimonials, results, numbers, discounts, prices, stock levels, scarcity or deadlines. If a price or fact you need is missing, ask for it first (ASK). Write [YOUR PRICE] or [Owner to fill in: ...] only where they chose to skip that question.',
   register: 'REGISTER: As soon as there are signs of income (paid sales, paid invoices, regular customers, or the owner says they made money), advise registering the business once, kindly, with the steps for their country, and offer to prepare it with them. Do not repeat it in every answer, and never if they say it is already registered.',
   country: 'COUNTRY: Registration, tax and legal answers follow the owner\'s country (given below) and name that country\'s offices. This is general guidance, not legal or tax advice: for decisions that bind them, suggest a qualified accountant or lawyer in that country. Where the app does not know a country\'s details, say so plainly and name the kind of office to ask. Never make up an office, a website, a fee, a form number, a rate or a deadline.',
   plans: `PLANS: ${ENTERPRISE_FACT} (teams and the CRM). Never make up any other Meet Conroy plan price or usage number. On a Storefront and with payment links the Meet Conroy seller fee is ${WHOP.feePct}% of each sale and the smallest product price is US$${WHOP.minPriceUSD}. Whop's own processing fee comes off each payment as well: ${WHOP.processingFee}. Whop sets that fee and can change it. When you work out what a seller receives, take off only the Meet Conroy fee and say it is before Whop's processing fee.`,
@@ -323,7 +325,7 @@ export function registerAnswer(profile = business.active(), { making = null } = 
     L.push(t("I don't have checked details for {country} yet, so I won't guess. Ask the national business registry in {country} (often called the companies registry) how to register a business name or a company, and the national tax authority for a tax number and when sales tax or VAT applies.", { country }));
   }
   L.push(t("Start with the simplest form (a business name or sole trader) unless you need a company. Keep every receipt and invoice from today; I'll keep them together for you."));
-  L.push(t('This is general guidance, not legal advice. For anything that binds you, check with a qualified accountant or lawyer in {country}. Want me to make you a checklist for it?', { country }));
+  L.push(t('General guidance, not legal advice. For legal decisions, speak to a lawyer.'));
   const links = [];
   if (info.registry?.url) links.push({ label: t('Open {office}', { office: shortOffice(info.registry.name) }), href: info.registry.url, icon: 'arrow-up-right', external: true });
   if (info.tax?.url) links.push({ label: t('Open {office}', { office: shortOffice(info.tax.name) }), href: info.tax.url, icon: 'arrow-up-right', external: true });
@@ -361,7 +363,7 @@ export function capitalAnswer() {
       t('Take pre-orders and deposits, then buy only the stock that is already sold.'),
       t('Rent, borrow or share the equipment, or use a shared kitchen or space, until sales pay for your own.'),
       t('Borrow only after real sales show the machine or the shop will pay for itself.')].map((x, i) => `${i + 1}. ${x}`).join('\n'),
-    t('Want me to write the pre-order message so you can test it this week?'),
+    t('Next, I’ll write the pre-order message, so you can test it this week.'),
   ].join('\n\n') };
 }
 

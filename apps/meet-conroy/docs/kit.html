@@ -21,6 +21,9 @@
   .kit .marks figure{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0}
   .kit figcaption{font-size:var(--small);color:var(--muted)}
   .kit .hero{position:relative;isolation:isolate;padding:40px 0 10px}
+  .kit .tb-kit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;align-items:start}
+  .kit .tb-kit>figure{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin:0;padding:22px 16px;min-height:200px;border-radius:var(--radius);background:var(--char);border:1px solid var(--line)}
+  .kit .tb-kit>figure>figcaption{text-align:center}
 </style>
 </head>
 <body>
@@ -122,6 +125,14 @@
   </section>
 
   <section>
+    <h2 class="k">Thinking Brain · every wait (js/thinking.js)</h2>
+    <p class="small muted">The gold C with its brain pulsing once every 1.6 s, light travelling outward from the spark, and plain words read once. Small beside words or in a button, medium in a card or panel, large for a whole screen. Less motion: a slow fade only, the words stay.</p>
+    <div class="tb-kit" id="tb-sizes"></div>
+    <div class="tb-kit" id="tb-more"></div>
+    <div class="row" id="tb-row"></div>
+  </section>
+
+  <section>
     <h2 class="k">Ring · bar · skeleton · marquee</h2>
     <div class="row" id="rings"></div>
     <div class="bar" style="--v:.7;max-width:420px"><span></span></div>
@@ -169,7 +180,11 @@
   import { DEMO, jmd, invoiceTotal, relDay } from '../js/data.js';
   import { icon } from '../js/icons.js';
   import { createMark } from '../js/orb.js';
+  import { createThinking, idleWait, withThinking, WORDS, STEPS } from '../js/thinking.js';
+  import { initI18n } from '../js/i18n.js';
   const $ = s => document.querySelector(s);
+  ui.setTheme(ui.getTheme());          // Day / Night as saved (tools/shot.js --theme=day)
+  await initI18n();                    // the saved language and its direction (tools/shot.js --lang=ar)
   ui.installPress();
   $('#theme').onclick = () => ui.setTheme(ui.getTheme() === 'day' ? 'night' : 'day');
   ui.countUp($('#kit-num'), 17500, { format: jmd });
@@ -207,6 +222,27 @@
     f.insertAdjacentHTML('beforeend', `<figcaption>${s}</figcaption>`); $('#marks').append(f);
     if (s === 'success') setInterval(() => m.success(), 2600);
   });
+  // Thinking Brain: the three sizes, steps, real progress, the slow message with Try again, a button, the idle emblem
+  const fig = (el, cap) => { const f = document.createElement('figure'); f.append(el); f.insertAdjacentHTML('beforeend', `<figcaption>${cap}</figcaption>`); return f; };
+  const now = o => createThinking({ delay: 0, slowAfter: 'off', ...o });
+  $('#tb-sizes').append(
+    fig(now({ size: 'small', label: WORDS.ready() }), 'small · 24 px · beside its words'),
+    fig(now({ size: 'medium', label: WORDS.thinking() }), 'medium · 64 / 72 / 80 px'),
+    fig(now({ size: 'large', label: WORDS.website(), steps: STEPS.website(), step: 1 }), 'large · 132 / 152 / 160 px, steps'));
+  const prog = now({ size: 'medium', label: 'Packing 3 of 12…', progress: .25 });
+  const slow = createThinking({ size: 'medium', label: WORDS.researching(), steps: STEPS.research(), step: 2, delay: 0, slowAfter: .01, onRetry: () => {} });
+  $('#tb-more').append(fig(prog, 'real progress (fills from the start side)'), fig(slow, 'the slow message with Try again'),
+    fig(idleWait({ label: WORDS.prompt() }), 'the wait is on the person: calm idle emblem, no pulse'));
+  setTimeout(() => { prog.progress = .55; }, 400);
+  const save = document.createElement('button');
+  save.type = 'button'; save.className = 'btn btn--gold'; save.innerHTML = `${icon('check')}<span>Save</span>`;
+  save.onclick = () => { const l = save.querySelector('span'); l.textContent = WORDS.saving(); withThinking(new Promise(r => setTimeout(r, 2400)), { host: save, label: WORDS.saving() }).then(() => { l.textContent = 'Save'; }); };
+  const busy = document.createElement('button');
+  busy.type = 'button'; busy.className = 'btn btn--ghost'; busy.setAttribute('aria-busy', 'true');
+  busy.append(createThinking({ size: 'small', label: WORDS.saving(), labelHidden: true, announce: 'off', delay: 0, slowAfter: 'off', inButton: true }));
+  busy.insertAdjacentHTML('beforeend', `<span>${WORDS.saving()}</span>`);
+  $('#tb-row').append(save, busy);
+
   $('#rings').innerHTML = ui.ring({ value: .7, size: 150, label: '<span class="num num--sm">70%</span><span class="small muted">of target</span>', title: '70% of today\'s target' }) +
     ui.ring({ value: .72, size: 110, stroke: 8, neural: true, label: '<span class="num num--sm">72</span>' });
   $('#mq').innerHTML = ui.marquee(['Invoices', 'Promo images', 'Video clips', 'Business cards', 'QR codes', 'Smart notes', 'Auto Post'], { band: true });

@@ -121,7 +121,7 @@ module.exports = async function moneyFix(h) {
       // F2 (c) a code pad Conroy opened closes when the person leaves Conroy
       await M(page, 'lockMoney', 'manual');
       await hashGo(page, 'conroy');
-      await page.fill('#cx-input', "What's my balance?"); await page.keyboard.press('Enter');
+      await page.fill('#cx-input', "What's my balance?"); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
       await page.waitForSelector('.v-conroy [data-money-card] [data-act="money-unlock"]', { timeout: 10000 }).catch(() => {});
       await page.locator('.v-conroy [data-money-card]').last().locator('[data-act="money-unlock"]').click().catch(() => {});
       const pad = await padOpen(page);
@@ -292,16 +292,16 @@ module.exports = async function moneyFix(h) {
       await hashGo(page, 'home'); await hashGo(page, 'conroy');
       const back = await page.$eval('#cx-input', e => e.value);
       check(!l1.length && !CARD_RUN.test(back), where, `U1 · a typed card number and CVC are never kept as a draft (storage: ${l1.join(', ') || 'clean'}; after leaving: "${back}")`);
-      await page.fill('#cx-input', 'Make a promo code for 10% off'); await page.keyboard.press('Enter');
+      await page.fill('#cx-input', 'Make a promo code for 10% off'); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
       await page.waitForSelector('.v-conroy [data-money-card] .cx-money__leave', { timeout: 10000 }).catch(() => {});
       const pc = await page.evaluate(() => { const li = [...document.querySelectorAll('.v-conroy [data-money-card]')].pop(); const fs = li?.querySelector('.cx-money__leave');
         const lab = fs?.querySelector('label'); return { q: fs?.querySelector('.cx-money__p')?.textContent || '', wraps: lab ? getComputedStyle(lab).whiteSpace !== 'nowrap' && lab.scrollWidth <= lab.clientWidth + 1 : false }; });
       check(/would take Silk Press Aftercare Guide below US\$9\. Leave it out\?/.test(pc.q) && pc.wraps, where, `U5 · Conroy's 10% card asks in plain words, the name in full: "${pc.q}"`);
-      await page.fill('#cx-input', 'Make a receipt for Shanique for 2 braids'); await page.keyboard.press('Enter');
+      await page.fill('#cx-input', 'Make a receipt for Shanique for 2 braids'); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
       await page.waitForFunction(() => { const li = [...document.querySelectorAll('.v-conroy [data-money-card]')].pop(); return li && li.dataset.action === 'receipt'; }, null, { timeout: 10000 }).catch(() => {});
       const rc = await page.evaluate(() => { const li = [...document.querySelectorAll('.v-conroy [data-money-card]')].pop(); return { sign: li?.querySelector('[data-cur-sign]')?.textContent.trim() || '', aria: li?.querySelector('[name="price"]')?.getAttribute('aria-label') || '' }; });
       check(/J\$|US\$/.test(rc.sign) && /J\$|US\$/.test(rc.aria), where, `U28 · the receipt card shows the currency by "Price each" (${rc.sign}; "${rc.aria}")`);
-      await page.fill('#cx-input', 'Refund that order'); await page.keyboard.press('Enter');
+      await page.fill('#cx-input', 'Refund that order'); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
       await page.waitForFunction(() => { const li = [...document.querySelectorAll('.v-conroy [data-money-card]')].pop(); return li && li.dataset.action === 'refund'; }, null, { timeout: 10000 }).catch(() => {});
       const groups = await page.evaluate(() => [...[...document.querySelectorAll('.v-conroy [data-money-card]')].pop().querySelectorAll('select[name="sale"] optgroup')].map(g => g.label));
       check(groups.length >= 1 && groups.every(g => /^(Today|Earlier)$/.test(g)), where, `U28 · the refund card groups sales (${groups.join(', ')})`);

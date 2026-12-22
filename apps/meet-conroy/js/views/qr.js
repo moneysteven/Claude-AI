@@ -19,6 +19,7 @@ import * as business from '../business.js';
 import { addMade, thumbFrom } from '../made.js';
 import { t } from '../i18n.js';
 import { openStudioStyleSheet } from '../house-style.js';
+import { brainArtHTML, joinBeat } from '../thinking.js';
 
 export const meta = { title: 'QR Codes' };
 
@@ -140,7 +141,7 @@ export async function mount(root, ctx) {
           <span class="qp__beam" aria-hidden="true"></span>
         </div>
         <figcaption class="qp__cap">
-          <span class="qr-scan" data-state="checking"><span class="qr-scan__ic" aria-hidden="true"></span><span class="qr-scan__t" role="status">Checking it scans</span></span>
+          <span class="qr-scan" data-state="checking"><span class="qr-scan__ic" aria-hidden="true"><span class="qr-scan__tb tb tb--small tb--in-btn" data-phase="on"><span class="tb__art">${brainArtHTML({ size: 'small', px: 22 })}</span></span><span class="qr-scan__glyph"></span></span><span class="qr-scan__t" role="status">Checking it scans</span></span>
           <span class="qp__opens" data-opens translate="no"></span>
           <button class="btn btn--sm btn--gold qr-fix" type="button" hidden>${icon('wand')}<span>Make it scan</span></button>
         </figcaption>
@@ -309,14 +310,15 @@ export async function mount(root, ctx) {
     scanEl.classList.remove('is-busy');
     if (state === scanState) return;
     scanState = state; scanEl.dataset.state = state; scanTxt.textContent = SCAN_TEXT[state]();
-    scanEl.querySelector('.qr-scan__ic').innerHTML = state === 'ok' ? icon('check', { size: 16, stroke: 2.6 }) : state === 'bad' ? icon('alert', { size: 16 }) : '';
+    scanEl.querySelector('.qr-scan__glyph').innerHTML = state === 'ok' ? icon('check', { size: 16, stroke: 2.6 }) : state === 'bad' ? icon('alert', { size: 16 }) : '';
+    if (state === 'checking') joinBeat(scanEl.querySelector('.qr-scan__tb'), { restart: true });   // A47: the small brain, after 300 ms
     fixBtn.hidden = state !== 'bad';
     mini.dataset.state = state;
     const bad = state === 'bad';
     if (bad) dlBtn.setAttribute('aria-disabled', 'true'); else dlBtn.removeAttribute('aria-disabled');
     $('[data-dl-hint]').hidden = !bad;
   }
-  function scheduleScan() { clearTimeout(scanT); scanEl.classList.add('is-busy'); scanT = setTimeout(runScan, 240); }
+  function scheduleScan() { clearTimeout(scanT); if (!scanEl.classList.contains('is-busy')) joinBeat(scanEl.querySelector('.qr-scan__tb'), { restart: true }); scanEl.classList.add('is-busy'); scanT = setTimeout(runScan, 240); }
   /** strict: the code as it is saved (1024 px), read straight on at full size and at 640 px, must give back the exact text */
   async function scans(text, s, lab) {
     const c = await art.renderQR({ text, style: s, size: 1024, format: 'canvas', label: lab });

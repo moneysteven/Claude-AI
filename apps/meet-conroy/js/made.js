@@ -46,6 +46,9 @@ function db() {
       setTimeout(() => resolve(null), 3000);
     } catch (e) { resolve(null); }
   });
+  // A5: a hidden wait (opening storage the first time): the small floating brain, only if it takes over 300 ms. Loaded
+  // lazily, so this file never waits on the brain's code (and no import cycle).
+  if (!dbP._tb) { dbP._tb = true; const p = dbP; import('./thinking.js').then(m => m.withThinking(p, { label: m.WORDS.ready() })).catch(() => {}); }
   return dbP;
 }
 async function idb(mode, fn) {

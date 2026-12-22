@@ -28,6 +28,7 @@
 // Purchases and Conroy. Payment links, receipts, balance, payouts and the Whop card are in Money (#money, js/money.js);
 // "Connect Whop" opens Money's "Get paid with Whop" (fraud notice first). The sample data and the fee / US$9 helpers now
 // live in js/money.js (one source for both screens).
+import * as AQ from '../ask.js';
 import { dlButton, runDownload, showPreview } from '../ui.js';
 import { csv, slug, fetchBlob, qrSVG, qrPNG, fmtBytes, platform } from '../downloads.js';
 import { listMade, getMadeBlob, addMade } from '../made.js';
@@ -39,6 +40,7 @@ import { BOOKS, bookPDF } from './purchases.js';
 import { WHOP, WHOP_FEE_TEXT } from '../data.js';
 import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t)
 import { rulesFor } from '../advice.js';
+import { createThinking, withThinking, retryable, WORDS as TB } from '../thinking.js';
 import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage, promoClash, fitPromos, isolateTitle } from '../money.js';
 export { splitSale, parsePrice };
 
@@ -560,7 +562,7 @@ export async function mount(root, ctx) {
     const el = document.createElement('div');
     el.className = 'st-qr';
     el.innerHTML = `
-      <div class="st-qr__art" data-art aria-busy="true"><span class="skel skel--card"></span></div>
+      <div class="st-qr__art" data-art aria-busy="true"></div>
       <p class="st-qr__check" role="status" aria-live="polite" data-check><span class="pill">${icon('refresh')}Checking it scans…</span></p>
       <div class="st-qr__wheel" data-wheel></div>
       <div class="st-qr__dl">
@@ -570,6 +572,8 @@ export async function mount(root, ctx) {
       </div>
       <p class="hint st-qr__hint">Uses your saved design from QR Codes. The link inside: <code translate="no">${esc(linkText(url))}</code></p>`;
     const artEl = el.querySelector('[data-art]'), checkEl = el.querySelector('[data-check]');
+    // A25: the grey square goes; a medium brain waits inside the empty square (the pill says the words)
+    artEl.append(createThinking({ size: 'medium', label: TB.qr(), labelHidden: true, announce: 'off', slowAfter: 'off' }));
     let art = null, style = null, gen = 0, gone = false, wheel = null, raf = 0;
     const styleNow = () => { const s = JSON.parse(JSON.stringify(style)); if (s.frame.kind === 'none') s.frame.kind = 'label'; return s; };
     const ready = (async () => {
@@ -580,6 +584,8 @@ export async function mount(root, ctx) {
       let svg = '';
       try { svg = art ? await art.renderQR({ text: url, style: styleNow(), size: 1024, format: 'svg', label }) : await qrSVG(url, { size: 512 }); }
       catch (e) { try { svg = await qrSVG(url, { size: 512 }); } catch (_) { svg = ''; } }
+      if (gone || my !== gen) return;
+      await artEl.querySelector('conroy-thinking')?.done();
       if (gone || my !== gen) return;
       artEl.innerHTML = svg || `<p class="small muted">${esc(t("Couldn't draw the code. Try again."))}</p>`;
       artEl.removeAttribute('aria-busy');
@@ -779,7 +785,7 @@ export async function mount(root, ctx) {
   function openEditor(existing, { title: preTitle = '', kind: preKind = '', focus = '' } = {}) {
     const editing = !!existing;
     const st = {
-      title: existing?.title || preTitle, kind: existing?.kind || preKind || 'Guide', desc: existing?.desc || '',
+      title: existing?.title || preTitle, kind: existing?.kind || preKind || '', desc: existing?.desc || '', result: '', buyer: '',
       price: existing ? String(existing.price) : '', accent: buttonSafe(existing?.accent || draftAccent),
       layout: existing?.cover?.type === 'studio' ? existing.cover.layout : existing?.cover?.type === 'image' ? 'image' : LAYOUTS[(products.length + 1) % LAYOUTS.length],
       file: existing?.file || null, pending: null,
@@ -807,14 +813,15 @@ export async function mount(root, ctx) {
         <p class="st-msg" id="stf-title-e" role="status" aria-live="polite"></p>
       </div>
       <div class="field">
-        <span class="label" id="stf-kind-l">What is it?</span>
-        <div class="chips" role="radiogroup" aria-labelledby="stf-kind-l">${KINDS.map(k => `<button class="chip" type="button" role="radio" data-kind="${k.id}" aria-checked="${k.id === st.kind}" tabindex="${k.id === st.kind ? 0 : -1}">${kindLabel(k.id)}</button>`).join('')}</div>
+        <span class="label" id="stf-kind-l">${esc(AQ.BANK['st.kind'].q({}))}</span>
+        <div class="chips" role="radiogroup" aria-labelledby="stf-kind-l">${KINDS.map((k, i) => `<button class="chip" type="button" role="radio" data-kind="${k.id}" aria-checked="${k.id === st.kind}" tabindex="${k.id === st.kind || (!st.kind && i === 0) ? 0 : -1}">${kindLabel(k.id)}</button>`).join('')}</div>
       </div>
       <div class="field">
         <div class="st-form__row"><label class="label" for="stf-desc">Description</label>
           <button class="btn btn--neural btn--sm" type="button" data-write>${icon('sparkle')}<span class="neural-text">Write it for me</span></button></div>
         <textarea class="textarea" id="stf-desc" rows="4" aria-describedby="stf-desc-h"></textarea>
         <p class="hint" id="stf-desc-h" role="status" aria-live="polite" data-desc-hint>One line on what the buyer gets, then a few words on why it helps.</p>
+        <div class="st-form__ask" data-desc-ask></div>
       </div>
       <div class="field">
         <label class="label" for="stf-price">Price</label>
@@ -842,7 +849,7 @@ export async function mount(root, ctx) {
     titleIn.value = st.title; descIn.value = st.desc; priceIn.value = st.price;
     let aiCtl = null;
 
-    const coverP = () => ({ title: titleIn.value.trim() || t('Your product'), kind: st.kind, accent: st.accent,
+    const coverP = () => ({ title: titleIn.value.trim() || t('Your product'), kind: st.kind || 'Other', accent: st.accent,
       cover: st.layout === 'image' ? existing.cover : { type: 'studio', layout: st.layout } });
     const looks = existing?.cover?.type === 'image' ? ['image', ...LAYOUTS] : LAYOUTS;
     const paintCover = () => { q('[data-art]').innerHTML = coverHTML(coverP()); };
@@ -935,19 +942,36 @@ export async function mount(root, ctx) {
       if (aiCtl) { aiCtl.abort(); return; }
       const name = titleIn.value.trim();
       if (!name) { setErr('title', 'Add a title first, so I know what to write about.'); titleIn.focus(); return; }
+      if (!st.asked) {
+        const host = q('[data-desc-ask]');
+        const plan = AQ.needed('store.product', { profile: biz, text: '', ctx: { keys: [st.kind ? '' : 'st.kind', 'st.buyer', 'st.result'].filter(Boolean), vars: { buyers: [] } } });
+        if (plan) {
+          b.hidden = true;
+          const { answers } = await AQ.card(host, plan, { sample: isSample });
+          const A = k => (answers[k] && answers[k] !== 'SKIPPED' ? answers[k] : null);
+          if (A('st.kind')) { const c = kindChips.find(x => x.dataset.kind === A('st.kind').id); if (c) pickKind(c); }
+          st.result = A('st.result')?.value || ''; st.buyer = A('st.buyer')?.value || '';
+          st.asked = true; host.innerHTML = AQ.basedOnHTML(AQ.usedFrom(plan, answers)); b.hidden = false;
+        } else st.asked = true;
+      }
       aiCtl = new AbortController();
       b.setAttribute('aria-busy', 'true'); b.querySelector('.neural-text').textContent = t('Writing… tap to stop');
-      hint.textContent = t('Conroy is writing…');
+      // A26: a small brain beside "Conroy is writing…" (the hint is the status), after 300 ms; slow after 20 s, with Try
+      // again (one new attempt; "tap to stop" stays the way out)
+      const tries = retryable(aiCtl.signal);
+      hint.replaceChildren(createThinking({ size: 'small', label: t('Conroy is writing…'), announce: 'off', slowAfter: 20, onRetry: tries.retry }));
       const before = descIn.value;
-      const { system, input: task } = copyPrompt(`A digital product called "${name}" (${st.kind}, delivered as a file) sold by ${biz.name}.${before ? ` The seller's notes: ${before}` : ''} Keep it under 60 words. No prices, no invented results, reviews or numbers.`, biz, { kind: 'product' });
+      const { system, input: task } = copyPrompt(`A digital product called "${name}" (${st.kind}, delivered as a file) sold by ${biz.name}.${st.buyer ? ` It is for: ${st.buyer}.` : ''}${st.result ? ` After it, the buyer can: ${st.result}.` : ''}${before ? ` The seller's notes: ${before}` : ''} Keep it under 60 words. No prices, no invented results, reviews or numbers.`, biz, { kind: 'product' });
       // how Conroy sells (CHANGES-2026-12-12 §R3.3): a real salesperson, never an invented review, result or price
-      const text = await ask({ system: `${system}\n\n${rulesFor(biz, { only: ['sales', 'honesty'], country: false, income: false })}`, input: task, signal: aiCtl.signal, onText: s2 => { descIn.value = s2; } });
+      const sys = `${system}\n\n${rulesFor(biz, { only: ['sales', 'honesty'], country: false, income: false })}`;
+      const text = await tries.run(signal => { descIn.value = before; return ask({ system: sys, input: task, signal, onText: s2 => { if (!signal.aborted) descIn.value = s2; } }); });
       const stopped = aiCtl.signal.aborted; aiCtl = null;
+      await hint.querySelector('conroy-thinking')?.done();
       b.removeAttribute('aria-busy'); b.querySelector('.neural-text').textContent = t('Write it for me');
       if (text) { descIn.value = String(text).trim().replace(/^"|"$/g, ''); hint.textContent = t('Written by Conroy in the Studio style. Change anything you like.'); return; }
       if (stopped) { hint.textContent = t('Stopped. Keep what you like.'); return; }
-      descIn.value = localDescription(name, st.kind);
-      hint.textContent = t('Here is a starting point. Fill in the part in brackets.');
+      descIn.value = localDescription(name, st.kind || 'Other', st.result);
+      hint.textContent = t('Here is a starting point. Change anything you like.');
     });
 
     // save
@@ -967,11 +991,12 @@ export async function mount(root, ctx) {
         let file = st.file;
         if (st.pending) {
           const kind = /^image\//.test(st.pending.mime) ? 'image' : /^video\//.test(st.pending.mime) ? 'video' : 'doc';
-          const rec = await addMade({ businessId: biz.id, kind, title: st.pending.name.replace(/\.[^.]+$/, ''), ext: st.pending.ext, mime: st.pending.mime }, st.pending.blob);
+          // A27: a small brain in the button, only if saving the file takes over 300 ms
+          const rec = await withThinking(addMade({ businessId: biz.id, kind, title: st.pending.name.replace(/\.[^.]+$/, ''), ext: st.pending.ext, mime: st.pending.mime }, st.pending.blob), { host: b, label: t('Saving…') });
           file = { source: 'made', id: rec.id, name: st.pending.name, ext: st.pending.ext, mime: st.pending.mime, bytes: rec.bytes };
         }
         const status = !file ? 'draft' : !connected ? 'ready' : existing && existing.status === 'paused' ? 'paused' : 'live';
-        const fields = { title: name, kind: st.kind, desc: descIn.value.trim(), price: r.value, accent: st.accent, file, status,
+        const fields = { title: name, kind: st.kind || 'Other', desc: descIn.value.trim(), price: r.value, accent: st.accent, file, status,
           format: file ? (file.ext || 'file').toUpperCase() : (existing?.format || 'PDF'),
           cover: st.layout === 'image' ? existing.cover : { type: 'studio', layout: st.layout } };
         let p;
@@ -993,36 +1018,96 @@ export async function mount(root, ctx) {
     });
     s.closed.then(() => { aiCtl?.abort(); accent.destroy(); });
   }
-  function localDescription(name, kind) {
+  function localDescription(name, kind, result = '') {
     const what = { 'E-book': 'an e-book', Guide: 'a practical guide', Template: 'a set of templates', Course: 'a short course', Other: 'a digital download' }[kind] || 'a digital download';
-    return t('{name} is {what} from {biz}. [Say what the buyer gets in one line.] Clear steps in plain words, ready to download as soon as the payment is confirmed.', { name, what: t(what), biz: biz.name });
+    // B38: what the buyer can do after it, in the seller's words; skipped → the sentence is left out (never a gap)
+    return result ? t('{name} is {what} from {biz}. After it, you can {result}. Clear steps in plain words, ready to download as soon as the payment is confirmed.', { name, what: t(what), biz: biz.name, result: result.replace(/[.!]+$/, '').replace(/^./, c => c.toLowerCase()) })
+      : t('{name} is {what} from {biz}. Clear steps in plain words, ready to download as soon as the payment is confirmed.', { name, what: t(what), biz: biz.name });
   }
 
   /* ---------------------------------------------------------------- starter: ideas from Conroy (AI, with the local list as fallback) */
+  // offline, the ideas Conroy already has are scored against the card's answers (what people ask for, who would buy,
+  // the price that feels right) and the best one is drafted, as the card promised (B-13)
+  const KIND_FOR_RANGE = { 9: ['Template', 'Guide'], 20: ['E-book', 'Guide'], 50: ['Course'] };
+  function pickIdea(list, answers) {
+    const A = k => { const a = answers?.[k]; return a && a !== 'SKIPPED' ? a : null; };
+    const words = x => (String(x || '').toLowerCase().match(/\p{L}{4,}/gu) || []).map(w => w.slice(0, 5));
+    const said = new Set(words(`${A('st.asked')?.value || ''} ${A('st.buyer')?.value || ''}`));
+    const kinds = KIND_FOR_RANGE[A('st.range')?.id] || [];
+    const score = d => words(`${t(d.title)} ${t(d.why)} ${d.title} ${d.why}`).filter(w => said.has(w)).length * 2 + (kinds.includes(d.kind) ? 1 : 0);
+    return list.map((d, i) => ({ d, i, n: score(d) })).sort((a, b) => b.n - a.n || a.i - b.i)[0]?.d || null;
+  }
+  /** the other ideas stay one tap away, behind "See other ideas" (the drafted one is open in the editor) */
+  function foldIdeas(best) {
+    const listEl = root.querySelector('.st-ideas__list'); if (!listEl || root.querySelector('[data-ideas-more]')) return;
+    listEl.id = 'st-ideas-list'; listEl.hidden = true;
+    const i = ideas.indexOf(best); if (i >= 0) listEl.querySelector(`[data-idea="${i}"]`)?.closest('li')?.setAttribute('hidden', '');
+    listEl.insertAdjacentHTML('beforebegin', `<button class="btn btn--ghost btn--sm st-ideas__more" type="button" data-ideas-more aria-expanded="false" aria-controls="st-ideas-list">${icon('chevron-down')}<span>${esc(t('See other ideas'))}</span></button>`);
+  }
   let ideasCtl = null;
+  let ideasAnswers = null, ideasAsking = false;
   async function askIdeas(btn) {
     const status = root.querySelector('[data-ideas-status]');
     if (ideasCtl) { ideasCtl.abort(); return; }
+    // B39: what people ask them for, who would buy and the price that feels right, then Conroy drafts the best one
+    if (!ideasAnswers) {
+      if (ideasAsking) return;
+      const plan = AQ.needed('store.ideas', { profile: biz, text: '', ctx: { vars: { buyers: [] } } });
+      if (plan) {
+        ideasAsking = true;
+        const host = document.createElement('div'); host.className = 'st-ideas__ask';
+        (root.querySelector('.st-ideas__list') || btn).before(host);
+        btn.hidden = true;
+        const { answers, form } = await AQ.card(host, plan, { sample: isSample, signal: ctx.signal });
+        ideasAsking = false; btn.hidden = false;
+        if (!root.isConnected) return;
+        const res = AQ.save(biz, answers, plan); AQ.savedToast(biz, res);
+        AQ.markDone(form);
+        form.insertAdjacentHTML('beforeend', AQ.basedOnHTML(AQ.usedFrom(plan, answers)));
+        ideasAnswers = answers;
+      } else ideasAnswers = {};
+    }
     ideasCtl = new AbortController();
     btn.setAttribute('aria-busy', 'true'); btn.querySelector('.neural-text').textContent = t('Thinking… tap to stop');
-    status.textContent = t('Conroy is thinking about what you could sell…');
-    const r = await ask({
+    // A28: after 300 ms, one medium brain with the words, and 3 grey idea cards under it in place of the list; slow after
+    // 20 s, with Try again (one new attempt; "tap to stop" stays the way out)
+    status.textContent = '';
+    const list = root.querySelector('.st-ideas__list');
+    const tries = retryable(ideasCtl.signal);
+    let wait = null;
+    const waitT = setTimeout(() => {
+      if (!list?.isConnected) return;
+      wait = document.createElement('div');
+      wait.className = 'st-ideas__wait'; wait.setAttribute('aria-busy', 'true');
+      wait.append(createThinking({ size: 'medium', label: t('Conroy is thinking about what you could sell…'), delay: 0, slowAfter: 20, onRetry: tries.retry }));
+      wait.insertAdjacentHTML('beforeend', `<ul class="st-ideas__skel" role="list" aria-hidden="true">${'<li><span class="skel skel--card"></span></li>'.repeat(3)}</ul>`);
+      list.hidden = true; list.before(wait);
+    }, 300);
+    const r = await tries.run(signal => ask({
       system: 'You are Conroy, a warm, sharp business best friend inside Meet Conroy. Suggest digital products a small business could sell on its own storefront: guides, e-books, templates, checklists or short video courses that come from what the owner already knows. Never suggest prices. Never invent results or numbers.\n\n'
         + rulesFor(biz, { only: ['capital', 'sales', 'honesty'], country: false, income: false }),
-      input: 'Suggest 3 products for this business. Return {"ideas":[{"title":"2 to 5 words","kind":"E-book|Guide|Template|Course|Other","why":"one short sentence"}]}',
-      json: true, signal: ideasCtl.signal,
-    });
+      input: `Suggest 3 products for this business, the best fit first.${Object.keys(ideasAnswers || {}).length ? `\nTheir answers:\n${Object.entries(ideasAnswers).map(([k, a]) => `${k} = ${a && a !== 'SKIPPED' ? a.value : 'SKIPPED'}`).join('\n')}` : ''}\nReturn {"ideas":[{"title":"2 to 5 words","kind":"E-book|Guide|Template|Course|Other","why":"one short sentence"}]}`,
+      json: true, signal,
+    }));
     const stopped = ideasCtl.signal.aborted; ideasCtl = null;
-    const list = Array.isArray(r?.ideas) ? r.ideas : Array.isArray(r) ? r : [];
-    const clean = list.map(d => ({ title: String(d?.title || '').trim().slice(0, 60), kind: KINDS.some(k => k.id === d?.kind) ? d.kind : 'Guide', why: String(d?.why || '').trim().slice(0, 140) })).filter(d => d.title).slice(0, 3);
+    clearTimeout(waitT);
+    if (wait) { await wait.querySelector('conroy-thinking')?.done(); wait.remove(); if (list) list.hidden = false; }
+    const got = Array.isArray(r?.ideas) ? r.ideas : Array.isArray(r) ? r : [];
+    const clean = got.map(d => ({ title: String(d?.title || '').trim().slice(0, 60), kind: KINDS.some(k => k.id === d?.kind) ? d.kind : 'Guide', why: String(d?.why || '').trim().slice(0, 140) })).filter(d => d.title).slice(0, 3);
     if (!root.isConnected) return;
     if (clean.length) {
       ideas = clean; ideasFromAI = true; live$.ideas.innerHTML = ideasHTML();
       live$.ideas.querySelector('[data-ideas-status]').textContent = t('Three fresh ideas from Conroy. Tap one to start.');
       live$.ideas.classList.add('is-fresh');
+      if (!stopped) openEditor(null, { title: clean[0].title, kind: clean[0].kind });       // the one that fits best, drafted
     } else {
       btn.removeAttribute('aria-busy'); btn.querySelector('.neural-text').textContent = t('Ask Conroy for more ideas');
-      status.textContent = stopped ? t('Stopped.') : t("I can't reach my thinking right now, so here are the ideas I already had. They're a good start.");
+      const best = !stopped && pickIdea(ideas.length ? ideas : ideasFor(biz), ideasAnswers);
+      if (!best) { status.textContent = stopped ? t('Stopped.') : t("I can't reach my thinking right now, so here are the ideas I already had. They're a good start."); return; }
+      // offline, skipped or answered: the idea that fits best is drafted (never a list to choose from); the rest are folded
+      status.textContent = t('I drafted “{title}”, the idea that fits you best. Check it and change any word.', { title: t(best.title) });
+      foldIdeas(best);
+      openEditor(null, { title: t(best.title), kind: best.kind });
     }
   }
 
@@ -1040,6 +1125,7 @@ export async function mount(root, ctx) {
     if ('whop' in d) return openWhop();
     if (d.idea != null) { const it = ideas[+d.idea]; if (it) openEditor(null, { title: it.title, kind: it.kind }); return; }
     if ('ideasAi' in d) return askIdeas(b);
+    if ('ideasMore' in d) { const l = root.querySelector('#st-ideas-list'); if (l) { const open = l.hidden; l.hidden = !open; b.setAttribute('aria-expanded', String(open)); } return; }
     if (d.co) { coId = d.co; root.querySelectorAll('[data-co]').forEach(c => { if (c.matches('button')) { const on = c.dataset.co === coId; c.setAttribute('aria-checked', String(on)); c.tabIndex = on ? 0 : -1; } }); paintCheckout(); return; }
     if (d.split) { const p = find(d.split); if (p) setSplit(p.price); return; }
     if (d.step) {

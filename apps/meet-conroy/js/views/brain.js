@@ -10,6 +10,8 @@
 // On computers: a sticky side panel (mark, counters, switch, downloads) beside the sections in two columns.
 // Memories and run labels are the owner's words: marked translate="no".
 import * as brain from '../brain.js';
+import * as AQ from '../ask.js';
+import { DEMO } from '../data.js';
 import { makePDF, slug } from '../downloads.js';
 import { fitDisplay } from '../ui.js';
 import { processingHTML } from './conroy.js';
@@ -78,6 +80,12 @@ export function mount(root, ctx) {
     </aside>
 
     <div class="br-main">
+      <div class="tabs br-tabs" role="tablist" aria-label="${esc(t("Conroy's Brain"))}">
+        <button type="button" class="tab" role="tab" id="br-tab-mem" aria-controls="br-p-mem" aria-selected="true">${esc(t('What I remember'))}</button>
+        <button type="button" class="tab" role="tab" id="br-tab-biz" aria-controls="br-p-biz" aria-selected="false" tabindex="-1">${esc(t('Your business'))}</button>
+      </div>
+      <div class="br-panel" role="tabpanel" id="br-p-biz" aria-labelledby="br-tab-biz" tabindex="0" hidden data-biz></div>
+      <div class="br-panel" role="tabpanel" id="br-p-mem" aria-labelledby="br-tab-mem">
       <section class="card card--neural br-now" aria-labelledby="br-now-h" data-now></section>
 
       <section class="br-mind" aria-labelledby="br-mind-h">
@@ -92,6 +100,7 @@ export function mount(root, ctx) {
         <nav class="chips chips--scroll br-jump" aria-label="Jump to a section" data-jump></nav>
         <div class="br-secs" data-secs></div>
       </section>
+      </div>
     </div>
   </div>`;
 
@@ -101,6 +110,74 @@ export function mount(root, ctx) {
   // the shared name lands the chat logo's morph here; only while this screen is mounted
   if (mark) { mark.style.viewTransitionName = VT_NAME; ctx.onCleanup(() => { mark.style.viewTransitionName = ''; }); }
   fitDisplay($('.br-hero__title'));
+
+  /* ---------------------------------------------------------------- "Your business" (round 5 part D, OS-09): a tab, not a new page */
+  // Each line says where it came from and when (OS-09). Any business but the sample can change or remove a line here:
+  // [Change] asks that one question again (part B's card) and saves it as an answer would; [Remove] takes it out, with Undo.
+  const FACT_KEYS = [['biz.main_goal', () => t('Main goal this quarter')], ['biz.hour_value', () => t('Your hour')], ['biz.best_work', () => t('Work you want to do yourself')], ['biz.work_hours', () => t('Hours a week')]];
+  const nowBiz = () => (sample ? biz : ctx.business?.get?.(biz.id) || biz);
+  const bizCur = () => (sample ? 'JMD' : String(nowBiz().currency || 'JMD').toUpperCase());
+  const hourVars = () => { const c = bizCur(), [a, b] = c === 'JMD' ? [1000, 3000] : [10, 30]; return { hourA: data.money(a, c), hourB: data.money(b, c) }; };
+  /** a fact in the words of the language in use: a tapped answer by its tap's label now, a typed one as typed */
+  function factLine(key) {
+    const r = AQ.factRec(nowBiz(), key); if (!r) return null;
+    const tap = r.id && AQ.BANK[key]?.taps ? (AQ.BANK[key].taps(hourVars()) || []).find(x => x.id === r.id) : null;
+    return { value: tap && !tap.value ? tap.label : String(r.value), at: r.at, stale: r.stale };
+  }
+  function paintBiz() {
+    const box = $('[data-biz]'); if (!box) return;
+    const P = brain.isOn() ? brain.profile(biz.id) : brain.PROFILE_TOPICS.map(id => ({ ...brain.topicInfo(id), topic: id, items: [] }));
+    const today = data.jaToday();
+    const facts = sample ? [[t('Main goal this quarter'), t('More weekday bookings'), t('You said on {date}', { date: day(today) })],
+      [t('Your hour'), t('about {amount} (estimate)', { amount: data.money(DEMO.hourValue.amount, 'JMD') }), t('Worked out from your records')],
+      [t('Hours last week'), String(DEMO.week.hours), t('From your calendar')]]
+      : FACT_KEYS.map(([key, label]) => { const f = factLine(key); return f ? [label(), f.value, day(f.at) ? t('You said on {date}', { date: day(f.at) }) : t('From your answers'), key] : null; }).filter(Boolean);
+    const recSrc = r => [r.source?.label || '', day(r.updatedAt || r.createdAt)].filter(Boolean).join(' · ');
+    box.innerHTML = `<section class="br-biz" aria-labelledby="br-biz-h">
+      <div class="br-biz__head"><h2 class="br-mind__h" id="br-biz-h" tabindex="-1">${esc(t('Your business'))}</h2>${sample ? `<span class="pill pill--caps">${esc(t('Sample'))}</span>` : ''}</div>
+      <p class="br-biz__lede">${esc(t('What I know about your business, in one place. It fills in as you tell me things, and Run my business uses it.'))}</p>
+      ${facts.length ? `<dl class="br-biz__kv">${facts.map(([k, v, src, key]) => `<div data-fact="${esc(key || '')}"><dt>${esc(k)}</dt><dd${sample ? '' : ' translate="no"'}>${sample ? esc(v) : `<bdi>${esc(v)}</bdi>`}</dd>
+        <dd class="br-biz__src">${esc(src)}</dd>
+        ${key ? `<dd class="br-biz__fx"><button type="button" class="btn btn--ghost btn--sm" data-fact-change="${esc(key)}" aria-label="${esc(`${t('Change')}: ${k}`)}">${esc(t('Change'))}</button><button type="button" class="btn btn--quiet btn--sm" data-fact-remove="${esc(key)}" aria-label="${esc(`${t('Remove')}: ${k}`)}">${esc(t('Remove'))}</button></dd>` : ''}</div>`).join('')}</dl>` : ''}
+      ${!sample && FACT_KEYS.some(([key]) => !factLine(key)) ? `<p class="br-biz__none">${esc(t('You can also tell me:'))} ${FACT_KEYS.filter(([key]) => !factLine(key)).map(([key, label]) => `<button type="button" class="btn btn--quiet btn--sm" data-fact-change="${esc(key)}">${esc(label())}</button>`).join(' ')}</p>` : ''}
+      <div class="br-biz__ask" data-fact-ask hidden></div>
+      <div class="br-biz__grid">${P.map(g => `<section class="card br-biz__sec" aria-labelledby="br-bz-${g.topic}">
+        <h3 class="br-biz__h" id="br-bz-${g.topic}"><span class="icon-tile icon-tile--neural" aria-hidden="true">${icon(g.icon)}</span><span>${esc(g.title)}</span></h3>
+        ${g.items.length ? `<ul class="br-biz__list" role="list">${g.items.slice(0, 3).map(r => `<li><span class="br-biz__t" translate="no"><bdi>${esc(r.title)}</bdi></span><span class="br-biz__x" translate="no"><bdi>${esc(r.text)}</bdi></span>${recSrc(r) ? `<span class="br-biz__src" translate="no">${esc(recSrc(r))}</span>` : ''}</li>`).join('')}</ul>
+          ${g.items.length > 3 ? `<p class="br-biz__more">${esc(t('{n} more in What I remember', { n: String(g.items.length - 3) }))}</p>` : ''}`
+          : `<p class="br-biz__none">${esc(g.hint)}. ${esc(t('Nothing here yet.'))}</p>`}
+      </section>`).join('')}</div>
+      <div class="br-biz__acts"><a class="btn btn--ghost btn--sm" href="#run">${icon('store')}<span>${esc(t('Run my business'))}</span></a></div>
+    </section>`;
+  }
+  /** [Change]: that one question again (part B's card), saved like any answer; the line keeps its place */
+  function changeFact(key) {
+    const box = $('[data-fact-ask]'); if (!box || !AQ.BANK[key]) return;
+    box.hidden = false;
+    const plan = { job: '', keys: [key], vars: { ...hourVars(), job: '' }, last: {}, button: t('Save'), will: t('Then I’ll use it in Run my business.') };
+    AQ.card(box, plan, { signal: ctx.signal }).then(({ answers }) => {
+      const a = answers[key];
+      if (a && a !== 'SKIPPED') { const res = AQ.save(nowBiz(), answers, plan); AQ.savedToast(nowBiz(), res); }
+      paintBiz();
+      const back = $(`[data-fact="${CSS.escape(key)}"] [data-fact-change]`) || $('#br-biz-h'); back?.focus();
+    });
+    box.querySelector('input')?.focus();
+  }
+  /** [Remove]: the line goes from the business profile, with Undo */
+  function removeFact(key) {
+    const p = nowBiz(), was = p.facts?.[key]; if (!was) return;
+    const facts = { ...(p.facts || {}) }; delete facts[key];
+    try { ctx.business.update(biz.id, { facts: null }); ctx.business.update(biz.id, { facts }); } catch (e) { console.error(e); }
+    paintBiz(); $('#br-biz-h')?.focus();
+    ui.toast(t('Removed from Your business.'), { action: { label: t('Undo'), onClick: () => { try { ctx.business.update(biz.id, { facts: { [key]: was } }); } catch (e) {} paintBiz(); } } });
+  }
+  root.addEventListener('click', e => {
+    const c = e.target.closest('[data-fact-change]'), r = e.target.closest('[data-fact-remove]');
+    if (sample || (!c && !r) || !root.contains(e.target)) return;
+    if (c) changeFact(c.dataset.factChange); else removeFact(r.dataset.factRemove);
+  }, { signal: ctx.signal });
+  const selectTab = ui.wireTabs($('.br-tabs'), { onChange: tab => { if (tab.id === 'br-tab-biz') paintBiz(); } });
+  if (ctx.params.get('tab') === 'business') selectTab(1);
   requestAnimationFrame(() => hero.classList.add('is-in'));
   ctx.launch.then(() => { if (root.isConnected && !reduce) setTimeout(() => { if (root.isConnected) mark?.success?.(); }, 420); });
 

@@ -516,3 +516,17 @@ body.day .v-home .hm-brainlink__a{border-color:rgba(28,111,184,.22)}
 .v-home .hm-crm__go{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--gold-hi);background:var(--gold-soft)}
 .v-home .hm-crm__go svg{width:20px;height:20px}
 @media (max-width:420px){.v-home .hm-crm__go{display:none}.v-home .hm-crm__ic{width:48px;height:48px}}
+
+/* Run my business (round 5 part D): the desk card and one rhythm card at a time */
+.v-home .hm-run{display:grid;gap:var(--gap);margin-top:var(--gap)}
+@media (min-width:768px){.v-home .hm-run--two{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.v-home .hm-run__card,.v-home .hm-run__rhythm{display:flex;flex-direction:column;gap:10px;margin:0}
+.v-home .hm-run__row{display:flex;align-items:center;gap:14px}
+.v-home .hm-run__txt{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.v-home .hm-run__h{font:800 clamp(1.125rem,2.4vw,1.375rem)/1.25 var(--font-body);color:var(--text)}
+.v-home .hm-run__d{color:var(--muted)}
+.v-home .hm-run__chev{flex:none;color:var(--muted)}
+:root[dir="rtl"] .v-home .hm-run__chev{transform:scaleX(-1)}
+.v-home .hm-fri__q{font:800 1.125rem/1.3 var(--font-body);margin:0}
+.v-home .hm-fri__r{margin:0;min-height:1.3em;color:var(--gold-text);font-weight:700}
+.v-home .hm-fri .btn{align-self:flex-start}

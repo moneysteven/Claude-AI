@@ -19,12 +19,15 @@
 //   renderBoxPreview from here; mediaInfo('made:<id>') describes a Studio design saved with made.js.
 import { canvasToBlob, fetchBlob, makeZip, slug, fmtBytes } from '../downloads.js';
 import { ask, available, lastError } from '../ai.js';
+import * as AQ from '../ask.js';
+import { get as getBusinessById } from '../business.js';
 import { imagePrompt, videoPrompt, model3DPrompt, clipPrompt, artDirectorPrompt, localDesign, palette, LAYOUTS, GOLD, openStudioStyleSheet } from '../house-style.js';
 import { colorWheel } from '../color-wheel.js';
 import { normHex, textOn, ensureContrast, contrast, mix, rgba, hexToOklch, oklchToHex, maxChroma } from '../color.js';
 import { addMade, listMade, getMadeBlob, removeMade, thumbFrom } from '../made.js';
 import { store } from '../ui.js';
 import { rulesFor } from '../advice.js';
+import { createThinking, withThinking, idleWait, retryable, WORDS as TB } from '../thinking.js';
 
 export const meta = { title: 'Create' };
 
@@ -115,11 +118,12 @@ function drawCover(g, img, w, h) {
   g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
 }
 function once(el, ev, ms = 6000) {
-  return new Promise((res, rej) => {
+  // A5: a hidden wait (a video loading or seeking): the small floating brain, only if it takes over 300 ms
+  return withThinking(new Promise((res, rej) => {
     const t = setTimeout(() => { el.removeEventListener(ev, ok); rej(new Error(ev + ' timeout')); }, ms);
     function ok() { clearTimeout(t); res(); }
     el.addEventListener(ev, ok, { once: true });
-  });
+  }), { label: TB.ready() });
 }
 
 /* ================================================================== the Studio design renderer (canvas) */
@@ -554,6 +558,9 @@ export function headlineFrom(text, biz) {
 function ctaFor(text, biz) {
   const t = `${text} ${biz?.industry || ''} ${biz?.does || ''}`.toLowerCase(), wa = !!biz?.contact?.whatsapp || /whatsapp/.test(t);
   if (biz?.stage === 'exploring') return 'Tell me what you think';
+  // B43: what people should do after seeing it, when they told Conroy ("After people see your post, what should they do?")
+  const said = String(AQ.factRec(biz, 'biz.cta')?.id || '');
+  if (said) return { whatsapp: 'Message us on WhatsApp', call: 'Call us today', book: 'Book your time', online: 'Buy online', come: 'Come in today' }[said] || AQ.fact(biz, 'biz.cta') || 'Message us on WhatsApp';
   if (/beaut|hair|salon|nail|barber|\bspa\b|lash|makeup|massage|fitness|\bgym|tutor|lesson|\bclass(?:es)?\b|clinic|repair|cleaning|car wash|\bwash(?:ing)?\b|detailing|photograph|photo ?shoot|service|braid/.test(t)) return wa ? 'Book on WhatsApp' : 'Book your spot';
   if (/food|patt|cake|bak|cater|lunch|meal|drink|juice|restaurant|cook|kitchen/.test(t)) return wa ? 'Order on WhatsApp' : 'Order today';
   if (biz?.stage === 'starting') return 'Follow for launch day';
@@ -579,8 +586,9 @@ export function localSpec(text, biz, { aspect = '4:5' } = {}) {
   const pool = [rest, ...all.slice(1)].map(s => NO_EMOJI(String(s || '').replace(WHEN, '').replace(/^[\s,;:–—-]+|[\s,;:–—-]+$/g, '')))
     .filter(s => words(s).length >= 3 && !(STYLE_W.test(s) && words(s).length <= 6));
   const does = String(biz?.does || '').trim();
-  let sub = pool[0] || (does ? does : biz?.stage === 'exploring' ? 'Something new is on the way.' : 'Made with care, every day.');
-  sub = cap1(sub).replace(/[.!?]*$/, '.');
+  // B43: no stock line ("Made with care, every day.") put in their mouth: their words, what they do, or what they sell
+  let sub = pool[0] || (does ? does : biz?.stage === 'exploring' ? 'Something new is on the way.' : AQ.fact(biz, 'biz.product') || biz?.product || '');
+  sub = sub ? cap1(sub).replace(/[.!?]*$/, '.') : '';
   if (sub.length > 110) sub = sub.slice(0, 107).replace(/\s+\S*$/, '') + '…';
   const area = String(biz?.area || '').split(',').pop().trim();
   return {
@@ -901,7 +909,7 @@ export async function mount(root, ctx) {
   const tabId = () => TABS[S.tab].id;
   const poster = () => MEDIA[POSTERS[S.poster]];
   const DUR = () => S.clip?.dur || SECS;
-  const bizNow = () => ({ ...biz, colors: { ...(biz.colors || {}), brand: S.brand } });
+  const bizNow = () => ({ ...biz, facts: getBusinessById(biz.id)?.facts || biz.facts, colors: { ...(biz.colors || {}), brand: S.brand } });
   const svgTall = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/></svg>';
   const svgSquare = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.2"/></svg>';
   const H1 = ['Make it', 'beautiful.'];
@@ -1217,9 +1225,19 @@ export async function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- Make it: the art director (AI) or the local Studio spec */
   const makeEl = $('[data-make]'), makeBtn = $('[data-makeit]');
-  function thinking(on, step = '') {
+  /* A42: the medium Thinking Brain at today's sizes (96 px phone, 128 px laptop) over the canvas, its words (the step) and
+     the bar; 17 s (5 s before the 22 s limit): "This is taking longer than usual." with Try again (onRetry: one new
+     attempt, the same brain) next to "Use the quick design instead", which stays. The brain's own words are the step
+     line, so the slow and offline words and Try again come in reading order: words, bar, Try again, the quick design. */
+  function thinking(on, step = '', { onRetry = null } = {}) {
     if (!on) { stage.classList.remove('is-making'); $('[data-info]').classList.remove('is-busy'); makeEl.innerHTML = ''; return; }
-    makeEl.innerHTML = `<conroy-mark size="${ui.isDesktop() ? 128 : 100}" state="thinking"></conroy-mark><p class="cr-make__step">${esc(step)}</p><span class="cr-make__bar"><span></span></span><button class="btn btn--quiet btn--sm cr-make__stop" type="button" data-stop>Use the quick design instead</button>`;
+    makeEl.innerHTML = `<button class="btn btn--quiet btn--sm cr-make__stop" type="button" data-stop>Use the quick design instead</button>`;
+    const tb = createThinking({ size: 'medium', px: ui.isDesktop() ? 128 : 96, label: step, announce: 'off', slowAfter: 17, onRetry });
+    tb.addEventListener('slow', () => ui.announce(tb.querySelector('.tb__live')?.textContent || TB.slow()));
+    makeEl.prepend(tb);
+    const words = tb.querySelector('.tb__live');
+    words.classList.add('cr-make__step');
+    words.insertAdjacentHTML('afterend', '<span class="cr-make__bar" aria-hidden="true"><span></span></span>');
     makeEl.querySelector('[data-stop]').addEventListener('click', () => S.ctl?.abort(), { once: true });
     stage.classList.add('is-making'); $('[data-info]').classList.add('is-busy');
   }
@@ -1230,7 +1248,23 @@ export async function mount(root, ctx) {
     studio.toggleAttribute('aria-busy', on);
   }
   async function make({ prompt = ta.value.trim() || S.prompt, ai = true } = {}) {
-    if (S.making) return;
+    if (S.making || S.asking) return;
+    // B43: the call to action is asked once (a real business), never guessed from the industry
+    if (!isSample && !biz.blank && biz.stage !== 'exploring' && !S.ctaAsked) {
+      const plan = AQ.needed('mkt.post', { profile: getBusinessById(biz.id) || biz, text: String(prompt), ctx: { keys: ['biz.cta'] } });
+      S.ctaAsked = true;
+      if (plan) {
+        plan.will = tr('Then I’ll make your design with that on it.');
+        plan.button = tr('Make it');                                   // the card's main button is Create's own
+        const form = makeBtn.closest('form'), box = document.createElement('div'); box.className = 'cr-ask'; form.after(box);
+        S.asking = true;
+        const { answers, form: f } = await AQ.card(box, plan, { signal: ctx.signal });
+        S.asking = false;
+        if (ctx.signal.aborted) return;
+        const res = AQ.save(getBusinessById(biz.id) || biz, answers, plan); AQ.savedToast(biz, res);
+        box.remove();
+      }
+    }
     S.prompt = String(prompt); ui.store.set(promptKey, S.prompt);                 // what they asked for, whole (no limit)
     if (ta.value.trim() !== S.prompt) { ta.value = S.prompt; grow(); }
     setMaking(true);
@@ -1242,11 +1276,14 @@ export async function mount(root, ctx) {
     const stop = () => ctl.abort(); ctx.signal.addEventListener('abort', stop, { once: true });
     try {
       if (ai && await available().catch(() => false) && !ctl.signal.aborted) {
-        thinking(true, "Conroy's art director is designing it…");
+        // Try again (brief A.3 check 5): this attempt stops and exactly one new one starts, in the same brain
+        const tries = retryable(ctl.signal);
+        thinking(true, "Conroy's art director is designing it…", { onRetry: tries.retry });
         ui.announce(tr('Conroy is designing it'));
         const ad = artDirectorPrompt(S.prompt, bizNow(), { aspect: S.aspect, kind: 'promo' });
         // the words on a design sell honestly (CHANGES-2026-12-12 §R3.3): no invented reviews, results, discounts or prices
-        raw = await ask({ ...ad, system: `${ad.system}\n\n${rulesFor(bizNow(), { only: ['sales', 'honesty'], country: false, income: false })}`, signal: ctl.signal, timeout: 22000 });
+        const system = `${ad.system}\n\n${rulesFor(bizNow(), { only: ['sales', 'honesty'], country: false, income: false })}`;
+        raw = await tries.run(signal => ask({ ...ad, system, signal, timeout: 22000 }));
         if (raw == null) why = lastError()?.code || null;
       }
     } catch (e) { why = 'error'; }
@@ -1716,13 +1753,22 @@ export async function mount(root, ctx) {
     const r = new MediaRecorder(stream, { mimeType: crec.mime, videoBitsPerSecond: 8_000_000 });
     const parts = []; r.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
     const stopped = new Promise(res => { r.onstop = res; });
+    // A44: the phone is recording, Conroy is not working: the calm idle emblem over the stage with the words (read once,
+    // the count is not read) and a real progress bar
+    const recEl = document.createElement('div');
+    recEl.className = 'cr-rec';
+    recEl.append(idleWait({ label: TB.recording(MOTION_SECS) }));
+    recEl.insertAdjacentHTML('beforeend', '<span class="cr-rec__bar" aria-hidden="true"><i></i></span>');
+    stage.append(recEl);
     r.start(250);
     const t0 = performance.now();
-    await new Promise(res => {
-      const tick = () => { const t = (performance.now() - t0) / 1000; drawMotion(g, W, H, src, Math.min(t, MOTION_SECS), move); if (t >= MOTION_SECS || ctx.signal.aborted) res(); else setTimeout(tick, 1000 / 30); };
-      tick();
-    });
-    r.stop(); await stopped; stream.getTracks().forEach(tk => tk.stop());
+    try {
+      await new Promise(res => {
+        const tick = () => { const t = (performance.now() - t0) / 1000; drawMotion(g, W, H, src, Math.min(t, MOTION_SECS), move); recEl.style.setProperty('--p', Math.min(1, t / MOTION_SECS).toFixed(3)); if (t >= MOTION_SECS || ctx.signal.aborted) res(); else setTimeout(tick, 1000 / 30); };
+        tick();
+      });
+      r.stop(); await stopped; stream.getTracks().forEach(tk => tk.stop());
+    } finally { recEl.remove(); }
     return new Blob(parts, { type: crec.base });
   }
   async function recordTrim([a, b]) {

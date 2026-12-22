@@ -28,6 +28,9 @@ const AREA = {
   marketing: { name: 'Marketing', icon: 'sparkle', doing: 'Checking your posts and messages' },
   time: { name: 'Time', icon: 'clock', doing: 'Counting your open hours' },
 };
+// the scan's status line, whole, through t() (the crawl caught whichever one was showing, so the list changed run to run)
+const DOING = { money: () => t('Reading your invoices and sales…'), customers: () => t('Looking at your regulars and bookings…'),
+  marketing: () => t('Checking your posts and messages…'), time: () => t('Counting your open hours…') };
 const AREAS = ['money', 'customers', 'marketing', 'time'];
 const verdict = s => (s >= 80 ? 'Strong' : s >= 70 ? 'Good' : s >= 60 ? 'Okay' : 'Needs work');
 // the sample's scan: short (CHANGES 0.2), skippable, and it never stands in front of anything the person asked for
@@ -355,7 +358,7 @@ export async function mount(root, ctx) {
         if (k < 1) {
           if (li.dataset.state !== 'run') { li.dataset.state = 'run'; val.textContent = 'Checking…'; }
           bar.style.setProperty('--v', (ease(k) * a.score / 100).toFixed(3));
-          if (announced < i && !real) { announced = i; now.textContent = `${AREA[a.id]?.doing || 'Checking ' + a.name.toLowerCase()}…`; }
+          if (announced < i && !real) { announced = i; now.textContent = DOING[a.id] ? DOING[a.id]() : `${AREA[a.id]?.doing || 'Checking ' + a.name.toLowerCase()}…`; }
         } else if (li.dataset.state !== 'done') {
           li.dataset.state = 'done'; bar.style.setProperty('--v', a.score / 100); val.textContent = `${a.score}`;
         }
@@ -387,6 +390,9 @@ export async function mount(root, ctx) {
       land(() => showReport(true));
     }
     finishScan = fn => { if (done) return; if (ctx.reduceMotion) { settle(); return fn(); } pending = fn; };
+    // A24: the scan's own mark is the Thinking Brain (on the 1.6 s beat); still writing after 15 s: say so, once (the
+    // "Show my report now" button stays)
+    if (real) later(() => { if (!done && !pending) now.textContent = t('This is taking longer than usual.'); }, 15000);
     const go = () => { if (alive) raf = requestAnimationFrame(tick); };
     if (document.documentElement.classList.contains('launch-on')) ctx.launch.then(() => later(go, 120)); else go();
   }

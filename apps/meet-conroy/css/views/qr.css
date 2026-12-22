@@ -66,8 +66,12 @@ body.day .v-qr .qp__corner{border-color:var(--gold-text);filter:none}
   transition:color var(--med),background-color var(--med),border-color var(--med)}
 .v-qr .qr-scan__ic{position:relative;display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--char-3)}
 .v-qr .qr-scan__ic svg{width:14px;height:14px}
-.v-qr .qr-scan[data-state="checking"] .qr-scan__ic::after,.v-qr .qr-scan.is-busy .qr-scan__ic::after{content:"";position:absolute;inset:-3px;border-radius:50%;
-  border:2px solid transparent;border-top-color:var(--gold);animation:qrSpin .8s linear infinite}
+/* A47: no spinning ring: the small Thinking Brain in the pill, only once the check takes over 300 ms */
+.v-qr .qr-scan__ic>.qr-scan__tb{position:absolute;inset:0;--tb-size:22px;gap:0;opacity:0;transition:opacity .2s var(--ease)}
+.v-qr .qr-scan__ic>.qr-scan__tb .tb__art{width:22px;height:22px}
+.v-qr .qr-scan__glyph{display:grid;place-items:center}
+.v-qr .qr-scan[data-state="checking"] .qr-scan__tb,.v-qr .qr-scan.is-busy .qr-scan__tb{opacity:1;transition-delay:.3s}
+.v-qr .qr-scan:not([data-state="checking"]):not(.is-busy) .qr-scan__tb :is(.tb__halo,.tb__glow,.tb__spark){animation:none!important}
 .v-qr .qr-scan[data-state="ok"]{color:var(--success);background:var(--success-soft);border-color:color-mix(in srgb,var(--success) 35%,transparent)}
 .v-qr .qr-scan[data-state="ok"] .qr-scan__ic{background:var(--success);color:var(--ink)}
 body.day .v-qr .qr-scan[data-state="ok"] .qr-scan__ic{color:#fff}

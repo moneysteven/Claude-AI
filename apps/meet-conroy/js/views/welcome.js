@@ -57,6 +57,9 @@ import { getCountry, countryName, countryInfo, openCountrySheet, money } from '.
 import { RULES, countryContext, productPhrase } from '../advice.js';
 import * as crm from '../crm.js';
 import * as accounts from '../accounts.js';
+import { createThinking, withThinking, idleWait, STEPS } from '../thinking.js';
+import * as AQ from '../ask.js';
+import { hasChosenCountry } from '../country.js';
 
 export const meta = { title: 'Welcome', chrome: 'none', remountOnBusiness: false, remountOnLang: false };
 
@@ -450,7 +453,9 @@ function kindFor(text) { const h = detect(text)[0]; return h ? h.kind : null; }
 const systemPrompt = () => [VOICE,
   'You are Conroy, the warm, sharp business best friend inside the Meet Conroy app, for small-business owners in Jamaica, the Caribbean and beyond. '
   + 'A new person just told you about themselves during setup. Read ALL of what they wrote, every word, and show them you understood. Short sentences, plain words a 12-year-old follows. '
-  + 'Speak to them as "you". Be specific to what they wrote. Never invent facts they did not give (no prices, numbers, places, names or reviews). '
+  + 'Speak to them as "you". Be specific to what they wrote. '
+  + 'The goal for the next 30 days, where customers find them, and what they can put in are given below when they answered; where it says SKIPPED, choose low-cost steps. '
+  + 'Never invent facts they did not give (no prices, numbers, places, names or reviews). '
   + 'No emoji. Never use the words "free" or "no cost". Keep the JSON keys in English.',
   RULES, countryContext(getCountry())].join('\n\n');
 // an AI instruction, never shown: one template literal (with its numbers filled in) so the string freeze never takes it for UI text
@@ -473,14 +478,20 @@ function aiInput(d) {
     + ACTIONS_SPEC;
 }
 /** The plan for "I don't know yet", once they picked a match (or kept all three). */
+/** The five-things card's answers for the prompt: "key = value" lines, SKIPPED where they skipped (round 5 B27). */
+const fiveLines = d => (d.five ? `\nTheir answers:\n${Object.entries(d.five).map(([k, a]) => `${k} = ${a && a !== 'SKIPPED' ? a.value : 'SKIPPED'}`).join('\n')}\n` : '');
 function planInput(d, m, all) {
   const owner = clean(d.owner) ? `Their first name: ${clean(d.owner)}\n` : '';
+  if (d.path !== 'explore') {
+    return `${owner}${d.path === 'start' ? 'They want to start a business' : 'They already run a business'}. In their words (all of it):\n"""${full(d.does)}"""\n`
+      + `Industry: ${clean(d.industry) || '-'}\n${fiveLines(d)}Return JSON exactly like: {${ACTIONS_JSON}} with 5 actions for this business.\n${ACTIONS_SPEC}`;
+  }
   const said = `What they wrote about themselves (all of it):\n"""${full(d.love)}"""\n\n`;
   if (!m) {
-    return `${owner}They do not know what business to start yet. ${said}You suggested three businesses: ${all.map(x => `${x.name} (${x.why})`).join('; ')}. They want to keep all three for now.\n`
+    return `${owner}They do not know what business to start yet. ${said}${fiveLines(d)}You suggested three businesses: ${all.map(x => `${x.name} (${x.why})`).join('; ')}. They want to keep all three for now.\n`
       + `Return JSON exactly like: {${ACTIONS_JSON}} with 5 actions that find out, quickly and with almost no money, which of the three people will pay for, and get the first sale.\n${ACTIONS_SPEC}`;
   }
-  return `${owner}They picked a business to start: ${m.name}${m.industry ? ` (${m.industry})` : ''}. Why it fits them: ${m.why || '-'}. First small step: ${m.firstStep || '-'}.\n${said}`
+  return `${owner}They picked a business to start: ${m.name}${m.industry ? ` (${m.industry})` : ''}. Why it fits them: ${m.why || '-'}. First small step: ${m.firstStep || '-'}.\n${said}${fiveLines(d)}`
     + `Return JSON exactly like: {${ACTIONS_JSON}} with 5 actions for this business.\n${ACTIONS_SPEC}`;
 }
 /** AI actions (any reasonable shape) → [{ do, result, ai: true }] */
@@ -964,9 +975,18 @@ export function mount(root, ctx) {
     // nothing is added to it, nor its password set, until it is open. Switching makes the app ask (js/lock.js watchLock).
     const known = knownAccount(email);
     if (known && !openedHere(known)) {
-      acctOpening = true; next.setAttribute('aria-busy', 'true');
-      try { if (known.id !== accounts.current().id) accounts.switchTo(known.id); await showLock(); } catch (e) {}
-      acctOpening = false; next.removeAttribute('aria-busy');
+      acctOpening = true;
+      // A13: a small brain in the button while the account opens, only if that takes over 300 ms (announce off: the lock
+      // says what is happening). It stops once the lock is up: from there the wait is on the person, not on Conroy, and
+      // the answer below is not held back by the brain's fade.
+      try {
+        if (known.id !== accounts.current().id) accounts.switchTo(known.id);
+        const opening = showLock();
+        const lockUp = new Promise(res => { const t0 = performance.now(); const look = () => (document.getElementById('lock') || performance.now() - t0 > 5000 ? res() : requestAnimationFrame(look)); look(); });
+        withThinking(Promise.race([opening, lockUp]), { host: next, label: nextLabel.textContent }).catch(() => {});
+        await opening;
+      } catch (e) {}
+      acctOpening = false;
       if (!root.isConnected) return;
       if (!openedHere(known)) { notOpened(); acctEmail.focus(); return; }
     }
@@ -1082,20 +1102,29 @@ export function mount(root, ctx) {
   function stopReading() { wl.classList.remove('is-reading'); if (!reading) return; clearTimeout(reading.quickT); reading.ctl.abort(); reading = null; }
   ctx.onCleanup(stopReading);
 
-  async function runRead() {
+  /* A11: the 88 px Thinking Brain over the grey lines, with real steps: "Reading what you wrote" is the step in progress
+     while the Smart read runs (the same words as the label, so nothing reads as done and still happening at once); once
+     it answers, reading and finding the kind of business are ticked and it writes it back. 15 s: "This is taking longer
+     than usual." and Try again (one new attempt, the same brain). "Use my quick read instead" still comes after 4 s. */
+  async function runRead({ again = false } = {}) {
+    const keep = again && reading && readHost.querySelector('conroy-thinking');
     stopReading();
-    heading(panels.read.querySelector('h2'), READ(draft.path));
     const local = localRead(draft);
-    draft.read = null; draft.plan = null;
-    show('read');
-    renderThinking();
-    setMark('thinking');
+    if (!keep) {
+      heading(panels.read.querySelector('h2'), READ(draft.path));
+      draft.read = null; draft.plan = null;
+      show('read');
+      renderThinking();
+    }
     wl.classList.add('is-reading');
     const my = { ctl: new AbortController(), quickT: 0 };
     reading = my;
-    my.quickT = setTimeout(() => { if (reading === my) readHost.querySelector('[data-quick]')?.removeAttribute('hidden'); }, 4000);
+    my.quickT = setTimeout(() => { if (reading === my) readHost.querySelector('[data-quick]')?.removeAttribute('hidden'); }, keep ? 0 : 4000);
     const r = await ask({ system: systemPrompt(), input: aiInput(draft), json: true, business: false, signal: my.ctl.signal, tier: 'quick', timeout: 20000 });
     if (reading !== my) return;                     // they edited, took the quick read, or left
+    const tb = readHost.querySelector('conroy-thinking');
+    if (tb) { tb.step = 2; await tb.done(); }       // a brain that showed stays its 600 ms, then fades
+    if (reading !== my) return;
     clearTimeout(my.quickT); reading = null;
     finishRead(fromAI(r, local, draft.path) || local);
   }
@@ -1109,11 +1138,12 @@ export function mount(root, ctx) {
   }
   function renderThinking() {
     readHost.innerHTML = `
-      <div class="card card--neural wl-read__card is-thinking">
-        <div class="wl-read__who"><conroy-mark size="44" state="thinking"></conroy-mark><p class="wl-read__status"><span class="neural-text">Reading what you wrote…</span></p></div>
+      <div class="card card--neural wl-read__card is-thinking" aria-busy="true">
         <div class="wl-read__skel">${ui.skeleton('title', 1)}${ui.skeleton('text', 3)}</div>
         <button class="btn btn--quiet btn--sm wl-read__quick" type="button" data-quick hidden>Use my quick read instead</button>
       </div>`;
+    readHost.firstElementChild.prepend(createThinking({ size: 'medium', px: 88, label: t('Reading what you wrote…'), steps: STEPS.read(), step: 0,
+      slowAfter: 15, className: 'wl-read__tb', onRetry: () => runRead({ again: true }) }));
     paintFoot();
   }
   /** "I read every word you wrote." (shown for a real paragraph: proof that nothing was cut; never a number, nothing on
@@ -1150,8 +1180,27 @@ export function mount(root, ctx) {
           ${everyWord(n)}
           <p class="wl-read__next">${icon('target', { size: 18 })}<span>Next: the five things I’ll do to get you results.</span></p>
         </div>
+        <div class="wl-read__ask" data-read-ask></div>
         ${note}`;
+      readAsk(r);
     }
+  }
+  /* B23, B24: a quick read made on this device is checked, not assumed: "Is this right: {industry}?" and, with no
+     name given, "Do you have a name yet?" (no made-up name). Skipping keeps the read as it is. */
+  function readAsk(r) {
+    const host = readHost.querySelector('[data-read-ask]'); if (!host) return;
+    if (r.source !== 'local' || draft.readAsked) return;
+    const keys = [r.industry ? 'biz.industry' : '', clean(draft.name) ? '' : 'biz.has_name'].filter(Boolean);
+    const plan = keys.length ? AQ.needed('chat.unclear', { profile: { id: 'welcome' }, text: '', ctx: { keys, vars: { industry: r.industry } } }) : null;
+    if (!plan) return;
+    plan.will = t('Then I’ll use this for your plan and your posts.');
+    AQ.card(host, plan, { signal: ctx.signal }).then(({ answers }) => {
+      const ind = answers['biz.industry'], nm = answers['biz.has_name'];
+      if (ind && ind !== 'SKIPPED' && ind.own) { draft.industry = ind.own; r.industry = ind.own; }
+      if (nm && nm !== 'SKIPPED') { if (nm.own) draft.name = nm.own; else if (nm.id === 'suggest') draft.nameChoice = 'suggest'; }
+      draft.readAsked = true; save(); renderRead();
+      live.textContent = AQ.FRAME.answered();
+    });
   }
   readHost.addEventListener('click', e => {
     if (e.target.closest('[data-quick]')) {
@@ -1161,7 +1210,7 @@ export function mount(root, ctx) {
       return;
     }
     const pick = e.target.closest('[data-pick]');
-    if (pick) { draft.pick = pick.dataset.pick === 'all' ? 'all' : Number(pick.dataset.pick); save(); runPlan(); }
+    if (pick) { draft.pick = pick.dataset.pick === 'all' ? 'all' : Number(pick.dataset.pick); save(); if (draft.fiveAsked) runPlan(); else { draft.plan = null; show('plan'); renderPlan(); } }
   }, { signal: ctx.signal });
 
   /* ---------------------------------------------------------------- 3 · plan: HERE'S WHAT I'LL DO (five actions + anything else) */
@@ -1178,13 +1227,36 @@ export function mount(root, ctx) {
     return { source: 'local', actions: pairs(k ? k.actions : GENERIC.actions) };
   }
   function planLedeText() {
+    const b = draft.five?.['biz.start_budget'], low = b && b !== 'SKIPPED' && (b.id === 'none' || b.id === 'u100');
     if (draft.path === 'explore') {
       const m = pickedMatch();
-      return m ? t('Five things I’ll do to get {name} its first customers, with little or no money up front.', { name: m.name })
+      return m ? (low ? t('Five things I’ll do to get {name} its first customers, with little or no money up front.', { name: m.name }) : t('Five things I’ll do to get {name} its first customers.', { name: m.name }))
         : t('Five things I’ll do to find out which of your three ideas people will pay for, before you spend.');
     }
-    return draft.path === 'start' ? t('Five things I’ll do to get your first customers, starting today, with little or no money up front.')
-      : t('Five things I’ll do to bring you more customers and sales, starting today, with little or no money up front.');
+    if (draft.path === 'start') return low ? t('Five things I’ll do to get your first customers, starting today, with little or no money up front.') : t('Five things I’ll do to get your first customers, starting today.');
+    return low ? t('Five things I’ll do to bring you more customers and sales, starting today, with little or no money up front.') : t('Five things I’ll do to bring you more customers and sales, starting today.');
+  }
+  /* round 5 B25 to B29: one question card before the five things (the goal, where customers are, what they can put in) */
+  const FIVE_KEYS = () => (draft.path === 'explore' ? ['plan.goal_30_days', 'biz.start_budget', 'biz.hours_week'] : ['plan.goal_30_days', 'biz.channels', 'biz.start_budget']);
+  // what the plan goes by when a question was skipped (the local five are written for these): "(my choice)" (B-07)
+  const FIVE_CHOICE = () => ({ 'plan.goal_30_days': draft.path === 'have' ? t('More customers') : t('My first sales'), 'biz.channels': 'WhatsApp',
+    'biz.start_budget': t('Nothing for now'), 'biz.hours_week': t('A few hours') });
+  /** "Based on:" under the five things: each answer (you said), or what the plan went by (my choice) */
+  const fiveBased = () => (draft.fiveAsked && draft.five ? AQ.basedOnHTML(AQ.usedFrom({ keys: FIVE_KEYS() }, draft.five, FIVE_CHOICE())) : '');
+  function fiveCard() {
+    const plan = AQ.needed('plan.five_things', { profile: { id: 'welcome' }, text: '', ctx: { keys: FIVE_KEYS() } });
+    if (!plan) { draft.fiveAsked = true; save(); return afterFive(); }
+    planLede.textContent = planLedeText();          // the card says "A few quick questions…" itself; the line above says what they lead to
+    more.hidden = true;
+    planHost.innerHTML = '';
+    AQ.card(planHost, plan, { signal: ctx.signal }).then(({ answers }) => {
+      draft.five = answers; draft.fiveAsked = true; save();
+      live.textContent = AQ.FRAME.answered();
+      afterFive();
+    });
+  }
+  function afterFive() {
+    if (draft.path === 'explore' || draft.read?.source === 'ai') runPlan(); else goPlan();
   }
   let planning = null;                              // { ctl, quickT } while the AI makes the plan (explore)
   function stopPlanning() { wl.classList.remove('is-reading'); if (!planning) return; clearTimeout(planning.quickT); planning.ctl.abort(); planning = null; }
@@ -1192,24 +1264,30 @@ export function mount(root, ctx) {
   /** have / start: the read already holds the five (one AI call, or the local read) */
   function goPlan() {
     const r = draft.read; if (!r) return;
+    if (!draft.fiveAsked) { draft.plan = null; save(); show('plan'); renderPlan(); return; }
     draft.plan = { source: r.source, actions: (r.actions || []).slice(0, 5) };
     if (draft.plan.actions.length < 5) draft.plan.actions = fiveOf(draft.plan.actions, localPlan().actions);
     save(); renderPlan(); show('plan');
   }
   /** explore: after a pick (or "keep all three"), the five for that business */
-  async function runPlan() {
+  async function runPlan({ again = false } = {}) {
+    const keep = again && planning && planHost.querySelector('conroy-thinking');
     stopPlanning();
     const local = localPlan();
-    draft.plan = null;
-    renderPlan();
-    show('plan');
-    setMark('thinking');
+    if (!keep) {
+      draft.plan = null;
+      renderPlan();
+      show('plan');
+    }
     wl.classList.add('is-reading');
     const my = { ctl: new AbortController(), quickT: 0 };
     planning = my;
-    my.quickT = setTimeout(() => { if (planning === my) planHost.querySelector('[data-quick-plan]')?.removeAttribute('hidden'); }, 4000);
+    my.quickT = setTimeout(() => { if (planning === my) planHost.querySelector('[data-quick-plan]')?.removeAttribute('hidden'); }, keep ? 0 : 4000);
     const m = pickedMatch();
     const r = await ask({ system: systemPrompt(), input: planInput(draft, m, draft.read?.matches || []), json: true, business: false, signal: my.ctl.signal, tier: 'quick', timeout: 20000 });
+    if (planning !== my) return;
+    const tb = planHost.querySelector('conroy-thinking');
+    if (tb) { tb.step = 2; await tb.done(); }
     if (planning !== my) return;
     clearTimeout(my.quickT); planning = null;
     const ai = r && typeof r === 'object' ? actionsFrom(r.actions) : [];
@@ -1224,16 +1302,19 @@ export function mount(root, ctx) {
     live.textContent = t('Your plan is ready.');
   }
   function renderPlan() {
-    planLede.textContent = planLedeText();
     const p = draft.plan;
+    if (!p && !draft.fiveAsked && !planning) { fiveCard(); return; }
+    planLede.textContent = planLedeText();
     if (!p) {
       more.hidden = true;
       planHost.innerHTML = `
-        <div class="card card--neural wl-read__card is-thinking">
-          <div class="wl-read__who"><conroy-mark size="44" state="thinking"></conroy-mark><p class="wl-read__status"><span class="neural-text">Making your plan…</span></p></div>
+        <div class="card card--neural wl-read__card is-thinking" aria-busy="true">
           <div class="wl-read__skel">${ui.skeleton('text', 5)}</div>
           <button class="btn btn--quiet btn--sm wl-read__quick" type="button" data-quick-plan hidden>Use my quick plan instead</button>
         </div>`;
+      // A12: the 88 px brain with the plan's real steps (the answers are read at once; then the Smart pick; then the order)
+      planHost.firstElementChild.prepend(createThinking({ size: 'medium', px: 88, label: t('Making your plan…'), steps: STEPS.plan(), step: 1,
+        slowAfter: 15, className: 'wl-read__tb', onRetry: () => runPlan({ again: true }) }));
       return paintFoot();
     }
     more.hidden = false;
@@ -1249,6 +1330,7 @@ export function mount(root, ctx) {
           </div>
         </li>`;
   }).join('')}</ol>
+      ${fiveBased()}
       <p class="wl-read__src">${icon('target', { size: 16 })}<span>${p.source === 'local' ? `<span>A quick plan made on this device.</span> ` : ''}<span>It becomes Conroy’s plan on your Home screen: To do, Doing, Done.</span></span></p>`;
     paintExtras();
     paintFoot();
@@ -1477,7 +1559,9 @@ export function mount(root, ctx) {
     if (ulBtn.getAttribute('aria-busy') === 'true') return;
     if (unlockIsOn()) { unlockDisable(); paintUnlock(t('Off. You can switch it on any time in Account.')); return; }
     if (!ul.available) { paintUnlock(ulDefault()); ui.announce(ulDefault()); return; }
+    // A14: the wait is on the person (the phone's own prompt): the calm idle emblem with the words, never a pulse (TB-4)
     ulBtn.setAttribute('aria-busy', 'true');
+    ulSub.replaceChildren(idleWait({ label: t('Follow the prompt on your phone'), announce: 'off' }));
     const r = await unlockEnable();
     ulBtn.removeAttribute('aria-busy');
     if (!root.isConnected) return;
@@ -1528,9 +1612,9 @@ export function mount(root, ctx) {
       msg.textContent = t('Type an email like name@example.com.'); msg.dataset.tone = 'bad';
       input?.focus(); return;
     }
-    saving = true; next.setAttribute('aria-busy', 'true');
-    const r = await pin.set(newPin, { email: input.value });
-    saving = false; next.removeAttribute('aria-busy');
+    saving = true;
+    const r = await withThinking(pin.set(newPin, { email: input.value }), { host: next, label: t('Saving…'), swap: nextLabel });   // A15
+    saving = false;
     if (!root.isConnected) return;
     if (!r.ok) { msg.textContent = t(r.message || "That didn't work. Try again."); msg.dataset.tone = 'bad'; return; }
     newPin = '';
@@ -1590,9 +1674,9 @@ export function mount(root, ctx) {
     if (pwOff || !pwBox) return finish();
     const c = pwBox.check();
     if (!c.ok) { pwBox.tried(); pwBox.say(t(c.message), 'bad'); pwBox.focus(); return; }
-    pwSaving = true; pwBox.busy(true); next.setAttribute('aria-busy', 'true'); next.classList.add('is-busy');
-    const prep = await password.prepare(pwBox.value, { names: pwNames() });
-    pwSaving = false; next.removeAttribute('aria-busy'); next.classList.remove('is-busy');
+    pwSaving = true; pwBox.busy(true); next.classList.add('is-busy');
+    const prep = await withThinking(password.prepare(pwBox.value, { names: pwNames() }), { host: next, label: t('Saving…'), swap: nextLabel });   // A16 (the welcome mark stays idle)
+    pwSaving = false; next.classList.remove('is-busy');
     if (!root.isConnected || !pwBox) return;
     pwBox.busy(false);
     if (!prep.ok) {
@@ -1623,7 +1707,11 @@ export function mount(root, ctx) {
     // everything they wrote, whole (paragraphs kept): Account's "In their words" and every Conroy prompt read it
     const ind = clean(draft.industry);
     const about = [full(draft.path === 'explore' ? draft.love : draft.does), ind.length > 80 ? `${t('Industry')}: ${ind}` : ''].filter(Boolean).join('\n\n');
-    const base = { owner: owner || undefined, about, country: code, currency: countryInfo(code).currency, plan };
+    // the five-things card's business answers are kept as facts, so Conroy never asks them again (round 5 part B)
+    const facts = {};
+    Object.entries(draft.five || {}).forEach(([k, a]) => { if (a && a !== 'SKIPPED' && AQ.BANK[k]?.scope === 'B') facts[k] = { value: String(a.value).slice(0, 400), id: a.id || '', at: new Date().toISOString() }; });
+    const base = { owner: owner || undefined, about, country: code, currency: countryInfo(code).currency, plan, facts,
+      countryFrom: hasChosenCountry() ? 'chosen' : 'guess' };
     if (draft.path === 'explore') {
       const m = typeof draft.pick === 'number' ? r.matches[draft.pick] : null;
       if (m) {
@@ -1638,7 +1726,8 @@ export function mount(root, ctx) {
     // no name given: a working name from their idea, else from the industry, else a default one (with their name if we have it)
     const typed = clean(draft.name);
     const indName = clean(industry).replace(/[.!]+$/, '');
-    const work = typed ? '' : workingName(draft.does) || (indName && words(indName) <= 4 && indName.length <= 32 ? ucfirst(t('{thing} business', { thing: lcfirst(indName) })) : '');
+    // B24: a working name only when they asked for one ("Not yet, suggest one"); otherwise the default name, never a made-up one
+    const work = typed || draft.nameChoice !== 'suggest' ? '' : workingName(draft.does) || (indName && words(indName) <= 4 && indName.length <= 32 ? ucfirst(t('{thing} business', { thing: lcfirst(indName) })) : '');
     const name = typed || work || (owner ? (stage === 'starting' ? t('{name}’s new business', { name: owner }) : t('{name}’s business', { name: owner })) : '');
     const nameFrom = typed ? 'owner' : work ? 'idea' : 'default';
     // product: what they sell, read from their words ("I want to start a candle business" → "candles"; '' when unclear):
@@ -1691,6 +1780,9 @@ export function mount(root, ctx) {
     const mayStore = created || (pwId === accounts.current().id && !needsLockNow() && !password.isSet(pwId));
     const pwOn = isCRM && !!pw && mayStore && password.store(pw, { accountId: pwId, email: clean(C.email) });
     rememberOnboarding(p);
+    // the five-things answers go into Conroy's Brain too, like every card's (B-07): "Saved to Conroy's Brain", with Undo
+    const fiveSaved = !isCRM && draft.five && Object.values(draft.five).some(a => a && a !== 'SKIPPED')
+      ? AQ.save(p, draft.five, { job: 'plan.five_things', keys: FIVE_KEYS(), vars: {} }) : null;
     ui.store.remove(DRAFT);
     draft.path = ''; draft.acct.email = '';          // the cleanup must not save it again
     glint(); ui.haptic([10, 40, 16]);
@@ -1700,10 +1792,12 @@ export function mount(root, ctx) {
     }
     if (addMode) {
       ui.toast(t('Added {name}. It’s your active business now.', { name: p.name }), { tone: 'success', icon: 'check' });
+      AQ.savedToast(p, fiveSaved);
       return goBack();
     }
     if (acctMode) ui.toast(created ? t('Your new account is open: {email}', { email: acc?.email || '' }) : t('Added {name}. It’s your active business now.', { name: p.name }), { tone: 'success', icon: 'check' });
     else if (pinOn) ui.toast(t('Your app PIN is on.'), { tone: 'success', icon: 'lock' });
+    AQ.savedToast(p, fiveSaved);                    // toasts stack: "Saved to Conroy's Brain" (with Undo) shows as well
     ctx.navigate('#home');
   }
   /** CHANGES §10: what the person told Conroy here becomes the first things in Conroy's Brain (their own words, all of them:

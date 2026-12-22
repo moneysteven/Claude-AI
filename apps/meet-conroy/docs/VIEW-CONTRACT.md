@@ -104,7 +104,8 @@ to `"<title> · Meet Conroy"`, runs `ui.reveal(root)` for your `[data-reveal]` e
 | `t(str, named)`, `lang` | round 2: translate a string you build in code (toasts, aria text) · the language code in use (§14.4) |
 
 Rules: **exactly one `<h1>` per view.** Build your DOM with template strings and `esc()` any data you insert.
-Long work → show skeletons (`ui.skeleton('card', 2)`), never a blank spinner. Clean up everything you start.
+Long work → the Thinking Brain (§17, `js/thinking.js`) with plain words, over skeletons where the layout is known
+(`ui.skeleton('card', 2)`), never a blank spinner. Clean up everything you start.
 
 ---
 
@@ -1148,3 +1149,135 @@ confirm, cancel, danger, icon, guard })` → `Promise<boolean>` (guard: true clo
 `tools/qa-money-b.js` (Build B) when it exists; `--r2=money-fix` runs `tools/qa-money-fix.js` (fix batch 1, one check
 per review finding). `#money` is in every route × width pass and in the string crawl.
 
+---
+
+## 17. Round 5: the Thinking Brain, every wait (BUILD-BRIEF-preview-round5.md part A, design-2026-12-22/thinking-brain.md)
+
+One mark for "Conroy is working": the gold C with its brain pulsing once every 1.6 s, the same beat on every brain on
+the page, and plain words read once. Import from `js/thinking.js`; never build your own spinner or pulse.
+
+```js
+import { createThinking, withThinking, idleWait, WORDS, STEPS } from '../thinking.js';
+// a place of its own (a card, a panel, a whole screen): small 24 px beside words, medium 64-80 px, large 132-160 px
+const tb = createThinking({ size: 'medium', label: WORDS.researching(), steps: STEPS.research(), step: 1,
+  slowAfter: 20, onRetry: () => run({ again: true }) });   // also: px, labelHidden, announce: 'off', progress, delay
+host.setAttribute('aria-busy', 'true'); host.prepend(tb);
+tb.step = 2; tb.progress = .4;                              // real progress only, it never goes back
+await tb.done();                                            // it fades (done({ glint: true }): a short gold glint first); or tb.fail(words)
+// a control (Save, Send): the button gets aria-busy and a 20 px brain; swap: the label element shows the words
+await withThinking(save(), { host: button, label: WORDS.saving(), swap: button.querySelector('span') });
+// no place on screen (opening storage, fonts): the small floating status, only if it takes over 300 ms
+await withThinking(work(), { label: WORDS.ready() });
+// the wait is on the person (Face ID, fingerprint, recording): the calm idle emblem, never a pulse (TB-4)
+msg.replaceChildren(idleWait({ label: WORDS.prompt() }));
+```
+
+- **The 300 ms rule:** nothing shows for a wait under a third of a second (`delay`, default 300); once shown, at least
+  600 ms, then a 0.2 s fade. Only when the person waits on Conroy: never in front of something they asked for.
+- **Slow:** after `slowAfter` seconds (20 by default; 15 for the Welcome read and plan and the notes summary, 17 for the
+  design maker) the words become "This is taking longer than usual." with [Try again] when you give `onRetry`; Try
+  again starts exactly one new attempt. Fires a `slow` event. `'off'` for real, measured progress. Never later than 5 s
+  before the wait's own limit (ask() gives up at 25 s by default). With `onRetry`, no connection shows "You're offline.
+  I'll try again when you're back online." and it tries again by itself once back online.
+- **Every Smart wait gets Try again**, through `retryable()`: one AbortController per attempt under the screen's own
+  stop (Stop, closing the sheet, leaving), so Try again aborts the attempt in flight and runs it once more:
+
+  ```js
+  const tries = retryable(stopCtl.signal);
+  box.append(createThinking({ size: 'small', label: t('Conroy is writing…'), slowAfter: 20, onRetry: tries.retry }));
+  const text = await tries.run(signal => ask({ system, input, signal }));
+  // where a lit <conroy-mark> is the brain (Account A40, the Auto Post idea A46), slowWatch() adds the same words and button
+  const end = slowWatch({ say: w => { note.textContent = w; }, box: card, slowAfter: 20, onRetry: tries.retry }); … end();
+  ```
+
+  Done today: the chat answer (A7), the Welcome read and plan (A11, A12), the money card's loading (A8: js/money.js is
+  asked for again), Storefront "Write it for me" and product ideas (A26, A28), the notes summary (A39), the Account
+  read-back (A40), the design maker (A42), Auto Post "Write it for me" and the idea card (A45, A46). Two waits keep
+  the slow words with no Try again, on purpose: the emailed code check (A21: checking the same code again would count
+  as another try against the code's limit; "Send it again" is the way out) and "Download all my data" (A37: the ZIP is
+  packed on this device, so there is nothing to ask for again; slow only after 20 s with no new file packed).
+- **Words:** `WORDS.*` and `STEPS.*` only (all through `t()`, in all 19 languages). The research steps are the one list
+  for parts B and D. Status text is announced once (`role="status"`, polite); put `announce: 'off'` on a brain inside
+  a region that already speaks, so it is not heard twice.
+- **Every `aria-busy` area holds a brain** (`conroy-thinking`, a thinking `<conroy-mark>`, a preparing Download button)
+  or is a busy control with words. Off screen, a brain pauses and joins the beat again when it comes back.
+- **Reduced motion:** a 3.2 s opacity fade only (no scale, no rings, no hard flash); the words always show. A brain
+  comes and goes with a .4 s fade (`FADE_SLOW`), never on or off in one frame, and the 300 ms rule still holds (the
+  Download button's brain shows nothing for a quick download, then cross-fades with the arrow).
+- **`<conroy-mark>`:** under 100 px in `state="thinking"` it uses the same CSS light; 100 px and up the canvas breathes
+  on the beat. `syncBeat(el)` (js/orb.js) and `joinBeat(el)` (js/thinking.js) set `--tb-sync` from the page clock.
+- Demo: `docs/kit.html` "Thinking Brain". **Checks:** `node tools/qa.js --r2=round5-a` (tools/qa-round5-a.js).
+
+## 18. Round 5: asking before guessing (BUILD-BRIEF-preview-round5.md part B, design-2026-12-22/ask-first.md)
+
+When a job needs a fact Conroy does not have (a price, who it is for, the day, the country, the budget) and a wrong
+guess would change the result, ask first with one question card. Import from `js/ask.js`; never write your own
+question form, and never ask in plain chat text.
+
+```js
+import * as AQ from '../ask.js';
+// what the job needs that the profile, Conroy's Brain and the words already typed do not give (null: nothing to ask)
+const plan = AQ.needed('mkt.post', { profile: biz, text: typed, ctx: { keys: ['biz.open_days', 'biz.post_where'], vars: { day } } });
+if (plan) {
+  plan.button = tr('Make it');                       // optional: the screen's own words for the main button
+  const { answers, form } = await AQ.card(host, plan, { signal: ctx.signal, sample: isSample });   // a <div class="ask"> inside a form
+  const res = AQ.save(biz, answers, plan); AQ.savedToast(biz, res);                  // business facts → the profile + Brain
+  AQ.markDone(form); form.insertAdjacentHTML('beforeend', AQ.basedOnHTML(AQ.usedFrom(plan, answers)));
+}
+// "just do it" in the words: no card; say what was used instead ("I used: … Change any of these before you confirm.")
+if (AQ.justDoIt(typed)) line = AQ.usedLine(['US$40', t('one payment')]);   // plain labels of what Conroy chose
+```
+
+- **The card:** 1 to 3 questions from `AQ.BANK` (word for word as ask-first.md 3 and 5.3), at most 6 taps on a pick-one
+  question and 8 on a pick-all one, and always "Type my own" and "Skip, use your best judgement". The main button says
+  what it does ("Write it", "Make the link", "Start research") and works with nothing answered. Under it the "Then I'll
+  …" line (`aria-live="polite"`) and "I'll remember your answers about the business, so I don't ask again."
+- **After the card:** the finished result, never a list of options to choose from, with a "Based on:" line where each
+  fact is marked (you said), (your usual) or (my choice). A skipped price is written [YOUR PRICE], never made up.
+- **Remembered:** business facts are saved on the profile and in Conroy's Brain and are not asked again; a saved price,
+  offer or hours is re-confirmed after 90 days ("Still {price}?"). Skipping a whole card twice for the same kind of job
+  turns asking off for that kind (never money or legal jobs); the person can turn it back on in Memory.
+- **Research** (`research.*`) asks first, shows "This uses about {amount} of your plan. Nothing is used until you tap
+  Start research." (the caps: a quick look 5 searches and 5 pages, full research 20 and 20), then the medium brain with
+  the research steps, then the seven headings. Rules and tax add the legal line.
+- **Where it shows:** in chat the card is Conroy's answer (`showCard`); a tall card opens at its first question. On a
+  screen, `AQ.card()` mounts it where the person tapped and brings its first question into view.
+- **Reduced motion:** the card fades in over 0.6 s (opacity only). Taps are at least 44 px.
+- **Checks:** `node tools/qa.js --r2=round5-b` (tools/qa-round5-b.js).
+
+## 19. Round 5: Run my business (BUILD-BRIEF-preview-round5.md part D, design-2026-12-22/business-os.md)
+
+`#run` is the owner's desk (route `run`, tab Home, Back Home; `js/views/run.js`, `css/views/run.css`). Its screens
+are sub-views of the one route, by `view`:
+
+| Hash | What |
+|---|---|
+| `#run` | The one thing now (gold card), this week, the hand-offs summary, the nine departments in order (Next badge), results, Show me once, the owner's ready jobs; for the sample also Month check and Your quarter (PDFs) and Team check-in (Sample + Preview). |
+| `#run?view=week[&run=1]` | Check my week. The sample runs the medium brain with its four steps; any other business answers part B's card for `owner.week`, then "Tell me your week" (typed or pasted, sorted on the device). |
+| `#run?view=board` | The Hand-offs board: To start, Trying, Running, Working well, Our way, Stopped. Move (a sheet), Remove from the board (Undo). No sliding motion. |
+| `#run?view=next` | Plan my next week. Protected time first; each day's protected time is one line in that day's Daily Target (Home). "Book my week" is Preview. |
+| `#run?view=guide[&id=…\|&note=…]` | Show me once: a "Quick guide" from a Smart Note (Smart Notes has "Make a guide from this") or typed steps. A made guide is saved for the business (`run-guides-<biz>`, ids `mg-…`), so `&id=` opens it again, it shows in its department's Guides, a board card of the same name links to it, and [Give it to a person] takes that guide (the OS-07 [Hide these] check runs for it). |
+| `#run?view=dept&id=<dept>[&focus=needs]` | A department: Conroy handles · Ready jobs · Guides. Departments: comms, care, sales, finance, marketing, content, ops, hr, build. `&focus=needs` (the hub's "Check them") opens Communications at its drafts: each reads in full, with [Send as is] [Change] (Preview). |
+| `#run?view=friday` | This week's results. Its first card's first line is the Friday question; Home shows the same card on Fridays only. |
+| `#run?view=numbers` | The numbers page (eyebrow Insights). It is the only numbers page: never add a second KPI screen. "Ask Conroy about this" adds `&num=<k>`, and the sample chat answers from that row (`numberLabel`, `numberSentence` exported from run.js), never the day's target. |
+
+- **Sample and Preview:** every card with a sample figure carries the Sample pill (or sits in a section whose heading row
+  does); every PDF passes `sample` so it prints SAMPLE DATA. Anything the real app would connect to (calendar, inbox,
+  booking, sending, photos, staff answers) says "Preview: in the real app" and does nothing. Never "Connected",
+  "Synced" or "Live" on preview data.
+- **Ready jobs** are one catalogue with part B's: `AQ.OS_JOBS` in `js/ask.js` (`AQ.jobsOf(dept)` lists a department's).
+  A row links to `#conroy?job=<key>`: Conroy's chat shows the owner's ask, then part B's card (only what is missing, at
+  most 3 questions), then one result card (Sample in the preview). `another: true` jobs (a script, an ad, a video idea)
+  put "Make another" under it. `research: true` runs "Researching your field…" with the research steps first.
+- **Give it to Conroy** opens "When this happens" with a test run that sends nothing; [Turn it on] says "In the real
+  app". **Give it to a person** adds a task to a person in the CRM (`crm.addRow(biz.id, 'tasks', …)`, with Undo); for
+  someone outside the app, the guide's customer names and phone numbers are found first, with [Hide these] [Keep them].
+- **The Business profile** is the "Your business" tab in Conroy's Brain (`#brain?tab=business`, `brain.profile(bizId)`
+  over about, goals, customers, offers, preferences, decisions), never a new page or a second store.
+- **Words:** plain names exactly as the brief's D.3; never a D.6 phrase; Conroy never offers ("Want me to…").
+- **State** stays on the device, per business: `run-board-<biz>`, `run-week-<biz>`, `run-friday-<monday>-<biz>`, `run-guides-<biz>`.
+  Checking the week again replaces only the week-made cards still in To start; a card the owner moved stays, and a line
+  that matches a card already on the board is not added twice. After Move, Remove or "Sum it up for me" the focus goes to
+  the card, the next card or the column heading, or the summary: never the page. Ready job `owner.week` opens
+  `#run?view=week&run=1`; heavy jobs (`research: true`) show the usage line and "Start research".
+- **Checks:** `node tools/qa.js --r2=round5-d` (tools/qa-round5-d.js).

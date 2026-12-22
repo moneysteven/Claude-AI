@@ -21,7 +21,8 @@
 //   brain.gather(businessId, { query, thread }) → { facts, relevant, past, text }  (what an answer will use)
 //   brain.startRun / step / endRun / currentRun / runs / STAGES  (what Conroy is processing: tap the brain to see it)
 //   await brain.learnFrom({ businessId, userText, conroyText, source })  → [saved records]   (AI, else a local reader)
-//   brain.heuristicExtract(text)          → [{ topic, title, text }]  the local reader (no AI)
+//   brain.heuristicExtract(text)          → [{ topic, title, text }]  the local reader (no AI); prices are not kept here
+//   brain.priceMention(text)              → { price, product } | null  (the chat asks before remembering it, B21)
 //   brain.exportMarkdown(businessId)      → Markdown of the whole Brain (for TXT / MD / PDF downloads)
 //   document.addEventListener('mc:brain', e => e.detail)   // { type: 'add'|'merge'|'update'|'forget'|'restore'|'clear'|'toggle', id, businessId }
 //
@@ -46,6 +47,13 @@ export const TOPICS = [
 ];
 const TOPIC_IDS = new Set(TOPICS.map(t => t.id));
 export const topicInfo = id => TOPICS.find(t => t.id === id) || TOPICS[0];
+/** The Business profile (round 5 part D, OS-09): "Your business" in Conroy's Brain, the same memory seen as a profile.
+ *  It is a view over these topics, never a second store: what Conroy knows lands here as you tell it. */
+export const PROFILE_TOPICS = ['about', 'goals', 'customers', 'offers', 'preferences', 'decisions'];
+export function profile(businessId) {
+  const all = list(businessId);
+  return PROFILE_TOPICS.map(id => { const tp = topicInfo(id); return { topic: id, title: tp.title, hint: tp.hint, icon: tp.icon, items: all.filter(r => r.topic === id) }; });
+}
 
 /* ------------------------------------------------------------------ storage */
 let mem = null;
@@ -131,6 +139,12 @@ export function forget(id) {
   if (i < 0) return () => {};
   const [r] = s.items.splice(i, 1);
   write(); emit({ type: 'forget', id, businessId: r.businessId });
+  // "For posts, go ahead without asking." taken out of Memory: asking is back on, and two new skips turn it off again
+  // (js/ask.js counts them in 'mc-ask-skips'; round 5 B-06)
+  const ref = String(r.source?.ref || '');
+  if (ref.startsWith('ask-go:')) {
+    try { const sk = JSON.parse(localStorage.getItem('mc-ask-skips') || '{}') || {}; delete sk[`${r.businessId}|${ref.slice(7)}`]; localStorage.setItem('mc-ask-skips', JSON.stringify(sk)); } catch (e) {}
+  }
   let done = false;
   return () => { if (done) return; done = true; read().items.push(r); write(); emit({ type: 'restore', id, businessId: r.businessId }); };
 }
@@ -357,8 +371,33 @@ export const currentRun = businessId => { seedSampleRuns(); return runs(business
 export const EXTRACT_PROMPT = `You are the memory of Conroy, an AI business partner. Read the latest exchange between the owner and Conroy and pull out ONLY facts worth remembering for later conversations: goals and plans, customers and what they like, products/services and prices, money and numbers, suppliers and partners, dates, hours and deadlines, ideas, decisions, and how the owner likes things done. Skip small talk, questions with no answer, and anything Conroy only suggested that the owner did not agree to. Keep each fact short, specific and in the owner's own terms (keep names, prices, currencies and numbers exactly). Never invent anything.
 Answer with JSON only: {"memories":[{"topic":"about|goals|customers|offers|money|suppliers|dates|ideas|decisions|preferences","title":"2 to 6 words","text":"one sentence"}]} — an empty list when there is nothing worth keeping.`;
 
+// A price said in chat is never saved silently (round 5 B21, ask-first.md 5.3): the chat offers one tap instead,
+// "Remember {price} as your price for {product}?" [Yes] [No] (priceMention below, js/ask.js rememberPrice).
+const PRICE_RX = /\b(?:J\$|US\$|JMD|USD)\s?\d[\d,]*(?:\.\d+)?|(?:^|[^\w$])\$\s?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*\s?(?:dollars|bucks)\b/i;
+// A question or a what-if is never a price they state as theirs ("If I sell something for US$20, how much do I get?",
+// "How much is the fee if I sell at US$50?", "Is US$9 too low for my cake?"): no chip for those (review R-1).
+const ASKING_RX = /^\s*(?:if|what|whats|what's|how|should|would|could|can|is|are|do|does|did|why|when|which|will|suppose|wah|weh|how much)\b/i;
+const WHATIF_RX = /\?|\bif (?:i|we|mi|wi|you|u)\b|\bwhat if\b|\bhow much\b|\btoo (?:low|high|much|little|cheap|dear|expensive)\b|\b(?:is|would|does|will) (?:that|it|this) (?:be |sound )?(?:ok|okay|right|fair|good|enough|work)/i;
+const PRODUCT_LEAD = /^(?:if|what|whats|what's|how|should|would|could|can|is|are|do|does|did|why|when|which|will|suppose|wah|weh)\b/i;
+/** "the rum cake is J$2,500" → { price: 'J$2,500', product: 'the rum cake' } | null (a price someone states as theirs) */
+export function priceMention(text) {
+  const s = String(text || '');
+  if (/\b(made|make|mek|earned|sold|sales (?:were|was|today|this)|took in|profit|owe|owes|paid me|lost|spent|rent|loan|borrow|cost me|costs me|bought|balance|withdraw|refund|link|invoice|receipt)\b/i.test(s)) return null;
+  if (ASKING_RX.test(s) || WHATIF_RX.test(s)) return null;
+  // a fee is Whop's or the seller fee unless they say it is theirs ("my consultation fee is US$40")
+  if (/\bfees?\b/i.test(s) && !/\b(?:my|our|mi|wi)\s+(?:[a-z]+\s+){0,2}fee\b/i.test(s)) return null;
+  const m = PRICE_RX.exec(s); if (!m) return null;
+  const price = m[0].replace(/^[^\w$]+/, '').replace(/[,.]+$/, '').trim();
+  const pm = /(?:^|\b)(?:my|the|our|a|di|mi)?\s*([a-z][\w' -]{1,40}?)\s+(?:is|are|costs?|for|=|at|sells? for)\s*$/i.exec(s.slice(0, m.index));
+  const pm2 = /^\s*(?:for|per|each)\s+(?:a|an|the|one)?\s*([a-z][\w' -]{1,40}?)(?:[.,!?]|$)/i.exec(s.slice(m.index + m[0].length));
+  const tidy = x => String(x || '').replace(/^(?:i|we|mi|wi)\s+(?:sell|charge|do)\s+(?:my|our|the|di|mi)?\s*/i, '')
+    .replace(/^(?:price of|price for|charge for|charge)\s+/i, '').replace(/^(?:.*\b)?(?:the |my |our )?price$/i, '')
+    .replace(/^(?:the |my |our )?(?:fee|rate|charge|cost)$/i, '').replace(/\s+(?:fee|rate|charge)$/i, '').trim();
+  const product = tidy(pm && pm[1]) || tidy(pm2 && pm2[1]);
+  if (PRODUCT_LEAD.test(product)) return null;
+  return /\bprice|charge|cost|sell|\bis\b|for\b/i.test(s) ? { price, product } : null;
+}
 const RX = [
-  { topic: 'offers', re: /\b(?:J\$|US\$|\$|JMD|USD)\s?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*\s?(?:dollars|bucks)\b/i, title: 'Price mentioned' },
   { topic: 'goals', re: /\b(?:i|we)\s+(?:want|plan|hope|need|am going|'m going|wanna|a go|ago)\s+to\b|\bmy goal\b|\btarget\b/i, title: 'A goal' },
   { topic: 'suppliers', re: /\b(?:supplier|distributor|wholesale|vendor|bulk)\b/i, title: 'Supplier note' },
   { topic: 'dates', re: /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next week|deadline|due|by the|\d{1,2}(?::\d{2})?\s?(?:am|pm))\b/i, title: 'Date or time' },
@@ -401,6 +440,8 @@ export async function learnFrom({ businessId, userText = '', conroyText = '', so
     if (ans && Array.isArray(ans.memories)) found = ans.memories;
   } catch (e) {}
   if (!found) found = heuristicExtract(userText);
+  // prices are offered as a one-tap chip in the chat, never saved here without asking (B21)
+  found = found.filter(m => !(m && PRICE_RX.test(`${m.title || ''} ${m.text || ''}`) && (m.topic === 'offers' || m.topic === 'money')));
   return found.slice(0, 5).map(m => remember({ businessId, topic: m.topic, title: m.title, text: m.text, source })).filter(Boolean);
 }
 

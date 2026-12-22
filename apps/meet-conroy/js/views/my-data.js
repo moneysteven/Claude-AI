@@ -26,6 +26,7 @@ import { DEMO as DEMO_DATA, jaToday } from '../data.js';
 import * as crm from '../crm.js';
 import * as accounts from '../accounts.js';
 import * as money from '../money.js';
+import { createThinking } from '../thinking.js';
 
 export const meta = { title: 'Download all my data' };
 
@@ -286,11 +287,15 @@ export async function mount(root, ctx) {
   };
   showEstimate();
 
+  let tb = null;                                  // A37: the medium brain in the middle of the ring while it packs
   const setRing = p => {
     val.style.strokeDasharray = `${(C_LEN * p).toFixed(2)} 100`;
     pct.textContent = Math.round(p * 100);
     prog.setAttribute('aria-valuenow', Math.round(p * 100));
+    if (tb) tb.progress = p;                     // real progress (a new file packed) resets its 20 s slow clock
   };
+  const brainOff = () => { tb?.done(); tb = null; };
+  ctx.onCleanup?.(brainOff);
   setRing(0);
 
   /* ---------------------------------------------------------------- the switch */
@@ -319,6 +324,12 @@ export async function mount(root, ctx) {
     const my = ++run;
     md.dataset.state = 'building'; md.classList.remove('is-ready');
     heading.textContent = 'Packing it up…';
+    brainOff();
+    // slow only after 20 s with no new file packed (each packed file is real progress); no Try again: the ZIP is packed on
+    // this device, so there is nothing to ask for again (docs/VIEW-CONTRACT.md section 17)
+    tb = createThinking({ size: 'medium', px: 56, label: t('Getting it ready…'), labelHidden: true, announce: 'off', slowAfter: 20, delay: 0, className: 'md-ring__tb' });
+    tb.addEventListener('slow', () => { if (my === run && alive) nowEl.textContent = t('This is taking longer than usual.'); });
+    root.querySelector('.md-ring__mid').prepend(tb);
     prog.hidden = false; setRing(0);
     act.innerHTML = ''; foot.textContent = 'You can keep using the app while it packs.';
     sw?.setAttribute('aria-disabled', 'true');
@@ -365,10 +376,12 @@ export async function mount(root, ctx) {
       const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip', compression: 'DEFLATE', compressionOptions: { level: 6 } },
         m => { if (alive && my === run) setRing(0.78 + 0.22 * (m.percent / 100)); });
       if (!alive || my !== run) return;
+      brainOff();
       ready(blob, Object.values(zip.files).filter(f => !f.dir).length);
     } catch (e) {
       console.error(e);
       if (!alive || my !== run) return;
+      brainOff();
       md.dataset.state = 'error'; heading.textContent = "Couldn't finish";
       prog.hidden = true;
       foot.textContent = 'Something stopped the download from being made. Check your connection and try again.';

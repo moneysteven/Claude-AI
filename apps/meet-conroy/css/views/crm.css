@@ -40,6 +40,15 @@
 .v-crm .crm-hero__title{font-size:clamp(2.1rem,10vw,4rem);line-height:1.02}
 .v-crm .crm-hero__title .mask{padding-bottom:.08em;margin-bottom:-.08em}
 
+/* "Who leads this department?" (B46, review R-3): one question card at a time above the chart, then what it used */
+.v-crm .crm-lead[hidden]{display:none}
+.v-crm .crm-lead__card{display:flex;flex-direction:column;gap:12px;max-width:44rem;min-width:0}
+.v-crm .crm-lead__dept{font:800 var(--small)/1.3 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--gold-text);overflow-wrap:anywhere}
+.v-crm .crm-lead__done{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.v-crm .crm-lead__done li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
+.v-crm .crm-lead__done .ask-based{margin:0}
+.v-crm .crm-lead__card .ask{margin:0}
+
 /* "View as" banner */
 .v-crm .crm-viewing{display:flex;flex-direction:column;gap:12px}
 .v-crm .crm-viewing__who{display:flex;align-items:center;gap:14px;min-width:0}

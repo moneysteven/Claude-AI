@@ -46,6 +46,7 @@ import * as accounts from '../accounts.js';
 import * as crm from '../crm.js';
 import { rulesFor } from '../advice.js';
 import { themeTilesHTML, wireThemeTiles } from '../theme-tiles.js';
+import { idleWait, retryable, slowWatch } from '../thinking.js';
 
 export const meta = { title: 'Account', remountOnBusiness: false };
 
@@ -459,9 +460,15 @@ export async function mount(root, ctx) {
       if (!x.does && !x.industry && !x.about) { note.hidden = false; note.textContent = 'Add what it does first, then I can read it.'; f.does.focus(); return; }
       ctl?.abort(); ctl = new AbortController();
       go.disabled = true; go.querySelector('.neural-text').textContent = t('Reading it…');
-      out.classList.add('is-busy'); note.hidden = true; mark.state = 'thinking';
+      out.classList.add('is-busy'); note.hidden = true; mark.state = 'thinking';   // A40: the account mark is the brain (CSS light)
+      const my = ctl;
+      // 20 s (ask() gives up at 25 s): "This is taking longer than usual." with Try again (one new attempt), the offline
+      // words when there is no connection (thinking-brain.md 3.4)
+      const tries = retryable(my.signal);
+      const endSlow = slowWatch({ say: w => { if (ctl === my && go.disabled) { note.hidden = false; note.textContent = w; ui.announce(w); } }, box: note.parentElement, slowAfter: 20,
+        onRetry: () => { note.hidden = true; tries.retry(); } });
       const k = listKey();
-      const r = await ask({
+      const r = await tries.run(signal => ask({
         system: 'You are Conroy, a warm, sharp business best friend for small-business owners in Jamaica, the Caribbean and beyond. The person just updated '
           + `their business details. Say back in one short, plain sentence what you understood about the business${k === 'focus' ? ', then the three things you will help with first' : k === 'firstSteps' ? ', then the first three small steps to start it' : ''}. `
           + 'Use only what they wrote. Never invent prices, numbers, reviews or places.\n\n'
@@ -470,8 +477,9 @@ export async function mount(root, ctx) {
         input: `Business details:\n- Name: ${x.name || '(none yet)'}\n- Stage: ${business.stageLabel(x.stage)}\n- What it does: ${x.does || '(not given)'}\n`
           + `- Industry: ${x.industry || '(not given)'}\n- Area: ${x.area || '(not given)'}\n- In their words: ${x.about || '(not given)'}\n\n`
           + `Answer as JSON: {"summary": "one sentence"${k ? `, "${k}": ["short item", "short item", "short item"]` : ''}}`,
-        json: true, business: false, signal: ctl.signal,
-      });
+        json: true, business: false, signal,
+      }));
+      endSlow();
       if (!s.layer.isConnected) return;
       go.disabled = false; go.querySelector('.neural-text').textContent = t('Read it again');
       out.classList.remove('is-busy');
@@ -815,7 +823,8 @@ export async function mount(root, ctx) {
     const sure = await confirmLock();
     if (!root.isConnected) return;
     if (!sure) { sw.removeAttribute('aria-busy'); sw.focus({ preventScroll: true }); return; }
-    msg.textContent = t('Follow the prompt on your device…');
+    // A41: the wait is on the person (the device's own prompt): the calm idle emblem with the words, never a pulse
+    msg.replaceChildren(idleWait({ label: t('Follow the prompt on your device…'), announce: 'off' }));
     const r = await enable();
     sw.removeAttribute('aria-busy');
     if (!root.isConnected) return;

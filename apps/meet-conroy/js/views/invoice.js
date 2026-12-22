@@ -393,11 +393,11 @@ export async function mount(root, ctx) {
     ? (st.isNew
       ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>${keepAsWritten(t('I started this from {name}’s visit {when} (sample). Change anything you like.', { name: from.name, when: t(ago(from.last)) }), [from.name])}</p></div>`
       : late > 0
-        ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>This one is <strong class="tnum">${late} day${late === 1 ? '' : 's'}</strong> past due. Want me to draft a friendly reminder?</p><a class="btn btn--neural btn--sm iv-nudge__go" href="#conroy"><span class="neural-text">Ask Conroy</span></a></div>`
+        ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>This one is <strong class="tnum">${late} day${late === 1 ? '' : 's'}</strong> past due. Ask Conroy, and he’ll write a friendly reminder for it.</p><a class="btn btn--neural btn--sm iv-nudge__go" href="#conroy"><span class="neural-text">Ask Conroy</span></a></div>`
         : '')
     : (st.isNew && !st.edited
       ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>Here${curly("'s")} a clean invoice with your business on it. Who is it for, and what did you do?</p></div>`
-      : late > 0 ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>This one is <strong class="tnum">${late} day${late === 1 ? '' : 's'}</strong> past due. Want me to draft a friendly reminder?</p><a class="btn btn--neural btn--sm iv-nudge__go" href="#conroy"><span class="neural-text">Ask Conroy</span></a></div>` : '');
+      : late > 0 ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>This one is <strong class="tnum">${late} day${late === 1 ? '' : 's'}</strong> past due. Ask Conroy, and he’ll write a friendly reminder for it.</p><a class="btn btn--neural btn--sm iv-nudge__go" href="#conroy"><span class="neural-text">Ask Conroy</span></a></div>` : '');
 
   const remembered = () => { const v = store.get(K.items(biz), []); return (Array.isArray(v) ? v : []).filter(x => x && x.desc).slice(0, 8); };
   const chipsHTML = () => {

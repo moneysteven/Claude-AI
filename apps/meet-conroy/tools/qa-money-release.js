@@ -52,7 +52,7 @@ module.exports = async function moneyRelease(h) {
       await go(page, 'conroy');
       const say = async q => {
         const n = await page.$$eval('.v-conroy .cx-msg--conroy', l => l.length);
-        await page.fill('#cx-input', q); await page.keyboard.press('Enter');
+        await page.fill('#cx-input', q); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
         await page.waitForFunction(k => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > k && !document.querySelector('.v-conroy .cx-msg--conroy.is-thinking'), n, { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(500);
       };
@@ -164,7 +164,7 @@ module.exports = async function moneyRelease(h) {
     try {
       await go(page, 'conroy');
       const n = await page.$$eval('.v-conroy .cx-msg--conroy', l => l.length);
-      await page.fill('#cx-input', 'Send Tasha a receipt for 2 wigs and a cap'); await page.keyboard.press('Enter');
+      await page.fill('#cx-input', 'Send Tasha a receipt for 2 wigs and a cap'); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
       await page.waitForFunction(k => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > k && !document.querySelector('.v-conroy .cx-msg--conroy.is-thinking'), n, { timeout: 15000 }).catch(() => {});
       await page.waitForTimeout(600);
       const want = await page.evaluate(async () => { const { t } = await import('/js/i18n.js'); return [t('What'), t('How many'), t('Price each')]; });

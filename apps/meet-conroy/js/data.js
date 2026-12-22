@@ -174,11 +174,90 @@ function buildDemo() {
       { from: 'conroy', text: "Got you, Tasha. Here's a Sunday post you can use." ,
         draft: { caption: 'Silk Press Sunday is here. Sleek, shiny, swing-ready hair, every Sunday 10am to 4pm. Book your chair on WhatsApp. [YOUR PRICE]', media: 'promo-silk-press' } },
       { from: 'tasha', text: 'Nice! How much fi put fi di silk press?' },
-      { from: 'conroy', text: 'Your price list says J$4,500 for a silk press (sample). Want me to put that in the post?' },
+      { from: 'conroy', text: 'Your price list says J$4,500 for a silk press (sample). Say yes and I’ll put it in the post.' },
     ],
+
+    // What Conroy already knows about the sample salon (docs/design-2026-12-22/ask-first.md 5.2: it "knows almost
+    // everything", so it rarely asks; js/ask.js reads these like a real business's profile.facts). Saved today, so no
+    // price or hours is old enough to confirm again. It still asks "Which day?" where it used to assume Sunday (B13).
+    facts: Object.fromEntries([
+      ['biz.channels', 'WhatsApp, Instagram'], ['biz.post_where', 'Instagram, Facebook'], ['biz.post_time', 'Evening'],
+      ['biz.open_days', 'Tue, Wed, Thu, Fri, Sat, Sun'], ['biz.sell_mode', 'They book a time'], ['biz.best_customer', 'People nearby'],
+      ['biz.love', 'The service'], ['biz.cta', 'WhatsApp me'], ['biz.currency', 'J$'], ['biz.country', 'Jamaica'], ['biz.reach', '30 to 100'],
+      ['biz.product', 'Silk press, braids and treatments'], ['offer.price', 'J$4,500'], ['plan.goal_30_days', 'More customers'],
+      ['ws.goal', 'Take bookings'], ['ws.look', 'Warm and friendly'], ['ws.address', 'tashassalon'],
+    ].map(([k, value]) => [k, { value, id: '', at: `${today}T09:00:00-05:00`, sample: true }])),
 
     // Account (no plan prices or usage numbers: placeholders only)
     account: { name: 'Tasha', email: 'tasha@tashas-salon.example', plan: '[PLAN NAME]', usage: '[x of y left]', since: daysAgo(120, today) },
+
+    /* ---- Run my business (round 5 part D, docs/design-2026-12-22/business-os.md 1.3). All sample, made up for the
+       design: Tasha's last full week (Monday to Sunday before this one), the hand-offs, one guide, this week's
+       results. Kinds and labels are keys; the words live in js/views/run.js (through t()). */
+    // the sample hour: (money in − money out) ÷ hours worked, over the last 3 months (business-os.md 4.2)
+    hourValue: { in: 412000, out: 142000, hours: 180, amount: 1500 },
+    week: {
+      from: addDays(monday, -7), to: addDays(monday, -1),
+      // selling and planning got no time (4 hours planned, all pushed aside), so none of the week went to the goal (D-19)
+      hours: 52, goalHours: 0, goal: 'More weekday bookings',
+      // hours by kind (family and rest are never counted as lost)
+      kinds: [['work', 31], ['admin', 11], ['fires', 5], ['travel', 3], ['posts', 2], ['selling', 0], ['planning', 0]],
+      planned: 4,                                    // hours planned for selling and planning, all pushed aside
+      most: [['booking', 7], ['fires', 5], ['supplier', 3]],
+    },
+    // the hand-off list (four labels) and the Hand-offs board (stages); hours a week; dept = the department key
+    handoffs: [
+      { id: 'h1', what: 'booking', label: 'conroy', stage: 'running', hours: 7, now: 1, dept: 'comms' },
+      { id: 'h2', what: 'invoices', label: 'conroy', stage: 'well', hours: 1, dept: 'finance' },
+      { id: 'h3', what: 'pricepost', label: 'conroy', stage: 'trying', hours: 1, dept: 'marketing' },
+      { id: 'h4', what: 'supplier', label: 'conroy', stage: 'start', hours: 1, dept: 'ops' },
+      { id: 'h5', what: 'prep', label: 'person', stage: 'running', hours: 3, dept: 'ops', person: 'Jhanelle P.' },
+      { id: 'h6', what: 'stock', label: 'person', stage: 'trying', hours: 1, dept: 'ops', person: 'Jhanelle P.', guide: 'g1' },
+      { id: 'h7', what: 'tuesday', label: 'stop', stage: 'start', hours: 1, dept: 'comms' },
+      { id: 'h8', what: 'welcome', label: 'conroy', stage: 'ourway', hours: 1, dept: 'care' },
+      { id: 'h9', what: 'comments', label: 'conroy', stage: 'stopped', hours: 1, dept: 'marketing' },
+    ],
+    keep: ['silk', 'consult', 'sunday', 'selling'],
+    // next week's protected time (Plan my next week): [what, from, to]; each day's blocks show in that day's Daily Target
+    plan: {
+      mon: [['stock', '09:00', '10:00'], ['rest']],
+      tue: [['sellblock', '09:00', '10:00'], ['silk', '10:00', '16:00']],
+      wed: [['consult', '09:30', '10:00'], ['silk', '10:00', '16:00']],
+      thu: [['sellblock', '09:00', '10:00'], ['silk', '10:00', '16:00']],
+      fri: [['silk', '10:00', '16:00']],
+      sat: [['silk', '09:00', '17:00']],
+      sun: [['silk', '10:00', '16:00'], ['sunday', '17:00', '18:00']],
+    },
+    // a guide made from a sample Smart Note (Show me once)
+    guides: [
+      { id: 'g1', what: 'stock', dept: 'ops', person: 'Jhanelle P.', made: daysAgo(6, today),
+        note: { title: 'Monday stock count', duration: 214,
+          transcript: 'Every Monday before we open, count the stock on the back shelf. Start with the edge control, then the heat protectant, then the relaxer kits. Write each count on the sheet by the dryer. If anything is under three, put it on the order list. Shanique B. left a deposit for a relaxer kit, so keep one aside for her. If the supplier calls, their number is 876-555-0188. Do not open new boxes to count them. When you finish, send me the list on WhatsApp.' },
+        mentions: { customers: 1, phones: 1 } },
+    ],
+    // this week's results (Friday), four weeks after the first hand-offs
+    results: {
+      hoursBack: 6, invoicesPaid: 2, replyBefore: '5 hours', replyNow: '10 minutes', drafts: [31, 35],
+      moneyIn: 96500, moneyLinked: 21000,
+      // the 3 drafts changed most this week: Conroy's words, then what was sent
+      changed: [
+        { id: 'c1', from: 'Hi Kerry-Ann, your appointment is confirmed for Saturday at 10.', to: 'Good day Kerry-Ann, see you Saturday at 10. Your chair is ready.', rule: 'Say “Good day” instead of “Hi”' },
+        { id: 'c2', from: 'Your invoice INV-0040 is overdue. Please pay as soon as possible.', to: 'Hi Natalie, just a gentle reminder about INV-0040. You can pay by the link when it suits you.', rule: 'Keep money reminders gentle' },   // INV-0040 is Natalie G.'s
+        { id: 'c3', from: 'We have open times on Wednesday at 11 and 2.', to: 'Wednesday at 11 or 2 is open. Which one suits you?', rule: 'End with a question' },
+      ],
+      // the numbers page (OS-24): this week, the last 4 weeks, the goal (where one is set)
+      numbers: [
+        { k: 'sales', unit: 'J$', now: 96500, weeks: [71000, 78500, 88000, 96500], goal: 100000 },
+        { k: 'newCustomers', now: 4, weeks: [2, 3, 3, 4], goal: 5 },
+        { k: 'leads', now: 9, won: 3, weeks: [5, 6, 8, 9] },
+        { k: 'replies', now: 2, weeks: [14, 8, 4, 2] },
+        { k: 'owed', unit: 'J$', now: 15500, weeks: [27000, 24500, 19000, 15500] },
+        { k: 'posts', now: 5, weeks: [2, 3, 4, 5], goal: 5 },
+        { k: 'stock', now: 2, weeks: [0, 1, 3, 2] },
+      ],
+      // money today (OS-16)
+      money: { in: 18400, out: 6200, total: 52000 },
+    },
   };
 }
 

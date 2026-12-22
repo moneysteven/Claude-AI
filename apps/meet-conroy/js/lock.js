@@ -45,6 +45,7 @@ import { trapFocus, focusables, esc, openSheet, haptic, toast, reduceMotion } fr
 import { icon } from './icons.js';
 import { t, getLang, ready as langReady } from './i18n.js';
 import { active as activeBusiness } from './business.js';
+import { createThinking, withThinking, WORDS as TB } from './thinking.js';
 
 const R = document.documentElement;
 const LEN = 6;
@@ -149,14 +150,16 @@ export function pinPad({ label = null, bio = null, size = '' } = {}) {
       wrongT = setTimeout(stopWrong, reduceMotion() ? 0 : 480);
     },
     /**
-     * While the PIN is checked (PBKDF2 takes a moment): the dots pulse at once (a calm "Checking…" state), and the word
-     * "Checking…" joins them when the check takes longer than a blink, so a fast phone shows no flash. Presses still
-     * show; input waits.
+     * While the PIN is checked (PBKDF2 takes a moment): the lock's (or the sheet's) own mark lights up at once (delay 0,
+     * the Thinking Brain's CSS light, A17 / A22), the dots stay filled and still, and the word "Checking…" shows after
+     * 120 ms, so a fast phone shows no flash. Presses still show; input waits.
      */
     busy(on) {
       if (state === 'wait' || state === 'block') return;
       state = on ? 'busy' : 'idle';
       el.classList.toggle('is-busy', !!on);
+      // A17 / A22: the lock's (or the sheet's) own mark lights up at once; the dots stay still and filled
+      if (api.mark) api.mark.state = on ? 'thinking' : 'idle';
       clearTimeout(busyT);
       if (on) busyT = setTimeout(() => { if (state === 'busy') say(t('Checking…')); }, 120);
       else if (msg.textContent === t('Checking…')) say('');
@@ -429,6 +432,7 @@ export function passwordBox({ mode = 'new', email = '', names = () => [], label 
       state = on ? 'busy' : 'idle';
       input.readOnly = !!on;
       el.classList.toggle('is-busy', !!on);
+      if (api.mark) api.mark.state = on ? 'thinking' : 'idle';             // A18 / A22: the mark lights up while checking
       api.controls.forEach(b => { if (!b) return; if (on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); b.classList.toggle('is-busy', !!on); });
       clearTimeout(busyT);
       if (on) busyT = setTimeout(() => { if (state === 'busy') say(t('Checking…')); }, 120);
@@ -710,7 +714,7 @@ function faceLock({ launch }) {
   return new Promise(resolve => {
     const done = async () => { pin.clearTries(); unlock.markUnlocked(accId); await finish(); resolve(true); };
     go.addEventListener('click', async () => {
-      go.disabled = true; msg.textContent = t('Checking…');
+      go.disabled = true; msg.textContent = TB.prompt();               // A19: the wait is on the person; the 132 px mark stays calm
       const r = await unlock.unlock({ accountId: accId });
       go.disabled = false;
       if (r.ok) { msg.textContent = t('Unlocked.'); done(); }
@@ -745,6 +749,7 @@ function pinLock({ launch }) {
     </div>`,
   });
   el.querySelector('[data-pad]').appendChild(pad.el);
+  pad.mark = el.querySelector('.lock__head conroy-mark');               // A17: the 72 px mark is the brain while the PIN is checked
   const forgot = el.querySelector('[data-forgot]'), other = el.querySelector('[data-other-account]');
   const onLang = () => { pad.refresh(); el.querySelector('#lock-t').innerHTML = welcomeBack(); };
   langReady().then(onLang);                                               // the dictionary may load after the lock is up
@@ -775,7 +780,7 @@ function pinLock({ launch }) {
     pad.onBio = async () => {
       if (pad.state === 'block' || pad.state === 'busy') return;
       const waiting = () => pad.state === 'wait';                          // during a wait the countdown message stays
-      if (!waiting()) pad.say(t('Checking…'));
+      if (!waiting()) pad.say(TB.prompt());                                 // the phone's own prompt: the mark stays calm
       const r = await unlock.unlock({ accountId: accId });
       if (!el.isConnected || finished) return;
       if (r.ok) { done(); return; }
@@ -839,6 +844,7 @@ function passwordLock({ launch }) {
   const other = el.querySelector('[data-other-account]');
   const bioBtn = el.querySelector('[data-bio]');
   box.controls.push(go);
+  box.mark = el.querySelector('.lock__head conroy-mark');               // A18: the 72 px mark is the brain while the password is checked
   const onLang = () => {
     box.refresh(); el.querySelector('#lock-t').innerHTML = welcomeBack();
     if (bioBtn) bioBtn.querySelector('[data-bio-t]').textContent = bio.label();
@@ -879,7 +885,7 @@ function passwordLock({ launch }) {
     bioBtn?.addEventListener('click', async () => {
       if (box.state === 'block' || box.state === 'busy') return;
       const waiting = () => box.state === 'wait';
-      if (!waiting()) box.say(t('Checking…'));
+      if (!waiting()) box.say(TB.prompt());
       const r = await unlock.unlock({ accountId: id });
       if (!el.isConnected || finished) return;
       if (r.ok) { done(); return; }
@@ -1009,12 +1015,17 @@ export function openForgot({ top = false, kind = 'pin', accountId } = {}) {
       toTop();
       const send = body.querySelector('[data-send]');
       send?.addEventListener('click', async () => {
-        send.setAttribute('aria-busy', 'true'); send.classList.add('is-busy');
-        let r = await K.sendCode();
-        // a code is waiting, but its email can't be shown on this page (it reloaded): the preview sends a new one at
-        // once, so the Preview inbox always has the newest code (the real app's email would still be in the inbox)
-        if (r.code === 'too-soon' && !previewFor(K.resetPending(), kind)) r = await K.sendCode({ previewLost: true });
-        send.removeAttribute('aria-busy'); send.classList.remove('is-busy');
+        if (send.getAttribute('aria-busy') === 'true') return;
+        send.classList.add('is-busy');
+        // A20: a small brain in the button with "Sending…", only if it takes over 300 ms (the real app's server)
+        const r = await withThinking(async () => {
+          let r = await K.sendCode();
+          // a code is waiting, but its email can't be shown on this page (it reloaded): the preview sends a new one at
+          // once, so the Preview inbox always has the newest code (the real app's email would still be in the inbox)
+          if (r.code === 'too-soon' && !previewFor(K.resetPending(), kind)) r = await K.sendCode({ previewLost: true });
+          return r;
+        }, { host: send, label: TB.sending(), swap: send.querySelector('span') });
+        send.classList.remove('is-busy');
         if (r.ok) { lastPreview = { kind, code: r.previewCode, sentAt: r.sentAt }; code(); return; }
         if (r.code === 'too-soon') { code(); return; }
         body.querySelector('.pin__msg').textContent = r.code === 'no-email' ? K.noEmail() : t("That didn't work. Try again.");
@@ -1093,9 +1104,14 @@ export function openForgot({ top = false, kind = 'pin', accountId } = {}) {
       });
       async function check(v) {
         if (checking) return;
-        checking = true; group.classList.add('is-busy'); msg.textContent = t('Checking…'); delete msg.dataset.tone;
+        checking = true; group.classList.add('is-busy'); delete msg.dataset.tone;
+        // A21: a small brain beside "Checking…", only if the check takes over 300 ms (the message itself is the status).
+        // No Try again: checking the same code twice would count as a second try against the code's limit; the sheet's
+        // own way out ("Send it again") stays (docs/VIEW-CONTRACT.md section 17)
+        msg.replaceChildren(createThinking({ size: 'small', label: t('Checking…'), announce: 'off', slowAfter: 20 }));
         const r = await K.checkCode(v);
         checking = false; group.classList.remove('is-busy');
+        await msg.querySelector('conroy-thinking')?.done();
         if (!body.isConnected) return;
         if (r.ok) { (isPw ? choosePassword : choose)(); return; }
         const words = {
@@ -1475,10 +1491,18 @@ export function askCode({ title = t('Unlock Money'), lead = '', accountId = pass
   return askNoCode({ title, accountId });
 }
 const NO = Object.freeze({ ok: false, how: null });
+/** A22: the 56 px mark at the top of a sheet that asks for the PIN or password; it lights up only while a code is checked. */
+function sheetMark(body) {
+  const m = document.createElement('conroy-mark');
+  m.className = 'pin-flow__mark'; m.setAttribute('size', '56'); m.setAttribute('aria-hidden', 'true');
+  body.prepend(m);
+  return m;
+}
 function askPin({ title, lead, accountId }) {
   return new Promise(resolve => {
     const bio = bioInfo(accountId);
     const { s, pad, body } = padSheet({ title, eyebrow: t('Money'), lead: lead || t('Type your app PIN to see your balance and card.'), forgot: true, bio });
+    pad.mark = sheetMark(body);                                           // A22: the 56 px brain lights up while the PIN is checked
     let res = NO, forgot = false;
     s.closed.then(() => { if (!forgot) resolve(res); });
     resumeTries(pad, { onEnd: () => pad.focus() });
@@ -1493,7 +1517,7 @@ function askPin({ title, lead, accountId }) {
     pad.onBio = async () => {
       if (pad.state === 'block' || pad.state === 'busy') return;
       const waiting = () => pad.state === 'wait';
-      if (!waiting()) pad.say(t('Checking…'));
+      if (!waiting()) pad.say(TB.prompt());
       const r = await unlock.unlock({ accountId });
       if (!s.sheet.isConnected) return;
       if (r.ok) { pin.clearTries(); res = { ok: true, how: 'bio' }; pad.success(); s.close('done'); return; }
@@ -1516,6 +1540,7 @@ function askPassword({ title, lead, accountId }) {
     const box = passwordBox({ mode: 'current', email: password.email(accountId), label: () => t('Password') });
     box.controls.push(btn);
     form.querySelector('[data-boxes]').appendChild(box.el);
+    box.mark = sheetMark(form);                                           // A22: the 56 px brain lights up while the password is checked
     const bio = bioInfo(accountId);
     let bioBtn = null;
     if (bio) {
@@ -1543,7 +1568,7 @@ function askPassword({ title, lead, accountId }) {
     bioBtn?.addEventListener('click', async () => {
       if (box.state === 'block' || box.state === 'busy') return;
       const waiting = () => box.state === 'wait';
-      if (!waiting()) box.say(t('Checking…'));
+      if (!waiting()) box.say(TB.prompt());
       const r = await unlock.unlock({ accountId });
       if (!s.sheet.isConnected) return;
       if (r.ok) { password.clearTries?.(accountId); res = { ok: true, how: 'bio' }; s.close('done'); return; }
@@ -1570,7 +1595,8 @@ function askBio({ title, lead, accountId }) {
     const info = bioInfo(accountId);
     const body = document.createElement('div');
     body.className = 'pin-flow';
-    body.innerHTML = `<p class="pin-step__lead pin-step__lead--center">${esc(lead || t('Use Face ID or your fingerprint to see your balance and card.'))}</p>
+    body.innerHTML = `<conroy-mark class="pin-flow__mark" size="56" state="idle" static aria-hidden="true"></conroy-mark>
+      <p class="pin-step__lead pin-step__lead--center">${esc(lead || t('Use Face ID or your fingerprint to see your balance and card.'))}</p>
       <button class="btn btn--gold btn--lg btn--block" type="button" data-bio>${icon(info.icon)}<span>${esc(info.label())}</span></button>
       <p class="pin__msg" role="status" aria-live="polite"></p>
       <div class="lock__alt card" hidden data-alt>
@@ -1585,7 +1611,7 @@ function askBio({ title, lead, accountId }) {
     });
     const go = body.querySelector('[data-bio]'), msg = body.querySelector('.pin__msg'), alt = body.querySelector('[data-alt]');
     go.addEventListener('click', async () => {
-      go.disabled = true; msg.textContent = t('Checking…');
+      go.disabled = true; msg.textContent = TB.prompt();               // the face prompt: the mark stays calm (A22)
       const r = await unlock.unlock({ accountId });
       if (!s.sheet.isConnected) return;
       go.disabled = false;

@@ -41,7 +41,7 @@ module.exports = async function moneyB(h) {
   });
   const say = async (page, q) => {
     const n = await page.$$eval('.v-conroy .cx-msg--conroy', l => l.length);
-    await page.fill('#cx-input', q); await page.keyboard.press('Enter');
+    await page.fill('#cx-input', q); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
     await page.waitForFunction(k => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > k && !document.querySelector('.v-conroy .cx-msg--conroy.is-thinking'), n, { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(350);
     return lastCard(page);
@@ -181,7 +181,7 @@ module.exports = async function moneyB(h) {
       check(c && c.action === 'withdraw' && c.state === 'locked' && !/184\.20/.test(c.html), where, '"Withdraw my money" → the code first, no figures before it');
 
       // B7 · a typed card number: the privacy prompt; it is never sent, never shown by Conroy, never stored
-      await page.fill('#cx-input', 'My card is 4111 1111 1111 1111 is that ok'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      await page.fill('#cx-input', 'My card is 4111 1111 1111 1111 is that ok'); await page.keyboard.press('Enter'); await global.passAskSoon(page); await page.waitForTimeout(300);   // round 5 B30 to B34: a money card may ask first
       const pv = await page.evaluate(() => ({ open: !document.querySelector('.cx-privacy')?.hidden, text: document.querySelector('[data-pv-what]')?.textContent || '', btn: document.querySelector('[data-act="pv-send"]')?.textContent.trim() }));
       check(pv.open && /I never need your card number\./.test(pv.text) && /Send without it/.test(pv.btn), where, `a 16-digit number → the privacy prompt: "${pv.text}" [${pv.btn}]`);
       await page.click('[data-act="pv-send"]');

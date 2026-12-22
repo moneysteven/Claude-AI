@@ -23,6 +23,7 @@ import { ask } from './ai.js';
 import * as data from './data.js';
 import * as business from './business.js';
 import { amountCents } from './amount.js';
+import { needed as askNeeded, usedLine, FRAME as ASKF, signOf } from './ask.js';
 
 export const ACTIONS = ['link', 'receipt', 'receipts-today', 'balance', 'card', 'card-freeze', 'card-unfreeze', 'refund', 'withdraw', 'promo'];
 /** Nothing about these shows before the code, and they are never kept in the chat history (only "money-locked"). */
@@ -69,10 +70,20 @@ export const hasMoneyWords = s => WORDS.test(String(s || '')) && !/\bbusiness\s+
 /** A price in the words: US$40, $40, 40 US, 40 dollars, "at 40". → cents or NaN */
 function priceIn(text) {
   const s = String(text || '');
+  if (priceKind(s) === 'local') return NaN;                // J$2,000 is not US$2,000: the card asks (B30)
   const m = s.match(/(?:\bus\s*\$|\busd\s*|\$)\s*(\d(?:\d|[.,](?=\d))*)/i) || s.match(/\b(\d(?:\d|[.,](?=\d))*)\s*(?:us\b|usd\b|us\s*dollars?\b|dollars?\b|bucks\b)/i)
     || s.match(/\b(?:at|fi|for)\s+(\d(?:\d|[.,](?=\d))*)\b(?!\s*(?:%|percent|per cent|am|pm|o'?clock|people|times|days?|weeks?|months?))/i);
   return m ? centsOf(m[1]) : NaN;
 }
+/** How a price was said: 'usd' (US$40, $40, 40 dollars), 'local' (J$2,000, TT$50, 2000 JMD), 'bare' (just 40), '' (none) */
+const LOCAL_RX = /(?:^|[^a-z])(?!us\$)[a-z]{1,3}\$\s*\d|\b(?:jmd|ttd|bbd|xcd|gyd|bzd|bsd|kyd)\s*\d|\d\s*(?:jmd|ttd|bbd|xcd|gyd|bzd|bsd|kyd)\b|\bjamaican\s+dollars?\b/i;
+export function priceKind(text) {
+  const s = String(text || '');
+  if (LOCAL_RX.test(s)) return 'local';
+  if (/\bus\s*\$|\busd\b|(?:^|[^a-z])\$\s*\d|\d\s*(?:us\b|usd\b|us\s*dollars?\b|dollars?\b|bucks\b)/i.test(s)) return 'usd';
+  return /\b(?:at|fi|for)\s+\d|\d/.test(s) && Number.isFinite(numIn(s)) ? 'bare' : '';
+}
+const numIn = s => { const m = String(s || '').match(/(\d(?:\d|[.,](?=\d))*)/); return m ? amountCents(m[1]) : NaN; };
 const PRODUCT_STOP = new Set(['my', 'mi', 'the', 'a', 'an', 'di', 'of', 'and']);
 /** "braids" → the Storefront product whose title holds every word, else null */
 function productFor(words) {
@@ -139,14 +150,18 @@ export function moneyIntent(text) {
     const after = b.rest.replace(/^\s*(?:for|fi|fa|with)\s+/i, '').replace(/\b(?:by|on|via|through)\s+(?:whatsapp|email|e-mail)\b.*$/i, '').replace(/\b(?:she|he|they|dem)\s+paid\b.*$/i, '').replace(/\bpaid\s+(?:in\s+)?(?:cash|by\s+bank\s+transfer|through\s+whop)\b.*$/i, '');
     const items = itemsIn(after).map(i => { const p = productFor(i.desc); return { ...i, price: p ? dollars(p.priceCents) : '' }; });
     const then = /\bwhats\s?app\b|\bwa\b/i.test(raw) ? 'whatsapp' : /\be-?mail\b/i.test(raw) ? 'email' : 'make';
-    return out('receipt', { buyer: clip(b.name, 80), items, paidBy: paidByIn(raw), paidOn: today(), then });
+    // B34: the day they paid and the currency are not assumed (the card asks), unless the words say "today" or "yesterday"
+    const day = /\b(?:today|tiday)\b/i.test(raw) ? today() : /\byesterday\b/i.test(raw) ? data.addDays(today(), -1) : '';
+    // the currency when the words say it ("2500 J$", "US$40"); otherwise the card asks it, or Conroy picks it and says so
+    const cs = /\bus\s*\$|\busd\b/i.test(raw) ? 'USD' : /\bj\s*\$|\bjmd\b/i.test(raw) ? 'JMD' : '';
+    return out('receipt', { buyer: clip(b.name, 80), items, paidBy: paidByIn(raw), paidOn: day || today(), paidSaid: !!day, then, ...(cs ? { currency: cs, currencySaid: true } : {}) });
   }
   // refund
   if (/\brefund\b|\bmoney\s+back\b|\bgive\s+(?:\w+\s+)?(?:back\s+)?(?:her|him|them|dem)\s+(?:back\s+)?(?:her|his|their|dem)?\s*money\b/.test(s)) {
     const m = raw.match(/\brefund\s+(?:to\s+)?([A-Z][\w'’-]+)/);
     const name = m && !/^(?:That|The|This|My|Mi|It|Her|Him|Them|Dem|Di|An?|Last|Today)$/.test(m[1]) ? m[1] : '';
     const c = priceIn(raw);
-    return out('refund', { buyer: name, amount: Number.isFinite(c) ? dollars(c) : '' });
+    return out('refund', { buyer: name, amount: Number.isFinite(c) ? dollars(c) : '', named: !!name && Number.isFinite(c) });
   }
   // withdraw / payout
   if (/\b(?:withdraw|cash\s*out|pay\s*out\s+(?:my|mi)|send\s+(?:my|mi|all\s+(?:my|mi))\s+money\s+to\s+(?:my|mi)\s+bank|(?:move|transfer|put)\s+(?:my|mi)\s+money\s+(?:in)?to\s+(?:my|mi)\s+bank|tek\s+out\s+(?:my|mi)\s+money)\b/.test(s)) {
@@ -164,8 +179,9 @@ export function moneyIntent(text) {
     && !/\b(?:post|caption|flyer|video|reel|story|picture)\b/.test(s)) {
     const pm = s.match(/\b(\d{1,2})\s*(?:%|percent|per\s+cent)/);
     const cm = raw.match(/\b(?:code|called|named)\s+([A-Z0-9]{3,20})\b/) || raw.match(/\b([A-Z][A-Z0-9]{2,19})\b/);
-    const code = cm && !/^(?:US|USD|WHOP|FOR|OFF|THE|AND)$/i.test(cm[1]) ? cm[1].toUpperCase() : (pm ? `SAVE${pm[1]}` : '');
-    return out('promo', { code, percent: pm ? pm[1] : '', endsOn: '' });
+    const typed = cm && !/^(?:US|USD|WHOP|FOR|OFF|THE|AND)$/i.test(cm[1]) ? cm[1].toUpperCase() : '';
+    // B31: no made-up code. The card asks what people type (SAVE{n} is one tap); "just do it" uses it and says so
+    return out('promo', { code: typed || (pm ? `SAVE${pm[1]}` : ''), codeSaid: !!typed, percent: pm ? pm[1] : '', endsOn: '' });
   }
   // payment link
   if (/\blinks?\b/.test(s) && !/\b(?:bio|instagram|insta|facebook|tiktok|website|storefront)\b/.test(s)) {
@@ -174,13 +190,18 @@ export function moneyIntent(text) {
     const forMy = raw.match(/\blinks?\b[\s\S]*?\b(?:for|fi|fa)\s+(?:my|mi)\s+(.+?)(?=\s+(?:at|for|fi|@)\s+(?:us\s*\$|\$)?\s*\d|\s*[,.;!?]|\s+(?:every|each|per|monthly|a\s+month)\b|\s+\d|$)/i)
       || (strong ? raw.match(/\blinks?\b[\s\S]*?\b(?:for|fi|fa)\s+(?:the|di|a|an)?\s*(.+?)(?=\s+(?:at|for|fi|@)\s+(?:us\s*\$|\$)?\s*\d|\s*[,.;!?]|\s+(?:every|each|per|monthly|a\s+month)\b|\s+\d|$)/i) : null);
     if (!strong && !forMy && !(Number.isFinite(c) && /\b(?:make|mek|create|set\s+up|gimme|give\s+me|new)\b/.test(s))) return null;
-    const words = forMy ? clip(forMy[1].replace(/\b(?:link|payment)\b/gi, ''), 80) : '';
+    // "for 40", "for US$40", "for 40 dollars" is the amount, not what the payment is for: no title, so the card asks
+    // "What is the payment for?" (B-05)
+    const said = forMy ? clip(forMy[1].replace(/\b(?:link|payment)\b/gi, ''), 80) : '';
+    const words = /^(?:us\s*\$|usd|j\s*\$|jmd|\$)?\s*[\d.,\s]*\d[\d.,\s]*(?:\s*(?:us\s*dollars?|dollars?|usd|jmd|bucks))?$/i.test(said) ? '' : said;
     const p = productFor(words);
     const title = p ? p.title : cap1(words);
     const priceC = Number.isFinite(c) ? c : p ? p.priceCents : NaN;
     const billing = /\b(?:every|evry|ebery|each|per|a)\s+month\b|\bmonthly\b/.test(s) ? 'monthly' : 'one_time';
+    // B32: one payment is not assumed when they did not say (the card asks "One payment, or every month?")
+    const billingSaid = billing === 'monthly' || /\bone[- ]?(?:time|off)\b|\bonce\b|\bsingle\s+payment\b|\bone\s+payment\b/.test(s);
     const lm = s.match(/\b(?:only|just|limit(?:ed)?(?:\s+to)?)\s+(\d{1,4})\b/);
-    return out('link', { title, price: Number.isFinite(priceC) ? dollars(priceC) : '', billing, limit: lm ? lm[1] : '', endsOn: '' });
+    return out('link', { title, titleSaid: !!words && !p, price: Number.isFinite(priceC) ? dollars(priceC) : '', billing, billingSaid, priceKind: priceKind(raw), said: dollars(numIn(raw)), limit: lm ? lm[1] : '', endsOn: '' });
   }
   return null;
 }
@@ -276,7 +297,8 @@ export function newCard(intent, { id, bizId = business.active().id } = {}) {
     const sales = M.listSales({ bizId, limit: 500 }).filter(refundable);
     const named = f.buyer ? M.findSale(f.buyer, { bizId }) : null;
     const last = sales.find(x => x.id === LAST.get(bizId));
-    const pick = (named && refundable(named) ? named : null) || last || sales[0] || null;
+    const chosen = f.saleId ? sales.find(x => x.id === f.saleId) : null;
+    const pick = chosen || (named && refundable(named) ? named : null) || last || sales[0] || null;
     f.saleId = pick ? pick.id : '';
     if (pick && !f.amount) f.amount = dollars(pick.totalCents - (pick.refundedCents || 0));
     f.reason = '';
@@ -290,13 +312,113 @@ export function newCard(intent, { id, bizId = business.active().id } = {}) {
   }
   if (action === 'receipt') {
     f.items = (f.items || []).length ? f.items : [{ desc: '', qty: 1, price: '' }];
-    f.currency = (f.items || []).some(i => i.price) ? 'USD' : ownCurrency(bizId);
+    f.currency = f.currency || ((f.items || []).some(i => i.price) ? 'USD' : ownCurrency(bizId));
     f.phone = clientPhone(f.buyer, bizId);
     f.email = '';
   }
   // open at once when the Money section is already unlocked on this screen
   if (CODE_FIRST.has(action) && M && M.lockState().unlocked) card.state = 'open';
   return card;
+}
+/* ---------------------------------------------------------------- asking before guessing (round 5 B22, B30 to B35) */
+const fmtD = c => (M ? M.fmtUSD(c) : `US$${(c / 100).toFixed(2)}`);
+const saleLabel = x => `${x.buyer} · ${fmtD(x.totalCents - (x.refundedCents || 0))}`;
+/**
+ * The question card a money intent needs before its Whop card (null: nothing to ask, the card comes at once).
+ * Asks only what the words did not say: the currency of a bare number or a local amount, one payment or every month,
+ * what the payment is for, the code people type, when a code ends, when a buyer paid, which sale to refund.
+ */
+export function askFor(intent, text, { bizId = business.active().id, profile = null } = {}) {
+  if (!intent || !M) return null;
+  const f = intent.fields || {}, keys = [], vars = { local: signOf(ownCurrency(bizId)) };
+  let job = '';
+  if (intent.action === 'link') {
+    job = 'fin.payment_link';
+    if (f.priceKind === 'bare' || f.priceKind === 'local') { keys.push('link.amount'); vars.amount = f.said ? Number(f.said).toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; }
+    if (!f.billingSaid) keys.push('link.repeat');
+    if (!f.title) { keys.push('link.for'); vars.products = M.listProducts({ bizId }).slice(0, 4).map(p => p.title); }
+    const c = centsOf(f.price);
+    if (f.priceKind === 'usd' && Number.isFinite(c) && c > 0) vars.receive = fmtD(M.feeSplit(c).afterFeeCents);
+  } else if (intent.action === 'promo') {
+    job = 'fin.discount_code';
+    if (!f.codeSaid) { keys.push('dc.code'); vars.percent = f.percent || ''; }
+    if (!/\b(?:until|till|ends?|ending|expires?|for\s+\d+\s+days?|this\s+week(?:end)?|today\s+only)\b/i.test(text)) keys.push('dc.ends');
+  } else if (intent.action === 'receipt') {
+    job = 'fin.receipt';
+    if (!f.paidSaid || !/\b(?:us\$|usd|j\$|jmd|dollars?)\b|\$/i.test(text)) keys.push('rc.paid');
+  } else if (intent.action === 'refund') {
+    job = 'fin.refund';
+    if (!f.named) {
+      keys.push('rf.sale');
+      const sales = M.listSales({ bizId, limit: 500 }).filter(refundable);
+      const named = f.buyer ? sales.filter(x => low(x.buyer).startsWith(low(f.buyer))) : sales;
+      vars.sales = (named.length ? named : sales).slice(0, 4).map(x => ({ id: x.id, label: saleLabel(x) }));
+    }
+  }
+  if (!job || !keys.length) return null;
+  return askNeeded(job, { profile: profile || business.get(bizId) || business.active(), text, ctx: { keys, vars } });
+}
+/**
+ * The answers (or Conroy's choices for anything skipped) go into the intent. Every choice Conroy made is listed in
+ * fields.used and shows on the Confirm card: "I used: … Change any of these before you confirm."
+ */
+export function applyAnswers(intent, answers = {}, { bizId = business.active().id } = {}) {
+  const f = intent.fields = { ...(intent.fields || {}) };
+  const A = k => { const a = answers[k]; return a && a !== 'SKIPPED' ? a : null; };
+  const used = [];
+  if (intent.action === 'link') {
+    const a = A('link.amount');
+    if (f.priceKind === 'bare' || f.priceKind === 'local') {
+      if (a && a.id === 'usd') f.price = f.said;
+      else if (a && a.id === '__own') { const k = priceKind(a.own || a.value), c = numIn(a.own || a.value); f.price = k === 'local' || !Number.isFinite(c) ? '' : dollars(c); f.minNote = k === 'local'; }
+      else if (a && a.id === 'local') { f.price = ''; f.minNote = true; }
+      else if (f.priceKind === 'bare') { f.price = f.said; used.push(fmtD(centsOf(f.said))); }
+      else { f.price = ''; f.minNote = true; }
+    }
+    const r = A('link.repeat');
+    if (r) f.billing = r.id === 'monthly' ? 'monthly' : 'one_time';
+    else if (!f.billingSaid) { f.billing = 'one_time'; used.push(t('one payment')); }
+    const w = A('link.for');
+    if (w) { const p = productFor(w.value); f.title = p ? p.title : clip(w.value, 80); if (p && !f.price) f.price = dollars(p.priceCents); }
+    else if (!f.title && M) {
+      // skipped, or "just do it": the product they sell most recently, said in "I used" (ask-first.md, money jobs still confirm)
+      const p0 = M.listProducts({ bizId })[0];
+      if (p0) { f.title = p0.title; if (!f.price) f.price = dollars(p0.priceCents); }
+    }
+    // every fact Conroy chose is listed: a title they did not type themselves is "for {thing}" (B-05)
+    if (f.title && !w && !f.titleSaid) used.push(t('for {thing}', { thing: f.title }));
+  } else if (intent.action === 'promo') {
+    const c = A('dc.code');
+    if (c) f.code = clip(String(c.value).replace(/\s+/g, '').toUpperCase(), 20);
+    else if (!f.codeSaid && f.code) used.push(t('the code {code}', { code: f.code }));
+    const e = A('dc.ends');
+    if (e && e.date) f.endsOn = e.date;
+    else if (!e && 'dc.ends' in answers) used.push(t('no end date'));
+  } else if (intent.action === 'receipt') {
+    const a = A('rc.paid');
+    if (a) {
+      f.paidOn = a.id === 'yesterday' ? data.addDays(today(), -1) : a.date && /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : today();
+      f.paidSaid = true;
+      if (a.id2) f.currency = a.id2 === 'USD' ? 'USD' : ownCurrency(bizId);
+    } else if (!f.paidSaid) used.push(t('paid today'));
+    // the currency Conroy picked when nobody said one is listed too (money: every chosen fact is shown, B-14)
+    if (!(a && a.id2) && !f.currencySaid) {
+      f.currency = f.currency || ((f.items || []).some(i => i.price) ? 'USD' : ownCurrency(bizId));
+      used.push(signOf(f.currency));
+    }
+  } else if (intent.action === 'refund') {
+    const a = A('rf.sale');
+    const sale = a && M ? M.listSales({ bizId, limit: 500 }).find(x => (a.ids || [a.id]).includes(x.id)) : null;
+    if (sale) { f.buyer = sale.buyer; f.saleId = sale.id; noteSale(bizId, sale.id); if (a.id2 === 'all') f.amount = dollars(sale.totalCents - (sale.refundedCents || 0)); else if (a.id2 === 'part') f.amount = ''; }
+    else if (!f.named) {
+      const sales = M ? M.listSales({ bizId, limit: 500 }).filter(refundable) : [];
+      const pick = sales.find(x => x.id === LAST.get(bizId)) || sales[0];
+      if (pick) used.push(t('the last sale ({sale}), all of it', { sale: saleLabel(pick) }));
+    }
+  }
+  f.used = used;
+  intent.missing = missingOf(intent.action, f);
+  return intent;
 }
 const ownCurrency = bizId => { const b = business.get(bizId) || business.active(); return b.sample ? 'JMD' : String(b.currency || 'JMD').toUpperCase(); };
 /** The phone from the Client List when exactly one name matches (the full name or the first name). */
@@ -314,14 +436,15 @@ function clientPhone(name, bizId) {
 
 /* ---------------------------------------------------------------- what the history may keep (D5) */
 const FIELDS = {
-  link: f => ({ title: clip(f.title, 80), price: clip(f.price, 14), billing: f.billing === 'monthly' ? 'monthly' : 'one_time', limit: clip(f.limit, 4), endsOn: /^\d{4}-\d{2}-\d{2}$/.test(f.endsOn || '') ? f.endsOn : '' }),
+  link: f => ({ title: clip(f.title, 80), price: clip(f.price, 14), billing: f.billing === 'monthly' ? 'monthly' : 'one_time', limit: clip(f.limit, 4), endsOn: /^\d{4}-\d{2}-\d{2}$/.test(f.endsOn || '') ? f.endsOn : '', used: usedOf(f), minNote: !!f.minNote }),
   receipt: f => ({ buyer: clip(f.buyer, 80), items: (Array.isArray(f.items) ? f.items : []).slice(0, 10).map(i => ({ desc: clip(i?.desc, 120), qty: Math.min(99, Math.max(1, Math.round(Number(i?.qty)) || 1)), price: clip(i?.price, 14) })),
-    paidBy: PAID_BY.includes(f.paidBy) ? f.paidBy : '', paidOn: /^\d{4}-\d{2}-\d{2}$/.test(f.paidOn || '') ? f.paidOn : today(), currency: clip(f.currency, 3).toUpperCase(), then: ['make', 'whatsapp', 'email'].includes(f.then) ? f.then : 'make' }),
+    paidBy: PAID_BY.includes(f.paidBy) ? f.paidBy : '', paidOn: /^\d{4}-\d{2}-\d{2}$/.test(f.paidOn || '') ? f.paidOn : today(), currency: clip(f.currency, 3).toUpperCase(), then: ['make', 'whatsapp', 'email'].includes(f.then) ? f.then : 'make' , used: usedOf(f) }),
   'receipts-today': f => ({ ids: (Array.isArray(f.ids) ? f.ids : []).map(x => clip(x, 40)).slice(0, 100), mode: f.mode === 'all' ? 'all' : 'each' }),
-  refund: f => ({ saleId: clip(f.saleId, 40), amount: clip(f.amount, 14), reason: clip(f.reason, 200) }),
+  refund: f => ({ saleId: clip(f.saleId, 40), amount: clip(f.amount, 14), reason: clip(f.reason, 200), used: usedOf(f) }),
   promo: f => ({ code: clip(f.code, 20).toUpperCase(), percent: clip(f.percent, 2), appliesTo: clip(f.appliesTo, 40), endsOn: /^\d{4}-\d{2}-\d{2}$/.test(f.endsOn || '') ? f.endsOn : '',
-    keep: (Array.isArray(f.keep) ? f.keep : []).map(x => clip(x, 40)).slice(0, 60) }),
+    keep: (Array.isArray(f.keep) ? f.keep : []).map(x => clip(x, 40)).slice(0, 60), used: usedOf(f) }),
 };
+const usedOf = f => (Array.isArray(f.used) ? f.used : []).map(x => clip(x, 80)).filter(Boolean).slice(0, 6);
 /** → what saveThread keeps for msg.money (never a figure, a last four, a buyer email or phone) */
 export function persistCard(c) {
   if (!c || !ACTIONS.includes(c.action)) return undefined;
@@ -360,7 +483,9 @@ const openBtn = c => btn(c, 'money-open', 'Open in Money', { ic: 'arrow-up-right
 
 function shell(c, { title, body = '', sum = '', acts = '', form = false }) {
   const sample = M ? M.isSampleBiz() : false;
-  const inner = `${body}${sum ? `<p class="cx-money__sum" data-sum aria-live="polite">${sum}</p>` : ''}
+  const usedL = c.state !== 'done' && c.state !== 'cancelled' ? usedLine(c.f?.used) : '';
+  const note = `${c.f?.minNote && c.state !== 'done' ? `<p class="ask-used">${esc(ASKF.minLink())}</p>` : ''}${usedL ? `<p class="ask-used" data-used>${esc(usedL)}</p>` : ''}`;
+  const inner = `${note}${body}${sum ? `<p class="cx-money__sum" data-sum aria-live="polite">${sum}</p>` : ''}
       <p class="cx-money__whop">${icon('shield', { size: 14 })}<span>${tr(M ? M.WHOP_LINE : 'Payments by Whop')}</span></p>
       <div class="cx-money__acts">${acts}</div>`;
   return `<li class="cx-money-li" data-money-card="${esc(c.id)}" data-action="${esc(c.action)}" data-state="${esc(c.state)}">
@@ -393,7 +518,7 @@ export function moneyCardHTML(c) {
   }
   if (!M) {
     return `<li class="cx-money-li" data-money-card="${esc(c.id)}" data-action="${esc(c.action)}" data-state="wait">
-      <aside class="card cx-money" aria-labelledby="${fid(c, 't')}"><p class="cx-money__gone" id="${fid(c, 't')}">${tr('Getting it ready…')}</p></aside></li>`;
+      <aside class="card cx-money" aria-labelledby="${fid(c, 't')}" aria-busy="true"><p class="cx-money__gone" id="${fid(c, 't')}"><conroy-thinking size="small" label="${esc(tr('Getting it ready…'))}" announce="off"></conroy-thinking></p></aside></li>`;   // A8: a small brain while the card's code loads
   }
   try { return (DRAW[c.action] || (() => ''))(c); } catch (e) { console.error(e); return ''; }
 }

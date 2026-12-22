@@ -16,9 +16,14 @@
 import { makeZip, slug, canvasToBlob } from '../downloads.js';
 import * as create from './create.js';
 import { ask } from '../ai.js';
+import * as AQ from '../ask.js';
+import { get as getBusiness } from '../business.js';
 import { copyPrompt } from '../house-style.js';
 import { rulesFor } from '../advice.js';
 import { addMade, listMade, thumbFrom } from '../made.js';
+import { createThinking, retryable, slowWatch } from '../thinking.js';
+// its own literal, so the string list has it and the page translator can put it in each language (it was English in Arabic)
+const SAVE_DRAFT = 'Save as draft';
 
 export const meta = { title: 'Auto Post' };
 
@@ -52,7 +57,14 @@ export function mount(root, ctx) {
   const days = Array.from({ length: 7 }, (_, i) => data.addDays(today, i));
   const dayKey = iso => DAY_KEYS[data.weekday(iso)];
   // the sample salon's hours are known (sample); a new business's are not, so every day counts as open
-  const openOn = iso => (sample ? (DEMO.hours[dayKey(iso)] || []).length > 0 : true);
+  // B40: a real business is open on the days it told Conroy ("Which days are you open?"); until then every day counts
+  const cur = () => getBusiness(biz.id) || biz;                          // facts saved a moment ago count at once
+  const F = k => AQ.fact(cur(), k), FID = k => String(AQ.factRec(cur(), k)?.id || '');
+  const openDays = () => { const r = AQ.factRec(cur(), 'biz.open_days'); if (!r || r.stale) return null; const ids = String(r.id || '').split(','); return ids.includes('online') ? null : ids.filter(Boolean); };
+  const openOn = iso => (sample ? (DEMO.hours[dayKey(iso)] || []).length > 0 : !openDays()?.length || openDays().includes(dayKey(iso)));
+  // B41: where they post and when their customers look (asked once), else Instagram at 10:00
+  const postWhere = () => (sample ? 'Instagram' : (F('biz.post_where').split(/,\s*/).find(x => /instagram|facebook|tiktok|^x$|threads|youtube/i.test(x)) || 'Instagram'));
+  const postTime = () => AQ.POST_TIMES[FID('biz.post_time')] || '10:00';     // the same hours the card's "Then I'll" line says
   const hoursOn = iso => (sample ? (DEMO.hours[dayKey(iso)] || [])[0] : null);
   const enDay = iso => data.DAY_NAMES[dayKey(iso)];                       // English on purpose: sample captions, the AI brief
   const dayName = (iso, cap) => data.dayName(dayKey(iso), { cap });       // on screen: in the app's language
@@ -112,7 +124,7 @@ export function mount(root, ctx) {
     const when = day ? enDay(day) : '';
     if (biz.blank || biz.stage === 'exploring') return `Something new is on the way${does ? `: ${lowerFirst(does)}` : ''}. I would love your ideas before I start. Message me and tell me what you would want.`;
     if (biz.stage === 'starting') return `Say hello to ${biz.name}${does ? `: ${lowerFirst(does)}` : ''}. We are getting ready for our first customers${when ? `, and ${when} is a good day to say hi` : ''}. Message us to be first in line. Prices from [YOUR PRICE].`;
-    return `${biz.name}${does ? `: ${lowerFirst(does)}` : ''}.${when ? ` Treat yourself this ${when}.` : ''} Message us to order or book. Prices from [YOUR PRICE].`;
+    return `${biz.name}${does ? `: ${lowerFirst(does)}` : ''}.${when ? ` Treat yourself this ${when}.` : ''} Message us to order or book. Prices from ${F('offer.price') || '[YOUR PRICE]'}.`;
   }
   const capHTML = s => esc(s).replace(/\[[^\]]+\]/g, m => `<mark class="ap-ph">${m}</mark>`);
   /** What the AI is asked to write (the Studio copy prompt adds the house style; ai.js adds the business + language). */
@@ -124,7 +136,7 @@ export function mount(root, ctx) {
       m.kind !== 'text' ? `It goes with this ${m.kind === 'video' ? 'video' : 'picture'}: ${m.title}.` : 'It is words only, no picture.',
       // §R3.3: a real salesperson, digital first: benefit first, one clear offer, one call to action that asks for the sale
       'SELL: Write it like a good salesperson: open with what the customer gets, make one clear offer, and end with one call to action that asks for the sale (book, order or pre-order on WhatsApp or the Storefront). Urgency only if it is real and given here (a day, the hours, a limit).',
-      sample ? 'Use only facts given here; book on WhatsApp.' : 'If you need a price, write [YOUR PRICE]. Never invent prices, phone numbers, addresses or offers.',
+      sample ? 'Use only facts given here; book on WhatsApp.' : `The price is given below when known. If it says SKIPPED, write [YOUR PRICE]. Never invent prices, phone numbers, addresses or offers. Price: ${F('offer.price') || 'SKIPPED'}.`,
       'Under 60 words. No hashtags. No emoji.',
     ].filter(Boolean).join(' ');
   }
@@ -132,7 +144,8 @@ export function mount(root, ctx) {
     const p = copyPrompt(brief(opts), biz, { kind: 'caption', platform: opts.platform || '' });
     // how Conroy advises (js/advice.js): digital first, a real salesperson, honest (no made-up reviews, discounts or scarcity)
     const system = `${p.system}\n\n${rulesFor(biz, { only: ['capital', 'sales', 'honesty'], country: false, income: false })}`;
-    const r = await ask({ system, input: p.input, onText: onText ? s => onText(tidyCaption(s)) : undefined, signal, timeout: 20000 });
+    // ask()'s own 25 s limit: the slow message and Try again (A45, A46) come at 20 s, 5 s before it (thinking-brain.md 3.4)
+    const r = await ask({ system, input: p.input, onText: onText ? s => onText(tidyCaption(s)) : undefined, signal, timeout: 25000 });
     return r ? tidyCaption(r) : null;
   }
 
@@ -209,7 +222,7 @@ export function mount(root, ctx) {
           <div class="ap-draft__tags"><span class="pill pill--warn">Draft</span><span class="ap-plat" translate="no">${esc(p.platform)}</span>${from}
             <button class="btn btn--icon btn--quiet ap-draft__copy" type="button" data-act="copy" aria-label="Copy the draft caption">${icon('copy')}</button></div>
           <p class="ap-draft__cap" translate="no">${capHTML(p.caption)}</p>
-          ${p.suggest ? `<p class="ap-draft__when">${icon('calendar', { size: 16 })}<span>${esc(t('Conroy suggests {day}', { day: dayName(p.suggest) }))}</span></p>` : ''}
+          ${p.suggest ? `<p class="ap-draft__when">${icon('calendar', { size: 16 })}<span>${esc(p.time ? t('Conroy suggests {day} at {time}', { day: dayName(p.suggest), time: data.timeIn(p.time) }) : t('Conroy suggests {day}', { day: dayName(p.suggest) }))}</span></p>` : ''}
           ${p.trim ? `<p class="ap-draft__when">${icon('scissors', { size: 16 })}<span>${esc(t('Trim {from} to {to}', { from: fmtTrim(p.trim[0]), to: fmtTrim(p.trim[1]) }))}</span></p>` : ''}
         </div>
       </div>
@@ -327,9 +340,9 @@ export function mount(root, ctx) {
     if (!d) { host.innerHTML = ''; return; }
     const h = hoursOn(d), first = isEmptyWeek();
     const title = sample ? t('{day} looks quiet.', { day: dayName(d, true) }) : first ? 'Your week is wide open.' : t('{day} is still open.', { day: dayName(d, true) });
-    const text = sample ? `${esc(t('Want me to draft a post for it?'))} ${h ? esc(t('You’re open {from} to {to} that day (sample hours).', { from: data.timeIn(h[0]), to: data.timeIn(h[1]) })) : ''}`
-      : first ? withName('Want me to write the first post for {name}? I’ll draft it for {day}, you check it, then pick a time.', { day: dayName(d) })
-      : esc(t('Want me to draft a post for {day}? You check it, then pick a time.', { day: dayName(d) }));
+    const text = sample ? `${esc(t('Tap Draft it for me and I’ll write a post for it.'))} ${h ? esc(t('You’re open {from} to {to} that day (sample hours).', { from: data.timeIn(h[0]), to: data.timeIn(h[1]) })) : ''}`
+      : first ? withName('Tap Draft it for me and I’ll write the first post for {name}, for {day}. You check it, then pick a time.', { day: dayName(d) })
+      : esc(t('Tap Draft it for me and I’ll write a post for {day}. You check it, then pick a time.', { day: dayName(d) }));
     host.innerHTML = `<section class="card card--neural ap-idea${first ? ' ap-idea--first' : ''}" aria-labelledby="ap-idea-h" data-idea-card>
       <div class="ap-idea__head">
         <conroy-mark size="58"></conroy-mark>
@@ -473,13 +486,13 @@ export function mount(root, ctx) {
       <div class="apc-when">
         <div class="field"><label class="label" for="apc-day">Day</label>
           <select class="select" id="apc-day">${days.map((d, i) => `<option value="${d}"${d === defDay ? ' selected' : ''}>${esc(i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : data.fmtDate(d))}${openOn(d) ? '' : ` · ${esc(t('closed'))}`}</option>`).join('')}</select></div>
-        <div class="field"><label class="label" for="apc-time">Time</label><input class="input" id="apc-time" type="time" value="${esc((post && post.time) || '10:00')}" step="300"></div>
+        <div class="field"><label class="label" for="apc-time">Time</label><input class="input" id="apc-time" type="time" value="${esc((post && post.time) || postTime())}" step="300"></div>
       </div>
       <p class="small muted">${icon('info', { size: 16 })} Demo: nothing is really posted. Times are Jamaica time.</p>`;
     const s = ui.openSheet({
       title: isEdit ? 'Edit post' : post ? 'Schedule this draft' : 'New post', eyebrow: 'Auto Post', body, size: 'md', className: 'v-autopost apc-sheet',
       foot: `<button class="btn btn--gold btn--lg btn--block" type="button" data-submit>${icon('calendar')}<span>${isEdit ? 'Save changes' : 'Schedule post'}</span></button>
-             ${isEdit ? '' : '<button class="btn btn--ghost btn--block" type="button" data-draft>Save as draft</button>'}`,
+             ${isEdit ? '' : `<button class="btn btn--ghost btn--block" type="button" data-draft>${SAVE_DRAFT}</button>`}`,
     });
     const writing = new AbortController();
     s.closed.then(() => writing.abort());
@@ -527,8 +540,13 @@ export function mount(root, ctx) {
         : starterCaption(dayV);
       const draft = ta.value;
       wbtn.setAttribute('aria-disabled', 'true'); wbtn.setAttribute('aria-busy', 'true'); wlab.textContent = 'Writing…';
-      ta.removeAttribute('aria-invalid'); ta.classList.add('is-writing'); hint.textContent = 'Conroy is writing…';
-      const text = await aiCaption({ day: dayV, mediaKey, platform, draft }, { onText: s2 => { if (s2) ta.value = s2; }, signal: writing.signal });
+      // A45: a small brain beside "Conroy is writing…" (the hint is the status), after 300 ms; slow after 20 s, with Try
+      // again (one new attempt from their own draft)
+      ta.removeAttribute('aria-invalid'); ta.classList.add('is-writing');
+      const tries = retryable(writing.signal);
+      hint.replaceChildren(createThinking({ size: 'small', label: t('Conroy is writing…'), announce: 'off', slowAfter: 20, onRetry: tries.retry }));
+      const text = await tries.run(signal => { ta.value = draft; return aiCaption({ day: dayV, mediaKey, platform, draft }, { onText: s2 => { if (s2 && !signal.aborted) ta.value = s2; }, signal }); });
+      await hint.querySelector('conroy-thinking')?.done();
       if (!ta.isConnected) return;
       ta.value = text || local;
       ta.classList.remove('is-writing');
@@ -538,7 +556,7 @@ export function mount(root, ctx) {
     const finish = status => {
       const caption = ta.value.trim();
       if (!caption) { ta.setAttribute('aria-invalid', 'true'); hint.textContent = 'Add a caption first, or tap Write it for me.'; ta.focus(); return; }
-      const date = body.querySelector('#apc-day').value, time = body.querySelector('#apc-time').value || '10:00';
+      const date = body.querySelector('#apc-day').value, time = body.querySelector('#apc-time').value || postTime();
       const np = { id: `m${Date.now().toString(36)}`, date: status === 'scheduled' ? date : null, time: status === 'scheduled' ? time : null, platform, media: mediaKey, status, caption: caption.slice(0, 2200),
         from: post?.from, trim: post?.trim || null, suggest: status === 'draft' ? (post?.suggest || null) : null, made: Date.now() };
       if (post) removePost(post);
@@ -556,6 +574,19 @@ export function mount(root, ctx) {
   /* ---------------------------------------------------------------- Conroy's idea: "Draft it for me" (real work only) */
   async function draftIdea(d) {
     if (S.ideaBusy) return;
+    if (!sample && !biz.blank && !S.asked) {
+      const plan = AQ.needed('mkt.post', { profile: biz, text: '', ctx: { keys: ['biz.open_days', 'biz.post_where', 'biz.post_time'], vars: { day: dayName(d, true), time: postTime() } } });
+      const host = $('[data-idea-card]')?.querySelector('.ap-idea__acts');
+      if (plan && host) {
+        S.ideaBusy = true;
+        const box = document.createElement('div'); box.className = 'ap-idea__ask'; host.hidden = true; host.after(box);
+        const { answers, form } = await AQ.card(box, plan, { signal: ctx.signal });
+        S.ideaBusy = false; S.asked = true;
+        if (ctx.signal.aborted) return;
+        const res = AQ.save(biz, answers, plan); AQ.savedToast(biz, res);
+        AQ.markDone(form); host.hidden = false;
+      } else S.asked = true;
+    }
     const card = $('[data-idea-card]'), mark = card?.querySelector('conroy-mark'), txt = card?.querySelector('.ap-idea__text');
     const mk = sample ? 'promo-silk-press-square' : (myMedia()[0] || 'text');
     const local = sample ? captionFor(mk, d) : starterCaption(d);
@@ -565,9 +596,16 @@ export function mount(root, ctx) {
     if (mark) mark.state = 'thinking';
     card?.classList.add('is-busy');
     if (txt) txt.textContent = sample ? 'On it. Writing something for your regulars…' : 'On it. Writing your post…';
-    const caption = (await aiCaption({ day: d, mediaKey: mk, platform: 'Instagram' }, { signal: ctx.signal })) || local;
+    // A46: the card's own mark is the brain (the CSS light); still writing after 20 s: say so, once, with Try again (one
+    // new attempt; offline, the words say so and it tries again once back online); the gold glint at the end stays
+    const tries = retryable(ctx.signal);
+    const endSlow = slowWatch({ say: w => { if (S.ideaBusy && txt?.isConnected) txt.textContent = w; }, box: card?.querySelector('.ap-idea__acts'), label: txt?.textContent || '',
+      slowAfter: 20, onRetry: tries.retry });
+    const caption = (await tries.run(signal => aiCaption({ day: d, mediaKey: mk, platform: postWhere() }, { signal }))) || local;
+    endSlow();
     if (ctx.signal.aborted) return;
-    const np = { id: `c${Date.now().toString(36)}`, date: null, time: null, platform: 'Instagram', media: mk, status: 'draft',
+    // a draft for that day at their time (B-10): it waits for them to check it and tap Schedule, as the card said
+    const np = { id: `c${Date.now().toString(36)}`, date: null, time: postTime(), platform: postWhere(), media: mk, status: 'draft',
       caption, from: 'conroy', suggest: d, made: Date.now() };
     mine.push(np); save();
     S.ideaDone.add(d); ui.session.set(K.ideas, [...S.ideaDone]);

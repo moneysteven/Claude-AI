@@ -38,6 +38,8 @@ import { hasOwnName, get as getBusiness } from '../business.js';
 import { BLOCKS } from '../house-style.js';
 import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, ENTERPRISE_FACT, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, productOf, takeArmedAsk } from '../advice.js';
 import * as crm from '../crm.js';
+import * as AQ from '../ask.js';
+import { STEPS as TB_STEPS, WORDS } from '../thinking.js';
 import { countryName, countryNameEn, countryInfo, money as moneyIn } from '../country.js';
 
 export const meta = { title: 'Conroy', tabbar: false, back: 'home' };
@@ -69,6 +71,36 @@ const lowerFirst = s => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const capFirst = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// a reply made from an answered question card (round 5 part B): its answers, read by the local replies below. Also set
+// (with no answers) for a job done straight away ("just do it", a caption, a goal said in the message), so the reply
+// still says what it used: { plan, answers, profile }
+let CARD = null;
+const cardA = key => { const a = CARD?.answers?.[key]; return a && a !== 'SKIPPED' ? a : null; };
+const cardSkipped = key => CARD?.answers?.[key] === 'SKIPPED';
+/**
+ * One fact for the "Based on" line of a reply made from a card: the card's answer (you said), else the fact the business
+ * saved before (your usual, B-02), else Conroy's choice for a skip (my choice). A price goes through basedPrice().
+ */
+const based1 = (key, choice, usual = false) => {
+  if (!CARD) return null;
+  const a = cardA(key);
+  if (a) return { key, label: a.label2 ? `${a.value} · ${a.label2}` : a.value, how: a.id === '__last' || a.id === 'usual' ? 'usual' : 'said' };
+  const rec = CARD.profile && key !== 'offer.price' ? AQ.factRec(CARD.profile, key) : null;
+  if (rec && !rec.stale) return { key, label: t(String(rec.value)), how: 'usual' };
+  return choice ? { key, label: choice, how: usual ? 'usual' : 'choice' } : null;
+};
+/** The price in "Based on": what they said on the card or in the message, their saved price for THIS product (your
+ *  usual), or, when there is none, the gap left for them to fill in (never "[YOUR PRICE] (my choice)": B-20). */
+const basedPrice = pr => {
+  if (!CARD) return null;
+  const a = cardA('offer.price');
+  if (a) return { key: 'offer.price', label: a.value, how: a.id === 'usual' || a.id === '__last' ? 'usual' : 'said' };
+  if (pr && pr.amount) return { key: 'offer.price', label: pr.amount, how: pr.from === 'now' ? 'said' : 'usual' };
+  return { key: 'offer.price', label: AQ.FRAME.priceGap(), how: 'gap' };
+};
+const basedList = (...xs) => (CARD ? xs.filter(Boolean) : undefined);
+/** the day a card answered ("tue"), else the next open day (Conroy's choice) */
+const cardDay = () => { const a = cardA('job.day'); const id = a && (a.ids || [a.id]).find(x => DAY_KEYS.includes(x)); return id || ''; };
 
 function hoursText(k) {
   const s = (DEMO.hours[k] || [])[0];
@@ -94,7 +126,8 @@ function formatText(tx) {
 
 /* Live answers mark caption drafts like [[CAPTION]] … [[/CAPTION]] (asked for in the instructions). */
 function parseLive(text) {
-  const src = String(text || '');
+  // the question card's markers (js/advice.js ASK) never show as words: the card shows instead
+  const src = String(text || '').replace(/\[\[ASK\]\][\s\S]*?(?:\[\[\/ASK\]\]|$)/g, '').replace(/\[\[WILL\]\][\s\S]*?(?:\[\[\/WILL\]\]|$)/g, '');
   const drafts = []; let body = '', partial = null, last = 0;
   const re = /\[\[CAPTION\]\]([\s\S]*?)(\[\[\/CAPTION\]\]|$)/g; let m;
   while ((m = re.exec(src))) {
@@ -106,6 +139,97 @@ function parseLive(text) {
   if (last < src.length) body += src.slice(last);
   body = body.replace(/\[\[?\/?[A-Z]*\]?$/, '').replace(/\n{3,}/g, '\n\n').trim();
   return { body, drafts, partial };
+}
+
+/** [[ASK]] key | question … [[/ASK]] [[WILL]]Then I'll …[[/WILL]] → { qs: [{ key, q }], will } or null (ask-first.md 5.2) */
+function parseAsk(text) {
+  const src = String(text || '');
+  const m = /\[\[ASK\]\]([\s\S]*?)\[\[\/ASK\]\]/.exec(src); if (!m) return null;
+  const qs = m[1].split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf('|'); return i < 0 ? null : { key: l.slice(0, i).trim().toLowerCase(), q: l.slice(i + 1).trim() }; })
+    .filter(x => x && x.key && x.q);
+  const w = /\[\[WILL\]\]([\s\S]*?)(?:\[\[\/WILL\]\]|$)/.exec(src);
+  return qs.length ? { qs, will: w ? w[1].trim() : '' } : null;
+}
+// a question Conroy writes himself never asks for private details (ask-first.md 2.4)
+const PRIVATE_Q = /\b(card|bank account|account number|pin|password|passcode|id number|passport|tax number|trn|ssn|social security|cvv|cvc)\b/i;
+
+/* ------------------------------------------------------------------ which job a message is (ask-first.md 5.1) */
+const POST_RX = /\b(post|caption|promo|promote|flyer|advert|ad|ads|tell people|instagram|facebook|status|announce|market)\b/;
+/** 'research.suppliers' … or null: research is "look into / find / compare", never a question Conroy answers himself */
+function researchJob(tx) {
+  const look = /\b(research|look (?:it )?up|look into|find out|find me|search for|compare|check what|dig into)\b/.test(tx);
+  if (/\bsuppliers?\b|\bwholesalers?\b|where (?:can|do|could) (?:i|mi|we) (?:get|buy|find)\b/.test(tx)) return 'research.suppliers';
+  if (/\bcompetitors?\b|\bcompetition\b/.test(tx)) return 'research.competitors';
+  if (/\bgrants?\b|\bfunding\b/.test(tx)) return 'research.grants';
+  if (!look) return null;
+  if (/\b(rules?|laws?|permits?|licen[cs]es?)\b/.test(tx)) return 'research.rules';
+  if (/\b(prices?|sells? for|going rate|charge)\b/.test(tx)) return 'research.prices';
+  return 'research.market';
+}
+
+const ASKED = Symbol('asked');
+/** The job a message is, for the Smart path's keys (ask-first.md 5.1); null for a plain question. */
+function jobOf(raw) {
+  const tx = ` ${String(raw || '').toLowerCase().replace(/[’`]/g, "'")} `;
+  if (websiteAsk(tx)) return 'build.website';
+  const rj = researchJob(tx); if (rj) return rj;
+  const adv = adviceIntent(tx);
+  if (adv === 'tax') return 'legal.advice';
+  if (adv === 'capital') return 'fin.capital';
+  const sell = salesIntent(tx);
+  if (sell === 'objection') return 'sales.objection';
+  if (sell === 'online') return 'sales.plan';
+  if (sell === 'register') return 'legal.advice';
+  if (sell) return 'sales.message';
+  if (/\b(quote|estimate)\b/.test(tx)) return 'sales.quote';
+  if (/\bfollow[ -]?up\b/.test(tx)) return 'sales.follow_up';
+  if (POST_RX.test(tx)) return 'mkt.post';
+  if (/\b(price|prices|pricing|how much should|what should i charge)\b/.test(tx)) return 'sales.pricing';
+  return null;
+}
+/** The job's question keys for the Smart model (it may only ask these, or one "custom"). */
+function askKeysLine(job, card) {
+  if (card) return '\n\nThe person answered your questions (ANSWERS in their message). Do not ask again: give the finished result now, then the "Based on:" line.';
+  const keys = job && AQ.JOBS[job] ? AQ.JOBS[job].keys : [];
+  if (!keys.length) return '';
+  return `\n\nThis looks like the job "${job}". If you need to ask (ASK), use only these keys: ${keys.map(k => `${k} = ${AQ.BANK[k].q({})}`).join('; ')}; or "custom" once.`;
+}
+/** "ANSWERS:\nkey = value (or SKIPPED)" appended to the person's last message (ask-first.md 5.2) */
+function answersLine(card) {
+  const a = card.answers || {};
+  return `ANSWERS:\n${card.plan.keys.map(k => `${k} = ${a[k] && a[k] !== 'SKIPPED' ? (a[k].label2 ? `${a[k].value} (${a[k].label2})` : a[k].value) : 'SKIPPED'}`).join('\n')}`;
+}
+/** The model's card: only keys allowed for the job (or any bank key for no job), at most one custom, at most 3, never private details. */
+function aiPlan(asked, job, text) {
+  const allowed = job && AQ.JOBS[job] ? new Set(AQ.JOBS[job].keys) : null;
+  let custom = '';
+  const keys = [];
+  for (const { key, q } of asked.qs) {
+    if (keys.length >= 3) break;
+    if (key === 'custom') { if (!custom && q.split(/\s+/).length < 15 && !PRIVATE_Q.test(q)) { custom = q; keys.push('custom'); } continue; }
+    if (!AQ.BANK[key] || (allowed && !allowed.has(key)) || keys.includes(key)) continue;
+    keys.push(key);
+  }
+  if (!keys.length) return null;
+  const plan = AQ.needed(job && AQ.JOBS[job] ? job : 'chat.unclear', { text, ctx: { keys: keys.filter(k => k !== 'custom'), custom } });
+  const ks = [...(plan?.keys || []), ...(custom ? ['custom'] : [])].slice(0, 3);
+  if (!ks.length) return null;
+  return { job: job && AQ.JOBS[job] ? job : 'chat.unclear', keys: ks, vars: plan?.vars || {}, last: plan?.last || {}, custom, will: asked.will || '', q: text };
+}
+/** "Based on: …" at the end of a Smart answer becomes the tappable line; the words above keep the answer. */
+function basedFromText(body) {
+  const m = /(?:^|\n)\s*Based on:\s*(.+)\s*$/i.exec(String(body || ''));
+  if (!m) return null;
+  return m[1].split(/\s*[·;]\s*|,\s+(?=[^,]*\((?:you said|your usual|my choice)\))/).map(x => x.trim()).filter(Boolean).map(x => {
+    const how = /\(you said\)/i.test(x) ? 'said' : /\(your usual\)/i.test(x) ? 'usual' : 'choice';
+    return { label: x.replace(/\s*\((?:you said|your usual|my choice)\)\s*/i, '').trim(), how };
+  }).filter(x => x.label);
+}
+const stripBased = body => String(body || '').replace(/(?:^|\n)\s*Based on:\s*.+\s*$/i, '').trim();
+const slimPlan = (p, answers = {}) => ({ job: p.job, keys: p.keys, vars: p.vars, q: p.q, custom: p.custom || '', answers });
+/** What a screen reader hears when a card arrives: the head, each question, and what Conroy will do. */
+function cardSpeech(plan) {
+  return [AQ.FRAME.head(), ...plan.keys.map((k, i) => `${i + 1}. ${AQ.BANK[k].q({ ...plan.vars, custom: plan.custom })}`), AQ.willText(plan, plan.answers || {})].join(' ');
 }
 
 /* ------------------------------------------------------------------ suggestions for a business (its industry + stage) */
@@ -246,6 +370,27 @@ function dayIn(tx) {
   const w = m[1];
   return w.startsWith('sun') ? 'sun' : w.startsWith('mon') ? 'mon' : w.startsWith('tu') ? 'tue' : w.startsWith('we') ? 'wed' : w.startsWith('th') ? 'thu' : w.startsWith('fr') ? 'fri' : 'sat';
 }
+// "for my lunch boxes" names the product (B-03); "for my business", "for my customers", "for the weekend" do not
+const NOT_PRODUCT = /^(?:business|biz|shop|store|company|brand|page|customers?|clients?|people|friends|family|regulars|followers|buyers|students|whatsapp|instagram|facebook|tiktok|status|website|it|this|that|them|week|weekend|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|everyone|everybody|salon|kitchen|price|prices|sales?|money)$/i;
+/** The product a message names ("Write a sales message for my lunch boxes" → the listed "lunch boxes"), else ''. */
+function productNamed(raw, products = []) {
+  const m = String(raw || '').replace(/[’`]/g, "'").match(/\b(?:for|about|of|on|selling|sell)\s+(?:my|our|the|mi|wi|di)\s+([a-z][a-z' &-]{1,40}?)(?=\s*(?:[,.;!?]|$)|\s+(?:to|at|for|on|in|this|that|today|tomorrow|tonight|now|please|just|with|and\s+(?:send|make|post|write|do))\b)/i);
+  const w = m ? m[1].trim().replace(/\s+/g, ' ') : '';
+  if (!w || NOT_PRODUCT.test(w) || w.split(' ').length > 5) return '';
+  if (/\b(?:special|specials|offer|offers|deal|deals|sale|discount|promo|news|hours|opening|launch|week|weekend|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/i.test(w)) return '';
+  return products.find(p => AQ.sameProduct(p, w)) || w;
+}
+/** A goal said in the message (B-12): "I want more orders" is the answer to "What do you want this to get you?" */
+function goalIn(tx) {
+  if (/\b(?:more|get|bring|need|want|wan)\b[^.?!]{0,24}\b(?:orders?|sales|buyers)\b/.test(tx)) return 'orders';
+  if (/\b(?:more|get|need|want|fill)\b[^.?!]{0,24}\b(?:bookings?|appointments?|chairs)\b/.test(tx)) return 'bookings';
+  if (/\b(?:get paid|paid faster|owe[sd]?|owing|unpaid)\b/.test(tx)) return 'paid';
+  if (/\b(?:save time|more time|too busy|no time)\b/.test(tx)) return 'time';
+  return '';
+}
+const GOALS = { orders: () => t('More orders'), bookings: () => t('More bookings'), paid: () => t('Get paid'), time: () => t('Save time') };
+/** A small job, quick to redo (ask-first.md 1.3, test 10): a caption or a short reply is done at once, with "Based on". */
+const smallJob = tx => /\b(?:caption|captions|short reply|quick reply)\b/.test(tx) && !/\b(?:schedule|auto ?post|every day|for the week)\b/.test(tx);
 /* "Build me a website" (docs/CHANGES-2026-12-17.md item 6): Conroy only ever says he'll build them a modern website.
    How it is made (the method, its name, its prompts) stays on the server and is never named, shown or described here. */
 // The site must be what they ask for (the object of the verb), not something a post, flyer, video or link mentions:
@@ -275,7 +420,9 @@ const WEBSITE_ASK_LOOSE = new RegExp([
 const NOT_SITE_JOB = new RegExp(String.raw`\b${SITE_JOB}\b`);
 const websiteAsk = tx => WEBSITE_ASK.test(tx) || (WEBSITE_ASK_LOOSE.test(tx) && !NOT_SITE_JOB.test(tx));
 const websiteReply = () => ({ text: t('I’ll build you a modern website. The website maker is on its way to the app. Until then, your Storefront lets you sell online with a payment link.'),
-  links: [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }] });
+  links: [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }],
+  // B16: what it should do first, how it should feel and its web address, from the card (or their saved answers)
+  based: basedList(based1('ws.goal', ''), based1('ws.look', ''), based1('ws.address', '')) });
 /* "What's the fee when I sell?" (docs/CHANGES-2026-12-17.md items 3-5): the local Conroy answers with Meet Conroy's 3%,
    Whop's processing fee and, when they name a US$ price, about what they receive (only the Meet Conroy fee taken off,
    "before Whop's processing fee"). A Meet Conroy plan question ("per month", "seats") is not a fee question. */
@@ -304,6 +451,18 @@ const NO = /\b(no|nah|not now|later|mi good|i'm good|im good)\b/;
 const HELLO = /\b(hi|hello|hey|wah gwaan|wha gwaan|whaap|yo|morning|mornin|good morning|afternoon|evening|evenin|yuh good|you good|how are you|wah deh)\b/;
 const THANKS = /\b(thank|thanks|tanks|thx|bless|blessings|respect|appreciate|nice|great|perfect)\b/;
 
+/** "Ask Conroy about this" on Your numbers (#conroy?ask=…&num=<k>): that one row, from the same sample numbers, never the
+ *  day's target (D-15). The label and the sentence come from Run my business, so the two always say the same thing. */
+async function numberReply(k) {
+  const { numberLabel, numberSentence } = await import('./run.js');
+  const n = (DEMO.results.numbers || []).find(x => x.k === k); if (!n) return null;
+  const M = v => data.money(v, 'JMD'), V = v => (n.unit ? M(v) : String(v)), w = n.weeks || [];
+  const up = w.every((v, i) => !i || v >= w[i - 1]), down = w.every((v, i) => !i || v <= w[i - 1]);
+  const L = [t('{what} this week: {now} (sample).', { what: numberLabel(k), now: V(n.now) })];
+  if (w.length > 1) L.push(`${t('The last 4 weeks: {weeks}.', { weeks: w.map(V).join(', ') })} ${up ? t('It went up each week.') : down ? t('It went down each week.') : t('It moved up and down.')}`);
+  L.push([n.goal != null ? t('Goal: {goal}', { goal: V(n.goal) }) + '.' : '', numberSentence(n, M).text].filter(Boolean).join(' '));
+  return { text: L.join('\n\n'), links: [{ label: t('Your numbers'), href: '#run?view=numbers', icon: 'chart' }], plain: true, noLearn: true };
+}
 function sampleReply(raw, S) {
   const tx = ` ${String(raw).toLowerCase().replace(/[’`]/g, "'")} `;
   const owner = DEMO.business.owner;
@@ -341,12 +500,19 @@ function sampleReply(raw, S) {
   const who = DEMO.clients.find(c => tx.includes(` ${firstName(c.name).toLowerCase()}`));
   if (who && /\b(text|message|msg|tell|ask|remind|send|write|whatsapp|call|link)\b/.test(tx)) {
     const inv = owedInvoices().find(i => i.client === who.name);
-    if (inv && /\b(pay|paid|owe|owing|money|invoice|bill|remind)\b/.test(tx)) return { text: `Here's a friendly reminder for ${who.name}. ${data.jmd(inv.total)} is still open on ${inv.id} (sample).`, drafts: [reminderFor(inv)], links: [{ label: `Open ${inv.id}`, href: `#invoice?id=${inv.id}`, icon: 'receipt' }] };
-    const k = dayIn(tx), hrs = k ? hoursText(k) : '';
-    const topic = k && hrs ? `We're open ${data.DAY_NAMES[k]} ${hrs}.${who.note && /sunday morning/i.test(who.note) && k === 'sun' ? ' Want your usual morning chair?' : ' Want me to save you a chair?'}`
-      : `It's been a little while since your last ${who.service.toLowerCase()}. Want me to save you a chair this week?`;
-    return { text: `Here's a short message for ${firstName(who.name)}. Copy it into WhatsApp.${who.note ? ` Your notes say "${who.note}" (sample).` : ''}`,
-      drafts: [{ kind: 'message', label: `For ${who.name}`, caption: `Hi ${firstName(who.name)}, it's ${owner} from ${DEMO.business.name}. ${topic} Message me back and I'll book you in.` }], chips: ['Who owe mi money?'] };
+    if (inv && /\b(pay|paid|owe[sd]?|owing|money|invoice|bill|remind)\b/.test(tx)) return { text: `Here's a friendly reminder for ${who.name}. ${data.jmd(inv.total)} is still open on ${inv.id} (sample).`, drafts: [reminderFor(inv)], links: [{ label: `Open ${inv.id}`, href: `#invoice?id=${inv.id}`, icon: 'receipt' }] };
+    // B13: the day is asked (the card), never assumed; a skip picks the day her notes say she likes ("Prefers Sunday
+    // mornings"), else the next open day, and says so in "Based on" (B-15)
+    const liked = who.note ? dayIn(` ${who.note.toLowerCase()} `) : null;
+    const k = dayIn(tx) || cardDay() || (liked && (DEMO.hours[liked] || []).length ? liked : '') || nextOpenDays(1)[0], hrs = k ? hoursText(k) : '';
+    const topic = k && hrs ? `We're open ${data.DAY_NAMES[k]} ${hrs}.${who.note && /sunday morning/i.test(who.note) && k === 'sun' ? ' Shall I keep your usual morning chair?' : ' Shall I save you a chair?'}`
+      : `It's been a little while since your last ${who.service.toLowerCase()}. Shall I save you a chair this week?`;
+    // the card promised "a follow-up for {day}": it comes with the message, ready for when she hasn't answered
+    const follow = k ? t('Hi [NAME], just checking in. Shall I hold a {day} chair for you? The times still open are {times}. Reply with the one that suits you and it’s yours.', { day: data.dayName(k, { cap: true }), times: cardA('job.times')?.value || hrs }).replace('[NAME]', firstName(who.name)) : '';
+    return { text: `Here's a short message for ${firstName(who.name)}. Copy it into WhatsApp.${who.note ? ` Your notes say "${who.note}" (sample).` : ''}${follow ? ` If there's no answer, send the follow-up tomorrow.` : ''}`,
+      drafts: [{ kind: 'message', label: `For ${who.name}`, caption: `Hi ${firstName(who.name)}, it's ${owner} from ${DEMO.business.name}. ${topic} Message me back and I'll book you in.` },
+        ...(follow ? [{ kind: 'message', label: t('Follow-up'), caption: follow }] : [])], chips: ['Who owe mi money?'],
+      based: basedList(dayIn(tx) ? null : based1('job.day', data.dayName(k, { cap: true }))) };
   }
 
   // advice first: Meet Conroy's own plan price, filing tax, loans and equipment (CHANGES 2026-12-12 §R3.3, §R3.5)
@@ -375,10 +541,14 @@ function sampleReply(raw, S) {
       chips: [OBJECTION, 'Write a post for Sunday'] };
   }
   if (sell === 'preorder' || sell === 'sales') {
+    // B13, B14: the day and the open times come from the card (a skip: the next open day, its opening hours)
+    const k = dayIn(tx) || cardDay() || 'sun', dayW = data.dayName(k, { cap: true });
+    const slots = cardA('job.times')?.value || hoursText(k) || hoursText('sun');
     return { text: t("Here's a message that sells, built the way people decide to buy: what they get first, the price, then one easy step. Send it to your regulars on WhatsApp. If they don't answer, send the follow-up tomorrow."),
-      drafts: [{ kind: 'message', label: t('Sales message'), caption: t('Hi [NAME]! Sunday chairs are open at {business}. Walk out with sleek, shiny hair that holds all week: a silk press for {price}, about 90 minutes. Reply “Sunday” and I’ll hold your chair.', { business: DEMO.business.name, price: SP() }) },
-        { kind: 'message', label: t('Follow-up'), caption: t('Hi [NAME], just checking in. Want me to hold a Sunday chair for you? The times still open are [Owner to fill in: the real open times]. Reply with the one that suits you and it’s yours.') }],
-      chips: [OBJECTION, 'Get 10 new clients online'] };
+      drafts: [{ kind: 'message', label: t('Sales message'), caption: t('Hi [NAME]! {day} chairs are open at {business}. Walk out with sleek, shiny hair that holds all week: a silk press for {price}, about 90 minutes. Reply “{day}” and I’ll hold your chair.', { business: DEMO.business.name, price: SP(), day: dayW }) },
+        { kind: 'message', label: t('Follow-up'), caption: t('Hi [NAME], just checking in. Shall I hold a {day} chair for you? The times still open are {times}. Reply with the one that suits you and it’s yours.', { day: dayW, times: slots }) }],
+      chips: [OBJECTION, 'Get 10 new clients online'],
+      based: basedList(based1('offer.price', SP(), true), dayIn(tx) ? null : based1('job.day', dayW), based1('job.times', slots)) };
   }
 
   // posts, captions, promos
@@ -388,18 +558,20 @@ function sampleReply(raw, S) {
       const days = nextOpenDays(3);
       return { text: `Build mode is on, so I planned a bit more: a post for each of your next three open days. Each one is ready to copy, send to Auto Post or download.`, drafts: days.map(k => capDraft(k)), chips: ['Make them shorter', 'Who owe mi money?'] };
     }
-    const k = dayIn(tx) || 'sun';
-    if (!(DEMO.hours[k] || []).length) return { text: `You're closed on ${data.DAY_NAMES[k]}s (sample hours). Want a post for Tuesday instead?`, ask: 'tuesday', chips: ['Yes, do Tuesday', 'No, mi good'] };
+    // B13: "Which day?" (the card) where this used to assume Sunday; a skip picks the next open day
+    const k = dayIn(tx) || cardDay() || (CARD ? nextOpenDays(1)[0] : 'sun');
+    if (!(DEMO.hours[k] || []).length) return { text: `You're closed on ${data.DAY_NAMES[k]}s (sample hours), so here's one for Tuesday instead.`, drafts: [capDraft('tue')], chips: ['Make it shorter', 'Write a Sunday post'] };
     const intro = k === 'sun' ? `Got you, ${owner}. Here's a Sunday post you can use.` : `Here's one for ${data.DAY_NAMES[k]}. Copy it, send it to Auto Post, or download it.`;
-    return { text: intro, drafts: [capDraft(k)], chips: k === 'sun' ? [`Put ${SP()} in`, 'Make it shorter'] : ['Make it shorter', 'Write a Sunday post'] };
+    return { text: intro, drafts: [capDraft(k)], chips: k === 'sun' ? [`Put ${SP()} in`, 'Make it shorter'] : ['Make it shorter', 'Write a Sunday post'],
+      based: basedList(dayIn(tx) ? null : based1('job.day', data.dayName(k, { cap: true }))) };
   }
 
   // money owed / invoices / reminders
-  if (/\b(owe|owing|invoice|invoices|bill|unpaid|pay me|payment|paid|remind|reminder|quote)\b/.test(tx)) {
+  if (/\b(owe[sd]?|owing|invoice|invoices|bill|unpaid|pay me|payment|paid|remind|reminder|quote)\b/.test(tx)) {
     const o = owedInvoices(), sum = o.reduce((s, i) => s + i.total, 0);
     const lines = o.map(i => `- ${i.client}: ${data.jmd(i.total)} (${i.id}, ${i.status === 'overdue' ? 'overdue' : 'sent'})`).join('\n');
     if (B) return { text: `Build mode is on, so I wrote a friendly reminder for each one. ${data.jmd(sum)} is still owed (sample):\n\n${lines}`, drafts: o.map(reminderFor), links: [{ label: 'Open Quotes & Invoices', href: '#invoice', icon: 'receipt' }] };
-    return { text: `${o.length} invoices are still open, ${data.jmd(sum)} in all (sample):\n\n${lines}\n\nWant me to write a friendly reminder for ${o[0].client}? Theirs is the oldest.`, ask: 'reminder', chips: ['Yes, write it', 'Not now'], links: [{ label: 'Open Quotes & Invoices', href: '#invoice', icon: 'receipt' }] };
+    return { text: `${o.length} invoices are still open, ${data.jmd(sum)} in all (sample):\n\n${lines}\n\nHere's a friendly reminder for ${o[0].client}. Theirs is the oldest.`, drafts: [reminderFor(o[0])], links: [{ label: 'Open Quotes & Invoices', href: '#invoice', icon: 'receipt' }] };
   }
 
   // prices
@@ -451,7 +623,7 @@ function sampleReply(raw, S) {
 // the chat screen that is mounted for it (if any) is the one that shows it. bizId → { S, view, n }
 const INFLIGHT = new Map();
 const NOVIEW = Object.freeze({ live: () => false, append() {}, update() {}, memChip: () => null, presence() {}, glint() {}, pulse() {},
-  syncGo() {}, syncBrain() {}, spark() {}, toEnd() {}, nearBottom: () => false, announce() {} });
+  syncGo() {}, syncBrain() {}, spark() {}, toEnd() {}, toCard() {}, nearBottom: () => false, announce() {} });
 
 /* ------------------------------------------------------------------ prices the owner gave (local replies never guess one) */
 const MONEY = /(?:J\$|US\$|JMD ?|USD ?|\$)\s?\d+(?:,\d{3})*(?:\.\d{1,2})?/i;
@@ -664,8 +836,10 @@ export function mount(root, ctx) {
   go.querySelectorAll('svg').forEach((s, i) => { s.classList.add('cx-go__i'); if (!s.dataset.i) s.dataset.i = iconOrder[i]; });
 
   /* ---------------------------------------------------------------- presence (marks + status text) */
-  const PRESENCE_TEXT = { idle: "I'm here for you", reading: t('Reading…'), remembering: t('Remembering…'), thinking: t('Thinking…'), speaking: t('Writing…'), listening: t('Listening…') };
-  const MARK_STATE = { reading: 'thinking', remembering: 'thinking' };
+  // 'asking' (working out what to ask, B.2) is still Conroy at work: "Thinking…" and the lit marks (A6), until the
+  // question card is painted or the answer lands; only then does the status go back to "I'm here for you"
+  const PRESENCE_TEXT = { idle: "I'm here for you", reading: t('Reading…'), remembering: t('Remembering…'), thinking: t('Thinking…'), asking: t('Thinking…'), speaking: t('Writing…'), listening: t('Listening…') };
+  const MARK_STATE = { reading: 'thinking', remembering: 'thinking', asking: 'thinking' };
   function setPresence(p) {
     S.presence = p;
     cx.dataset.presence = MARK_STATE[p] || p;
@@ -775,11 +949,14 @@ export function mount(root, ctx) {
       </div>`}
     </article>`;
   }
+  /* A7: while the answer is pending, the bubble's own 30 px mark lights up (the Thinking Brain's CSS light, js/orb.js) and
+     the word says what Conroy is doing; the screen already says "Conroy is thinking" once, so nothing here is read out.
+     After 20 s (ask() gives up at 25 s): "This is taking longer than usual." and Try again (one new attempt). */
   function thinkHTML(m) {
-    const word = { reading: 'Reading', remembering: 'Remembering', thinking: 'Thinking', speaking: 'Writing' }[m.stage] || 'Thinking';
-    return `<div class="cx-think" aria-hidden="true">
-      <svg class="cx-think__net" viewBox="0 0 72 24"><path d="M4 14 18 6l14 12 14-10 14 8 8-6"/>${[[4, 14], [18, 6], [32, 18], [46, 8], [60, 16], [68, 10]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.6" style="--i:${i}"/>`).join('')}</svg>
-      <span class="cx-think__txt">${word}</span></div>`;
+    const word = m.stage === 'asking' ? AQ.FRAME.working() : { reading: 'Reading', remembering: 'Remembering', thinking: 'Thinking', speaking: 'Writing' }[m.stage] || 'Thinking';
+    if (m.slow) return `<div class="cx-think cx-think--slow"><span class="cx-think__slow">${esc(t('This is taking longer than usual.'))}</span>
+      <button type="button" class="btn btn--ghost btn--sm" data-act="retry-ask" data-mid="${m.id}">${esc(t('Try again'))}</button></div>`;
+    return `<div class="cx-think" aria-hidden="true"><span class="cx-think__txt">${word}</span></div>`;
   }
   function savedChipHTML(m) {
     if (m.unsaved) return `<p class="cx-mem cx-mem--off" role="status">${icon('check', { size: 14 })}<span>Not saved. I forgot it.</span></p>`;
@@ -796,6 +973,8 @@ export function mount(root, ctx) {
   function conroyBody(m) {
     if (m.hello) return `<div class="cx-hello">${helloHTML()}</div>`;
     if (m.status === 'thinking') return thinkHTML(m);
+    // research (part B, ask-first.md 4): the medium brain with the research steps while it "runs"
+    if (m.researching) return `<div class="cx-rs-brain"><conroy-thinking size="medium" label="${esc(m.osField ? t('Researching your field…') : WORDS.researching())}" steps="${esc(TB_STEPS.research().join('|'))}" step="${Math.max(0, m.researching - 1)}" slow-after="off" delay="0"></conroy-thinking></div>`;
     const txt = m.text ? formatText(m.text) : '';
     const caret = m.status === 'streaming' && !m.partialDraft ? '<span class="cx-caret" aria-hidden="true"></span>' : '';
     let html = txt ? txt.replace(/<\/(p|li)>((?:<\/[uo]l>)?)$/, `${caret}</$1>$2`) : (caret ? `<p>${caret}</p>` : '');
@@ -806,6 +985,16 @@ export function mount(root, ctx) {
     if (drafts.length) html += `<div class="cx-drafts">${drafts.map((d, i) => draftHTML(m, d, i)).join('')}</div>`;
     if (m.status === 'done' && m.links?.length) html += `<div class="cx-links">${m.links.map(l => `<a class="btn btn--ghost btn--sm" href="${esc(l.href)}">${icon(l.icon || 'arrow-right')}<span>${esc(l.label)}</span></a>`).join('')}</div>`;
     if (m.truncated) html += `<p class="cx-muted">That answer was cut short. Ask for less at a time.</p>`;
+    // asking before guessing (part B): the question card; the sample research result; "Based on" under a result
+    // the card shows (and names itself by) its own heading: no second, hidden copy for screen readers (B-16)
+    if (m.card) html += AQ.cardHTML(m.card, { cid: `ask-${m.id}`, sample: !!sample });
+    if (m.research) html += researchHTML(m);
+    if (m.osjob) html += osHTML(m);
+    if (m.osGo && !m.osGoDone) html += `<div class="cx-rs__acts"><button type="button" class="btn btn--gold btn--sm" data-act="os-go" data-mid="${esc(m.id)}">${icon('search')}<span>${esc(AQ.BUTTONS.research())}</span></button></div>`;
+    if (m.deeperOf && !m.deeperDone) html += `<div class="cx-rs__acts"><button type="button" class="btn btn--gold btn--sm" data-act="rs-deeper-go" data-mid="${esc(m.id)}">${icon('search')}<span>${esc(AQ.BUTTONS.deeper())}</span></button></div>`;
+    if (m.status === 'done' && m.based?.length) html += AQ.basedOnHTML(m.based, { tap: !!m.basedPlan });
+    if (m.status === 'done' && m.priceAsk && !m.priceAsk.done) html += `<div class="cx-price" role="group" aria-label="${esc(AQ.FRAME.rememberPrice(m.priceAsk.price, m.priceAsk.product))}"><p class="cx-price__q">${esc(AQ.FRAME.rememberPrice(m.priceAsk.price, m.priceAsk.product))}</p>
+      <div class="chips"><button type="button" class="chip chip--neural" data-act="price-yes" data-mid="${esc(m.id)}">${esc(t('Yes'))}</button><button type="button" class="chip" data-act="price-no" data-mid="${esc(m.id)}">${esc(t('No'))}</button></div></div>`;
     if (m.status === 'done') html += savedChipHTML(m);
     return html;
   }
@@ -827,14 +1016,15 @@ export function mount(root, ctx) {
       ? `<div class="chips cx-quick" role="group" aria-label="Quick replies">${m.chips.map(c => CHIP_LINKS[c]
         ? `<a class="chip chip--neural" href="${CHIP_LINKS[c]}">${icon('arrow-up-right')}<span>${esc(c)}</span></a>`
         : `<button type="button" class="chip chip--neural" data-act="send" data-text="${esc(m.chipText?.[c] || c)}">${esc(c)}</button>`).join('')}</div>` : '';
-    return `<li class="cx-msg cx-msg--conroy${m.status === 'thinking' ? ' is-thinking' : ''}${m.hello ? ' cx-msg--hello' : ''}" data-id="${m.id}">
+    // aria-busy on the whole message: it holds the thinking mark and the words (A7: every busy area has its brain)
+    return `<li class="cx-msg cx-msg--conroy${m.status === 'thinking' ? ' is-thinking' : ''}${m.hello ? ' cx-msg--hello' : ''}" data-id="${m.id}"${m.status !== 'done' ? ' aria-busy="true"' : ''}>
       <div class="cx-msg__head">
-        <conroy-mark size="30" static></conroy-mark>
+        ${m.status === 'done' || m.hello ? '<conroy-mark size="30" static></conroy-mark>' : '<conroy-mark size="30" state="thinking"></conroy-mark>'}
         <span class="cx-msg__name" translate="no">Conroy</span>
         <time class="cx-msg__when tnum" datetime="${new Date(m.at).toISOString()}">${hhmmUI(m.at)}</time>
         ${tagFor(m)}
       </div>
-      <div class="cx-msg__body"${m.status !== 'done' ? ' aria-busy="true"' : ''}>${conroyBody(m)}</div>
+      <div class="cx-msg__body">${conroyBody(m)}</div>
       ${chips}
     </li>`;
   }
@@ -883,6 +1073,9 @@ export function mount(root, ctx) {
       return;
     }
     li.classList.toggle('is-thinking', m.status === 'thinking');
+    if (m.status === 'done') li.removeAttribute('aria-busy'); else li.setAttribute('aria-busy', 'true');
+    const head = li.querySelector('.cx-msg__head conroy-mark');
+    if (head && !head.hasAttribute('static')) head.state = m.status === 'done' ? 'idle' : 'thinking';
     const body = li.querySelector('.cx-msg__body'); body.innerHTML = conroyBody(m);
   }
   function updateMemChip(m) {
@@ -936,12 +1129,22 @@ export function mount(root, ctx) {
   /* ---------------------------------------------------------------- scrolling */
   const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 180;
   const toEnd = (smooth = true) => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  // round 5 B: a question card taller than the room between the bar and the message box opens at its top (the first
+  // question), not at its end; a card that fits goes to the end like any message
+  const toCard = (id, smooth = true) => {
+    const li = thread.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!li) return toEnd(smooth);
+    const top = (bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 0) + 8;   // where the sticky bar ends once scrolled
+    const bottom = window.innerHeight - (dock?.offsetHeight || 0);                                    // the message box is stuck to the bottom
+    const r = li.getBoundingClientRect();
+    if (r.height <= bottom - top) return toEnd(smooth);
+    window.scrollTo({ top: window.scrollY + r.top - top, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  };
 
   /* ---------------------------------------------------------------- persistence (per business) */
   function loadThread() {
     const st = store.get(KEY_THREAD, null);
     if (st && st.v === 2 && Array.isArray(st.msgs)) {
-      const ok = st.msgs.filter(m => m && (m.from === 'owner' || m.from === 'conroy') && (typeof m.text === 'string' || m.hello) && Number.isFinite(m.at))
+      const ok = st.msgs.filter(m => m && (m.from === 'owner' || m.from === 'conroy') && (typeof m.text === 'string' || m.hello) && Number.isFinite(m.at) && !(m.card && !AQ.JOBS[m.card.job] && !m.card.will))
         .map(m => ({ ...m, text: m.text || '', status: 'done', drafts: Array.isArray(m.drafts) ? m.drafts.filter(d => d && typeof d.caption === 'string') : [],
           money: m.money ? cm.restoreCard(m.money, `c${m.id}`) : undefined }));
       if (ok.length || st.fresh) return { id: st.thread || brain.newThreadId(), msgs: ok };
@@ -971,8 +1174,8 @@ export function mount(root, ctx) {
     seedThread().forEach(m => brain.logMessage('sample', { role: m.from === 'owner' ? 'owner' : 'conroy', text: m.text, thread: SEED_THREAD, at: new Date(m.at).toISOString() }));
   }
   function saveThread(fresh = false) {
-    const msgs = S.thread.filter(m => m.status === 'done').slice(-60).map(({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo, money }) =>
-      ({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo,
+    const msgs = S.thread.filter(m => m.status === 'done' && !m.researching).slice(-60).map(({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo, money, card, based, basedPlan, research, deeperOf, deeperDone, priceAsk, osjob, osGo, osGoDone }) =>
+      ({ id, from, text, at, seed, demo, live, drafts, chips, chipText, links, ask, sent, voice, stopped, hello, saved: sv, updated, unsaved, memo, card, based, basedPlan, research, deeperOf, deeperDone, priceAsk, osjob, osGo, osGoDone,
         money: money ? cm.persistCard(money) : undefined }));   // never a figure, a last four, a buyer's email or phone (D5)
     store.set(KEY_THREAD, { v: 2, thread: S.threadId, msgs, fresh: fresh || !msgs.length });
   }
@@ -1041,7 +1244,7 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- this screen shows the answer (CHANGES 10c) */
   view = { live: () => root.isConnected, append: appendMessage, update: updateMessage, memChip: updateMemChip, presence: setPresence,
-    glint, pulse: speakPulse, syncGo, syncBrain, spark: sparkInto, toEnd, nearBottom, announce };
+    glint, pulse: speakPulse, syncGo, syncBrain, spark: sparkInto, toEnd, toCard, nearBottom, announce };
   /** Where an answer shows itself: the chat screen mounted for this business right now, or nowhere (it still finishes). */
   const V = () => { const f = INFLIGHT.get(biz.id); return (f ? f.view : root.isConnected ? view : null) || NOVIEW; };
   /** Keep this business's chat state alive until the answer and its save to the Brain are done. → release() */
@@ -1060,6 +1263,18 @@ export function mount(root, ctx) {
   }
 
   /* ---------------------------------------------------------------- send + reply */
+  /** Try again on a slow answer: stop this attempt and start one new one for the same question (never two at once). */
+  async function retryAsk(id) {
+    const m = S.thread.find(x => x.id === id); if (!m || !m.q || m.retrying) return;
+    const q = m.q;
+    m.retrying = true; S.ctl?.abort();
+    for (let i = 0; i < 100 && S.busy; i++) await new Promise(r => setTimeout(r, 50));
+    if (S.busy || !root.isConnected) return;
+    const at = S.thread.indexOf(m); if (at >= 0) S.thread.splice(at, 1);
+    thread.querySelector(`[data-id="${CSS.escape(id)}"]`)?.remove();
+    saveThread();
+    reply(q);
+  }
   async function send(text, { voice = false, confirmed = false } = {}) {
     text = String(text || '').trim();
     if (!text || S.busy) return;
@@ -1084,7 +1299,7 @@ export function mount(root, ctx) {
     const L = [
       `You are Conroy, the AI business best friend inside the Meet Conroy app (meetconroy.si), made in Jamaica for small-business owners and founders. You are chatting with ${who}${biz.blank ? '' : `, who runs ${biz.name}`}.`,
       sample ? 'IMPORTANT: this is the built-in SAMPLE business. Every number below is sample data. Never present it as real outside this chat.'
-        : "This is the person's own business. You only know their profile, what they tell you and what you remember. Never invent prices, numbers, reviews, results or facts about it; if something is unknown, say so plainly, ask, or write [Owner to fill in: …].",
+        : "This is the person's own business. You only know their profile, what they tell you and what you remember. Never invent prices, numbers, reviews, results or facts about it; if something you need is unknown, ask first (ASK); write [Owner to fill in: …] only where they skipped it.",
       'VOICE: a warm, sharp best friend who knows business and knows how to sell. Short sentences. Plain words a 12-year-old can follow. Light Jamaican warmth only in a greeting, never forced. Never judgy, never pushy with the owner, no fake urgency, no hype. No emoji. Plain text only: no headings, no tables, no bold. If a list helps, use at most 5 short lines that start with "- ".',
       'LANGUAGE: they may write in Jamaican Patois or any language. Understand it fully. Never correct their words and never translate them back to them. Answer in the language set below.',
       S.build ? 'MODE: Build mode is ON. They want a bigger job done: you may use up to 200 words, lay out steps, and give up to 3 caption drafts.'
@@ -1132,7 +1347,7 @@ export function mount(root, ctx) {
     try { day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(tz ? { timeZone: tz } : {}) }).format(new Date()); } catch (e) { day = new Date().toDateString(); }
     return `TODAY: ${day}${tz ? ` (${tz} time, from this device)` : ''}. The owner is in ${countryNameEn(countryOf(biz))}.`;
   }
-  function buildTurns() {
+  function buildTurns(extra = '') {
     const msgs = S.thread.filter(m => m.status === 'done' && !m.hello && (m.text || m.drafts?.length)).slice(-16);
     const mapped = msgs.map(m => {
       let c = m.text || '';
@@ -1142,6 +1357,7 @@ export function mount(root, ctx) {
     while (mapped.length && mapped[mapped.length - 1].role !== 'user') mapped.pop();
     if (!mapped.length) return mapped;
     const last = mapped.pop();
+    if (extra) last.content = `${last.content}\n\n${extra}`;
     if (last.content.length > TURN_HARD_MAX) {
       const head = Math.floor(TURN_HARD_MAX * 0.6), tail = TURN_HARD_MAX - head;
       last.content = `${last.content.slice(0, head)}\n\n[…]\n\n${last.content.slice(-tail)}`;
@@ -1189,6 +1405,17 @@ export function mount(root, ctx) {
       intent = await cm.smartMoneyIntent(text, { signal: ctl.signal });
     }
     if (!intent || ctl.signal.aborted) return false;
+    // B22, B30 to B35: a fact the card would otherwise guess (the currency, one payment or monthly, the code, the sale,
+    // the date paid) is asked first; after "just do it" the card shows what Conroy chose instead ("I used: …")
+    const plan = cm.askFor(intent, text, { bizId: biz.id, profile: prof() });
+    if (plan) { plan.intent = JSON.parse(JSON.stringify(intent)); plan.q = text; plan.live = !!aiOn; showCard(msg, plan, { live: aiOn }); return true; }
+    if (AQ.justDoIt(text)) cm.applyAnswers(intent, {}, { bizId: biz.id, profile: prof(), chose: true });
+    showMoney(msg, intent, { live: aiOn });
+    return true;
+  }
+  /** The Whop card for a money intent, under Conroy's short line. */
+  function showMoney(msg, intent, { live = false } = {}) {
+    const aiOn = live;
     const card = cm.newCard(intent, { id: `c${msg.id}`, bizId: biz.id });
     Object.assign(msg, { text: cm.leadFor(intent.action), money: card, demo: !aiOn, live: false, drafts: [], chips: [], links: [], status: 'done' });
     delete msg.stage; delete msg.partialDraft;
@@ -1199,20 +1426,29 @@ export function mount(root, ctx) {
     v.announce([msg.demo ? t('Conroy, demo reply: {text}', { text: msg.text }) : t('Conroy: {text}', { text: msg.text }), t('A card with Confirm and Cancel follows.')].join(' '));
     saveThread();
     if (brain.isOn()) brain.logMessage(biz.id, { role: 'conroy', text: msg.text, thread: S.threadId });   // the line only, never the card
-    return true;
   }
 
-  async function reply(text) {
+  async function reply(text, { card = null } = {}) {
     const release = hold();
+    const numK = !card && sample ? S.numAsk : null; S.numAsk = null;   // "Ask Conroy about this" on one row of Your numbers
     const threadId = S.threadId;                         // the answer belongs to the chat it was asked in
     S.busy = true; V().syncGo();
-    const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'thinking', stage: 'reading', drafts: [], chips: [], links: [] };
+    const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'thinking', stage: 'reading', drafts: [], chips: [], links: [], q: text };
     S.thread.push(msg); V().append(msg);
     requestAnimationFrame(() => V().toEnd());
     const ctl = new AbortController(); S.ctl = ctl;
+    // still nothing after 20 s (ask() falls back at 25 s): say so once, with Try again (thinking-brain.md 3.4)
+    const slowT = setTimeout(() => {
+      if (msg.status !== 'thinking' || S.ctl !== ctl) return;
+      const v = V(), pin = v.nearBottom();
+      msg.slow = true; v.update(msg); if (pin) v.toEnd(false); v.announce(t('This is taking longer than usual.'));
+    }, 20000);
+    ctl.signal.addEventListener('abort', () => clearTimeout(slowT));
     // money first (CHANGES-2026-12-16 D5): a payment link, a receipt, the balance, the Whop card, a refund, a payout or a
     // promo code becomes a card the person checks and confirms. Local words first; the Smart model only reads their words.
-    if (await moneyReply(text, msg, ctl)) { release(); return; }
+    // an answered question card goes straight to the job it was for (never asked again)
+    if (!card && await moneyReply(text, msg, ctl)) { clearTimeout(slowT); release(); return; }
+    const job = card ? card.plan.job : jobOf(text);
     const run = brain.startRun({ businessId: biz.id, kind: 'chat', label: t('Answering "{q}"', { q: clip(text, 40) }) });
     S.runId = run; V().syncBrain();
     const stage = p => { msg.stage = p; V().presence(p); if (msg.status === 'thinking') V().update(msg); };
@@ -1233,12 +1469,17 @@ export function mount(root, ctx) {
       // 4. think: the AI call (with the language, the business and the memories)
       stage('thinking');
       brain.step(run, { stage: 'think' });
+      // working out what to ask takes the model a moment: say so, only after 300 ms (B.2), only when a job may need facts
+      const askT = job && !card && !AQ.justDoIt(text) ? setTimeout(() => { if (msg.status === 'thinking' && S.ctl === ctl) stage('asking'); }, 300) : 0;
+      ctl.signal.addEventListener('abort', () => clearTimeout(askT));
       let started = false, streamed = '';
       const begin = () => { if (started) return; started = true; msg.status = 'streaming'; V().presence('speaking'); brain.step(run, { stage: 'write' }); };
       const answer = await ask({
-        system: instructions(g), input: buildTurns(), business: biz, signal: ctl.signal, tier: S.build ? 'default' : 'quick',
+        system: instructions(g) + askKeysLine(job, card), input: buildTurns(card ? answersLine(card) : ''), business: biz, signal: ctl.signal, tier: S.build ? 'default' : 'quick',
         onText: whole => {
           if (ctl.signal.aborted) return;
+          clearTimeout(askT);
+          if (!card && /\[\[ASK\]\]/.test(whole)) { streamed = whole; return; }     // a question card is coming: no words stream
           streamed = whole; begin();
           const v = V(), pin = v.nearBottom();
           const p = clean(parseLive(whole));
@@ -1246,41 +1487,74 @@ export function mount(root, ctx) {
           v.update(msg); v.pulse(); if (pin) v.toEnd(false);
         },
       });
-      if (typeof answer === 'string' && answer.trim()) {
+      clearTimeout(askT);
+      const asked = typeof answer === 'string' && !card ? parseAsk(answer) : null;
+      const aiCard = asked && aiPlan(asked, job, text);
+      const unusable = asked && !aiCard;                   // it asked nothing it may ask: the offline brain answers instead
+      if (aiCard) {
+        // the model asked (ASK): the card, and nothing else, until it is answered (ask once per job)
+        Object.assign(msg, { text: '', card: { ...aiCard, done: false, answers: {} }, drafts: [], partialDraft: null, live: true });
+        noLearn = true;
+      } else if (!unusable && typeof answer === 'string' && answer.trim()) {
         begin();
         const p = clean(parseLive(answer));
         Object.assign(msg, { text: p.body, drafts: p.drafts.map(c => ({ kind: 'caption', caption: c })), partialDraft: null, live: true });
+        if (card) { msg.based = basedFromText(p.body) || AQ.usedFrom(card.plan, card.answers); msg.text = stripBased(p.body); msg.basedPlan = slimPlan(card.plan, card.answers); }
       } else if (ctl.signal.aborted || lastError()?.code === 'cancelled') {
         const p = clean(parseLive(streamed));
         Object.assign(msg, { text: p.body, drafts: p.drafts.map(c => ({ kind: 'caption', caption: c })), partialDraft: null, stopped: true, live: !!p.body });
       } else {
         // 5. no AI here (or it failed): the local reply, at once (a fee question first loads js/money.js, for feeSplit)
         if (feeAsk(` ${String(text).toLowerCase().replace(/[’`]/g, "'")} `)) await cm.ready().catch(() => null);
-        const r = sample ? sampleReply(text, S) : starterReply(text, S, g);
+        // asking before guessing (part B): a fact this job needs is missing → the question card, from the bank
+        const plan = !card && !numK && localAsk(text);
+        if (plan) { Object.assign(msg, { demo: true, live: false, text: '', card: { ...plan, done: false, answers: {} }, drafts: [], partialDraft: null }); noLearn = true; throw ASKED; }
+        // the card's answers (with the profile, for the facts saved before); a job done at once ("just do it", a caption,
+        // a goal said in the message) still says what it used (B-08, B-11, B-12)
+        const used = card ? { ...card, profile: prof() } : directCard(text);
+        CARD = used;
+        let r;
+        if (numK) r = await numberReply(numK).catch(() => null);
+        if (!r) try { r = sample ? sampleReply(text, S) : starterReply(text, S, g); } finally { CARD = null; }
+        CARD = null;
+        if (card) { r = { ...r, based: r.based || AQ.usedFrom(card.plan, card.answers), plain: true }; }
         if (r.noLearn) noLearn = true;
         const mem = r.plain ? { before: '', after: '', memo: [] } : memoryLines(g);
         const full = [mem.before, r.text, mem.after].filter(Boolean).join('\n\n');
         msg.demo = true; msg.live = false; msg.text = ''; msg.drafts = []; msg.partialDraft = null;
         begin(); V().update(msg);
         await revealText(full, tx => { const v = V(), pin = v.nearBottom(); msg.text = tx; v.update(msg); v.pulse(); if (pin) v.toEnd(false); }, ctl.signal);
-        if (!ctl.signal.aborted) Object.assign(msg, { text: full, drafts: r.drafts || [], chips: r.chips || [], links: r.links || [], ask: r.ask || null, memo: mem.memo, chipText: r.chipText });
+        if (!ctl.signal.aborted) Object.assign(msg, { text: full, drafts: r.drafts || [], chips: r.chips || [], links: r.links || [], ask: r.ask || null, memo: mem.memo, chipText: r.chipText,
+          ...(r.based?.length ? { based: r.based, basedPlan: card ? slimPlan(card.plan, card.answers) : directPlan(used, r.based, text) } : {}) });
         else msg.stopped = true;
       }
+      // a price said as theirs is not kept silently: one tap to remember it (B21)
+      const pm = !card && !sample && !msg.card && !msg.stopped ? brain.priceMention(text) : null;
+      // asked for the product it was said for: a lunch-box price is asked even when the patty price is saved (B-03)
+      const pmFor = pm ? (pm.product ? (AQ.productsOf(prof()).find(x => AQ.sameProduct(x, pm.product)) || pm.product) : productNamed(text, AQ.productsOf(prof())) || productOf(prof()) || prof().name || '') : '';
+      if (pm && AQ.priceFor(prof(), pmFor) !== pm.price) msg.priceAsk = { price: pm.price, product: pmFor };
     } catch (e) {
+      if (e === ASKED) { /* the card is the answer */ } else {
       console.error(e); failed = true;
       if (!msg.text) msg.text = "Sorry, something went wrong on my side. Ask me again?";
+      }
     }
-    msg.status = 'done'; msg.partialDraft = null; delete msg.stage;
+    clearTimeout(slowT);
+    msg.status = 'done'; msg.partialDraft = null; delete msg.stage; delete msg.slow; delete msg.q;
     S.busy = false; S.ctl = null;
+    if (msg.retrying) { saveThread(); learn(run, text, msg, { stopped: true, failed, skip: true }).finally(release); return; }   // Try again takes it from here
     try {
       // the screen showing this chat (if any) gets the finished answer; with none, it is simply saved for later
       const v = V(), pin = v.nearBottom();
       v.update(msg, { final: true });
       v.syncGo();
       if (msg.drafts?.length) v.glint(); else v.presence('idle');
-      if (pin) requestAnimationFrame(() => V().toEnd());
+      // a new question card is the answer to what they just sent: always brought into view, a tall one at its first question
+      if (msg.card && !msg.card.done) requestAnimationFrame(() => V().toCard(msg.id));
+      else if (pin) requestAnimationFrame(() => V().toEnd());
       const nd = msg.drafts?.length || 0;
-      v.announce([msg.demo ? t('Conroy, demo reply: {text}', { text: msg.text }) : t('Conroy: {text}', { text: msg.text }),
+      if (msg.card) v.announce(cardSpeech(msg.card));
+      else v.announce([msg.demo ? t('Conroy, demo reply: {text}', { text: msg.text }) : t('Conroy: {text}', { text: msg.text }),
         nd === 1 ? t('Plus a draft with Copy, Send to Auto Post and Download.') : nd ? t('Plus {n} drafts with Copy, Send to Auto Post and Download.', { n: nd }) : ''].filter(Boolean).join(' '));
     } catch (e) { console.error(e); }
     saveThread();
@@ -1358,20 +1632,399 @@ export function mount(root, ctx) {
     });
   }
 
+  /* ---------------------------------------------------------------- asking before guessing (round 5 part B, ask-first.md) */
+  // When a job needs a fact Conroy cannot find and a wrong guess matters, the answer is one question card (js/ask.js):
+  // at most 3 questions, then the finished result with a "Based on" line. Offline (and in the sample), the card comes
+  // from the question bank; with the Smart assistant, the model decides and marks its questions [[ASK]] … [[/ASK]].
+  const prof = () => getBusiness(biz.id) || biz;
+  // a legal job after "just do it": the country Conroy used is said, so it can be changed (B.2)
+  // (no Confirm button on a legal answer: the line says each one can be tapped, in "Based on" just below it; B-18)
+  const legalUsed = raw => (AQ.justDoIt(raw) ? `\n\n${AQ.usedLine([cardA('biz.country')?.value || countryName(countryOf(prof()))], { legal: true })}` : '');
+  const legalBased = raw => (AQ.justDoIt(raw) ? basedList(based1('biz.country', countryName(countryOf(prof())))) : undefined);
+  const factId = key => { const r = AQ.factRec(prof(), key); return r && !r.stale ? String(r.id || '') : ''; };
+  /** a fact: this card's answer, else the business's saved fact ('' when neither) */
+  const F = key => cardA(key)?.value || AQ.fact(prof(), key);
+  /** one fact for the "Based on" line: (you said) now, (your usual) saved, or (my choice) */
+  const U = (key, choice = '') => {
+    const a = cardA(key);
+    if (a) return { key, label: a.label2 ? `${a.value} · ${a.label2}` : a.value, how: a.id === 'usual' || a.id === '__last' ? 'usual' : 'said' };
+    const f = AQ.fact(prof(), key);
+    if (f) return { key, label: t(f), how: 'usual' };
+    return choice ? { key, label: choice, how: 'choice' } : null;
+  };
+  const countryGuessed = () => !sample && prof().countryFrom === 'guess' && !AQ.fact(prof(), 'biz.country');
+  const openDayTaps = () => data.DAY_ORDER.filter(k => (DEMO.hours[k] || []).length).map(k => ({ id: k, label: t(data.DAY_NAMES[k]) }));
+  const slotTaps = () => ['10:00', '12:00', '14:00', '16:00'].map(h => ({ id: h, label: data.timeIn(h) }));
+  const channelOf = () => { const c = F('biz.channels'); return c ? String(t(c)).split(/,\s*/)[0] : ''; };
+  /** words in a message that already answer a question (never asked again) */
+  function knownIn(tx, raw) {
+    const k = {};
+    const prods = AQ.productsOf(prof()), pr = knownPrice(raw, null, S.thread, { loose: true, product: productNamed(raw, prods), products: prods });
+    if (pr && !pr.cost) k['offer.price'] = pr.amount;
+    if (/\b(regulars?|past (?:customers|clients|buyers)|people who (?:bought|buy)|old customers)\b/.test(tx)) k['sale.who'] = 'past';
+    else if (/\b(new (?:customers|clients|people)|strangers|first customers|first 10)\b/.test(tx)) k['sale.who'] = 'new';
+    else if (/\b(shops?|restaurants?|hotels?|businesses|offices|schools)\b/.test(tx)) k['sale.who'] = 'business';
+    if (/\b(whatsapp|instagram|facebook|tiktok)\b/.test(tx)) k['biz.channels'] = 'said';
+    if (/\b(too expensive|too much|too dear|expensive|cheaper|can'?t afford)\b/.test(tx)) k['obj.said'] = 'expensive';
+    if (/\b(offer|special|deal|discount|% off|sale on)\b/.test(tx)) k['po.about'] = 'offer';
+    else if (/\b(product|new item|launch|now open|opening)\b/.test(tx)) k['po.about'] = 'product';
+    else if (/\b(hours|open|closed|news)\b/.test(tx)) k['po.about'] = 'news';
+    if (dayIn(tx)) k['job.day'] = dayIn(tx);
+    return k;
+  }
+  /** the questions a research job needs from this message (ask-first.md 3.2) */
+  function researchKeys(job, tx) {
+    const nm = countryName(countryOf(prof())).toLowerCase();
+    const where = tx.includes(` ${nm}`) || /\b(jamaica|caribbean|usa|america|uk|england|canada|worldwide|kingston|montego)\b/.test(tx) ? [] : ['rs.where'];
+    const few = (tx.trim().match(/\S+/g) || []).length <= 3;
+    const c = countryGuessed() ? ['biz.country'] : [];
+    return {
+      'research.market': ['rs.decision', ...where, ...(few ? ['rs.what'] : [])],
+      'research.competitors': ['rc.names', ...where, 'rs.decision'],
+      'research.suppliers': ['sp.what', 'sp.where', 'sp.when'],
+      'research.prices': ['pr.what', 'pr.side', ...where],
+      'research.grants': [...c, 'gr.stage', 'gr.use'],
+      'research.rules': [...c, ...(/\b(register|tax|hir|online|import|export|food|permit)/.test(tx) ? [] : ['rl.topic']), 'biz.registered'],
+    }[job] || [];
+  }
+  /**
+   * A job done at once, with no card, still says what it used in "Based on" (an empty card: every fact it chose is
+   * "(my choice)", every saved one "(your usual)"): after "just do it" (B-11), a caption or a short reply (B-08), and a
+   * goal said in the message, which is the answer to "What do you want this to get you?" (B-12). null otherwise.
+   */
+  function directCard(raw) {
+    if (biz.blank) return null;
+    const tx = ` ${String(raw).toLowerCase().replace(/[’`]/g, "'")} `;
+    const prods = sample ? [] : AQ.productsOf(prof()), named = sample ? '' : productNamed(raw, prods);
+    const base = { plan: { job: jobOf(raw) || '', keys: [], vars: { products: prods, product: named } }, answers: {}, profile: prof(), direct: true };
+    const gl = !sample && goalIn(tx);
+    if (gl && starterReply(raw, S, null).fallback) {
+      const a = { id: gl, ids: [gl], value: GOALS[gl](), label: GOALS[gl]() };
+      return { ...base, plan: { job: 'chat.unclear', keys: ['goal.result'], vars: {} }, answers: { 'goal.result': a } };
+    }
+    return AQ.justDoIt(raw) || smallJob(tx) ? base : null;
+  }
+  /** A job done at once: each fact in its "Based on" line can still be tapped to answer it and redo the result. */
+  function directPlan(used, based, raw) {
+    if (!used?.direct || !AQ.JOBS[used.plan.job]) return null;
+    const keys = [...new Set(based.map(b => b?.key).filter(k => k && AQ.BANK[k]))];
+    return keys.length ? slimPlan({ job: used.plan.job, keys, vars: used.plan.vars || {}, q: raw }, used.answers || {}) : null;
+  }
+  /** The question card this message needs (no Smart assistant here), or null to answer at once. */
+  function localAsk(raw, { limit = 3 } = {}) {
+    const step = String(raw).match(/^\s*help me (?:with|do) this:\s*([\s\S]+)$/i);
+    if (step) return localAsk(step[1], { limit: 2 });                       // B11: at most 2 questions for that step's job
+    if (AQ.justDoIt(raw) || biz.blank) return null;
+    const tx = ` ${String(raw).toLowerCase().replace(/[’`]/g, "'")} `;
+    const lastC = [...S.thread].reverse().find(m => m.from === 'conroy' && m.status === 'done' && !m.card);
+    if (YES.test(tx) && lastC?.ask) return null;                            // "yes" to what Conroy offered
+    const need = (job, c = {}) => { const pl = AQ.needed(job, { profile: prof(), text: raw, ctx: { limit, ...c, known: { ...knownIn(tx, raw), ...(c.known || {}) } } }); if (pl) pl.q = raw; return pl; };
+    if (websiteAsk(tx)) return need('build.website');
+    if (feeAsk(tx)) return null;
+    if (smallJob(tx)) return null;                                          // a caption: done at once, with "Based on" (B-08)
+    const rj = researchJob(tx);
+    if (rj) return need(rj, { keys: researchKeys(rj, tx) });
+    const adv = adviceIntent(tx);
+    if (adv === 'plan') return null;
+    if (adv === 'tax') return countryGuessed() ? need('legal.advice', { keys: ['biz.country'] }) : null;
+    // B12: money to start or grow, only when the message does not say what it is for (a machine, a shop, stock …)
+    if (adv === 'capital') return /\b(machine|machines|machinery|equipment|shop|store|space|place|kitchen|unit|stock|van|truck|car)\b/.test(tx) ? null : need('fin.capital');
+    const sell = salesIntent(tx);
+    if (sample) {
+      // the sample salon knows almost everything (js/data.js DEMO.facts): it asks only the day, where it used to assume Sunday
+      const who = DEMO.clients.find(c => tx.includes(` ${firstName(c.name).toLowerCase()}`));
+      if (who && /\b(text|message|msg|tell|ask|send|write|whatsapp|call)\b/.test(tx) && !/\b(pay|paid|owe|owing|money|invoice|bill|remind)\b/.test(tx))
+        return dayIn(tx) ? null : need('sales.message', { keys: ['job.day'], vars: { days: openDayTaps() } });
+      if (sell === 'sales' || sell === 'preorder') return need('sales.message', { keys: ['job.day', 'job.times'], vars: { days: openDayTaps(), slots: slotTaps() } });
+      if (!sell && POST_RX.test(tx) && !/\b(price list|prices)\b/.test(tx) && !S.build && !/\b(shorter|short)\b/.test(tx) && !smallJob(tx))
+        return need('mkt.post', { keys: ['job.day'], vars: { days: openDayTaps() } });
+      return null;
+    }
+    const p = prof();
+    if (saysMadeMoney(raw)) return null;
+    if (sell === 'register') return countryGuessed() ? need('legal.advice', { keys: ['biz.country'] }) : null;
+    if (sell && p.stage === 'exploring' && !p.does) return null;
+    const weak = !productOf(p) ? ['biz.product'] : [];
+    // a price belongs to one product (B-03): the product the message names ("for my lunch boxes"), else asked when they
+    // sell more than one thing ("Which one is it for?"); the price question is then for that product only
+    const prods = AQ.productsOf(p), named = productNamed(raw, prods), pv = { product: named, products: prods };
+    const pk = named ? { 'sale.product': named } : {};
+    if (sell === 'objection') return need('sales.objection', { keys: ['obj.said', 'obj.can_offer', 'offer.price', ...weak], vars: pv, known: pk });
+    if (sell === 'online') return need('sales.plan', { keys: ['biz.channels', 'biz.reach', 'offer.price'], vars: pv });
+    if (sell) return need('sales.message', { keys: ['sale.product', 'offer.price', ...weak, 'sale.who', 'biz.sell_mode', 'biz.love', 'biz.channels'], vars: { channel: channelOf() || 'WhatsApp', ...pv }, known: pk });
+    // "Follow up with Marcia": the follow-up (who it is for is in the message, never asked again; B-04)
+    if (/\bfollow[ -]?up\b/.test(tx)) {
+      const fw = String(raw).match(/\b[Ff]ollow[ -]?[Uu]p\s+(?:with|on)\s+([A-Z][\p{L}'’-]+(?:\s+[A-Z][\p{L}'’-]+)?)/u)?.[1] || '';
+      return need('sales.follow_up', { known: fw ? { 'fu.who': fw } : {}, vars: { customers: [] } });
+    }
+    if ((ai().focus || []).some(x => tx.includes(x.toLowerCase().slice(0, 18)))) return null;
+    if (POST_RX.test(tx) || /\b(special|sale)\b/.test(tx)) {
+      if (p.stage === 'exploring' && !p.does) return null;
+      if (/\b(shorter|short|cut it|too long)\b/.test(tx)) return null;
+      // "Post about our Saturday special": it is an offer (known), so the card asks what the offer is and when it ends (B-09)
+      const offer = knownIn(tx, raw)['po.about'] === 'offer';
+      // the "Then I'll" line says the day and the time they told Conroy before (B-10), not fixed words
+      const od = AQ.factRec(p, 'biz.open_days'), pt = factId('biz.post_time');
+      const pvars = { ...(od && !od.stale ? { day: AQ.nextDayFrom(String(od.id || '').split(',')) } : {}), ...(AQ.POST_TIMES[pt] ? { time: AQ.POST_TIMES[pt] } : {}) };
+      return need('mkt.post', { keys: [offer ? 'po.offer' : 'po.about', 'offer.price', 'biz.post_where'], vars: pvars });
+    }
+    if (/\b(price|prices|pricing|how much|charge|cost|costs|rate|rates|menu)\b/.test(tx)) return knownPrice(raw, null, S.thread) ? null : need('sales.pricing');
+    if (/\b(customer|customers|client|clients|regular|regulars|students|sell more|more sales|grow|get more|jobs|repeat|coming back)\b/.test(tx)) return need('sales.plan', { keys: ['biz.best_customer', 'biz.channels'] });
+    if (/\b(first|start|begin|steps|what do i do|where do i)\b/.test(tx) && !(ai().firstSteps || []).length && !(ai().focus || []).length)
+      return need('plan.five_things', { keys: ['biz.start_budget', 'biz.hours_week'] });
+    if (/\b(hours|open|close|closing)\b/.test(tx) && !/\b(online|website|storefront|whop|card|qr)\b/.test(tx)) {
+      const pl = need('mkt.post', { keys: ['biz.open_days'] }); if (pl) pl.will = t('Then I’ll remember your days for your posts.'); return pl;
+    }
+    // B1: a request Conroy cannot place gets one question about the result, never a general answer; when the message
+    // already says the result ("I want more orders"), that is the answer and nothing is asked (B-12: directCard)
+    if (!HELLO.test(tx) && !THANKS.test(tx) && (tx.match(/\S+/g) || []).length >= 3 && starterReply(raw, S, null).fallback) return goalIn(tx) ? null : need('chat.unclear');
+    return null;
+  }
+  const ai = () => biz.ai || {};
+  /** Show the card under Conroy's message; the status reads "I'm here for you" and the emblem is idle while it waits. */
+  function showCard(msg, plan, { live = false } = {}) {
+    Object.assign(msg, { text: '', card: { ...plan, done: false, answers: {} }, demo: !live, live: false, drafts: [], chips: [], links: [], status: 'done' });
+    delete msg.stage; delete msg.partialDraft; delete msg.slow; delete msg.q;
+    S.busy = false; S.ctl = null;
+    const v = V();
+    v.update(msg, { final: true }); v.syncGo(); v.presence('idle');
+    requestAnimationFrame(() => V().toCard(msg.id));   // the answer to what they just sent: in view, a tall card at its top
+    v.announce(cardSpeech(plan));
+    saveThread();
+  }
+  /** The main button: the answers (anything left counts as a skip) are saved, then Conroy does the job once. */
+  async function answerCard(m, form) {
+    if (!m?.card || m.card.done || S.busy) return;
+    const plan = m.card, own = AQ.read(form, plan);
+    plan.answers = own; plan.done = true;
+    // a fact tapped again in "Based on": the other answers stay as they were, only this one changes
+    const answers = { ...(plan.prev || {}), ...own };
+    const full = plan.prevKeys ? { ...plan, keys: plan.prevKeys } : plan;
+    const res = AQ.save(prof(), answers, plan);
+    if (res.saved.length) { m.saved = res.saved.filter(r => !r.merged).map(r => ({ id: r.id, topic: r.topic, title: r.title })); m.factKeys = Object.keys(res.facts); }
+    AQ.markDone(form);
+    saveThread();
+    if (m.saved?.length) { const chip = updateMemChip(m); syncBrain({ tick: true }); sparkInto(chip); announce(t("Saved to Conroy's Brain")); }
+    if (AQ.OS_JOBS[plan.job]) return osResult(full, answers);                 // a ready job from Run my business (part D)
+    if (plan.job.startsWith('fin.') && plan.intent) return moneyFromCard(m, plan, answers);
+    if (plan.job.startsWith('research.')) return research(full, answers);
+    await reply(plan.q || '', { card: { plan: full, answers } });
+  }
+  /** Tapping a fact in "Based on" asks that one question again; the answer redoes only that result. */
+  function redoFact(m, key) {
+    const plan = m.basedPlan; if (!plan || !AQ.BANK[key]) return;
+    const nu = { ...plan, keys: [key], answers: {}, done: false, q: plan.q, prev: plan.answers || {}, prevKeys: plan.keys, last: {} };
+    const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'done', drafts: [], chips: [], links: [] };
+    S.thread.push(msg); V().append(msg);
+    showCard(msg, nu);
+  }
+
+  /* ---------------------------------------------------------------- research (ask-first.md section 4): the card, the brain, a sample result */
+  const SURE = { sure: () => t('Sure'), fairly: () => t('Fairly sure'), not: () => t('Not sure') };
+  const NEXT = {
+    'research.suppliers': () => t('Next, I’ll write a short enquiry to the suppliers I find, asking the price for your amount. Nothing is sent until you tap Send.'),
+    'research.prices': () => t('Next, I’ll put the prices I find side by side with yours.'),
+    'research.grants': () => t('Next, I’ll list what each one needs, with its deadline.'),
+    'research.rules': () => t('Next, I’ll turn the steps into a checklist for you.'),
+  };
+  async function research(plan, answers, { deeper = false } = {}) {
+    const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'done', drafts: [], chips: [], links: [], researching: 1, demo: true };
+    S.thread.push(msg); S.busy = true; V().append(msg); V().syncGo(); V().presence('thinking');
+    requestAnimationFrame(() => V().toEnd());
+    V().announce(t('Researching…'));
+    for (let i = 1; i <= 4; i++) {
+      await new Promise(r => later(r, reduce ? 500 : 650));
+      msg.researching = i + 1;
+      const el = thread.querySelector(`[data-id="${msg.id}"] conroy-thinking`); if (el) el.step = i;
+    }
+    const where = cardA2(answers, 'rs.where') || cardA2(answers, 'sp.where') || cardA2(answers, 'biz.country') || countryName(countryOf(prof()));
+    const what = [cardA2(answers, 'rs.what'), cardA2(answers, 'pr.what'), cardA2(answers, 'sp.what'), cardA2(answers, 'rc.names'), cardA2(answers, 'rl.topic'), cardA2(answers, 'gr.use')].filter(Boolean).join(' · ') || plan.q;
+    delete msg.researching;
+    msg.research = { job: plan.job, q: plan.q, what, where, date: data.fmtDate(data.jaToday(), { day: 'numeric', month: 'long', year: 'numeric' }), deeper };
+    msg.based = AQ.usedFrom(plan, answers, { 'rs.where': where });
+    msg.basedPlan = slimPlan(plan, answers);
+    S.busy = false;
+    const v = V();
+    v.update(msg, { final: true }); v.syncGo(); v.presence('idle');
+    v.announce(`${t('Sample')}. ${t('Your question')}: ${plan.q}. ${t('How sure I am')}: ${SURE.not()}.`);
+    saveThread();
+  }
+  const cardA2 = (answers, k) => { const a = answers?.[k]; return a && a !== 'SKIPPED' ? a.value : ''; };
+  function researchHTML(m) {
+    const r = m.research, L = r.job === 'research.rules' || r.job === 'research.grants';
+    const H = (k, body) => `<h4 class="cx-rs__h">${esc(k)}</h4>${body}`;
+    return `<section class="cx-rs card" aria-label="${esc(t('Sample'))}: ${esc(t('Your question'))}">
+      <p class="cx-rs__tag"><span class="pill pill--caps pill--gold">${esc(t('Sample'))}</span>${r.deeper ? ` <span class="pill">${esc(t('Full research'))}</span>` : ''}</p>
+      ${H(t('Your question'), `<p translate="no"><bdi>“${esc(r.q)}”</bdi></p><p>${esc(t('I looked into: {what}', { what: r.what }))}</p>`)}
+      ${H(t('Where and when'), `<p>${esc(t('For {place}. Checked on {date}.', { place: r.where, date: r.date }))}</p>`)}
+      ${H(t('The answer'), `<p>${esc(t('This is a sample of how a research answer looks. In the full app I search public pages, open each one, and write the answer here in plain words.'))}</p>`)}
+      ${H(t('What I found'), `<ul><li>${esc(t('Each thing I find goes here, with the number of its source.'))} [1]</li><li>${esc(t('A price, a supplier or a rule shows only if a page I opened says it.'))} [2]</li></ul>`)}
+      ${H(t('Sources'), `<ol><li>${esc(t('The page title, who published it, {date}, and the full link.', { date: t('no date shown') }))}</li><li>${esc(t('Official pages come first for laws, tax, registration and grants.'))}</li></ol>`)}
+      ${H(t('How sure I am'), `<p>${esc(SURE.not())}. ${esc(t('This is a sample, so nothing was looked up.'))}</p>`)}
+      ${H(t('Next step'), `<p>${esc((NEXT[r.job] || (() => t('Next, I’ll turn what I find into one clear next move for you.')))())}</p>`)}
+      ${L ? `<p class="ask-legal">${esc(AQ.GENERAL_ONLY())}</p>` : ''}
+      ${r.deeper ? '' : `<div class="cx-rs__acts"><button type="button" class="btn btn--ghost btn--sm" data-act="rs-deeper" data-mid="${esc(m.id)}">${icon('search')}<span>${esc(AQ.BUTTONS.deeper())}</span></button></div>`}
+    </section>`;
+  }
+  /** [Look deeper]: its own estimate first, nothing used until it is tapped again */
+  function deeper(m) {
+    const p = m.basedPlan; if (!p) return;
+    const msg = { id: uid(), from: 'conroy', text: `${t('Full research reads more pages, so it takes longer.')} ${AQ.FRAME.usage(AQ.usageAmount(p.job, { deeper: true }), AQ.BUTTONS.deeper())}`, at: Date.now(), status: 'done', drafts: [], chips: [], links: [], demo: true, deeperOf: m.id };
+    S.thread.push(msg); V().append(msg); V().update(msg, { final: true }); requestAnimationFrame(() => V().toEnd()); saveThread();
+  }
+  /* ---------------------------------------------------------------- ready jobs (round 5 part D, business-os.md 2.5) */
+  // #conroy?job=<key> from Run my business: the owner's ask, then part B's question card (only what is missing, at most
+  // 3), then one result. The preview's result is a sample of how it looks (nothing is looked up or sent); the three
+  // one-at-a-time jobs (a script, an ad, a video idea) put [Make another] under it.
+  function osVars() {
+    const org = crm.get(biz.id);
+    const people = org ? crm.people(org).filter(p => p.id !== 'owner').map(p => p.name).filter(Boolean) : [];
+    const departments = org ? (org.departments || []).map(d => d.name).filter(Boolean) : [];
+    const customers = sample ? DEMO.clients.map(c => c.name) : (org?.customers || []).map(c => c.name).filter(Boolean);
+    const cur = sample ? 'JMD' : String(prof().currency || 'JMD').toUpperCase();
+    const [a, b] = cur === 'JMD' ? [1000, 3000] : [10, 30];
+    return { customers, people, departments, leads: customers.slice(1, 5), products: sample ? DEMO.services.map(x => x.name) : [],
+      industry: sample ? DEMO.business.type : (prof().industry || ''), bestCustomer: '',
+      hourEst: sample ? data.money(DEMO.hourValue.amount, 'JMD') : '', hourA: data.money(a, cur), hourB: data.money(b, cur) };
+  }
+  function startJob(key) {
+    const J = AQ.OS_JOBS[key]; if (!J || S.busy) return;
+    if (J.href) { location.replace(J.href); return; }                     // Check my week is its own screen (D-10)
+    const me = { id: uid(), from: 'owner', text: J.title(), at: Date.now(), status: 'done' };
+    S.thread.push(me); appendMessage(me);
+    const plan = AQ.needed(key, { profile: prof(), ctx: { vars: osVars() } });
+    if (!plan && J.usage) {
+      // a heavy job with nothing to ask still says what it uses before anything is used (business-os.md 2.0, D-11)
+      const msg = { id: uid(), from: 'conroy', text: AQ.FRAME.usage(AQ.usageAmount(key), AQ.BUTTONS.research()), at: Date.now(), status: 'done', drafts: [], chips: [], links: [], demo: true, osGo: key };
+      S.thread.push(msg); V().append(msg); V().update(msg, { final: true }); requestAnimationFrame(() => V().toEnd()); saveThread(); return;
+    }
+    if (!plan) { osResult({ job: key, keys: [], vars: osVars(), q: J.title() }, {}); saveThread(); return; }
+    plan.q = J.title();
+    const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'done', drafts: [], chips: [], links: [] };
+    S.thread.push(msg); V().append(msg);
+    showCard(msg, plan);
+  }
+  async function osResult(plan, answers, { n = 1 } = {}) {
+    const J = AQ.OS_JOBS[plan.job]; if (!J) return;
+    const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'done', drafts: [], chips: [], links: [], demo: true };
+    S.thread.push(msg); S.busy = true;
+    if (J.research) {
+      // the field is looked into first: the medium brain with the research steps, like part B's research
+      msg.researching = 1; msg.osField = true; V().append(msg); V().syncGo(); V().presence('thinking'); requestAnimationFrame(() => V().toEnd());
+      V().announce(t('Researching your field…'));
+      for (let i = 1; i <= 4; i++) {
+        await new Promise(r => later(r, reduce ? 500 : 650));
+        msg.researching = i + 1;
+        const el = thread.querySelector(`[data-id="${msg.id}"] conroy-thinking`); if (el) el.step = i;
+      }
+      delete msg.researching; delete msg.osField;
+    } else {
+      msg.status = 'thinking'; V().append(msg); V().syncGo(); V().presence('thinking'); requestAnimationFrame(() => V().toEnd());
+      await new Promise(r => later(r, reduce ? 500 : 650));
+      msg.status = 'done';
+    }
+    msg.osjob = { job: plan.job, n, rows: osRows(AQ.OS_JOBS[plan.job].dept) };
+    msg.based = osBased(plan, answers);
+    msg.basedPlan = slimPlan(plan, answers);
+    S.busy = false;
+    const v = V();
+    v.update(msg, { final: true }); v.syncGo(); v.presence('idle');
+    v.announce(`${t('Sample')}. ${J.title()}. ${t('This is a sample of how this looks. In the full app I make it from your records and your answers.')}`);
+    saveThread();
+  }
+  /** "Based on": what the card's answers said, the saved facts the job used without asking, else the records (D-10) */
+  function osBased(plan, answers) {
+    const J = AQ.OS_JOBS[plan.job] || {}, used = AQ.usedFrom(plan, answers);
+    for (const k of J.keys || []) {
+      if ((plan.keys || []).includes(k) || !AQ.BANK[k] || AQ.BANK[k].scope !== 'B') continue;
+      const v = AQ.fact(prof(), k); if (v) used.push({ key: k, label: v, how: 'said' });
+    }
+    return used.length ? used : [{ label: sample ? t('your records (sample)') : t('your records'), how: 'gap' }];
+  }
+  /** the sample result's lines, from the sample salon's own records (labelled Sample); any other business sees none yet */
+  function osRows(dept) {
+    if (!sample) return [];
+    const R = DEMO.results, J = v => data.money(v, 'JMD'), d = iso => data.fmtDate(iso, { day: 'numeric', month: 'short' });
+    const lead = DEMO.clients[1], away = [...DEMO.clients].sort((a, b) => String(a.last).localeCompare(String(b.last)))[0];
+    const owed = (DEMO.invoices || []).find(i => i.status === 'overdue'), silk = DEMO.services.find(x => /silk/i.test(x.name)) || DEMO.services[0];
+    const day = data.dayName('tue', { cap: true });
+    const rows = {
+      comms: [[t('Needs you'), '3'], [t('Give to a person'), '2'], [t('Just so you know'), '4']],
+      care: [[t('Customer'), away.name, 1], [t('Last visit'), d(away.last)], [t('Visits'), String(away.visits)]],
+      sales: [[t('Customer'), lead.name, 1], [t('Service'), lead.service, 1], [t('Last visit'), d(lead.last)]],
+      finance: [[t('Money in'), J(R.money.in)], [t('Money out'), J(R.money.out)], [t('Total'), J(R.money.total)], ...(owed ? [[t('Overdue'), `${owed.id} · ${owed.client}`, 1]] : [])],
+      marketing: [[t('Service'), silk.name, 1], [t('Price'), J(silk.price)], [t('Day'), day], [t('Time'), data.timeIn('18:00')]],
+      content: [[t('Service'), silk.name, 1], [t('Day'), day], [t('Time'), data.timeIn('18:00')]],
+      ops: [[t('Stock warnings'), String((R.numbers.find(n => n.k === 'stock') || {}).now || 0)], [t('Who'), 'Jhanelle P.', 1], [t('Tasks'), t('Monday stock count')]],
+      hr: [[t('Who'), 'Jhanelle P.', 1], [t('What'), t('Washing and prep before braids')]],
+      build: [[t('Service'), silk.name, 1], [t('Price'), J(silk.price)], [t('Customers'), String(DEMO.clients.length)]],
+      owner: [[t('Hours given back (estimate)'), t('{n} h', { n: String(R.hoursBack) })], [t('Money in'), J(R.moneyIn)]],
+    };
+    return rows[dept] || [];
+  }
+  function osHTML(m) {
+    const J = AQ.OS_JOBS[m.osjob.job]; if (!J) return '';
+    const rows = m.osjob.rows || [];
+    return `<section class="cx-rs card cx-os" aria-label="${esc(t('Sample'))}: ${esc(J.title())}">
+      <p class="cx-rs__tag"><span class="pill pill--caps pill--gold">${esc(t('Sample'))}</span>${m.osjob.n > 1 ? ` <span class="pill tnum">${esc(t('Version {n}', { n: String(m.osjob.n) }))}</span>` : ''}</p>
+      <h4 class="cx-rs__h">${esc(J.title())}</h4>
+      <p>${esc(J.get())}.</p>
+      ${rows.length ? `<dl class="cx-os__rows">${rows.map(([k, v, own]) => `<div><dt>${esc(k)}</dt><dd class="tnum"${own ? ' translate="no"' : ''}>${own ? `<bdi>${esc(v)}</bdi>` : esc(v)}</dd></div>`).join('')}</dl>` : ''}
+      <p class="cx-muted">${esc(t('This is a sample of how this looks. In the full app I make it from your records and your answers.'))}</p>
+      ${J.next ? `<p class="cx-os__next">${esc(J.next())}</p>` : ''}
+      ${J.another ? `<div class="cx-rs__acts"><button type="button" class="btn btn--ghost btn--sm" data-act="os-another" data-mid="${esc(m.id)}">${icon('refresh')}<span>${esc(t('Make another'))}</span></button></div>` : ''}
+    </section>`;
+  }
+  /** a money job (B30–B35) answered: the Whop card, with what Conroy chose shown on it */
+  async function moneyFromCard(m, plan, answers) {
+    const M = await cm.ready(); if (!M) { cm.notReady(); return; }
+    const intent = plan.intent ? JSON.parse(JSON.stringify(plan.intent)) : null; if (!intent) return;
+    cm.applyAnswers(intent, answers, { bizId: biz.id });
+    const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'thinking', drafts: [], chips: [], links: [] };
+    S.thread.push(msg); V().append(msg);
+    showMoney(msg, intent, { live: !!plan.live });      // a Smart read of the request stays a Smart reply (no "Demo reply")
+  }
+
   /* ---------------------------------------------------------------- local replies for a new business (no AI here) */
   /**
    * The price the owner has given, newest first: in this message, earlier in this chat, in what Conroy remembers
    * (Products, services and prices), then in earlier conversations. Never a guess: null when nobody said one.
    */
-  function knownPrice(raw, g, thread, { loose = false } = {}) {
+  function knownPrice(raw, g, thread, { loose = false, product = '', products = null } = {}) {
     const now = priceFact(raw, { loose });
     if (now) return { ...now, from: 'now' };
-    const firm = p => (p && !p.cost ? p : null);
+    // for a product named in the message, only a price said for that product (a patty price never goes in a lunch-box
+    // message, B-03); a price said for nothing in particular counts only when the business sells one thing
+    const fits = p => !product || (p.item ? AQ.sameProduct(p.item, product) : (products || AQ.productsOf(prof())).length <= 1);
+    const firm = p => (p && !p.cost && fits(p) ? p : null);
     for (const m of thread.filter(x => x.from === 'owner' && !x.seed).slice(-12).reverse()) { const p = firm(priceFact(m.text)); if (p) return { ...p, from: 'chat' }; }
     const mems = brain.isOn() ? [...(g?.relevant || []), ...brain.list(biz.id, { topic: 'offers' })] : [];
     for (const r of mems) if (r.topic === 'offers') { const p = firm(priceFact(r.text)); if (p) return { ...p, from: 'brain' }; }
     for (const x of g?.past || []) if (x.role === 'owner') { const p = firm(priceFact(x.text)); if (p) return { ...p, from: 'past' }; }
     return null;
+  }
+
+  /**
+   * "Who owes me money?" (and "Get paid" on the card): the invoices still not paid, oldest first, with a friendly reminder
+   * for the oldest one; or, plainly, that nobody owes them. Never a menu of options (B-04).
+   */
+  function owedAnswer() {
+    // this business's own invoices, as Quotes & Invoices keeps them on this phone ('invoices-<id>', js/views/invoice.js),
+    // read here without loading that screen; one that is made and not marked paid is still owed
+    const all = biz.blank || sample ? [] : store.get(`invoices-${biz.id}`, []);
+    const docs = (Array.isArray(all) ? all : []).filter(d => d && typeof d === 'object' && /^INV-\d{4}$/.test(String(d.id)) && d.type !== 'quote');
+    const owed = docs.filter(d => d.status === 'made').map(d => ({ ...d, total: data.invoiceTotal(d), cur: prof().currency || 'JMD' }))
+      .sort((a, b) => String(a.due || a.issued || '').localeCompare(String(b.due || b.issued || '')));
+    const link = { label: t('Make an invoice'), href: '#invoice', icon: 'receipt' };
+    if (!owed.length) return { text: docs.length ? t('Nobody owes you money right now.')
+      : `${t('Nobody owes you money right now.')}\n\n${t("You haven't made an invoice in the app yet. Quotes & Invoices makes a clean PDF on your phone, ready to send on WhatsApp. Once you send some, I'll help you follow up on who still owes you.")}`, links: [link] };
+    const amt = d => data.money(d.total, d.cur);
+    const lines = owed.map(d => `- ${d.client || '[NAME]'} · ${d.id} · ${amt(d)}${d.due ? ` · ${t('Due {date}', { date: data.fmtDate(d.due) })}` : ''}`).join('\n');
+    const o = owed[0], nm = o.client ? firstName(o.client) : '[NAME]';
+    return { text: `${t('These invoices are still not paid:')}\n\n${lines}\n\n${t('Here’s a friendly reminder for the oldest one. Copy it into WhatsApp.')}`,
+      drafts: [{ kind: 'message', label: t('Reminder for {name}', { name: o.client || nm }), invoice: o.id,
+        caption: t('Hi {name}, I hope you’re well. Just a friendly reminder that invoice {id} for {amount} is still open. Let me know if you have any questions. Thank you.', { name: nm, id: o.id, amount: amt(o) }) }],
+      links: [{ label: t('Open Quotes & Invoices'), href: `#invoice?id=${encodeURIComponent(o.id)}`, icon: 'receipt' }] };
   }
 
   function starterReply(raw, S2, g = null) {
@@ -1382,21 +2035,44 @@ export function mount(root, ctx) {
     const chipsOf = list => ({ chips: list.map(s => s.label), chipText: Object.fromEntries(list.map(s => [s.label, s.text])) });
     const lastC = [...S2.thread].reverse().find(m => m.from === 'conroy' && m.status === 'done');
     const service = /beauty|hair|salon|nail|barber|lash|spa|tutor|teach|lesson|coach|clean|repair|fitness|class|wash|detail|photo|event/i.test(`${biz.industry} ${biz.does}`);
-    const verb = service ? 'book' : 'order';
+    // B2: book or order is asked once ("Do customers book a time with you, or order something?"), else read from the industry
+    const mode = cardA('biz.sell_mode')?.id || factId('biz.sell_mode');
+    const verb = mode === 'book' ? 'book' : mode === 'order' ? 'order' : service ? 'book' : 'order';
     const theme = (k, q = tx) => k ? `This ${data.DAY_NAMES[k]}` : /lunch special|lunch/.test(q) ? 'Lunch special' : /harvest/.test(q) ? "This week's harvest"
       : /first (sale|post)|launch|opening|now open/.test(q) ? 'Now open' : /weekend/.test(q) ? 'This weekend' : /this week/.test(q) ? 'This week' : '';
     // a price the owner gave goes into the post; without one, the post keeps a [YOUR PRICE] tag to fill in
     // what they sell (CHANGES-2026-12-12 §R3.3: the words that sell it), never their first sentence pasted in; the
     // business's name only when the owner gave it (never an auto name such as "Food and drink business")
-    const product = productOf(biz), what = product ? capFirst(product) : '[WHAT YOU SELL]';
+    // the product this job is for (B-03): the card's "Which one is it for?", the one the message names, else the one whose
+    // price they told Conroy, else what they sell; its own price only, never another product's
+    const prods = AQ.productsOf(prof()), saidProduct = productNamed(raw, prods);
+    const askedProduct = cardA('sale.product')?.value || saidProduct || CARD?.plan?.vars?.product || '';
+    const usualP = askedProduct ? null : AQ.priceRec(prof(), '', { products: prods });
+    const product = askedProduct || cardA('biz.product')?.value || (usualP && !usualP.stale && usualP.product) || AQ.fact(prof(), 'biz.product') || productOf(biz), what = product ? capFirst(product) : '[WHAT YOU SELL]';
+    // B3: what happy customers love, in their words (or the line for their industry when they skipped it)
+    const loveId = cardA('biz.love')?.id || factId('biz.love'), loveOwn = cardA('biz.love')?.own || (loveId === '__own' ? AQ.fact(prof(), 'biz.love') : '');
+    const LOVE = { quality: () => t('Top quality, every time'), price: () => t('A fair price'), service: () => t('Friendly service you can count on'), quick: () => t('Quick, with no long wait'), fresh: () => t('Made fresh') };
+    const loveLine = loveOwn ? capFirst(loveOwn.replace(/[.!]+$/, '')) : LOVE[loveId] ? LOVE[loveId]() : '';
+    // a price from the card, or the one they saved, goes in; [YOUR PRICE] only where they skipped it (B4)
+    // (a product picked on the card, when the business has one price for everything: that price, as the card did not ask it)
+    const g0 = cardA('sale.product') ? AQ.priceRec(prof(), '', { products: prods }) : null;
+    const cardPrice = cardA('offer.price')?.value || AQ.priceFor(prof(), askedProduct, { products: prods }) || (g0 && !g0.stale && !g0.product ? String(g0.value) : '');
+    const chan = (cardA('biz.channels')?.value || AQ.fact(prof(), 'biz.channels') || '').split(/,\s*/).filter(Boolean);
     const named = hasOwnName(biz) && !biz.blank;
     const caption = (k, q, pr = null) => {
       const th = theme(k, q), when = th ? `${th}: ` : '';
       const price = pr && !pr.cost ? `${pr.item ? capFirst(pr.item) : 'Price'}: ${pr.amount}. ` : '', tag = price ? '' : ' [YOUR PRICE]';
       if (!product && !biz.does) return `${when}Something new is coming${named ? ` from ${biz.name}` : ''}. ${price}Message us on WhatsApp to hear first.${tag}`;
-      return `${when}${what}${named ? `, from ${biz.name}` : ''}. Made with care, ready for you. ${price}Message us on WhatsApp to ${verb}.${tag}`;
+      return `${when}${what}${named ? `, from ${biz.name}` : ''}. ${loveLine ? `${loveLine}.` : 'Made with care, ready for you.'} ${price}Message us on WhatsApp to ${verb}.${tag}`;
     };
-    const priceOf = (opts = {}) => { const p = knownPrice(raw, g, S2.thread, opts); return p && !p.cost ? p : null; };
+    const priceOf = (opts = {}) => {
+      if (cardA('offer.price')) return { amount: cardPrice, item: '', from: 'card' };     // what they just answered comes first
+      const p = knownPrice(raw, g, S2.thread, { ...opts, product: askedProduct, products: prods }); if (p && !p.cost) return p;
+      return cardPrice ? { amount: cardPrice, item: '', from: 'card' } : null;
+    };
+    /** the product in "Based on": said in the message or on the card (you said), saved (your usual), or Conroy's choice */
+    const basedProduct = () => (!CARD ? null : cardA('sale.product') ? based1('sale.product') : saidProduct ? { key: 'sale.product', label: capFirst(saidProduct), how: 'said' }
+      : based1('biz.product', product ? capFirst(product) : ''));
     const planFor = (title, first) => [t("Here's a simple plan for {title}, digital first and with very little money:", { title }),
       [first ? t('This week: {step}.', { step: lowerFirst(first).replace(/[.!]+$/, '') }) : t('This week: try it once with three people you know.'),
         t('Write down what one sale costs you, so you can set a price with profit.'),
@@ -1404,6 +2080,14 @@ export function mount(root, ctx) {
         t('Ask for the sale: “Reply YES and I’ll put you down for one.”')].map(x => `- ${x}`).join('\n'),
       t('Come back and tell me how it went. I’ll remember.')].join('\n\n');
 
+    // B1: "What do you want this to get you?" answered → the one thing that gets them there
+    if (CARD?.plan?.job === 'chat.unclear' && !S2._goal) {
+      const goal = cardA('goal.result')?.id || 'orders', S3 = { ...S2, thread: [], _goal: true };
+      const r = goal === 'paid' ? owedAnswer() : goal === 'time'
+        ? { text: t('Let’s save you time: write your posts for the week in one go, and Auto Post puts them out for you.'), links: [{ label: t('Open Auto Post'), href: '#autopost', icon: 'calendar' }] }
+        : starterReply('write a sales message', S3, g);
+      return { ...r, based: basedList(based1('goal.result', t('More orders'))) };
+    }
     if (YES.test(tx) && lastC?.ask) {
       const a = lastC.ask;
       if (a === 'post') {
@@ -1420,7 +2104,7 @@ export function mount(root, ctx) {
 
     // a business match by name (exploring)
     const m = matches.find(x => tx.includes(x.name.toLowerCase()));
-    if (m && !/\bplan\b/.test(tx)) return { text: `${m.name}${m.why ? `: ${m.why.replace(/[.!]+$/, '')}.` : '.'}\n\nA small first step: ${m.firstStep ? m.firstStep.replace(/[.!]+$/, '') + '.' : 'try it once with three people you know.'}\n\nWant me to make a simple plan for it?`, ask: 'plan:' + m.name, chips: ['Yes, make a plan', 'Which one fits me best?'] };
+    if (m && !/\bplan\b/.test(tx)) return { text: `${m.name}${m.why ? `: ${m.why.replace(/[.!]+$/, '')}.` : '.'}\n\nA small first step: ${m.firstStep ? m.firstStep.replace(/[.!]+$/, '') + '.' : 'try it once with three people you know.'}\n\n${planFor(m.name, m.firstStep)}`, chips: ['Which one fits me best?'] };
     if (m || (/\bplan\b/.test(tx) && matches.length)) { const x = m || matches[0]; return { text: planFor(x.name, x.firstStep) }; }
     if (matches.length && /\b(fit|best|which|choose|pick|weekend|start)\b/.test(tx)) {
       const lines = matches.map(x => `- ${x.name}${x.firstStep ? `: ${lowerFirst(x.firstStep).replace(/[.!]+$/, '')}` : ''}`).join('\n');
@@ -1438,7 +2122,7 @@ export function mount(root, ctx) {
           t('Do it on your phone first: WhatsApp, your Status and your Storefront link cost nothing extra.'),
           verb === 'book' ? t('Ask for the sale at the end: “Reply YES and I’ll book you in.”') : t('Ask for the sale at the end: “Reply YES and I’ll put one aside for you.”'),
           t('Follow up tomorrow with everyone who answered.')].map((x, i) => `${i + 1}. ${x}`).join('\n'),
-        t('Want me to write the message for it?')].join('\n\n'), ask: 'sales', chips: ['Yes, write it', OBJECTION] };
+        t('Here’s the message for it:')].join('\n\n'), drafts: (starterReply('write a sales message', { ...S2, thread: [], _planHelp: true }, g).drafts || []).slice(0, 1), chips: [OBJECTION] };
     }
 
     // they made money (CHANGES-2026-12-12 §R3.3 "register when the money comes"): well done, then, once, register
@@ -1463,24 +2147,31 @@ export function mount(root, ctx) {
     }
     if (adv === 'tax') {
       const r = taxAnswer(biz), org = crm.get(biz.id);
-      return { text: r.text, links: [...r.links, ...(org ? [{ label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }] : [])], chips: biz.kind === 'crm' ? ['Set my sales tax rate'] : ['Write a sales message that closes'] };
+      return { text: `${r.text}${legalUsed(raw)}`, links: [...r.links, ...(org ? [{ label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }] : [])], chips: biz.kind === 'crm' ? ['Set my sales tax rate'] : ['Write a sales message that closes'], based: legalBased(raw) };
     }
-    if (adv === 'capital') return { text: capitalAnswer().text, ask: 'preorder', chips: ['Yes, write it', OBJECTION] };
+    if (adv === 'capital') {
+      const po = starterReply('take pre-orders', { ...S2, thread: [] }, g);
+      return { text: capitalAnswer().text, drafts: (po.drafts || []).slice(0, 1), chips: [OBJECTION],
+        based: basedList(based1('cap.use', ''), based1('cap.amount', ''), based1('cap.when', '')) };
+    }
 
     // selling: the words that close, the price objection, the first customers online, pre-orders, registering (§R3.3)
     const sell = salesIntent(tx);
-    if (sell === 'register') { const r = registerAnswer(biz); return { text: r.text, links: r.links, chips: ['Write a sales message that closes'] }; }
+    if (sell === 'register') { const r = registerAnswer(biz); return { text: `${r.text}${legalUsed(raw)}`, links: r.links, chips: ['Write a sales message that closes'], based: legalBased(raw) }; }
     if (sell && biz.stage === 'exploring' && !biz.does) return { text: `Let's pick the business first, then I'll write the words that sell it. Start with the one you could test this weekend for very little money.`, chips: matches.slice(0, 3).map(x => t('Tell me more about {name}', { name: x.name })) };
     if (sell) {
       const pr = priceOf({ loose: true });
       const price = pr ? pr.amount : '[YOUR PRICE]', yes = verb === 'book' ? t('I’ll book you in') : t('I’ll put one aside for you');
-      const benefit = t(benefitFor(`${biz.industry} ${biz.does}`));
-      const priceNote = pr ? ` ${t('I used your price ({price}).', { price: priceSay(pr) })}` : ` ${t('Fill in [YOUR PRICE] first: I never guess a price.')}`;
+      const benefit = loveLine || t(benefitFor(`${biz.industry} ${biz.does}`));
+      const priceNote = pr ? ` ${t('I used your price ({price}).', { price: pr.from === 'card' ? pr.amount : priceSay(pr) })}` : ` ${t('Fill in [YOUR PRICE] first: I never guess a price.')}`;
+      const send = chan[0] && !/nowhere|walk|friends/i.test(chan[0]) ? chan[0] : 'WhatsApp';
+      const based = basedList(basedPrice(pr), basedProduct(), based1('sale.who', ''), based1('biz.sell_mode', ''), based1('biz.love', ''), based1('biz.channels', send),
+        based1('obj.said', ''), based1('obj.can_offer', ''), based1('biz.reach', ''));
       const productNote = product ? '' : ` ${t('Put what you sell in place of [WHAT YOU SELL].')}`;
       const v = { what, thing: product || '[WHAT YOU SELL]', business: biz.name, benefit, price, yes, owner: owner || '[YOUR NAME]' };
       if (sell === 'objection') return { text: `${t('When someone says it’s too expensive, don’t drop the price. Agree, show what they get, then give them an easier yes.')}${priceNote}${productNote} ${t('Here’s a reply you can send:')}`,
         drafts: [{ kind: 'message', label: t('Reply to “too expensive”'), caption: t('I hear you, and I want it to be worth it for you. For {price} you get {thing}: {benefit}. If you’d like to start smaller, I can do [a smaller option and its price]. Which one works for you?', { ...v, benefit: lowerFirst(benefit) }) }],
-        chips: ['Write a sales message that closes', 'Help me set my prices'] };
+        chips: ['Write a sales message that closes', 'Help me set my prices'], based };
       if (sell === 'preorder') return { text: `${t('Take orders before you spend: you only buy stock for what’s already sold, and a deposit keeps people committed. Post this, then send it on WhatsApp to everyone who has bought from you or asked about it.')}${priceNote}${productNote}`,
         drafts: [{ kind: 'caption', label: t('Pre-orders'), caption: named ? t('Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.', v)
           : t('Pre-orders are open: {thing}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.', v) }],
@@ -1489,20 +2180,39 @@ export function mount(root, ctx) {
         drafts: [{ kind: 'message', label: t('To a bulk buyer'), caption: named ? t('Good day! I’m {owner} from {business}. We do {thing}. {benefit}. I can supply you every week at {price} [per unit]. Can I drop off a sample this week so you can try it?', v)
           : t('Good day! I’m {owner}. We do {thing}. {benefit}. I can supply you every week at {price} [per unit]. Can I drop off a sample this week so you can try it?', v) }],
         chips: ['Take pre-orders for my harvest', OBJECTION] };
+      // B5: how many people and where come from the card (a skip keeps the plan for 30 people on WhatsApp)
+      const reachId = cardA('biz.reach')?.id || factId('biz.reach');
+      const reachN = { u10: t('everyone'), 10: '20', 30: '30', 100: '100' }[reachId] || '30';
+      const where2 = chan.filter(c => !/nowhere|walk|friends/i.test(c)).slice(0, 2).join(` ${t('and')} `);
       if (sell === 'online') return { text: [t('Here’s a 7-day plan to get your first 10 customers online, with your phone and almost no money:'),
-        [t('Day 1: send the message below to 30 people in your phone who could buy.'),
-          verb === 'book' ? t('Day 2: post it on WhatsApp Status and Instagram with “Reply to book”.') : t('Day 2: post it on WhatsApp Status and Instagram with “Reply to order”.'),
+        [reachN === '30' ? t('Day 1: send the message below to 30 people in your phone who could buy.') : t('Day 1: send the message below to {n} people in your phone who could buy.', { n: reachN }),
+          where2 ? (verb === 'book' ? t('Day 2: post it on {where} with “Reply to book”.', { where: where2 }) : t('Day 2: post it on {where} with “Reply to order”.', { where: where2 }))
+            : verb === 'book' ? t('Day 2: post it on WhatsApp Status and Instagram with “Reply to book”.') : t('Day 2: post it on WhatsApp Status and Instagram with “Reply to order”.'),
           t('Day 3: ask 3 people who like you to share it with one friend each.'),
           t('Day 4: put your offer in your Storefront and share the link.'),
           t('Days 5 to 7: follow up with everyone who replied but didn’t buy.')].map(x => `- ${x}`).join('\n'),
         `${t('Count every sale and tell me the number. I’ll remember.')}${priceNote}${productNote}`].join('\n\n'),
         drafts: [{ kind: 'message', label: t('WhatsApp message'), caption: named ? t('Hi! I’ve started {business}: {thing}. {benefit}. You’re one of the first people I’m telling. {price}. Reply “YES” and {yes}.', v)
           : t('Hi! I’ve started something new: {thing}. {benefit}. You’re one of the first people I’m telling. {price}. Reply “YES” and {yes}.', v) }],
-        links: [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }], chips: [OBJECTION, 'Write a sales message that closes'] };
-      return { text: `${t('Here’s a message that sells, built the way people decide to buy: what they get first, the price, then one easy step. Send it on WhatsApp. If they don’t answer, send the follow-up tomorrow.')}${priceNote}${productNote}`,
+        links: [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }], chips: [OBJECTION, 'Write a sales message that closes'], based };
+      const lead = send === 'WhatsApp' ? t('Here’s a message that sells, built the way people decide to buy: what they get first, the price, then one easy step. Send it on WhatsApp. If they don’t answer, send the follow-up tomorrow.')
+        : t('Here’s a message that sells, built the way people decide to buy: what they get first, the price, then one easy step. Send it on {channel}. If they don’t answer, send the follow-up tomorrow.', { channel: send });
+      return { text: `${lead}${priceNote}${productNote}`,
         drafts: [{ kind: 'message', label: t('Sales message'), caption: named ? t('Hi [NAME]! {what} from {business}. {benefit}. {price}. Reply “YES” and {yes}.', v) : t('Hi [NAME]! {what}. {benefit}. {price}. Reply “YES” and {yes}.', v) },
-          { kind: 'message', label: t('Follow-up'), caption: t('Hi [NAME], just checking in about {thing}. Do you want me to keep one for you? Reply “YES” and it’s yours.', v) }],
-        chips: [OBJECTION, 'Get my first 10 customers online'] };
+          { kind: 'message', label: t('Follow-up'), caption: t('Hi [NAME], just checking in about {thing}. Shall I keep one for you? Reply “YES” and it’s yours.', v) }],
+        chips: [OBJECTION, 'Get my first 10 customers online'], based };
+    }
+
+    // a follow-up ("Follow up with Marcia", or the card for it): one short message to send, never a menu (B-04)
+    if (CARD?.plan?.job === 'sales.follow_up' || /\bfollow[ -]?up\s+(?:with|on)\b/.test(tx)) {
+      if (cardA('fu.last')?.id === 'unpaid') return owedAnswer();
+      const fw = cardA('fu.who')?.value || String(raw).match(/\b[Ff]ollow[ -]?[Uu]p\s+(?:with|on)\s+([A-Z][\p{L}'’-]+)/u)?.[1] || '';
+      const nm = fw && !/^(?:new|someone new)$/i.test(fw) ? firstName(fw) : '[NAME]';
+      const v = { thing: product || '[WHAT YOU SELL]' };
+      return { text: t('Here’s a follow-up you can send. Short and friendly, with one easy step.'),
+        drafts: [{ kind: 'message', label: t('Follow-up'), caption: t('Hi [NAME], just checking in about {thing}. Shall I keep one for you? Reply “YES” and it’s yours.', v).replace('[NAME]', nm) }],
+        chips: [OBJECTION, 'Write a sales message that closes'],
+        based: basedList(fw ? { key: 'fu.who', label: fw, how: 'said' } : null, based1('fu.last', ''), based1('fu.when', t('Tomorrow morning')), basedProduct()) };
     }
 
     // help with one of the focus points
@@ -1513,8 +2223,18 @@ export function mount(root, ctx) {
     if (/\b(post|caption|promo|promote|flyer|advert|ad|ads|tell people|instagram|facebook|status|announce|market|special|sale)\b/.test(tx)) {
       if (biz.stage === 'exploring' && !biz.does) return { text: `You don't have a business to post about yet. Pick one of your matches and I'll write its first post.`, chips: matches.slice(0, 3).map(x => t('Tell me more about {name}', { name: x.name })) };
       const k = dayIn(tx), pr = priceOf({ loose: true });
-      if (pr) return { text: `Here's a post you can use, with your price in (${priceSay(pr)}). Copy it, or send it to Auto Post.`, drafts: [{ kind: 'caption', label: theme(k) || 'Post', caption: caption(k, tx, pr) }], chips: ['Make it shorter'] };
-      return { text: `Here's a post you can use. I don't know your prices yet, so fill in [YOUR PRICE] before you post it.`, drafts: [{ kind: 'caption', label: theme(k) || 'Post', caption: caption(k) }], chips: ['Make it shorter', 'Help me set my prices'] };
+      // B6: what it is about and where it goes come from the card; the price is in unless they skipped it
+      const about = cardA('po.about')?.id, q2 = about === 'offer' ? `${tx} special` : about === 'news' ? `${tx} now open` : tx;
+      const where = cardA('biz.post_where')?.value || AQ.fact(prof(), 'biz.post_where');
+      // B-09: the offer they typed and the day it ends lead the post ("2 patties for J$600. Ends Sat 27 Dec.")
+      const po = cardA('po.offer'), offerTxt = po ? clip(String(po.own || (po.date ? '' : po.value) || '').replace(/[.!]+$/, ''), 160) : '';
+      const ends = po?.date || po?.ends ? t('Ends {date}', { date: data.fmtDate(po.date || po.ends) }) : '';
+      const lead = [offerTxt ? capFirst(offerTxt) : '', ends].filter(Boolean).map(x => `${x}.`).join(' ');
+      const withOffer = c => (lead ? `${lead} ${c}` : c);
+      const based = basedList(based1('po.about', ''), based1('po.offer', ''), basedPrice(pr), based1('biz.post_where', 'Instagram'));
+      const tail = where ? ` ${t('It’s written for {where}.', { where })}` : '';
+      if (pr) return { text: `Here's a post you can use, with your price in (${pr.from === 'card' ? pr.amount : priceSay(pr)}). Copy it, or send it to Auto Post.${tail}`, drafts: [{ kind: 'caption', label: theme(k, q2) || 'Post', caption: withOffer(caption(k, q2, pr)) }], chips: ['Make it shorter'], based };
+      return { text: `Here's a post you can use. I don't know your prices yet, so fill in [YOUR PRICE] before you post it.${tail}`, drafts: [{ kind: 'caption', label: theme(k, q2) || 'Post', caption: withOffer(caption(k, q2)) }], chips: ['Make it shorter', 'Help me set my prices'], based };
     }
     if (/\b(shorter|short|cut it|too long)\b/.test(tx)) {
       const lastCap = [...S2.thread].reverse().flatMap(x => (x.drafts || []).filter(d => d.kind === 'caption').slice(-1)).find(Boolean);
@@ -1537,30 +2257,51 @@ export function mount(root, ctx) {
         const said = pr.from === 'now' ? `Got it: ${priceSay(pr)}.${brain.isOn() ? " I'll keep that in mind." : ''}` : `Going by the price you gave me: ${priceSay(pr)}.`;
         return { text: `${said}\n\nTo check there's profit in it, tell me what one costs you to make or do (materials, packaging, travel) and how long it takes. If it costs you more than half of ${pr.amount}, we should look at the price again.\n\nWant a post with that price in it?`, ask: 'post', chips: ['Yes, write the post', 'Not now'] };
       }
+      // B7: the card asked what one costs and how long it takes; a price with room for profit, worked out in the open
+      if (CARD && (cardA('cost.unit') || cardA('cost.time') || cardA('price.market'))) {
+        const cost = cardA('cost.unit')?.value || '', dbl = cost ? doubled(cost) : '';
+        const L = [cost ? (dbl ? t('One costs you {cost}. A simple start is to charge at least double that, so at least {price}.', { cost, price: dbl }) : t('One costs you {cost}. A simple start is to charge at least double that.', { cost }))
+          : t('A simple start: charge at least double what one costs you, then adjust.')];
+        if (cardA('cost.time')) L.push(t('It takes you {time}, so count your time too: add what that time is worth to you.', { time: lowerFirst(cardA('cost.time').value) }));
+        if (cardA('price.market')?.own) L.push(t('Others charge {price}. Stay close to that unless yours is clearly better, and say why.', { price: cardA('price.market').own }));
+        L.push(t('How to say it to customers: “It’s {price}, and here’s what you get.” Then say what they get, and stop.', { price: dbl || '[YOUR PRICE]' }));
+        return { text: L.join('\n\n'), chips: ['Write a post for this week'], based: basedList(based1('cost.unit', ''), based1('cost.time', ''), based1('price.market', '')) };
+      }
       return { text: `I don't know your prices yet, so I won't guess. Tell me two things:\n\n- what one costs you to make or do (materials, packaging, travel)\n- how long it takes you\n\nThen I'll work out a price with room for profit. A simple start: charge at least double what it costs you, then adjust.`, chips: ['Write a post for this week'] };
     }
     // customers / growth
     if (/\b(customer|customers|client|clients|regular|regulars|students|sell more|more sales|grow|get more|jobs|repeat|coming back)\b/.test(tx)) {
-      return { text: `Four things that bring customers without spending much:\n\n- Today, send a short offer to 30 people in your phone on WhatsApp: what it is, the price, how to buy.\n- Post three times a week, always with a price and "Reply to ${verb}".\n- Ask your happiest customers to share a post or bring a friend.\n- Follow up within a day with everyone who asks, and ask for the sale.\n\nWant me to write the WhatsApp message?`, ask: 'sales', chips: ['Yes, write it', 'Not now'] };
+      return { text: `Four things that bring customers without spending much:\n\n- Today, send a short offer to 30 people in your phone on WhatsApp: what it is, the price, how to buy.\n- Post three times a week, always with a price and "Reply to ${verb}".\n- Ask your happiest customers to share a post or bring a friend.\n- Follow up within a day with everyone who asks, and ask for the sale.\n\n${t('Here’s the message to send today:')}`,
+        drafts: (starterReply('write a sales message', { ...S2, thread: [] }, g).drafts || []).slice(0, 1),
+        based: basedList(based1('biz.best_customer', ''), based1('biz.channels', 'WhatsApp')) };
     }
     // first steps
     if (/\b(first|start|begin|steps|what do i do|where do i)\b/.test(tx)) {
       const list = steps.length ? steps : focus;
       if (list.length) return { text: `${t('Here’s where we start:')}\n\n${list.slice(0, 4).map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\n${t('Do the first one this week, then tell me how it went.')}`, chips: ['Write my first post', 'Help me price what I sell'] };
+      // B9: what they can put in and how much time they have shape the steps (a skip: the low-cost way)
+      const budget = cardA('biz.start_budget')?.id || factId('biz.start_budget'), hrs = cardA('biz.hours_week')?.id || factId('biz.hours_week');
+      const extra = [budget === '100' || budget === '500' ? t('Spend on one small test batch only after five people say yes.') : '', hrs === 'few' ? t('With a few hours a week, keep it to one evening: one post, one message, one follow-up.') : ''].filter(Boolean);
+      if (CARD) return { text: [t('Start small, and digital first:'), [t('Write down exactly what you sell, who buys it and what one costs you.'), t('Tell 30 people on WhatsApp and take pre-orders before you buy stock.'),
+        verb === 'book' ? t('Post it once with the price and “Reply to book”, and see who asks.') : t('Post it once with the price and “Reply to order”, and see who asks.'), ...extra].map((x, i) => `${i + 1}. ${x}`).join('\n'),
+        t('Tell me about the first one and I’ll help you sell it.')].join('\n\n'), chips: ['Get my first 10 customers online', 'Write a sales message that closes'],
+        based: basedList(based1('biz.start_budget', t('Nothing for now')), based1('biz.hours_week', '')) };
       return { text: [t('Start small, and digital first:'), [t('Write down exactly what you sell, who buys it and what one costs you.'), t('Tell 30 people on WhatsApp and take pre-orders before you buy stock.'),
         verb === 'book' ? t('Post it once with the price and “Reply to book”, and see who asks.') : t('Post it once with the price and “Reply to order”, and see who asks.')].map((x, i) => `${i + 1}. ${x}`).join('\n'),
         t('Tell me about the first one and I’ll help you sell it.')].join('\n\n'), chips: ['Get my first 10 customers online', 'Write a sales message that closes'] };
     }
     // money owed, invoices, quotes
-    if (/\b(owe|owing|invoice|invoices|bill|unpaid|paid|payment|get paid|quote)\b/.test(tx)) {
-      return { text: `You haven't made an invoice in the app yet. Quotes & Invoices makes a clean PDF on your phone, ready to send on WhatsApp. Once you send some, I'll help you follow up on who still owes you.`, links: [{ label: 'Make an invoice', href: '#invoice', icon: 'receipt' }] };
-    }
+    if (/\b(owe[sd]?|owing|invoice|invoices|bill|unpaid|paid|payment|get paid|quote)\b/.test(tx)) return owedAnswer();
     if (/\b(online|website|sell online|storefront|whop|shop online)\b/.test(tx)) {
       return { text: `Your Storefront lets you sell online with a payment link, on Whop, before you ever rent a shop. Add one product, set the price (at least US$9), and share the link on WhatsApp, in your bio and in every post.`, links: [{ label: 'Open your Storefront', href: '#store', icon: 'store' }], chips: ['Get my first 10 customers online'] };
     }
     if (/\b(card|business card)\b/.test(tx)) return { text: `Your Business Card is one clean picture with a QR code on the front. Make it once, share it everywhere.`, links: [{ label: 'Make a business card', href: '#card', icon: 'card' }] };
     if (/\b(qr)\b/.test(tx)) return { text: `A QR code can open your WhatsApp, a payment link or your page. Make it as unique as you like.`, links: [{ label: 'Make a QR code', href: '#qr', icon: 'qr' }] };
-    if (/\b(hours|open|close|closing)\b/.test(tx)) return { text: `I don't know your hours yet. Tell me, and I'll remember them for your posts.` };
+    if (/\b(hours|open|close|closing)\b/.test(tx)) {
+      const days = cardA('biz.open_days')?.value || AQ.fact(prof(), 'biz.open_days');
+      if (days) return { text: t('Got it. You’re open {days}. I’ll use your days for your posts.', { days }), based: basedList(based1('biz.open_days', '')) };
+      return { text: `I don't know your hours yet. Tell me, and I'll remember them for your posts.` };
+    }
     if (HELLO.test(tx)) return { text: `${data.greeting().word}${owner ? `, ${owner}` : ''}. I'm here for you. What are we working on for ${biz.blank ? 'the business' : hasOwnName(biz) ? biz.name : 'your business'} today?`, ...chipsOf(sug.slice(0, 3)), plain: true };
     if (THANKS.test(tx)) return { text: `Anytime${owner ? `, ${owner}` : ''}. I'm right here.`, ...chipsOf(sug.slice(0, 2)), plain: true };
     return { text: `Got you. I'm answering from this device right now, so I keep it simple. Here's where I can help${biz.blank || !hasOwnName(biz) ? '' : ` with ${biz.name}`} first:`, ...chipsOf(sug), fallback: true };
@@ -1937,6 +2678,24 @@ export function mount(root, ctx) {
     else if (act === 'reg-done') answerReg('done');
     else if (act === 'reg-later') answerReg('later');
     else if (act === 'unsave') { const m = S.thread.find(x => x.id === el.dataset.mid); if (m) unsave(m); }
+    else if (act === 'retry-ask') retryAsk(el.dataset.mid);
+    else if (act === 'rs-deeper') { const m = S.thread.find(x => x.id === el.dataset.mid); if (m && !S.busy) deeper(m); }
+    else if (act === 'os-go') { const m = S.thread.find(x => x.id === el.dataset.mid); const J = m && AQ.OS_JOBS[m.osGo]; if (J && !S.busy && !m.osGoDone) { m.osGoDone = true; V().update(m, { final: true }); osResult({ job: m.osGo, keys: [], vars: osVars(), q: J.title() }, {}); } }
+    else if (act === 'os-another') { const m = S.thread.find(x => x.id === el.dataset.mid); if (m?.osjob && m.basedPlan && !S.busy) osResult(m.basedPlan, m.basedPlan.answers || {}, { n: (m.osjob.n || 1) + 1 }); }
+    else if (act === 'rs-deeper-go') {
+      const m = S.thread.find(x => x.id === el.dataset.mid), src = m && S.thread.find(x => x.id === m.deeperOf);
+      if (m && src?.basedPlan && !S.busy) { m.deeperDone = true; V().update(m, { final: true }); research(src.basedPlan, src.basedPlan.answers || {}, { deeper: true }); }
+    }
+    else if (act === 'price-yes' || act === 'price-no') {
+      const m = S.thread.find(x => x.id === el.dataset.mid); if (!m?.priceAsk) return;
+      m.priceAsk.done = true;
+      if (act === 'price-yes') {
+        const r = AQ.rememberPrice(prof(), m.priceAsk.price, m.priceAsk.product);
+        if (r) { m.saved = [...(m.saved || []), { id: r.id, topic: r.topic, title: r.title }]; syncBrain({ tick: true }); }
+        announce(t("Saved to Conroy's Brain"));
+      }
+      saveThread(); V().update(m, { final: true });
+    }
     else if (act === 'pv-send') {
       let tx = pendingPrivate; const strip = el.dataset.strip === '1'; closePrivacy();
       if (strip) { tx = cm.scrubCardNumbers(tx).replace(/\b(cvc2?|cvv2?|csc|cid|security\s+code)\b(\s*(?:is|:)?\s*)\d{3,4}\b/gi, '$1$2***'); store.remove(KEY_DRAFT); announce(t('I took the card number out.')); }
@@ -1954,6 +2713,29 @@ export function mount(root, ctx) {
       else if (act === 'autopost') sendToAutoPost(m, i, d);
       else openDraftDownload(m, d);
     }
+  }, sig);
+
+  /* ---------------------------------------------------------------- question cards (round 5 part B) */
+  const cardMsg = el => { const id = el?.closest?.('.cx-msg')?.dataset.id; return id ? S.thread.find(m => m.id === id && m.card) : null; };
+  root.addEventListener('change', async e => {
+    const form = e.target.closest?.('form.ask'); const m = form && cardMsg(form); if (!m || m.card.done) return;
+    const now = await AQ.onChange(form, m.card, e);
+    if (now) { m.card.answers = now; saveThread(); }
+  }, sig);
+  root.addEventListener('input', e => {
+    if (!e.target.matches?.('form.ask .ask__box, form.ask input[type="date"]')) return;
+    const form = e.target.closest('form.ask'), m = cardMsg(form); if (!m || m.card.done) return;
+    m.card.answers = AQ.read(form, m.card); saveThread();
+  }, sig);
+  root.addEventListener('submit', e => {
+    const form = e.target.closest?.('form.ask'); if (!form) return;
+    e.preventDefault();
+    const m = cardMsg(form); if (m) answerCard(m, form);
+  }, sig);
+  root.addEventListener('click', e => {
+    const b = e.target.closest?.('[data-ask-redo]'); if (!b) return;
+    const id = b.closest('.cx-msg')?.dataset.id, m = S.thread.find(x => x.id === id);
+    if (m && !S.busy) redoFact(m, b.dataset.askRedo);
   }, sig);
 
   /* ---------------------------------------------------------------- money cards (CHANGES-2026-12-16 D5) */
@@ -1993,11 +2775,18 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- first paint + the one orchestrated moment */
   renderThread();
-  // money cards in this chat need js/money.js to draw: load it, then draw them properly
-  if (S.thread.some(m => m.money) && !cm.loaded()) cm.ready().then(M => {
-    if (!M || !root.isConnected) return;
-    S.thread.forEach(m => { if (!m.money) return; const li = thread.querySelector(`[data-money-card="${CSS.escape(m.money.id)}"]`); if (li) cm.paint(li, m.money, { focus: false }); });
-  });
+  // money cards in this chat need js/money.js to draw: load it, then draw them properly. A8: the small brain on a card
+  // that still waits after 20 s says so, with Try again (js/money.js is asked for once more; ready() starts over after
+  // a load that failed)
+  if (S.thread.some(m => m.money) && !cm.loaded()) {
+    const drawMoney = M => {
+      if (!M || !root.isConnected) return;
+      S.thread.forEach(m => { if (!m.money) return; const li = thread.querySelector(`[data-money-card="${CSS.escape(m.money.id)}"]`); if (li) cm.paint(li, m.money, { focus: false }); });
+    };
+    const loadMoney = () => cm.ready().then(drawMoney);
+    thread.querySelectorAll('.cx-money-li[data-state="wait"] conroy-thinking').forEach(tb => { tb.onRetry = loadMoney; });
+    loadMoney();
+  }
   placeRegCard();
   thread.querySelectorAll(':scope > li').forEach((li, i) => li.style.setProperty('--i', Math.min(i, 5)));
   const launching = document.documentElement.classList.contains('launch-on');
@@ -2015,6 +2804,7 @@ export function mount(root, ctx) {
       // #conroy?ask=…&send=1 (Home's "Show me how", a plan action): ask it at once, then drop the params so a re-mount never asks twice
       if (asked && askTrusted && ctx.params.get('send') === '1' && input.value.trim()) {
         try { history.replaceState(history.state, '', '#conroy'); } catch (e) {}
+        S.numAsk = /^[a-zA-Z]{2,20}$/.test(ctx.params.get('num') || '') ? ctx.params.get('num') : null;   // one row of Your numbers (D-15)
         submit();
       } else if (asked && ctx.params.get('send') === '1') {
         // a link from outside the app: the words wait in the box until the owner reads them and presses Send
@@ -2023,6 +2813,9 @@ export function mount(root, ctx) {
         input.focus({ preventScroll: true });
       }
       if (ctx.params.get('past') === '1') openPast();
+      // #conroy?job=<key> (a ready job from Run my business): its question card at once; the param goes so a re-mount never asks twice
+      const jobKey = ctx.params.get('job');
+      if (jobKey && AQ.OS_JOBS[jobKey]) { try { history.replaceState(history.state, '', '#conroy'); } catch (e) {} startJob(jobKey); }
     });
   });
 }

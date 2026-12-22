@@ -42,6 +42,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { slug, makeZip, canShareFiles, qrSVG, qrPNG } from './downloads.js';
 import * as lock from './lock.js';
+import { createThinking, WORDS as TB } from './thinking.js';
 import { parseAmount, AMOUNT_FORMAT_MESSAGE } from './amount.js';
 import { receiptDocs, saveDoc, nextDocId, invoiceState, invoicePDF, receiptPNG, invoiceFilename, receiptText, receiptLinks, docCurrency } from './views/invoice.js';
 
@@ -588,12 +589,14 @@ function openLinkQR(l, bizId) {
   const el = document.createElement('div');
   el.className = 'mo-qr';
   el.innerHTML = `
-    <div class="mo-qr__art" data-art aria-busy="true"><span class="skel skel--card"></span></div>
+    <div class="mo-qr__art" data-art aria-busy="true"></div>
     <div class="mo-qr__dl">
       ${dlButton({ label: t('Download PNG'), variant: 'solid', attrs: 'data-qdl="png"' })}
       ${dlButton({ label: t('Download SVG'), variant: 'ghost', attrs: 'data-qdl="svg"' })}
     </div>
     <p class="hint">${esc(t('Uses your saved design from QR Codes. The link inside:'))} <code translate="no">${esc(url.replace(/^https:\/\//, ''))}</code></p>`;
+  // A30: the grey square goes; a medium brain with "Making your QR code…" waits inside it
+  el.querySelector('[data-art]').append(createThinking({ size: 'medium', label: TB.qr(), slowAfter: 'off', className: 'tb--on-paper' }));
   let art = null, style = null, gone = false;
   const ready = (async () => { try { art = await import('./qr-art.js'); style = art.normalizeStyle(art.loadSavedStyle(b.id)); } catch (e) { art = null; } })();
   const styleNow = () => { const s = JSON.parse(JSON.stringify(style)); if (s.frame && s.frame.kind === 'none') s.frame.kind = 'label'; return s; };
@@ -602,6 +605,8 @@ function openLinkQR(l, bizId) {
     let svg = ''; try { svg = await svgOf(1024); } catch (e) { svg = ''; }
     if (gone) return;
     const artEl = el.querySelector('[data-art]');
+    await artEl.querySelector('conroy-thinking')?.done();
+    if (gone) return;
     artEl.innerHTML = svg || `<p class="small muted">${esc(t("Couldn't draw the code. Try again."))}</p>`;
     artEl.removeAttribute('aria-busy');
     const svgEl = artEl.querySelector('svg');

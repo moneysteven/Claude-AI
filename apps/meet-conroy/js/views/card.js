@@ -15,6 +15,7 @@ import * as business from '../business.js';
 import { palette } from '../house-style.js';
 import { addMade, thumbFrom } from '../made.js';
 import { t } from '../i18n.js';
+import { withThinking, WORDS as TB } from '../thinking.js';
 
 export const meta = { title: 'Business Card' };
 
@@ -129,10 +130,11 @@ async function qrCanvas(art, value, style, px) {
 const W = 1050, H = 600;
 const DISPLAY = '"Cinzel", "Times New Roman", Georgia, serif', SANS = '"Manrope", "Helvetica Neue", Arial, sans-serif';
 let fontsP = null;
-const fontsReady = () => (fontsP ||= Promise.race([
+// A5: a hidden wait (the card's fonts): the small floating brain, only if it takes over 300 ms
+const fontsReady = () => (fontsP ||= withThinking(Promise.race([
   Promise.all(['800 60px Cinzel', '700 60px Cinzel', '800 40px Manrope', '700 30px Manrope', '600 24px Manrope', '500 20px Manrope'].map(f => document.fonts?.load(f))).catch(() => {}),
   new Promise(r => setTimeout(r, 1500)),
-]));
+]), { label: TB.ready() }));
 function tones(design) {
   const bg = normHex(design.color) || '#15161F', acc = normHex(design.accent) || '#E2B85E';
   const text = textOn(bg);

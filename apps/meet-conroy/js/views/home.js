@@ -118,6 +118,7 @@ const QUICK = [
 ];
 
 export async function mount(root, ctx) {
+  wireRun(root, ctx);
   if (ctx.business && !ctx.business.isSample(ctx.biz)) return mountStarter(root, ctx);
   return mountSample(root, ctx);
 }
@@ -247,6 +248,7 @@ function mountSample(root, ctx) {
           <ul class="hm-target__facts" role="list">
             <li>${icon('target', { size: 18 })}<span><strong class="tnum">${data.jmd(toGo)}</strong> to go</span></li>
             <li>${icon('calendar', { size: 18 })}<span><strong class="tnum">${T.bookings}</strong> bookings so far</span></li>
+            ${protectedHTML(ctx, today)}
           </ul>
         </div>
       </div>
@@ -317,6 +319,7 @@ function mountSample(root, ctx) {
     </section>
   </div>
 
+  ${runHTML(ctx, biz)}
   <div class="hm-reg-slot" data-reg-slot>${regFor(ctx, biz)}</div>
 
   <!-- Made this week -->
@@ -598,7 +601,8 @@ function mountStarter(root, ctx) {
         ${five ? fiveHTML(five, fresh) : exploring ? '' : planHTML(steps, fresh)}
         ${healthHTML()}
       </div>
-      <div class="hm-reg-slot" data-reg-slot>${regFor(ctx, biz)}</div>
+      ${runHTML(ctx, biz)}
+  <div class="hm-reg-slot" data-reg-slot>${regFor(ctx, biz)}</div>
       ${mineHTML(mine)}`}
       ${brainLinkHTML(ctx, biz)}
       <div class="hm-samplelink" data-reveal>
@@ -1217,6 +1221,82 @@ function pulseMonitor() {
 }
 
 /** "Conroy remembers 11 things ›" (→ #brain), or nothing when the Brain is empty or switched off. */
+/* ==================================================================== Run my business (round 5 part D) */
+// The "Run my business" card, and one rhythm card at a time (business-os.md 3): Friday "This week's results" (its first
+// line is the Friday question, plan 8.31.6, so there is only one Friday card), the first week of a quarter "Your
+// quarter", the last working day of a month "Month check", Monday "Check my week". Any other day: no rhythm card.
+const PROTECTED = { stock: 'Monday stock count', sellblock: 'Selling time for your main goal', consult: 'New-client consultations',
+  silk: 'Silk presses and braids', sunday: 'Your Sunday planning hour' };
+const DAYK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+/** today's protected time from the plan (Plan my next week): one line in Daily Target, never a new list */
+function protectedHTML(ctx, today) {
+  const blocks = (DEMO.plan?.[DAYK[ctx.data.weekday(today)]] || []).filter(b => b[1] && PROTECTED[b[0]]);
+  const b = blocks.find(x => x[0] === 'sellblock' || x[0] === 'sunday' || x[0] === 'stock') || blocks[0];
+  if (!b) return '';
+  return `<li>${ctx.icon('lock', { size: 18 })}<span>${ctx.esc(ctx.t('Protected: {what}, {from}–{to}', { what: ctx.t(PROTECTED[b[0]]), from: ctx.data.timeIn(b[1]), to: ctx.data.timeIn(b[2]) }))}</span></li>`;
+}
+function rhythmOf(data, today) {
+  const wd = data.weekday(today), [y, m, d] = today.split('-').map(Number);
+  if (wd === 5) return 'friday';
+  if (m % 3 === 1 && d <= 7) return 'quarter';
+  let last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);     // the month's last day …
+  while (data.weekday(last) === 0) last = data.addDays(last, -1);        // … or the working day before a Sunday
+  if (today === last) return 'month';
+  if (wd === 1) return 'monday';
+  return '';
+}
+const FRI = { well: 'Yes, it went well', quiet: 'Yes, not much happened', not: 'Not yet' };
+const FRI_R = { well: 'Good. I’ll keep doing what worked.', quiet: 'Thanks. Next week I’ll try a different time to post.', not: 'No problem. It’s on Monday’s list.' };
+function runHTML(ctx, biz) {
+  const { data, icon, esc, t } = ctx;
+  const sample = !!biz.sample, today = data.jaToday();
+  const rhythm = rhythmOf(data, today);
+  const SP = sample ? `<span class="pill pill--caps">${esc(t('Sample'))}</span>` : '';
+  const running = sample ? (() => { const b = store.get(`run-board-${biz.id}`, null); return (Array.isArray(b) ? b : DEMO.handoffs).filter(h => ['running', 'well', 'ourway'].includes(h.stage)).length; })() : 0;
+  const run = `<a class="card card--interactive hm-run__card" href="#run" aria-labelledby="run-h" aria-describedby="run-d">
+      <div class="hm-head"><p class="eyebrow eyebrow--gold">${esc(t('Your desk'))}</p>${SP}</div>
+      <div class="hm-run__row"><span class="icon-tile icon-tile--lg" aria-hidden="true">${icon('briefcase')}</span>
+        <span class="hm-run__txt"><span class="hm-run__h" id="run-h">${esc(t('Run my business'))}</span>
+        <span class="hm-run__d" id="run-d">${sample ? `<span>${esc(t('Three drafts wait for your OK'))}</span> · <span>${esc(t('Hand-offs running: {n}', { n: String(running) }))}</span>` : esc(t('Start with one check of your week. I’ll show you where the hours go and what to hand off first.'))}</span></span>
+        ${icon('chevron-right', { cls: 'hm-run__chev' })}</div></a>`;
+  let card = '';
+  // every business gets its rhythm card (D-16); one that has no results yet sees the question with no figures
+  if (rhythm === 'friday') {
+    const k = `run-friday-${data.mondayOf(today)}-${biz.id}`, ans = store.get(k, '');
+    card = `<section class="card hm-run__rhythm hm-fri" aria-labelledby="fri-q" data-fri-key="${esc(k)}">
+      <div class="hm-head"><h2 class="eyebrow eyebrow--gold">${esc(t('This week’s results'))}</h2>${SP}</div>
+      <p class="hm-fri__q" id="fri-q">${esc(t('Did you post it? How did it go?'))}</p>
+      <div class="chips" role="group" aria-labelledby="fri-q">${Object.entries(FRI).map(([key, v]) => `<button type="button" class="chip" data-run-fri="${key}" aria-pressed="${ans === key}">${esc(t(v))}</button>`).join('')}</div>
+      <p class="hm-fri__r" role="status" aria-live="polite" data-fri-r>${ans && FRI_R[ans] ? esc(t(FRI_R[ans])) : ''}</p>
+      ${sample ? `<p class="small muted">${esc(t('Hours given back (estimate)'))}: <strong class="tnum">${esc(t('{n} h', { n: String(DEMO.results.hoursBack) }))}</strong></p>`
+        : `<p class="small muted">${esc(t('Your results show here once Conroy has handled something for you.'))}</p>`}
+      <a class="btn btn--ghost btn--sm" href="#run?view=friday">${icon('chart')}<span>${esc(t('This week’s results'))}</span></a>
+    </section>`;
+  } else if (rhythm === 'quarter' || rhythm === 'month') {
+    const q = rhythm === 'quarter';
+    card = `<a class="card card--interactive hm-run__rhythm" href="#run?focus=month" aria-labelledby="rh-h">
+      <div class="hm-head"><p class="eyebrow eyebrow--gold">${esc(q ? t('Your quarter') : t('Month check'))}</p>${SP}</div>
+      <span class="hm-run__h" id="rh-h">${esc(q ? t('Your quarter') : t('Month check'))}</span>
+      <span class="small muted">${esc(q ? t('What changed since your starting points, and the next three hand-offs.') : t('The month-end checklist, the team’s wins and the ideas box, on one page.'))}</span></a>`;
+  } else if (rhythm === 'monday') {
+    card = `<a class="card card--interactive hm-run__rhythm" href="#run?view=week${sample ? '&run=1' : ''}" aria-labelledby="rh-h">
+      <div class="hm-head"><p class="eyebrow eyebrow--gold">${esc(t('This week'))}</p>${SP}</div>
+      <span class="hm-run__h" id="rh-h">${esc(t('Check my week'))}</span>
+      <span class="small muted">${esc(sample ? t('Your sample week is ready to check.') : t('It takes a few minutes. Type or paste what you did last week.'))}</span></a>`;
+  }
+  return `<section class="hm-run${card ? ' hm-run--two' : ''}" aria-label="${esc(t('Run my business'))}" data-reveal>${run}${card}</section>`;
+}
+/** the Friday question's taps on Home (the same answer as on #run?view=friday) */
+function wireRun(root, ctx) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-run-fri]'); if (!b) return;
+    const box = b.closest('[data-fri-key]'); if (!box) return;
+    store.set(box.dataset.friKey, b.dataset.runFri);
+    box.querySelectorAll('[data-run-fri]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const r = box.querySelector('[data-fri-r]'); if (r) r.textContent = ctx.t(FRI_R[b.dataset.runFri]);
+  }, { signal: ctx.signal });
+}
+
 function brainLinkHTML(ctx, biz) {
   let n = 0;
   try { n = brain.isOn() ? brain.count(biz.id) : 0; } catch (e) { n = 0; }

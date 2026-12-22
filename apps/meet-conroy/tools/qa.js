@@ -41,8 +41,16 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
 // shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d]   only the static + round 2 (+ round 3) checks
 //   (website: the owner's 17 December rules in the local Conroy: "a modern website" only, never the method; the fee answers)
+//   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
+//    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
+//    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
+//   (round5-d: Run my business, tools/qa-round5-d.js: the D.3 strings in 20 languages, no D.6 phrase or offer, Sample on every
+//    sample number and PDF, Preview on every connection and never "Connected"/"Synced"/"Live", each ready job's card and one
+//    result with Make another where 2.5 says, the Brain's "Your business" tab, one numbers page, one Friday card on a Friday)
+//   (round5-a: the Thinking Brain, tools/qa-round5-a.js: the A.2 words in 19 languages, the 300 ms rule, one 1.6 s beat,
+//   frames, the reduced-motion fade, Arabic, every aria-busy area, the 20 / 15 / 17 s slow message and Try again, TB-4)
 // Money (docs/CHANGES-2026-12-16.md, --r2=money): #money in every route × width pass; the Storefront top without the fee
 // line while "Meet Conroy fee (3%)" still explains each sale; locked on arrival (no balance, payout or card markup in the
 // page); no code → "Keep Money private"; the PIN pad every time (5 wrong → the 30 s wait); the password for password
@@ -95,7 +103,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'qa');
 const DL_DIR = path.join(OUT, 'downloads');
-const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'money', 'health', 'account', 'my-data'];
+const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'money', 'health', 'account', 'my-data', 'run'];   // run: round 5 part D
 /** CHANGES 0.1: never in anything a person sees or hears */
 const BANNED_WORDS = /\bfree\b|\bno[- ]cost\b|\bfree of charge\b/i;
 const FORBIDDEN_HASH = /^(settings|sidebar|customize|upgrade|downloads|comment-)/;
@@ -397,12 +405,37 @@ async function pinInWelcome(page, pin, email) {
  * Welcome step 3 (round 3, §R3.2): "HERE'S WHAT I'LL DO." with exactly five result actions, then the next button.
  * Returns { n, first, heading, next } as seen before the click.
  */
-async function planInWelcome(page) {
+/** Round 5 B27: on Welcome's plan step the five-things card comes first; press its main button (nothing answered works)
+ *  and wait for the five actions, as the checks did before the card. */
+async function passFiveCard(page) {
+  const card = await page.waitForSelector('.wl__panel[data-panel="plan"]:not([hidden]) form.ask [data-ask-go], .wl__panel[data-panel="plan"]:not([hidden]) .wl-act', { timeout: 15000 }).catch(() => null);
+  if (card && await card.evaluate(e => e.matches('[data-ask-go]'))) await card.click();
   await page.waitForSelector('.wl__panel[data-panel="plan"]:not([hidden]) .wl-act', { timeout: 15000 });
+}
+async function planInWelcome(page) {
+  await passFiveCard(page);
   const seen = await page.evaluate(() => ({ n: document.querySelectorAll('.wl__panel[data-panel="plan"] .wl-act').length, first: (document.querySelector('.wl__panel[data-panel="plan"] .wl-act__do')?.textContent || '').trim(), heading: (document.querySelector('.wl__panel[data-panel="plan"] h2')?.textContent || '').replace(/\s+/g, ' ').trim(), next: document.querySelector('.wl__next')?.textContent.trim() }));
   await page.click('.wl__next');
   return seen;
 }
+/** Round 5 B: when Conroy's newest message is a question card, press its main button (nothing answered = Conroy's best
+ *  judgement) and wait for the result, so a check that sends a request reads the answer as before. → true if it pressed */
+async function passAsk(page) {
+  const has = await page.evaluate(() => { const m = [...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)')].pop(); const f = m?.querySelector('form.ask'); return !!f && !f.classList.contains('is-done'); });
+  if (!has) return false;
+  const n0 = await page.$$eval('.v-conroy .cx-msg--conroy:not(.is-thinking)', e => e.length);
+  await page.click('.v-conroy form.ask:not(.is-done) [data-ask-go]');
+  await page.waitForFunction(n => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > n && !document.querySelector('.v-conroy .cx-caret'), n0, { timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  return true;
+}
+global.passAsk = passAsk;
+/** passAsk after a send whose reply may still be coming: waits (up to 4 s) for Conroy's newest message first. */
+async function passAskSoon(page, ms = 4000) {
+  await page.waitForFunction(() => { const m = [...document.querySelectorAll('.v-conroy .cx-msg')].pop(); return !!m && m.classList.contains('cx-msg--conroy') && !m.classList.contains('is-thinking'); }, null, { timeout: ms }).catch(() => {});
+  return passAsk(page);
+}
+global.passAskSoon = passAskSoon;
 const typeOnPad = async (page, v, root = '#lock') => {
   for (const d of v) await page.keyboard.press(d);
   await page.waitForFunction(r => !document.querySelector(`${r} .pin.is-busy`), root, { timeout: 8000 }).catch(() => {});
@@ -590,6 +623,7 @@ async function round2Flows(browser, base, url) {
         await page.fill('#cx-input', q); await page.keyboard.press('Enter');
         await page.waitForFunction(n => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > n && !document.querySelector('.v-conroy .cx-caret'), n0, { timeout: 10000 }).catch(() => {});
         await page.waitForTimeout(500);
+        await passAsk(page);                                          // round 5 B16: the website card first
         return page.evaluate(() => { const m = [...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)')].pop();
           return { text: (m?.querySelector('.cx-msg__body')?.textContent || '').replace(/\s+/g, ' '), links: [...(m?.querySelectorAll('.cx-links a') || [])].map(a => `${a.textContent.trim()} ${a.getAttribute('href')}`) }; });
       };
@@ -801,7 +835,7 @@ async function round2Flows(browser, base, url) {
         await page.click('.wl__next');
         await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
         await page.click('.wl__next');
-        await page.waitForSelector('.wl__panel[data-panel="plan"]:not([hidden]) .wl-act', { timeout: 15000 });
+        await passFiveCard(page);                                     // round 5 B27: the five-things card first
         const acts = await page.$$eval('.wl__panel[data-panel="plan"] .wl-act', ls => ls.map(l => ({ d: (l.querySelector('.wl-act__do')?.textContent || '').trim(), r: (l.querySelector('.wl-act__res')?.textContent || '').trim() })));
         check(acts.length === 5 && acts.every(x => x.d && x.r), where, `exactly 5 actions, each with a result (first: "${acts[0]?.d}" → "${acts[0]?.r}")`);
         await page.fill('#wl-more', X1); await page.click('[data-add-extra]'); await page.waitForTimeout(200);
@@ -1137,6 +1171,7 @@ async function round2Flows(browser, base, url) {
           await page.fill('#cx-input', q); await page.keyboard.press('Enter');
           await page.waitForFunction(n => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > n, n0, { timeout: 10000 }).catch(() => {});
           await page.waitForTimeout(500);
+          await passAsk(page);                                        // round 5 B12: a card first when a fact is missing
           return page.evaluate(() => ([...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking) .cx-msg__body')].pop()?.textContent || '').replace(/\s+/g, ' '));
         };
         const aPlan = await ask('How much does the Enterprise plan cost for my team?');
@@ -3179,6 +3214,24 @@ async function moneyFlows(browser, base, url) {
     // the release check (17 December): tools/qa-money-release.js
     const relQA = path.join(__dirname, 'qa-money-release.js');
     if (want('money-release') && fs.existsSync(relQA)) await require(relQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
+    // round 5, part A (22 December): the Thinking Brain and every wait it replaces, tools/qa-round5-a.js
+    const r5aQA = path.join(__dirname, 'qa-round5-a.js');
+    if (want('round5-a')) {
+      if (fs.existsSync(r5aQA)) await require(r5aQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
+      else problem('round5-a', 'tools/qa-round5-a.js is missing');
+    }
+    // round 5, part B (22 December): asking before guessing, tools/qa-round5-b.js
+    const r5bQA = path.join(__dirname, 'qa-round5-b.js');
+    if (want('round5-b')) {
+      if (fs.existsSync(r5bQA)) await require(r5bQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, auditSrc, want });
+      else problem('round5-b', 'tools/qa-round5-b.js is missing');
+    }
+    // round 5, part D (22 December): the business operating system, Run my business, tools/qa-round5-d.js
+    const r5dQA = path.join(__dirname, 'qa-round5-d.js');
+    if (want('round5-d')) {
+      if (fs.existsSync(r5dQA)) await require(r5dQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
+      else problem('round5-d', 'tools/qa-round5-d.js is missing');
+    }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */
     for (const w of R2ONLY ? [] : [375, 1440]) {

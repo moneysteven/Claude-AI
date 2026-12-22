@@ -3,6 +3,7 @@
 import { icon } from './icons.js';
 import * as dl from './downloads.js';
 import { themeColor } from './ground.js';
+import { brainArtHTML, joinBeat } from './thinking.js';   // the Thinking Brain in Download buttons (no spinning ring)
 
 /* ------------------------------------------------------------------ basics */
 export const $ = (s, r = document) => r.querySelector(s);
@@ -211,7 +212,10 @@ export function openSheet({ title = '', eyebrow = '', body = '', foot = '', size
 }
 
 /* ------------------------------------------------------------------ the Download button (.dl) */
-const DL_ICONS = `<span class="dl__icon" aria-hidden="true">${icon('download', { cls: 'dl__i-idle' })}<svg class="dl__i-busy" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>${icon('check', { cls: 'dl__i-done', stroke: 2.6 })}</span>`;
+// preparing: a small Thinking Brain in place of the arrow (A35), shown only once it has taken longer than .3 s (CSS)
+let dlIcons = '';
+const DL_ICONS_HTML = () => (dlIcons ||= `<span class="dl__icon" aria-hidden="true">${icon('download', { cls: 'dl__i-idle' })}<span class="dl__i-busy tb tb--small tb--in-btn" data-phase="on">`
+  + `<span class="tb__art">${brainArtHTML({ size: 'small', px: 22 })}</span></span>${icon('check', { cls: 'dl__i-done', stroke: 2.6 })}</span>`);
 /**
  * HTML for a Download button. variant: 'gold' (main action) | 'ghost' | 'solid' | 'icon'.
  * dlButton({ label: 'Download PDF', format: 'PDF', variant: 'ghost', name: 'Invoice INV-0042' })
@@ -220,10 +224,11 @@ export function dlButton({ label = 'Download', format = '', variant = 'gold', si
   const cls = ['btn', variant === 'icon' ? 'btn--icon' : `btn--${variant}`, size && `btn--${size}`, block && 'btn--block', 'dl'].filter(Boolean).join(' ');
   const aria = variant === 'icon' ? ` aria-label="${esc(`Download ${name || ''}${format ? ', ' + format : ''}`.replace(/\s+,/, ','))}"` : '';
   const text = variant === 'icon' ? '' : `<span class="dl__label">${esc(label)}</span>${format && !label.includes(format) ? `<span class="dl__tag">${esc(format)}</span>` : ''}`;
-  return `<button type="button" class="${cls}" data-state="idle"${aria} ${attrs}>${DL_ICONS}${text}<span class="dl__progress" aria-hidden="true"></span></button>`;
+  return `<button type="button" class="${cls}" data-state="idle"${aria} ${attrs}>${DL_ICONS_HTML()}${text}<span class="dl__progress" aria-hidden="true"></span></button>`;
 }
 /** Set a .dl button's state: 'idle' | 'preparing' | 'saved' | 'settled'. Optional label + progress (0..1). */
 export function setDlState(btn, state, { label, progress } = {}) {
+  if (state === 'preparing' && btn.dataset.state !== 'preparing') joinBeat(btn.querySelector('.dl__i-busy') || btn);   // its small brain joins the page's beat
   btn.dataset.state = state;
   btn.setAttribute('aria-busy', state === 'preparing' ? 'true' : 'false');
   if (progress != null) btn.style.setProperty('--p', Math.max(0, Math.min(1, progress)));
@@ -389,7 +394,8 @@ export function openDownloadSheet({ title, subtitle = '', thumb, formats = [], d
     if (btn.dataset.state === 'preparing') return;
     clearTimeout(settleTimer); fb.hidden = true;
     setDlState(btn, 'preparing', { label: 'Getting it ready…', progress: 0 });
-    status.innerHTML = `<span class="dls__where">Getting it ready…</span>`;
+    // the status line: a small brain beside the words (A36), only if it takes longer than .3 s
+    status.innerHTML = `<conroy-thinking class="dls__where" size="small" label="Getting it ready…" announce="off" slow-after="off"></conroy-thinking>`;
     const stop = fakeProgress(btn);
     try {
       const file = await make();

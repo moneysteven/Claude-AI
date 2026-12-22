@@ -9,7 +9,10 @@
 //   crm.defaultAreas('Accounting')    → ['invoices', 'expenses', 'reports', 'tax']   (Sales → customers, deals, tasks; …)
 //   const org = crm.create({ businessId, company, owner: { name, email }, departments: [{ name, seats }] })
 //                                     → the stored org. Each department gets `seats` people: open seats (no name yet) the
-//                                       owner fills in later; the first one is the department's Manager, the rest Staff.
+//                                       owner fills in later, all Staff: nobody is made Manager without asking (B46), so
+//                                       #crm asks "Who leads this department?" (departments[i].lead = a seat's index also works).
+//   crm.leadToAsk(org)                → the first department still waiting for that answer, or null
+//   crm.setLead(businessId, deptId, 'owner' | personId | { name }) → "Me for now", or that person made its Manager
 //   crm.get(businessId = business.activeId()) → org | null   (the sample salon gets a sample org, every row sample: true)
 //   crm.update(businessId, patch)     → the org with `patch` merged in (top level; arrays are replaced whole)
 //   crm.seats(org)                    → the owner + every person (open seats count: a seat is a place for a person)
@@ -22,7 +25,7 @@
 // write reach storage?).
 //
 // Org: { v, businessId, company, currency, country, owner: { id: 'owner', name, email },
-//   departments: [{ id, name, people: [{ id, name, email, role: 'manager'|'staff', areas: [] }] }],
+//   departments: [{ id, name, people: [{ id, name, email, role: 'manager'|'staff', areas: [] }], lead?: 'owner', leadAsked?: true }],
 //   customers: [{ id, name, phone, email, notes, createdAt }], deals: [{ id, title, customer, value, stage, updatedAt }],
 //   tasks: [{ id, title, ownerId, due, done }], expenses: [{ id, date, desc, category, amount, kind: 'expense'|'bill', paid, due }],
 //   income: [{ id, date, desc, amount }] (sales without an invoice: cash, card, transfers),
@@ -106,7 +109,9 @@ function cleanPerson(p) {
     role: p.role === 'manager' ? 'manager' : 'staff', areas: areasOf(p.areas), ...(p.sample ? { sample: true } : {}) };
 }
 function cleanDept(d) {
-  return { id: cleanS(d.id, 40) || newId('d'), name: cleanS(d.name, 60) || t('Department'), people: arr(d.people).slice(0, 500).map(cleanPerson) };
+  // lead: 'owner' when the owner leads it for now; leadAsked: "Who leads this department?" was answered (B46, review R-3)
+  return { id: cleanS(d.id, 40) || newId('d'), name: cleanS(d.name, 60) || t('Department'), people: arr(d.people).slice(0, 500).map(cleanPerson),
+    ...(d.lead === 'owner' ? { lead: 'owner' } : {}), ...(d.leadAsked ? { leadAsked: true } : {}) };
 }
 function normalise(o) {
   const tax = o.salesTax && typeof o.salesTax === 'object' ? o.salesTax : {};
@@ -221,7 +226,7 @@ export function create({ businessId = business.activeId(), company = '', owner =
       const n = Math.max(0, Math.min(500, Math.floor(Number(d.seats) || 0)));
       const areas = defaultAreas(d.name);
       return { id: newId('d'), name: cleanS(d.name, 60),
-        people: Array.from({ length: n }, (_, i) => ({ id: newId('p'), name: '', email: '', role: i === 0 ? 'manager' : 'staff', areas })) };
+        people: Array.from({ length: n }, (_, i) => ({ id: newId('p'), name: '', email: '', role: d.lead === i ? 'manager' : 'staff', areas })) };   // B46: a lead only when chosen
     });
   const now = new Date().toISOString();
   const o = normalise({
@@ -302,7 +307,7 @@ export function addPerson(businessId, deptId, { name = '', email = '', role, are
   const r = withDepts(businessId, d => {
     const x = d.find(y => y.id === deptId); if (!x) return false;
     pid = newId('p');
-    x.people.push({ id: pid, name, email, role: role || (x.people.some(p => p.role === 'manager') ? 'staff' : 'manager'), areas: areas || defaultAreas(x.name) });
+    x.people.push({ id: pid, name, email, role: role === 'manager' ? 'manager' : 'staff', areas: areas || defaultAreas(x.name) });   // B46: manager only when picked
   });
   return r ? pid : null;
 }
@@ -317,6 +322,33 @@ export function updatePerson(businessId, personId, patch = {}) {
       const to = d.find(y => y.id === patch.departmentId); if (!to) return false;
       from.people.splice(i, 1); to.people.push(p);
     } else from.people[i] = p;
+  });
+}
+/** The first department still waiting for "Who leads this department?" (no manager, the owner not leading it, not
+ *  answered), or null. The sample's org never asks. */
+export function leadToAsk(org) {
+  if (!org || org.sample) return null;
+  return arr(org.departments).find(d => !d.leadAsked && d.lead !== 'owner' && !arr(d.people).some(p => p.role === 'manager')) || null;
+}
+/**
+ * Who leads a department (B46: never guessed): 'owner' ("Me for now"), a person's id (made its manager), or
+ * { name } typed (the first open seat gets the name, else a new seat is added). → the org, or null
+ */
+export function setLead(businessId, deptId, who) {
+  return withDepts(businessId, d => {
+    const x = d.find(y => y.id === deptId); if (!x) return false;
+    x.leadAsked = true;
+    if (who === 'owner' || !who) { x.lead = 'owner'; return; }
+    delete x.lead;
+    let p = typeof who === 'string' ? x.people.find(y => y.id === who) : null;
+    if (!p && who && typeof who === 'object' && cleanS(who.name, 80)) {
+      const nm = cleanS(who.name, 80);
+      p = x.people.find(y => y.name && y.name.toLowerCase() === nm.toLowerCase()) || x.people.find(y => !y.name);
+      if (p && !p.name) p.name = nm;
+      if (!p) { p = { id: newId('p'), name: nm, email: '', role: 'staff', areas: defaultAreas(x.name) }; x.people.push(p); }
+    }
+    if (!p) { x.lead = 'owner'; return; }
+    p.role = 'manager';
   });
 }
 export function removePerson(businessId, personId) {

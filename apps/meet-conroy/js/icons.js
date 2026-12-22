@@ -9,6 +9,8 @@ const P = {
   create: '<path class="i-fill" d="M11 4c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M11 4c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/><path d="M19 3v4M17 5h4"/>',
   library: '<rect class="i-fill" x="3.5" y="7.5" width="13" height="13" rx="2.5" fill="currentColor" fill-opacity=".22" stroke="none"/><rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.5 3.5H18a2.5 2.5 0 0 1 2.5 2.5v10.5"/>',
   tools: '<rect class="i-fill" x="3" y="7.5" width="18" height="12.5" rx="2.5" fill="currentColor" fill-opacity=".22" stroke="none"/><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3 13h18"/><path d="M10 13v2h4v-2"/>',
+  // Run my business: the same briefcase as its sidebar link (index.html), so Home and the sidebar show one picture for it
+  briefcase: '<rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3.5 12.5h17"/>',
   sparkle: '<path d="M11 4c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/><path d="M19 3v4M17 5h4"/>',
   chat: '<path d="M9 3.5h6c3.6 0 5.5 1.9 5.5 5.5v2.5c0 3.6-1.9 5.5-5.5 5.5H9.5l-3.9 3.2c-.5.4-1.2 0-1.1-.6l.6-3.2C3.9 15.3 3.5 13.7 3.5 11.5V9c0-3.6 1.9-5.5 5.5-5.5Z"/>',
   download: '<path d="M12 3.5v11"/><path d="m7.5 10 4.5 4.5 4.5-4.5"/><path d="M4 14.5V18a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18v-3.5"/>',

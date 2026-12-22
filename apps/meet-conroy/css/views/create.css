@@ -71,7 +71,7 @@ body.day .v-create .cr-compose__cw .cw__btn{background:var(--char)}
 .v-create .cr-makeit svg{width:20px;height:20px;color:var(--electric);transition:transform var(--med) var(--spring)}
 .v-create .cr-makeit:hover svg{transform:rotate(18deg) scale(1.1)}
 .v-create .cr-makeit[aria-busy="true"]{cursor:progress}
-.v-create .cr-makeit[aria-busy="true"] svg{animation:spin 1.2s linear infinite}
+.v-create .cr-makeit[aria-busy="true"] svg{opacity:.55}   /* still: the brain over the canvas is the one moving thing (A42) */
 
 /* Studio style on · What's this? */
 .v-create .cr-note{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:center;min-height:44px;padding:0 14px;margin:-4px 0 -6px;
@@ -326,8 +326,18 @@ body.day .v-create .cr-stage.is-making .cr-panel{filter:blur(14px) saturate(.6);
   font:700 1.0625rem/1.4 var(--font-body);color:var(--text);text-align:center;animation:crFade .3s var(--ease) both}
 body.day .v-create .cr-make__step{text-shadow:0 1px 10px rgba(255,255,255,.9)}
 .v-create .cr-make__bar{position:relative;z-index:2;width:min(220px,56cqw);height:3px;border-radius:3px;background:var(--char-3);overflow:hidden}
-.v-create .cr-make__bar>span{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:3px;background:var(--neural);animation:crIndet 1.25s var(--ease) infinite}
+.v-create .cr-make__bar>span{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:3px;background:var(--neural);animation:crIndet var(--tb-beat,1.6s) var(--ease) infinite}   /* the brain's beat: one rhythm (A42) */
 .v-create .cr-make__stop{position:relative;z-index:2;margin-top:2px;background:color-mix(in srgb,var(--char) 80%,transparent);border:1px solid var(--line-strong)}
+.v-create .cr-make>.tb{position:relative;z-index:2}
+.v-create .cr-make>.tb>.cr-make__step{margin-top:0}
+.v-create .cr-make .tb__retry{background:color-mix(in srgb,var(--char) 80%,transparent);border:1px solid var(--line-strong)}   /* over the canvas, as the quick design */
+/* A44: recording a motion video: the calm idle emblem, the words and a real progress bar over the stage */
+.v-create .cr-rec{position:absolute;inset-inline:12px;bottom:12px;z-index:6;display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-radius:var(--radius-sm);
+  background:color-mix(in srgb,var(--char) 86%,transparent);border:1px solid var(--line-strong);box-shadow:var(--shadow-sm)}
+.v-create .cr-rec .tb-idle{color:var(--text)}
+.v-create .cr-rec__bar{display:block;height:4px;border-radius:4px;background:var(--char-3);overflow:hidden}
+.v-create .cr-rec__bar>i{display:block;height:100%;background:var(--neural);transform-origin:left;transform:scaleX(var(--p,0))}
+[dir="rtl"] .v-create .cr-rec__bar>i{transform-origin:right}
 .v-create .cr-sweep{position:absolute;z-index:5;top:-12%;bottom:-12%;left:0;width:34%;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(8px);
   background:linear-gradient(100deg,transparent 0%,rgba(255,246,224,0) 22%,rgba(255,246,224,.9) 50%,rgba(243,213,140,0) 78%,transparent 100%);
   transform:translateX(-110%) skewX(-14deg)}

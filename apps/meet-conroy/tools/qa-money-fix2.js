@@ -144,7 +144,7 @@ module.exports = async function moneyFix2(h) {
       // Conroy's receipt card, made for "Monique B."
       await hashGo(page, 'conroy');
       const n = await page.$$eval('.v-conroy .cx-msg--conroy', l => l.length);
-      await page.fill('#cx-input', 'Send Tasha a receipt for 2 wigs and a cap'); await page.keyboard.press('Enter');
+      await page.fill('#cx-input', 'Send Tasha a receipt for 2 wigs and a cap'); await page.keyboard.press('Enter'); await global.passAskSoon(page);   // round 5 B30 to B34: a money card may ask first
       await page.waitForFunction(k => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > k && [...document.querySelectorAll('.v-conroy [data-money-card]')].pop()?.dataset.action === 'receipt', n, { timeout: 15000 });
       const li = page.locator('.v-conroy [data-money-card]').last();
       await li.locator('[name="buyer"]').fill('Monique B.');

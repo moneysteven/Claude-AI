@@ -133,11 +133,28 @@ export function watchVisible(el, cb) {
 }
 /* the CSS light for small marks (under 100 px) while thinking: the Thinking Brain's layers, no canvas (js/thinking.js) */
 let lightArt = null;
-const syncBeat = el => {
-  const now = performance.now();
-  el.style.setProperty('--tb-sync', -(now % (BEAT * 1000)) / 1000 + 's');
-  el.style.setProperty('--tb-sync-slow', -(now % (BEAT * 2000)) / 1000 + 's');
-};
+const BEAT_ANIMS = /^(tbGlow|tbHalo|tbFade|cmBreathe)$/;
+/**
+ * Put an element's brain layers on the page's one 1.6 s beat (TB-1): --tb-sync is the negative delay that makes a layer
+ * started at time S read the page clock (S mod 1.6 s). Until the layers exist, a first guess from now; then, once a layer
+ * has a start time, the exact value. Layers that only appear later (a mark in a bar that was hidden) are waited for, a
+ * frame at a time, for up to 1.5 s; after that, coming back on screen re-joins the beat (watchVisible).
+ */
+export function syncBeat(el) {
+  if (!el) return;
+  const set = ms => { el.style.setProperty('--tb-sync', -(ms % (BEAT * 1000)) / 1000 + 's'); el.style.setProperty('--tb-sync-slow', -(ms % (BEAT * 2000)) / 1000 + 's'); };
+  const find = () => el.getAnimations?.({ subtree: true }).find(x => BEAT_ANIMS.test(x.animationName || ''));
+  if (!find()) set(performance.now());
+  const my = (el._beatRun = (el._beatRun || 0) + 1);
+  let tries = 0;
+  const fix = () => {
+    if (my !== el._beatRun || !el.isConnected) return;
+    const a = find();
+    if (!a) { if (++tries < 90) requestAnimationFrame(fix); return; }
+    a.ready.then(() => { if (my === el._beatRun && a.startTime != null) set(Number(a.startTime)); }).catch(() => {});
+  };
+  requestAnimationFrame(() => requestAnimationFrame(fix));
+}
 
 /* ------------------------------------------------------------------ the element */
 const STATES = ['idle', 'listening', 'thinking', 'speaking', 'success'];
@@ -148,7 +165,7 @@ class ConroyMark extends HTMLElement {
     if (!this._built) this._build();
     this._sync();
     const watch = !this._static || this._light;
-    if (watch) this._unwatch = watchVisible(this, vis => { this._visible = vis; this._pause(); if (vis) kick(); });
+    if (watch) this._unwatch = watchVisible(this, vis => { const was = this._visible; this._visible = vis; this._pause(); if (vis) { kick(); if (!was && this._light) syncBeat(this); } });
     if (!this._static) live.add(this);
   }
   disconnectedCallback() { live.delete(this); this._unwatch?.(); this._unwatch = null; this._ro?.disconnect(); this._built = false; this._light = false; this.innerHTML = ''; }
@@ -202,7 +219,7 @@ class ConroyMark extends HTMLElement {
       if (light) {
         if (!this.querySelector('.tb__glow')) this._addLight(px || this.clientWidth || 40);
         syncBeat(this);
-        if (!this._unwatch) this._unwatch = watchVisible(this, vis => { this._visible = vis; this._pause(); if (vis) kick(); });
+        if (!this._unwatch) this._unwatch = watchVisible(this, vis => { const was = this._visible; this._visible = vis; this._pause(); if (vis) { kick(); if (!was && this._light) syncBeat(this); } });
         this._ctx?.clearRect(0, 0, this._W || 0, this._W || 0);
       }
     } else if (light && this.hasAttribute('data-restart')) syncBeat(this);

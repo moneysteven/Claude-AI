@@ -16,6 +16,7 @@
 // No CRM yet for this business: a short setup (company, you, departments with people per department, the plan) right here.
 // Country facts come from js/country.js (loaded softly: Jamaica's pack is the fallback until it is there).
 import * as crm from '../crm.js';
+import * as AQ from '../ask.js';
 import { ownInvoices } from './invoice.js';
 import { csv, makePDF, slug } from '../downloads.js';
 import { keepAsWritten, runDownload, dlButton } from '../ui.js';
@@ -285,12 +286,14 @@ function mountMain(root, ctx) {
   <div class="crm">
     <header class="crm-hero" data-hero></header>
     <div data-viewing></div>
+    <div class="crm-lead" data-lead hidden></div>
     <section class="crm-team" aria-labelledby="crm-team-h" data-team></section>
     <section class="crm-work" aria-labelledby="crm-work-h" data-work></section>
     <section class="card card--gold circuit crm-plan" aria-labelledby="crm-plan-h" data-plan></section>
   </div>`;
   const $ = s => root.querySelector(s);
   const heroEl = $('[data-hero]'), viewEl = $('[data-viewing]'), teamEl = $('[data-team]'), workEl = $('[data-work]'), planEl = $('[data-plan]');
+  const leadEl = $('[data-lead]');
 
   /* ================================================================ hero */
   function renderHero() {
@@ -362,6 +365,11 @@ function mountMain(root, ctx) {
     const named = d.people.filter(p => p.name), open = d.people.filter(p => !p.name);
     let lead = named.filter(p => p.role === 'manager');
     if (!lead.length) { const om = open.find(p => p.role === 'manager'); if (om) lead = [om]; }
+    // "Who leads this department?" → "Me for now": the owner heads it until someone else does (B46, review R-3)
+    const ownerLead = !lead.length && d.lead === 'owner' ? `<ul class="crm-dept__people crm-dept__lead" role="list"><li><div class="crm-node crm-node--owner">
+              <span class="crm-av crm-av--gold" aria-hidden="true" translate="no"><bdi>${esc(initials(org.owner.name) || 'O')}</bdi></span>
+              <span class="crm-node__body"><span class="crm-node__top"><span class="crm-node__name">${org.owner.name ? `<span translate="no"><bdi>${esc(org.owner.name)}</bdi></span>` : esc(t('You'))}</span><span class="pill pill--gold crm-role">${esc(t('Manager'))}</span></span>
+              <span class="crm-node__areas">${esc(t('Me for now'))}</span></span></div></li></ul>` : '';
     const staff = named.filter(p => !lead.includes(p)), seats = open.filter(p => !lead.includes(p));
     const edit = can('team');
     const seatsRow = !seats.length ? '' : seats.length === 1 ? `<li>${nodeHTML(seats[0], d)}</li>`
@@ -388,7 +396,7 @@ function mountMain(root, ctx) {
               <span class="crm-dept__n tnum">${esc(d.people.length === 1 ? t('1 seat') : t('{n} seats', { n: d.people.length }))}</span>
               <button class="btn btn--icon btn--quiet crm-dept__more" type="button" data-act="dept" data-id="${esc(d.id)}" data-fk="dept-${esc(d.id)}" aria-label="${esc(t('{dept}: department options', { dept: deptText(d.name) }))}">${icon('more')}</button>
             </div>
-            ${lead.length ? `<ul class="crm-dept__people crm-dept__lead" role="list">${lead.map(p => `<li>${nodeHTML(p, d)}</li>`).join('')}</ul>` : ''}
+            ${lead.length ? `<ul class="crm-dept__people crm-dept__lead" role="list">${lead.map(p => `<li>${nodeHTML(p, d)}</li>`).join('')}</ul>` : ownerLead}
             ${under}
             <button class="crm-dept__add" type="button" data-act="add-person" data-dept="${esc(d.id)}" data-fk="add-${esc(d.id)}" aria-describedby="crm-d-${esc(d.id)}">${icon('plus')}<span>Add a person</span></button>
           </li>`;
@@ -405,7 +413,8 @@ function mountMain(root, ctx) {
   function renderTeam() {
     if (!can('team')) {
       // a person without "Team & settings" sees only where they sit
-      const p = me(), dept = org.departments.find(d => d.id === p.departmentId), mgr = dept?.people.find(x => x.role === 'manager' && x.id !== p.id);
+      const p = me(), dept = org.departments.find(d => d.id === p.departmentId);
+      const mgr = dept?.people.find(x => x.role === 'manager' && x.id !== p.id) || (dept?.lead === 'owner' && org.owner.name ? { name: org.owner.name } : null);
       teamEl.innerHTML = `
         <div class="crm-sec-head"><div><p class="eyebrow">Your team</p><h2 id="crm-team-h">Where you sit</h2></div></div>
         <div class="card crm-place">
@@ -436,6 +445,52 @@ function mountMain(root, ctx) {
         <button class="crm-org__add" type="button" data-act="add-dept" data-fk="add-dept">${icon('plus')}<span>Add a department</span></button>
       </div>`;
     fitChart();
+  }
+
+  /* ================================================================ "Who leads this department?" (B46, review R-3)
+   * Nobody is made a manager without asking: each department with no manager gets the crm.department card once, after
+   * the CRM sign-up (Welcome or the setup here), on the first open of #crm, and when a department is added. One card at a
+   * time, above the chart; the answer heads the department ("Me for now": the owner, until someone else does). A skip is
+   * Conroy's choice, "Me for now", said in "Based on". Two whole skips turn asking off for new departments (Memory). */
+  const LEAD = { dept: '', done: [] };
+  function renderLead() {
+    const d = isOwner() && can('team') ? crm.leadToAsk(org) : null;
+    if (d && LEAD.dept === d.id && leadEl.querySelector('form.ask')) return;      // the card is up: keep what they picked
+    LEAD.dept = '';
+    if (!d) {
+      leadEl.hidden = !LEAD.done.length || !isOwner();
+      leadEl.innerHTML = leadEl.hidden ? '' : `<div class="crm-lead__card">${doneHTML()}</div>`;
+      return;
+    }
+    askLead(d);
+  }
+  const doneHTML = () => (LEAD.done.length ? `<ul class="crm-lead__done" role="list">${LEAD.done.map(x => `<li><span class="crm-lead__dept">${deptHTML(x.dept)}</span>${x.html}</li>`).join('')}</ul>` : '');
+  async function askLead(d) {
+    const named = d.people.filter(p => p.name);
+    const plan = AQ.needed('crm.department', { profile: biz, ctx: { keys: ['dp.lead'], vars: { people: named.map(p => ({ id: p.id, label: p.name })) } } });
+    if (!plan) { queueMicrotask(() => crm.setLead(bizId, d.id, 'owner')); return; }   // "go ahead without asking" (Memory): the owner, for now
+    plan.last = {};                                    // a lead is per department: never "Same as last time" from another one
+    LEAD.dept = d.id;
+    leadEl.hidden = false;
+    leadEl.innerHTML = `<div class="crm-lead__card">${doneHTML()}<p class="crm-lead__dept crm-lead__now" id="crm-lead-d">${deptHTML(d.name)}</p><div data-lead-card></div></div>`;
+    const host = leadEl.querySelector('[data-lead-card]');
+    const pending = AQ.card(host, plan, { signal: ctx.signal });
+    host.querySelector('.ask')?.setAttribute('aria-describedby', 'crm-lead-d');   // "Who leads this department?" names which one
+    const { answers, form } = await pending;
+    if (!root.isConnected || LEAD.dept !== d.id) return;
+    const wasIn = leadEl.contains(document.activeElement);   // before the card is locked (a disabled button drops focus)
+    const a = answers['dp.lead'];
+    let who = 'owner';
+    if (a && a !== 'SKIPPED' && a.id !== 'me') who = named.some(p => p.id === a.id) ? a.id : { name: a.value };
+    const used = AQ.usedFrom(plan, answers, { 'dp.lead': t('Me for now') });
+    AQ.save(biz, answers, plan);                       // two whole skips → "For new departments, go ahead without asking."
+    AQ.markDone(form);
+    const before = clone(org.departments), line = { dept: d.name, html: AQ.basedOnHTML(used) };
+    LEAD.done.push(line); LEAD.dept = '';
+    crm.setLead(bizId, d.id, who);                     // → render: the chart's new head, then the next department's card
+    ui.announce(AQ.basedOnText(used));
+    ui.toast(t('Saved'), { tone: 'success', icon: 'check', action: { label: t('Undo'), onClick: () => { LEAD.done = LEAD.done.filter(x => x !== line); crm.update(bizId, { departments: before }); } } });
+    if (wasIn) requestAnimationFrame(() => (leadEl.querySelector('form.ask:not(.is-done) .ask__set input') || root.querySelector(`[data-fk="dept-${CSS.escape(d.id)}"]`))?.focus({ preventScroll: true }));
   }
 
   /* ================================================================ the workspace (tabs) */
@@ -747,7 +802,7 @@ function mountMain(root, ctx) {
   /* ================================================================ render (keeps focus where it was) */
   function render() {
     const fk = document.activeElement?.closest?.('[data-fk]')?.dataset.fk;
-    renderHero(); renderViewing(); renderTeam(); renderWork(); renderPlan();
+    renderHero(); renderViewing(); renderLead(); renderTeam(); renderWork(); renderPlan();
     if (fk && !root.contains(document.activeElement)) root.querySelector(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
   }
   render();
@@ -941,7 +996,8 @@ function mountMain(root, ctx) {
     const p = personId ? crm.person(org, personId) : null;
     if (personId && !p) return;
     const d0 = p ? p.departmentId : (deptId || org.departments[0].id);
-    const st = { role: p ? p.role : (org.departments.find(d => d.id === d0)?.people.some(x => x.role === 'manager') ? 'staff' : 'manager'),
+    // B46: nobody is made a manager without asking: a new person starts with no role picked ("What should they be able to do?")
+    const st = { role: p ? p.role : '',
       areas: new Set(p ? p.areas : crm.defaultAreas(org.departments.find(d => d.id === d0)?.name)), dept: d0 };
     const body = document.createElement('div');
     body.className = 'crm-person';
@@ -949,7 +1005,7 @@ function mountMain(root, ctx) {
       ${field('crm-p-name', esc(t('Name')), '<input class="input" id="crm-p-name" maxlength="80" autocomplete="off" translate="no">', `<span class="hint">${esc(t('Leave it empty to keep an open seat for someone you\'ll add later.'))}</span>`)}
       ${field('crm-p-email', esc(t('Email')), '<input class="input" id="crm-p-email" type="email" maxlength="160" autocomplete="off" translate="no">', `<span class="hint crm-err" hidden>${esc(t('Type an email like name@example.com.'))}</span><span class="hint">${esc(t('In the real app they sign in with this email and their own password.'))}</span>`)}
       ${field('crm-p-dept', esc(t('Department')), `<select class="select" id="crm-p-dept">${org.departments.map(d => `<option value="${esc(d.id)}"${d.id === d0 ? ' selected' : ''}>${esc(deptText(d.name))}</option>`).join('')}</select>`)}
-      <div class="field"><span class="label" id="crm-p-role-l">Role</span>
+      <div class="field"><span class="label" id="crm-p-role-l">${esc(t('What should they be able to do?'))}</span>
         <div class="seg" role="radiogroup" aria-labelledby="crm-p-role-l">
           <button type="button" role="radio" data-role="manager">Manager</button><button type="button" role="radio" data-role="staff">Staff</button>
         </div><span class="hint">The manager heads the department. Staff work under them.</span></div>
@@ -966,7 +1022,7 @@ function mountMain(root, ctx) {
     if (p) { nameI.value = p.name; emailI.value = p.email; }
     const roles = [...body.querySelectorAll('[data-role]')], boxes = [...body.querySelectorAll('.crm-areas input')];
     const paint = () => {
-      roles.forEach(b => { const on = b.dataset.role === st.role; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+      roles.forEach((b, i) => { const on = b.dataset.role === st.role; b.setAttribute('aria-checked', on); b.tabIndex = on || (!st.role && i === 0) ? 0 : -1; });
       boxes.forEach(b => { b.checked = st.areas.has(b.value); });
     };
     paint();

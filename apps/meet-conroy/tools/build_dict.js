@@ -13,6 +13,9 @@
 //     SVG, ZIP, TXT, CSV, MP4, vCard, Face ID, Touch ID, US$, J$ (missing → fail)
 //   · "[Owner to fill in…]" and other [BRACKETED] placeholders stay exactly as in English (changed → fail)
 //   · empty values fail; values identical to English are counted (reported, not a failure: some words are the same)
+//   · one way of saying "you" (round 5 review R-2): German speaks to the owner with du and Russian with ты, as the app
+//     always has. Formal Sie/Ihr and вы/ваш belong only in messages the owner sends to customers (and German "Sie" for
+//     "they/it"), so when more than 1 value in 10 uses the formal form against the informal one, the language fails
 const fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -47,6 +50,12 @@ const SCRIPT_NO_EDGES = new Set(['zh', 'ja', 'ko', 'hi', 'ar', 'ru']); // substr
 
 const BRANDS = ['Meet Conroy', 'Conroy', 'Whop', 'WhatsApp', 'Instagram', 'TikTok', 'Facebook', 'PDF', 'PNG', 'SVG', 'ZIP',
   'TXT', 'CSV', 'MP4', 'vCard', 'Face ID', 'Touch ID', 'US$', 'J$'];
+
+// The owner is "du" / "ты"; the formal forms stay for customer messages only (see the header).
+const REGISTER = {
+  de: { informal: /(^|[^\p{L}])(du|dich|dir|dein\p{L}*)(?![\p{L}])/iu, formal: /(^|[^\p{L}])(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)(?![\p{L}])/u, say: ['du', 'Sie/Ihr'] },
+  ru: { informal: /(^|[^\p{L}])(ты|тебя|тебе|тобой|тво[йяеёи]\p{L}*)(?![\p{L}])/iu, formal: /(^|[^\p{L}])(вы|вас|вам|вами|ваш\p{L}*)(?![\p{L}])/iu, say: ['ты', 'вы/ваш'] },
+};
 
 const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').toLowerCase();
 const placeholders = s => (s.match(/\{[A-Za-z0-9_]+\}/g) || []).sort().join(' ');
@@ -91,6 +100,13 @@ function check(code, dict, { quiet = false } = {}) {
       const re = new RegExp(`(^|[^A-Za-z])${escRe(w)}($|[^A-Za-z])`);
       if (re.test(k) && !v.includes(w)) problems.push(`keep "${w}" as written: ${JSON.stringify(k)} → ${JSON.stringify(v)}`);
     }
+  }
+  const reg = REGISTER[code];
+  if (reg) {
+    const vals = src.map(k => dict[k]).filter(v => typeof v === 'string');
+    const inf = vals.filter(v => reg.informal.test(v)).length, frm = vals.filter(v => reg.formal.test(v)).length;
+    notes.push(`"you": ${inf} values say ${reg.say[0]}, ${frm} say ${reg.say[1]} (customer messages${code === 'de' ? ' and "they/it"' : ''} only)`);
+    if (frm * 10 > inf) problems.push(`too many values speak to the owner formally (${frm} ${reg.say[1]} against ${inf} ${reg.say[0]}): the app says ${reg.say[0]}; keep ${reg.say[1]} for messages to customers`);
   }
   if (missing.length) problems.unshift(`${missing.length} missing, e.g. ${missing.slice(0, 8).map(s => JSON.stringify(s)).join(', ')}`);
   if (empty.length) problems.unshift(`${empty.length} empty, e.g. ${empty.slice(0, 5).map(s => JSON.stringify(s)).join(', ')}`);

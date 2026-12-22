@@ -11,6 +11,7 @@ import { makePDF, slug } from '../downloads.js';
 import { ask } from '../ai.js';
 import * as brain from '../brain.js';
 import { addMade, removeMade } from '../made.js';
+import { retryable } from '../thinking.js';
 
 export const meta = { title: 'Smart Notes' };
 
@@ -220,6 +221,7 @@ async function mountSample(root, ctx) {
           <div class="nt-sum__actions">
             <button class="btn btn--quiet btn--sm" type="button" data-copy="summary">${icon('copy')}<span>Copy</span></button>
             <a class="btn btn--neural btn--sm" href="#conroy"><span class="neural-text">Ask Conroy about it</span></a>
+            <a class="btn btn--quiet btn--sm" href="#run?view=guide&amp;note=${encodeURIComponent(n.id)}">${icon('note')}<span>Make a guide from this</span></a>
           </div>
         </section>
 
@@ -489,7 +491,7 @@ async function mountStarter(root, ctx) {
   let notes = (ui.store.get(KEY, []) || []).filter(valid);
   const save = () => ui.store.set(KEY, notes.slice(0, 100));
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  const S = { editing: null, busy: new Set(), fresh: null };
+  const S = { editing: null, busy: new Set(), fresh: null, retry: new Map() };   // retry: note id → Try again for its summary (A39)
 
   const IDEAS = biz.stage === 'exploring' || biz.blank
     ? [['Why I want to start', 'Why I want to start a business: '], ['What I am good at', 'Things I am good at and people ask me for: '], ['Questions I still have', 'Questions I still have: ']]
@@ -581,7 +583,8 @@ async function mountStarter(root, ctx) {
         </div>
       </header>
       <div class="nt-note__sum${busy ? ' is-busy' : ''}" aria-busy="${busy}">
-        <p class="eyebrow eyebrow--neural">${busy ? 'Conroy is reading it…' : 'Conroy’s summary'}</p>
+        ${busy ? `<div class="nt-note__reading"><conroy-thinking size="small" label="${esc(t('Conroy is reading it…'))}" announce="off" slow-after="15"></conroy-thinking></div>`   /* A39: the quick summary shows meanwhile */
+          : `<p class="eyebrow eyebrow--neural">${esc(t('Conroy’s summary'))}</p>`}
         <ul class="nt-note__points" role="list" translate="no">${n.summary.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
         ${n.todo?.length ? `<p class="nt-note__next-h">Next</p><ul class="nt-note__todo" role="list" translate="no">${n.todo.map(s => `<li>${icon('arrow-right', { size: 16 })}<span>${esc(s)}</span></li>`).join('')}</ul>` : ''}
       </div>
@@ -589,6 +592,7 @@ async function mountStarter(root, ctx) {
       <div class="nt-note__acts">
         <button class="btn btn--ghost btn--sm" type="button" data-act="dl">${icon('download')}<span>Download</span></button>
         <a class="btn btn--quiet btn--sm" href="#conroy?ask=${encodeURIComponent(clip(`Help me with my note "${n.title}": ${n.summary.join(' ')}`, 600))}">${icon('chat')}<span>Ask Conroy</span></a>
+        <a class="btn btn--quiet btn--sm" href="#run?view=guide&amp;note=${encodeURIComponent(n.id)}">${icon('note')}<span>Make a guide from this</span></a>
         <span class="nt-note__spacer" aria-hidden="true"></span>
         <button class="btn btn--icon btn--quiet" type="button" data-act="edit" aria-label="${esc(t('Edit {what}', { what: noteLabel(n) }))}">${icon('edit')}</button>
         <button class="btn btn--icon btn--quiet" type="button" data-act="del" aria-label="${esc(t('Delete {what}', { what: noteLabel(n) }))}">${icon('trash')}</button>
@@ -600,6 +604,7 @@ async function mountStarter(root, ctx) {
     wrap.hidden = !notes.length;
     $('[data-mine-h]').textContent = notes.length === 1 ? t('Kept for you') : t('{n} notes, kept for you', { n: notes.length });
     $('[data-mine]').innerHTML = notes.map(noteCard).join('');
+    wireRetry();
   }
   function refreshCard(id) {
     const old = root.querySelector(`.nt-note[data-id="${CSS.escape(id)}"]`), n = notes.find(x => x.id === id);
@@ -607,6 +612,11 @@ async function mountStarter(root, ctx) {
     const open = old.querySelector('details')?.open;
     old.closest('li').outerHTML = noteCard(n);
     if (open) root.querySelector(`.nt-note[data-id="${CSS.escape(id)}"] details`)?.setAttribute('open', '');
+    wireRetry();
+  }
+  /** A39: the summary's small brain gets Try again after 15 s (one new attempt), however often the list is drawn. */
+  function wireRetry() {
+    S.retry.forEach((fn, id) => { const tb = root.querySelector(`.nt-note[data-id="${CSS.escape(id)}"] conroy-thinking`); if (tb) tb.onRetry = fn; });
   }
 
   /* ---------------------------------------------------------------- keep it in Made (Library) as Markdown */
@@ -632,6 +642,8 @@ async function mountStarter(root, ctx) {
     notes = prev ? notes.map(x => (x.id === n.id ? n : x)) : [n, ...notes];
     save();
     S.editing = null; S.fresh = n.id; S.busy.add(n.id);
+    const tries = retryable(ctx.signal);
+    S.retry.set(n.id, tries.retry);
     renderComposer(); renderList();
     const el = root.querySelector(`.nt-note[data-id="${CSS.escape(n.id)}"]`);
     el?.scrollIntoView({ block: 'nearest', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
@@ -640,7 +652,8 @@ async function mountStarter(root, ctx) {
     keepMade(n);
     // Conroy's AI summary (when the AI is here); the quick summary stays otherwise
     let ans = null;
-    try { ans = await ask({ system: SUM_PROMPT, input: `${named ? `Title: ${named}\n` : ''}Note:\n${text.slice(0, 6000)}`, json: true, signal: ctx.signal, timeout: 20000 }); } catch (e) {}
+    try { ans = await tries.run(signal => ask({ system: SUM_PROMPT, input: `${named ? `Title: ${named}\n` : ''}Note:\n${text.slice(0, 6000)}`, json: true, signal, timeout: 20000 })); } catch (e) {}
+    if (S.retry.get(n.id) === tries.retry) S.retry.delete(n.id);
     if (ctx.signal.aborted) return;
     S.busy.delete(n.id);
     const cur = notes.find(x => x.id === n.id);

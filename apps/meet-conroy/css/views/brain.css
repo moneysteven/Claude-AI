@@ -138,3 +138,31 @@ body:not(.day) .v-brain .br-mem__acts .btn[aria-pressed="true"]{color:var(--gold
   .v-brain .br-mem.is-new,.v-brain .br-mem.is-new::after{animation:none}
   .v-brain .br-mem.is-new::after{display:none}
 }
+
+/* "Your business" (round 5 part D, OS-09): a tab inside Conroy's Brain, not a new page */
+.v-brain .br-tabs{align-self:flex-start;max-inline-size:100%;overflow-x:auto;margin-bottom:4px}
+.v-brain .br-panel{display:flex;flex-direction:column;gap:inherit;min-width:0}
+.v-brain .br-panel[hidden]{display:none}
+.v-brain .br-panel:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:var(--radius)}
+.v-brain .br-biz{display:flex;flex-direction:column;gap:16px}
+.v-brain .br-biz__head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.v-brain .br-biz__lede{margin:0;color:var(--muted);max-width:60ch}
+.v-brain .br-biz__kv{display:grid;gap:10px;margin:0;grid-template-columns:repeat(auto-fit,minmax(11em,1fr))}
+.v-brain .br-biz__kv>div{padding:12px 14px;border-radius:var(--radius-sm);background:var(--char);border:1px solid var(--line)}
+.v-brain .br-biz__kv dt{color:var(--muted);font-size:var(--small);font-weight:700}
+.v-brain .br-biz__kv dd{margin:4px 0 0;font-weight:800}
+.v-brain .br-biz__kv dd.br-biz__src,.v-brain .br-biz__list .br-biz__src{margin:2px 0 0;font-weight:600;font-size:var(--small);color:var(--muted)}
+.v-brain .br-biz__kv dd.br-biz__fx{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;font-weight:inherit}
+.v-brain .br-biz__ask:not([hidden]){display:block}
+.v-brain .br-biz__none .btn{margin-inline-end:4px}
+.v-brain .br-biz__grid{display:grid;gap:14px}
+@media (min-width:768px){.v-brain .br-biz__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v-brain .br-biz__sec{margin:0;display:flex;flex-direction:column;gap:10px}
+.v-brain .br-biz__h{display:flex;align-items:center;gap:12px;margin:0;font:800 1.0625rem/1.3 var(--font-body)}
+.v-brain .br-biz__list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.v-brain .br-biz__list li{display:flex;flex-direction:column;gap:2px;padding-block-start:8px;border-block-start:1px solid var(--line)}
+.v-brain .br-biz__list li:first-child{border-block-start:0;padding-block-start:0}
+.v-brain .br-biz__t{font-weight:700}
+.v-brain .br-biz__x{color:var(--muted);font-size:var(--small);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v-brain .br-biz__none,.v-brain .br-biz__more{margin:0;color:var(--muted);font-size:var(--small)}
+.v-brain .br-biz__acts{display:flex;gap:10px;flex-wrap:wrap}
