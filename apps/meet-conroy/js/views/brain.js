@@ -171,7 +171,7 @@ export function mount(root, ctx) {
     if (S.editing === r.id) {
       return `<li class="br-mem is-editing" data-id="${esc(r.id)}"><form class="br-edit" data-edit-form novalidate>
         <div class="field"><label class="label" for="br-e-t">Title</label><input class="input" id="br-e-t" name="title" maxlength="80" value="${esc(r.title)}" translate="no"></div>
-        <div class="field"><label class="label" for="br-e-x">What I remember</label><textarea class="textarea" id="br-e-x" name="text" maxlength="600" rows="3" translate="no">${esc(r.text)}</textarea></div>
+        <div class="field"><label class="label" for="br-e-x">What I remember</label><textarea class="textarea" id="br-e-x" name="text" rows="3" translate="no">${esc(r.text)}</textarea></div>
         <div class="field"><label class="label" for="br-e-s">Section</label><select class="select" id="br-e-s" name="topic">${brain.TOPICS.map(tp => `<option value="${tp.id}"${tp.id === r.topic ? ' selected' : ''}>${esc(tp.title)}</option>`).join('')}</select></div>
         <div class="br-edit__acts"><button type="submit" class="btn btn--gold btn--sm">${icon('check')}<span>Save</span></button>
           <button type="button" class="btn btn--ghost btn--sm" data-act="cancel">Cancel</button></div>
@@ -233,7 +233,7 @@ export function mount(root, ctx) {
     body.noValidate = true;
     body.innerHTML = `
       <div class="field"><label class="label" for="br-a-x">What should I remember?</label>
-        <textarea class="textarea" id="br-a-x" name="text" maxlength="600" rows="4" translate="no" placeholder="For example: Our busiest day is Saturday." aria-describedby="br-a-err"></textarea>
+        <textarea class="textarea" id="br-a-x" name="text" rows="4" translate="no" placeholder="For example: Our busiest day is Saturday." aria-describedby="br-a-err"></textarea>
         <p class="hint br-add-form__err" id="br-a-err" role="alert"></p></div>
       <div class="field"><label class="label" for="br-a-t">A short title <span class="muted">(optional)</span></label>
         <input class="input" id="br-a-t" name="title" maxlength="80" translate="no" autocomplete="off"></div>

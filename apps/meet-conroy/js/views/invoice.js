@@ -23,7 +23,7 @@ import { docStyle, GOLD } from '../house-style.js';
 import { colorWheel } from '../color-wheel.js';
 import { addMade } from '../made.js';
 import { t } from '../i18n.js';
-import { WHOP } from '../data.js';
+import { WHOP, WHOP_FEE_TEXT } from '../data.js';
 import { WHOP_LINE, whopReady, openGetPaid, sampleReceiptDocs } from '../money.js';
 
 export const meta = { title: 'Quotes & Invoices' };
@@ -66,7 +66,7 @@ function cleanOwn(s) {
   const issued = isoOK(day) ? day : jaToday();
   const base = { id: s.id, type: receipt ? 'receipt' : s.type === 'quote' ? 'quote' : 'invoice', client: String(s.client ?? '').slice(0, 80), issued,
     due: isoOK(s.due) ? s.due : addDays(issued, 7), status: s.status === 'paid' ? 'paid' : s.status === 'made' ? 'made' : 'draft',
-    items: cleanItems(s.items), note: String(s.note ?? '').slice(0, 400), made: s.made || null };
+    items: cleanItems(s.items), note: String(s.note ?? ''), made: s.made || null };
   if (base.type === 'invoice') base.payOnline = !!s.payOnline;
   if (!receipt) return base;
   // "Card through Whop" only with the Whop sales it was made from; with sales it is always "Card through Whop" (F5)
@@ -158,7 +158,7 @@ function restoreSample(base) {
   const type = base.isNew && (s.type === 'quote' || s.type === 'invoice') ? s.type : base.type;
   const dueIn = DUE_DAYS.includes(s.dueIn) ? s.dueIn : null;
   return { ...base, type, id: base.isNew ? nextId(type, { sample: true, id: 'sample' }) : base.id, client: String(s.client ?? base.client).slice(0, 80),
-    note: String(s.note ?? base.note).slice(0, 400), items: cleanItems(s.items), due: dueIn == null ? base.due : addDays(base.issued, dueIn),
+    note: String(s.note ?? base.note), items: cleanItems(s.items), due: dueIn == null ? base.due : addDays(base.issued, dueIn),
     payOnline: s.payOnline == null ? base.payOnline : !!s.payOnline, edited: true,
     ...(base.type === 'receipt' ? { paidBy: PAID_KEYS.includes(s.paidBy) ? s.paidBy : base.paidBy, email: String(s.email ?? base.email ?? '').replace(/[\r\n]/g, '').slice(0, 120),
       phone: String(s.phone ?? base.phone ?? '').replace(/[\r\n]/g, '').slice(0, 40), currency: /^[A-Z]{3}$/.test(String(s.currency || '')) ? s.currency : base.currency,
@@ -486,13 +486,13 @@ export async function mount(root, ctx) {
       ${R ? '' : `<div class="iv-whop" data-whop-row ${st.type === 'invoice' ? '' : 'hidden'}>
         <div class="toggle-row">
           <div><span class="label iv-whop__l" id="iv-whop-l">Let them pay online through Whop</span>${sample ? ' <span class="pill pill--caps">Sample</span>' : ''}
-            <p class="hint" id="iv-whop-s" data-whop-note ${st.payOnline ? '' : 'hidden'}>Paid through Whop. Meet Conroy's fee is 3% of what is paid.</p></div>
+            <p class="hint" id="iv-whop-s" data-whop-note ${st.payOnline ? '' : 'hidden'}><span>Paid through Whop. Meet Conroy's fee is 3% of what is paid.</span> <span>${esc(t("Whop's processing fee: {fee}.", { fee: WHOP_FEE_TEXT }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span></p></div>
           <button type="button" class="switch" role="switch" aria-checked="${!!st.payOnline}" aria-labelledby="iv-whop-l" aria-describedby="iv-whop-s" data-payonline><span class="switch__track"></span></button>
         </div>
       </div>`}
       <div class="field">
         <label class="label" for="iv-note">Note to your client</label>
-        <textarea class="textarea iv-note" id="iv-note" rows="2" maxlength="400" translate="no">${esc(st.note)}</textarea>
+        <textarea class="textarea iv-note" id="iv-note" rows="2" translate="no">${esc(st.note)}</textarea>
       </div>
 
       <details class="iv-me">

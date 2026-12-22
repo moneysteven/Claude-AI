@@ -891,7 +891,7 @@ export async function mount(root, ctx) {
     versions: { image: first ? first.version || 1 : 1, video: 1, '3d': 1, clip: 1 },
     saved: new Set((ui.store.get('create-saved', []) || []).filter(x => typeof x === 'string')),
     savedMade: new Map(),
-    prompt: String(ui.store.get(promptKey, '') || (isSample ? ui.store.get('create-prompt', '') : '') || (isSample ? samplePrompt : ideas[0]?.prompt || '')).slice(0, 400),
+    prompt: String(ui.store.get(promptKey, '') || (isSample ? ui.store.get('create-prompt', '') : '') || (isSample ? samplePrompt : ideas[0]?.prompt || '')),
     aspect: first?.aspect === '1:1' ? '1:1' : '4:5', brand: normHex(first?.brand) || normHex(biz.colors?.brand) || GOLD,
     design: null, showSample: isSample && !first,
     making: false, recording: false, ctl: null,
@@ -922,7 +922,7 @@ export async function mount(root, ctx) {
         <conroy-mark size="40" static></conroy-mark>
         <label class="cr-compose__k" for="cr-prompt">${esc(tr('What should I make for {name}?', { name: biz.blank ? tr('your business') : biz.name }))}</label>
       </div>
-      <textarea class="cr-compose__in" id="cr-prompt" rows="3" maxlength="400" translate="no" aria-describedby="cr-prompt-h" data-prompt>${esc(S.prompt)}</textarea>
+      <textarea class="cr-compose__in" id="cr-prompt" rows="3" translate="no" aria-describedby="cr-prompt-h" data-prompt>${esc(S.prompt)}</textarea>
       <p class="cr-compose__hint" id="cr-prompt-h" data-prompt-h>Plain words or Patois. Add a feeling like "classy and gold" or "night neon".</p>
       <div class="cr-ideas" role="group" aria-label="Ideas for your business">
         ${ideas.map((x, i) => `<button class="chip chip--neural cr-idea" type="button" data-idea="${i}">${icon('sparkle')}<span translate="no">${esc(x.label)}</span></button>`).join('')}
@@ -1231,7 +1231,7 @@ export async function mount(root, ctx) {
   }
   async function make({ prompt = ta.value.trim() || S.prompt, ai = true } = {}) {
     if (S.making) return;
-    S.prompt = String(prompt).slice(0, 400); ui.store.set(promptKey, S.prompt);
+    S.prompt = String(prompt); ui.store.set(promptKey, S.prompt);                 // what they asked for, whole (no limit)
     if (ta.value.trim() !== S.prompt) { ta.value = S.prompt; grow(); }
     setMaking(true);
     if (tabId() !== 'image') selectTab(0);

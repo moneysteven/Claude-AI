@@ -86,7 +86,8 @@ export async function mount(root, ctx) {
     const ctl = o.area
       ? `<textarea class="textarea qr-ta" id="${id}" data-k="${k}" rows="${o.rows || 2}" maxlength="${o.max || 300}"${ph}${spell}>${esc(st[k])}</textarea>`
       : `<input class="input" id="${id}" data-k="${k}" type="${o.type || 'text'}"${o.mode ? ` inputmode="${o.mode}"` : ''} autocomplete="${o.ac || 'off'}" maxlength="${o.max || 120}" value="${esc(st[k])}"${ph}${spell}>`;
-    return `<div class="field"><label class="label" for="${id}">${label}${o.opt ? ' <span class="muted">(optional)</span>' : ''}</label>${o.ic ? `<div class="input-wrap">${icon(o.ic)}${ctl}</div>` : ctl}${o.hint ? `<span class="hint">${o.hint}</span>` : ''}</div>`;
+    // o.full: a line that shows only once the box holds as much as a QR code can (never a running count while they type)
+    return `<div class="field"><label class="label" for="${id}">${label}${o.opt ? ' <span class="muted">(optional)</span>' : ''}</label>${o.ic ? `<div class="input-wrap">${icon(o.ic)}${ctl}</div>` : ctl}${o.hint ? `<span class="hint">${o.hint}</span>` : ''}${o.full ? '<span class="hint" data-full aria-live="polite" hidden></span>' : ''}</div>`;
   };
   const SEC = [{ id: 'WPA', label: 'WPA / WPA2' }, { id: 'WEP', label: 'WEP' }, { id: 'nopass', label: 'No password' }];
   const PANELS = {
@@ -105,7 +106,7 @@ export async function mount(root, ctx) {
     phone: field('phone', 'Phone number', { type: 'tel', mode: 'tel', ac: 'tel', max: 20, ic: 'phone', ph: '876-555-0142', hint: 'Scanning it offers to call this number.' }),
     email: field('email', 'Email address', { type: 'email', mode: 'email', ac: 'email', max: 80, ic: 'mail', plain: 1, ph: 'you@example.com' })
       + field('subject', 'Subject', { opt: 1, max: 120 }) + field('body', 'Message', { area: 1, opt: 1, max: 400 }),
-    text: field('text', 'Text', { area: 1, rows: 3, max: MAX, hint: '<span class="tnum" data-left></span> characters left' }),
+    text: field('text', 'Text', { area: 1, rows: 3, max: MAX, full: 1 }),
     payment: field('pay', 'Payment link', { type: 'url', mode: 'url', max: MAX, ic: 'link', plain: 1, ph: 'Paste your payment link', hint: 'From your bank, your card provider or your Storefront.' })
       + `<a class="qr-store" href="#store">${icon('store')}<span>Make a payment link in your Storefront</span>${icon('arrow-right')}</a>`,
   };
@@ -263,7 +264,8 @@ export async function mount(root, ctx) {
 
   async function render({ scan = true, swap = true } = {}) {
     const my = ++seq, o = qrValue(st);
-    const left = $('[data-left]'); if (left) left.textContent = MAX - st.text.length;
+    const full = $('[data-full]'), atMax = st.text.length >= MAX;       // a QR code holds only so much: say so at the limit, not before
+    if (full && full.hidden === atMax) { full.hidden = !atMax; full.textContent = atMax ? t("That's as much as a QR code can hold.") : ''; }
     $('[data-frame-text]').placeholder = art.cta(st.kind);
     if (o.error) return showErr(o.error);
     const snapStyle = art.normalizeStyle(style), lab = label();

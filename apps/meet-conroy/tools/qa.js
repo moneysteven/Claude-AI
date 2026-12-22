@@ -41,7 +41,8 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
 // shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website]   only the static + round 2 (+ round 3) checks
+//   (website: the owner's 17 December rules in the local Conroy: "a modern website" only, never the method; the fee answers)
 // Money (docs/CHANGES-2026-12-16.md, --r2=money): #money in every route × width pass; the Storefront top without the fee
 // line while "Meet Conroy fee (3%)" still explains each sale; locked on arrival (no balance, payout or card markup in the
 // page); no code → "Keep Money private"; the PIN pad every time (5 wrong → the 30 s wait); the password for password
@@ -513,40 +514,124 @@ async function round2Flows(browser, base, url) {
   }
 
   /* ---------- the owner, 17 December 2026 (docs/CHANGES-2026-12-17.md item 2): nothing under a "tell me about it" box
-     counts, measures or fills up while people type. Each of the three paths, 40 words typed key by key: no word count,
-     no "Keep going", no progress line or bar (a visible element 1-8 px tall and wider than 60 px), no <progress>,
-     <meter> or progressbar, no maxlength; "Say as much as you like. There’s no limit." stays above the box. */
+     counts, measures or fills up while people type. Each of the three paths, 40 words typed key by key, at 375 Night and
+     1440 Day, inside the tell section itself (section.wl__panel[data-panel="tell"], not the .wl wrapper that also carries
+     data-panel): no word count, no "Keep going", no progress line or bar (a visible element 1-8 px tall and wider than 60
+     px under the box), no <progress>, <meter> or progressbar, no ::before / ::after drawn on the field or anything in it
+     (a line can be a pseudo-element), and nothing in the section changes while they type except the box itself and the
+     industry chips (a MutationObserver, set before the first key); no maxlength; "Say as much as you like. There’s no
+     limit." stays above the box. */
   if (want('onboarding')) {
     const FORTY = Array.from({ length: 40 }, (_, i) => ['fresh', 'juice', 'market', 'regulars', 'Saturday', 'mango', 'order', 'deliver'][i % 8]).join(' ');
-    for (const [p, box] of [['have', '#wl-does'], ['start', '#wl-does'], ['explore', '#wl-love']]) {
-      const where = `typing: no counter under the "${p}" box @375`;
+    for (const [w, theme] of [[375, 'night'], [1440, 'day']]) for (const [p, box] of [['have', '#wl-does'], ['start', '#wl-does'], ['explore', '#wl-love']]) {
+      const where = `typing: no counter under the "${p}" box @${w} ${theme}`;
       console.log(`\n# ${where}`);
-      const ctx = await newContext(browser, 375, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+      const ctx = await newContext(browser, w, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
       try {
         await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        if (theme === 'day') { await page.evaluate(async () => (await import('/js/ui.js')).setTheme('day')); await page.waitForTimeout(150); }
         await page.click('.wl__next'); await page.click(`.wl-path[data-path="${p}"]`);
         await page.waitForSelector(`${box}`, { state: 'visible', timeout: 5000 });
+        await page.waitForTimeout(500);                                   // the step's entrance is over before we watch
+        await page.evaluate(sel => {
+          window.__typingMuts = [];
+          const panel = document.querySelector('section.wl__panel[data-panel="tell"]'), ta = document.querySelector(sel);
+          window.__typingObs = new MutationObserver(ms => ms.forEach(m => {
+            const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+            if (!el || el === ta || ta.contains(el) || el.closest('.wl-chips, [data-chips]')) return;
+            window.__typingMuts.push(`${m.type}${m.attributeName ? ` ${m.attributeName}` : ''} on ${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${[...el.classList].join('.')}`);
+          }));
+          window.__typingObs.observe(panel, { subtree: true, childList: true, attributes: true, characterData: true });
+        }, box);
         await page.click(box); await page.keyboard.type(FORTY, { delay: 0 }); await page.waitForTimeout(400);
         const r = await page.evaluate(sel => {
-          const panel = document.querySelector('[data-panel="tell"]'), ta = document.querySelector(sel), field = ta.closest('[data-field]');
+          window.__typingObs.disconnect();
+          const panel = document.querySelector('section.wl__panel[data-panel="tell"]'), ta = document.querySelector(sel), field = ta.closest('[data-field]');
           const shown = e => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0; };
-          // a thin line (1–8px tall, wider than 60px) anywhere under the box; the step dots in the top bar show steps, not writing
+          // a thin line (1–8px tall, wider than 60px) anywhere in the tell section under the box
           const under = ta.getBoundingClientRect().bottom - 1;
-          const lines = [...panel.querySelectorAll('*')].filter(e => shown(e) && !e.closest('.wl-chips, .wl__bar') && (() => { const b = e.getBoundingClientRect(); return b.top >= under && b.height >= 1 && b.height <= 8 && b.width > 60; })())
+          const lines = [...panel.querySelectorAll('*')].filter(e => shown(e) && !e.closest('.wl-chips') && (() => { const b = e.getBoundingClientRect(); return b.top >= under && b.height >= 1 && b.height <= 8 && b.width > 60; })())
             .map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
-          return { words: ta.value.trim().split(/\s+/).length, max: ta.hasAttribute('maxlength') || ta.maxLength > 0, lines,
+          const pseudo = [];
+          for (const e of [field, ...field.querySelectorAll('*')]) for (const ps of ['::before', '::after']) {
+            const c = getComputedStyle(e, ps).content; if (c && c !== 'none' && c !== 'normal') pseudo.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')}${ps}`);
+          }
+          return { panel: !!panel, words: ta.value.trim().split(/\s+/).length, max: ta.hasAttribute('maxlength') || ta.maxLength > 0, lines, pseudo, muts: window.__typingMuts,
             bars: panel.querySelectorAll('progress, meter, [role="progressbar"], [role="meter"], .wl-count, [data-count]').length,
             said: /\b\d+\s+words?\b|Keep going|characters? left|words? left|\d+\s*\/\s*\d+/i.test(field.textContent),
             hint: /Say as much as you like\. There’s no limit\./.test(field.textContent), describedBy: ta.getAttribute('aria-describedby') || '' };
         }, box);
-        check(r.words === 40, where, `typed 40 words into ${box} (${r.words})`);
+        check(r.panel && r.words === 40, where, `typed 40 words into ${box} inside the tell section (${r.words})`);
         check(!r.said && !r.bars && !r.lines.length, where, r.said || r.bars || r.lines.length ? `something under the box measures what they wrote: ${JSON.stringify(r)}` : 'no word count, no "Keep going", no progress line or bar under the box');
+        check(!r.pseudo.length, where, r.pseudo.length ? `::before / ::after drawn on the field: ${r.pseudo.join(', ')}` : 'no ::before / ::after on the field or anything in it');
+        check(!r.muts.length, where, r.muts.length ? `${r.muts.length} change(s) in the tell section while typing: ${[...new Set(r.muts)].slice(0, 6).join(' | ')}` : 'nothing in the tell section changed while typing (only the box and the industry chips)');
         check(!r.max, where, `the box has no maxlength`);
         check(r.hint && !/-c\b/.test(r.describedBy), where, `"Say as much as you like. There’s no limit." stays; aria-describedby is "${r.describedBy}"`);
       } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
       const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
       await ctx.close();
     }
+  }
+
+  /* ---------- the owner, 17 December 2026 (docs/CHANGES-2026-12-17.md item 6): a website is only ever "a modern website".
+     The local Conroy (no AI here) answers a website ask with "I’ll build you a modern website." and [Open your Storefront];
+     a post, flyer or link that only mentions the website gets its own job; no answer names a method, a playbook, a skill,
+     a template or a prompt. Fee questions (items 3-5) get the 3% and Whop's 2.7% + US$0.30, and what a US$40 sale leaves
+     before Whop's fee, and are not saved to Conroy's Brain. With a fake AI, the system text carries the WEBSITE rule. */
+  if (want('website')) for (const kind of ['sample', 'running']) {
+    const where = `website and fee answers (${kind}) @375`;
+    console.log(`\n# ${where}`);
+    const ctx = await bizContext(browser, 375, kind); const page = await ctx.newPage(); const drain = watch(page, base);
+    const SITE_SAID = /I’ll build you a modern website\./, HIDDEN = /10\s?k|playbook|art.direction|skill|template|prompt/i;
+    try {
+      await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(300);
+      const ask = async q => {
+        const n0 = await page.$$eval('.v-conroy .cx-msg--conroy:not(.is-thinking)', e => e.length);
+        await page.fill('#cx-input', q); await page.keyboard.press('Enter');
+        await page.waitForFunction(n => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > n && !document.querySelector('.v-conroy .cx-caret'), n0, { timeout: 10000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        return page.evaluate(() => { const m = [...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)')].pop();
+          return { text: (m?.querySelector('.cx-msg__body')?.textContent || '').replace(/\s+/g, ' '), links: [...(m?.querySelectorAll('.cx-links a') || [])].map(a => `${a.textContent.trim()} ${a.getAttribute('href')}`) }; });
+      };
+      const said = [];
+      for (const q of ['Can you build me a website?', 'Mek a website fi mi business', 'I need a site for my business']) {
+        const a = await ask(q); said.push(a.text);
+        check(SITE_SAID.test(a.text) && a.links.some(l => /Open your Storefront #store/.test(l)), where, `"${q}" → "I’ll build you a modern website." with [Open your Storefront] ("${a.text.slice(0, 60)}…")`);
+      }
+      for (const q of ['Make a flyer with my website on it', 'post for my website']) {
+        const a = await ask(q); said.push(a.text);
+        check(!SITE_SAID.test(a.text), where, `"${q}" is another job, not the website answer ("${a.text.slice(0, 60)}…")`);
+      }
+      const leak = said.filter(x => HIDDEN.test(x));
+      check(!leak.length, where, leak.length ? `an answer names how the website is made: ${leak.map(x => x.slice(0, 80)).join(' | ')}` : 'no answer names a method, playbook, skill, template or prompt');
+      const mem0 = await page.evaluate(async () => { const b = await import('/js/business.js'), br = await import('/js/brain.js'); return br.count(b.active().id); });
+      const f1 = await ask('What is the fee when I sell on my storefront?');
+      check(/3% of each sale/.test(f1.text) && /Whop's processing fee: 2\.7% \+ US\$0\.30\./.test(f1.text) && /Whop sets this fee and can change it\./.test(f1.text) && f1.links.some(l => /#money$/.test(l)), where,
+        `"What is the fee when I sell on my storefront?" → 3% + Whop's 2.7% + US$0.30, [Open Money] ("${f1.text.slice(0, 80)}…")`);
+      const f2 = await ask('If I sell something for US$40 how much do I get?');
+      check(/US\$38\.80 after Meet Conroy's 3% fee, before Whop's processing fee\./.test(f2.text) && !/price list/i.test(f2.text), where, `"If I sell something for US$40 how much do I get?" → about US$38.80, before Whop's fee ("${f2.text.slice(0, 90)}…")`);
+      await page.waitForTimeout(600);
+      const mem1 = await page.evaluate(async () => { const b = await import('/js/business.js'), br = await import('/js/brain.js'); return br.count(b.active().id); });
+      check(mem1 === mem0, where, `a fee question saves nothing to Conroy's Brain (${mem0} → ${mem1})`);
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+  if (want('website')) {
+    const where = 'website rule reaches the Smart answer @375';
+    console.log(`\n# ${where}`);
+    const ctx = await bizContext(browser, 375, 'running');
+    await ctx.addInitScript(() => { window.__calls = []; const s = async turns => { window.__calls.push(JSON.parse(JSON.stringify(turns))); return { text: 'Got it.' }; }; window.claude = { use: async n => (n === 'sample' ? s : null) }; });
+    const page = await ctx.newPage(); const drain = watch(page, base);
+    try {
+      await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(300);
+      await page.fill('#cx-input', 'Can you build me a website?'); await page.keyboard.press('Enter');
+      const got = await page.waitForFunction(() => (window.__calls || []).some(c => c.some(m => m.role === 'user' && m.content.includes('Can you build me a website?'))), null, { timeout: 8000 }).then(() => true, () => false);
+      const sys = await page.evaluate(() => { const c = (window.__calls || []).find(x => x.some(m => m.content.includes('Can you build me a website?'))); return c ? c.map(m => m.content).join('\n') : ''; });
+      check(got && /WEBSITE: When they want a website/.test(sys) && !/10\s?K Websites/i.test(sys), where, 'the system text carries "WEBSITE: When they want a website…" and never the method\'s name');
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
   }
 
   /* ---------- round 3 Welcome (§R3.2): Country beside Language, no length limits, "I only want the CRM", #welcome?account=new */
@@ -2056,6 +2141,27 @@ async function round2Flows(browser, base, url) {
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
   }
 
+  /* ---------- the owner, 17 December 2026: the QR "Text" box shows no running count. It keeps its 600 (a QR code holds
+     only so much) and says "That's as much as a QR code can hold." only once the box is full, never before. */
+  if (want('qr')) {
+    const where = 'QR Text: no count, says so only when full @1440';
+    console.log(`\n# ${where}`);
+    try {
+      await go('qr');
+      await page.click('.qr-type[data-kind="text"]'); await page.waitForSelector('#qr-text', { state: 'visible', timeout: 5000 });
+      await page.fill('#qr-text', ''); await page.click('#qr-text'); await page.keyboard.type('Fresh juice every Saturday at the market', { delay: 0 }); await page.waitForTimeout(300);
+      const part = await page.evaluate(() => { const f = document.querySelector('#qr-text').closest('.field'), l = f.querySelector('[data-full]');
+        return { said: f.textContent.replace(/\s+/g, ' '), full: l ? { hidden: l.hidden, text: l.textContent } : null, max: document.querySelector('#qr-text').maxLength }; });
+      check(part.full && part.full.hidden && !/\d+\s+characters?\s+left|characters? left/i.test(part.said) && part.max === 600, where, `while typing: no count under the box, the "full" line is hidden, maxlength ${part.max} (${JSON.stringify(part.full)})`);
+      await page.fill('#qr-text', 'x'.repeat(650)); await page.waitForTimeout(300);
+      const atMax = await page.evaluate(() => { const ta = document.querySelector('#qr-text'), l = ta.closest('.field').querySelector('[data-full]'); return { len: ta.value.length, hidden: l?.hidden, text: l?.textContent || '' }; });
+      check(atMax.len === 600 && atMax.hidden === false && atMax.text === "That's as much as a QR code can hold.", where, `at 600: "${atMax.text}" (${atMax.len} characters)`);
+      await page.keyboard.press('Backspace'); await page.waitForTimeout(250);
+      const back = await page.evaluate(() => document.querySelector('#qr-text').closest('.field').querySelector('[data-full]')?.hidden);
+      check(back === true, where, 'one character less and the line goes away again');
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+  }
+
   /* ---------- QR stress (gap qr-scancheck-false-ok): every dot × eye frame × eye centre the studio offers, and 60 seeded
      "Surprise me" designs (logos, plates, gradients, frames), each with 8 kinds of content. Every design must read
      straight on at 1024 and at 640 px, and the app's scanCheck must agree. A few minutes; --no-qr-stress skips it. */
@@ -2303,7 +2409,7 @@ async function moneyFlows(browser, base, url) {
       await go('store');
       const st = await page.evaluate(() => ({ span: !!document.querySelector('.st-hero__fee'), top: /Meet Conroy fee: \d+% of each sale/.test(document.querySelector('.st-hero')?.textContent || ''),
         split: /Meet Conroy fee \(3%\)/.test(document.querySelector('#view').textContent), money: !!document.querySelector('#view a[href^="#money"]'),
-        owner: /\[Owner to fill in(: Whop's processing fee)?\]/.test(document.querySelector('#view').textContent), whop: (document.querySelector('#view').textContent.match(/2\.7% \+ US\$0\.30/g) || []).length,
+        owner: /\[Owner to fill in(: Whop's processing fee)?\]/.test(document.querySelector('#view').textContent), whop: (document.querySelector('#view').textContent.match(/2\.7%\s\+\sUS\$0\.30/g) || []).length,
         sets: /Whop sets this fee and can change it\./.test(document.querySelector('#view').textContent) }));
       check(!st.span && !st.top && st.split && st.money, where, `Storefront: no fee line at the top; "Meet Conroy fee (3%)" still explains each sale; [Open Money] is there (${JSON.stringify(st)})`);
       check(!st.owner && st.whop >= 2 && st.sets, where, `Storefront: Whop's processing fee shows 2.7% + US$0.30 (${st.whop} times), never [Owner to fill in]; "Whop sets this fee and can change it."`);
@@ -2533,8 +2639,8 @@ async function moneyFlows(browser, base, url) {
           await page.click('.sheet-layer.is-open .mo-gp .mo-getpaid__agree');
           const on = await page.$eval('.sheet-layer.is-open .mo-gp [data-continue]', b => !b.disabled);
           check(off && on, where, 'Get paid with Whop: [Continue] stays off until "I understand and agree." is ticked');
-          check(/Whop, Inc\./.test(words) && /3% Meet Conroy fee \+ 2\.7% \+ US\$0\.30/.test(words) && /Whop sets this fee and can change it\./.test(words) && !/8%|Owner to fill in: Whop/.test(words) && /US\$9/.test(words), where,
-            'Get paid with Whop names Whop, Inc., the 3% fee + Whop\'s 2.7% + US$0.30 ("Whop sets this fee and can change it.") and the US$9 lowest price');
+          check(/Whop, Inc\./.test(words) && /3% of each sale\. Whop's processing fee: 2\.7% \+ US\$0\.30\./.test(words) && /Whop sets this fee and can change it\./.test(words) && !/8%|Owner to fill in: Whop/.test(words) && /US\$9/.test(words), where,
+            'Get paid with Whop names Whop, Inc., Meet Conroy\'s 3% of each sale and, by name, Whop\'s processing fee of 2.7% + US$0.30 ("Whop sets this fee and can change it.") and the US$9 lowest price');
           await page.click('.sheet-layer.is-open .mo-gp [data-continue]');
         } else problem(where, 'Get paid with Whop did not open after the notice');
       }
@@ -2549,7 +2655,7 @@ async function moneyFlows(browser, base, url) {
         check(r1.open && r1.inv === 'true' && /US\$9/.test(r1.msg), where, `US$8.99 is refused ("${r1.msg}")`);
         await page.fill('#mo-lk-price', '9.00'); await page.waitForTimeout(150);
         const lkT = await page.evaluate(() => { const s = document.querySelector('.sheet-layer.is-open .mo-lk'), fee = s.querySelector('.mo-feenote'), price = s.querySelector('#mo-lk-price');
-          return { get: s.querySelector('[data-get]').textContent, feeAbove: !!(fee && price && (fee.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING)), fee: fee?.textContent || '',
+          return { get: s.querySelector('[data-get]').textContent, feeAbove: !!(fee && price && (fee.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING)), fee: (fee?.textContent || '').replace(/\s+/g, ' '),
             soon: [...s.querySelectorAll('.mo-soon li')].map(l => l.textContent.replace(/\s+/g, ' ').trim()), whop: !!s.querySelector('.mo-whopline') }; });
         check(/US\$8\.73/.test(lkT.get) && /3%/.test(lkT.get) && /before Whop's processing fee/.test(lkT.get), where, `at US$9: "${lkT.get.trim()}" (Whop's fee is not taken out)`);
         check(lkT.feeAbove && /3% of each sale/.test(lkT.fee) && /2\.7% \+ US\$0\.30/.test(lkT.fee) && /Whop sets this fee and can change it\./.test(lkT.fee) && lkT.whop, where, `the 3% fee note (with Whop's 2.7% + US$0.30) sits above the price; the sheet names Whop ("${lkT.fee.trim()}")`);
@@ -2764,7 +2870,9 @@ async function moneyFlows(browser, base, url) {
     check(!hits.length, where, hits.length ? `banned word in shared files: ${hits.join(', ')}` : `no banned words in ${shared.length} shared files`);
     // the owner, 17 December 2026: no textarea a person writes their story in has a maxlength, and nothing in Welcome or
     // Account › Edit details counts their words (the old word count's strings and classes are gone)
-    const STORY = { 'welcome.js': ['wl-love', 'wl-does', 'wl-more'], 'account.js': ['acc-e-does', 'acc-e-about'], 'notes.js': ['nt-text'], 'conroy.js': ['cx-input'], 'home.js': ['pl-extra'], 'crm.js': ['crm-c-notes'] };
+    const STORY = { 'welcome.js': ['wl-love', 'wl-does', 'wl-more'], 'account.js': ['acc-e-does', 'acc-e-about'], 'notes.js': ['nt-text'], 'conroy.js': ['cx-input'], 'home.js': ['pl-extra'], 'crm.js': ['crm-c-notes'],
+      // and the other boxes people write freely in (review of 17 December, F6): Conroy's Brain, Create, a product's description, an invoice note
+      'brain.js': ['br-a-x', 'br-e-x'], 'create.js': ['cr-prompt'], 'store.js': ['stf-desc'], 'invoice.js': ['iv-note'] };
     const capped = [], missing = [];
     for (const [f, ids] of Object.entries(STORY)) {
       const src = fs.readFileSync(path.join(ROOT, 'js', 'views', f), 'utf8');
@@ -2774,7 +2882,18 @@ async function moneyFlows(browser, base, url) {
       }
     }
     check(!capped.length && !missing.length, where, capped.length || missing.length ? `story boxes: ${capped.length ? `maxlength on ${capped.join(', ')}` : ''}${missing.length ? ` not found: ${missing.join(', ')}` : ''}`
-      : `no maxlength on the ${Object.values(STORY).flat().length} boxes where people write their story (Welcome, Edit details, Smart Notes, Conroy, Home, CRM notes)`);
+      : `no maxlength on the ${Object.values(STORY).flat().length} boxes where people write freely (Welcome, Edit details, Smart Notes, Conroy, Home, CRM notes, Conroy's Brain, Create, a product's description, an invoice note)`);
+    // nothing under a box counts while people type: the QR "Text" box says "That's as much as a QR code can hold." only at its limit
+    const live = ['qr.js', 'brain.js', 'create.js', 'store.js', 'invoice.js', 'welcome.js', 'account.js', 'notes.js', 'conroy.js', 'home.js', 'crm.js']
+      .filter(f => /characters? left|words? left/i.test(fs.readFileSync(path.join(ROOT, 'js', 'views', f), 'utf8')));
+    check(!live.length, where, live.length ? `a live "characters left" counter is still in ${live.join(', ')}` : 'no live "characters left" counter under any box (QR Text says it only when the code is full)');
+    // the owner, 17 December 2026 (item 6): the website method is renamed and never shown, so its name is in nothing we ship
+    const methodHits = [];
+    const walkName = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const f = path.join(d, e.name);
+      if (e.isDirectory()) walkName(f); else if (/\.(js|json|md|html|css|txt)$/.test(e.name)) fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (/10\s?K Websites/i.test(l)) methodHits.push(`${f}:${i + 1}`); }); } };
+    ['js', 'content'].forEach(walkName);
+    for (const f of ['index.html', 'sw.js']) if (fs.existsSync(path.join(ROOT, f)) && /10\s?K Websites/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))) methodHits.push(f);
+    check(!methodHits.length, where, methodHits.length ? `the website method's name is shipped: ${methodHits.join(', ')}` : 'the website method\'s name is in nothing shipped (js/, content/, index.html, sw.js)');
     const counted = ['welcome.js', 'account.js'].filter(f => /wl-count|data-e-count(?![\w-])|acc-edit__count|Keep going|\{[n0]\} words?\. /.test(fs.readFileSync(path.join(ROOT, 'js', 'views', f), 'utf8')));
     check(!counted.length, where, counted.length ? `a word count is still in ${counted.join(', ')}` : 'no word count in Welcome or Account › Edit details (no wl-count, data-e-count, "Keep going", "{n} words. …")');
     // round 3 §R3.6 (docs/SECURITY.md): no key-shaped string in anything we ship (what tools/build_preview.py ships: css/ js/

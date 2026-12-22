@@ -248,12 +248,57 @@ function dayIn(tx) {
 }
 /* "Build me a website" (docs/CHANGES-2026-12-17.md item 6): Conroy only ever says he'll build them a modern website.
    How it is made (the method, its name, its prompts) stays on the server and is never named, shown or described here. */
+// The site must be what they ask for (the object of the verb), not something a post, flyer, video or link mentions:
+// "Can you build me a website?", "Mek a website fi mi business", "I need a site for my business", "Help me get a website"
+// are asks; "Make a flyer with my website on it", "post for my website", "Make a website post" are other jobs.
+// Statements ("I have a website") and questions about one they have ("What do my website visitors like?") are not asks.
 const SITE = String.raw`(?:web ?sites?|web ?pages?|landing ?pages?)`;
-const WEBSITE_ASK = new RegExp(String.raw`\b(?:build|make|mek|create|design|set up|setup|start)\b[^.?!]{0,25}\b${SITE}\b|\b(?:need|want|wan|waan|like)\s+(?:a\s+|an\s+|one\s+|mi\s+|my\s+|me\s+)?(?:new\s+|own\s+|proper\s+)?${SITE}\b|\b${SITE}\b[^.?!]{0,20}\b(?:for me|fi mi|fi me)\b`);
-const NOT_SITE_JOB = /\b(?:post|posts|caption|captions|card|qr|invoice|receipt|bio)\b/;
-const websiteAsk = tx => WEBSITE_ASK.test(tx) && !NOT_SITE_JOB.test(tx);
+const SITE_JOB = String.raw`(?:post|posts|caption|captions|card|cards|qr|invoice|receipt|bio|flyer|flyers|flier|video|videos|reel|reels|logo|email|emails|message|messages|link|links|promo|promos|banner|banners|ad|ads|launch|visitors?|traffic|address|url)`;
+const ADJ = String.raw`(?:(?:new|own|proper|simple|modern|business|small)\s+)*`;
+const OBJ = String.raw`(?:(?:me|mi|us)\s+)?(?:(?:a|an|one|my|mi|our|the)\s+)?${ADJ}`;
+const ONE = String.raw`(?:(?:me|mi|us)\s+)?(?:a|an|one)\s+${ADJ}`;            // "get a website", never "get my website on Google"
+const THE_SITE = String.raw`(?:${SITE}|site)\b(?!\s+${SITE_JOB}\b)`;          // "a website", not "a website post"
+const WEBSITE_ASK = new RegExp([
+  String.raw`\b(?:build|make|mek|create|design|set up|setup|start)\s+${OBJ}${THE_SITE}`,
+  String.raw`\b(?:get|gimme|give me|do)\s+${ONE}${THE_SITE}`,
+  String.raw`\b(?:need|want|wan|waan|wah)\s+${OBJ}${THE_SITE}`,
+  String.raw`(?:'d|\bwould|\bwud)\s+like\s+${OBJ}${THE_SITE}`,
+  String.raw`\b(?:can|could|may)\s+(?:i|we|mi)\s+(?:have|get)\s+${OBJ}${THE_SITE}`,
+  String.raw`\b(?:do|can|could|will|would)\s+you\s+(?:build|make|do|design|create)\s+${OBJ}${THE_SITE}`,
+].join('|'));
+// looser ways of asking ("How much is a website?", "website fi mi business", "website") count only when no other job is named
+const WEBSITE_ASK_LOOSE = new RegExp([
+  String.raw`\bhow\s+much\s+(?:is|for|fi|would|does|do|to)\b[^.?!]{0,20}\b${SITE}\b`,
+  String.raw`\b${SITE}\b[^.?!]{0,20}\b(?:for me|fi mi|fi me)\b`,
+  String.raw`^\s*${SITE}\s*[?.!]?\s*$`,
+].join('|'));
+const NOT_SITE_JOB = new RegExp(String.raw`\b${SITE_JOB}\b`);
+const websiteAsk = tx => WEBSITE_ASK.test(tx) || (WEBSITE_ASK_LOOSE.test(tx) && !NOT_SITE_JOB.test(tx));
 const websiteReply = () => ({ text: t('I’ll build you a modern website. The website maker is on its way to the app. Until then, your Storefront lets you sell online with a payment link.'),
   links: [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }] });
+/* "What's the fee when I sell?" (docs/CHANGES-2026-12-17.md items 3-5): the local Conroy answers with Meet Conroy's 3%,
+   Whop's processing fee and, when they name a US$ price, about what they receive (only the Meet Conroy fee taken off,
+   "before Whop's processing fee"). A Meet Conroy plan question ("per month", "seats") is not a fee question. */
+const SELL_CTX = /\b(?:store|storefront|sell|selling|sold|sale|sales|whop|payment links?|checkout|online)\b/;
+const feeAsk = tx => {
+  if (/\b(?:month|monthly|plan|plans|seat|seats|subscription|enterprise|per person)\b/.test(tx)) return false;
+  if (/\b(?:fee|fees|commission|commissions)\b/.test(tx) && (SELL_CTX.test(tx) || /\bconroy\b/.test(tx))) return true;
+  if (/\b(?:cut|charge|charges|take|takes|keep|keeps)\b/.test(tx) && SELL_CTX.test(tx) && /\b(?:how much|what|what's|wah|percent|percentage)\b|%/.test(tx)
+    && /\b(?:whop|conroy|you|they)\b/.test(tx) && !/\bhow long\b|\bwhen\s+(?:do|does|will|would)\b/.test(tx)) return true;
+  return /\bhow\s+much\s+(?:do|will|would|does|did|can)\s+(?:i|mi|me|we)\s+(?:get|keep|receive|make)\b/.test(tx) && !!usdIn(tx) && SELL_CTX.test(tx);
+};
+/** "US$40", "$40", "USD 40" in a message → '40', or '' (a J$ price is not a Storefront price) */
+const usdIn = tx => (String(tx).match(/(?:^|[^a-z])(?:us\$|usd\s?|\$)\s?(\d[\d,]*(?:\.\d{1,2})?)/i) || [])[1] || '';
+function feeReply(tx) {
+  const L = [`${t("Meet Conroy's fee is 3% of each sale. Whop's processing fee: {fee}.", { fee: data.WHOP_FEE_TEXT })} ${t('Whop sets this fee and can change it.')}`];
+  const M = cm.loaded(), raw = usdIn(tx), cents = raw ? cm.centsOf(raw) : NaN;      // js/money.js is loaded before this runs
+  if (M && Number.isFinite(cents) && cents > 0) {
+    L.push(t("You'll receive about {amount} after Meet Conroy's 3% fee, before Whop's processing fee.", { amount: M.fmtUSD(M.feeSplit(cents).afterFeeCents) }));
+    if (cents < M.MIN_PRICE_CENTS) L.push(t('The lowest price is US$9.'));
+  }
+  // a question, not a fact to keep: nothing from it is saved to Conroy's Brain
+  return { text: L.join('\n\n'), links: [{ label: t('Open Money'), href: '#money', icon: 'money' }], plain: true, noLearn: true };
+}
 const YES = /\b(yes|yeah|yah|ya|yep|sure|ok|okay|go ahead|do it|please do|put (it|that|di|the)|add (it|the|di)|make it|write it)\b/;
 const NO = /\b(no|nah|not now|later|mi good|i'm good|im good)\b/;
 const HELLO = /\b(hi|hello|hey|wah gwaan|wha gwaan|whaap|yo|morning|mornin|good morning|afternoon|evening|evenin|yuh good|you good|how are you|wah deh)\b/;
@@ -279,6 +324,8 @@ function sampleReply(raw, S) {
   if (NO.test(tx) && lastC?.ask) return { text: `No problem. I'm right here when you need me.`, chips: ['Write a Sunday post', 'How mi a do today?'], plain: true };
   // a website: only ever "a modern website", never how it is made
   if (websiteAsk(tx)) return websiteReply();
+  // Meet Conroy's fee and Whop's processing fee (before the price list and the hours, which "fee" and "when" would reach)
+  if (feeAsk(tx)) return feeReply(tx);
 
   // shorter / price tweaks on the last caption
   if (/\b(shorter|short|cut it|less words|mek it short|make it short|too long)\b/.test(tx) && lastCap) {
@@ -1169,7 +1216,7 @@ export function mount(root, ctx) {
     const run = brain.startRun({ businessId: biz.id, kind: 'chat', label: t('Answering "{q}"', { q: clip(text, 40) }) });
     S.runId = run; V().syncBrain();
     const stage = p => { msg.stage = p; V().presence(p); if (msg.status === 'thinking') V().update(msg); };
-    let failed = false;
+    let failed = false, noLearn = false;
     try {
       // 1. read
       stage('reading');
@@ -1207,8 +1254,10 @@ export function mount(root, ctx) {
         const p = clean(parseLive(streamed));
         Object.assign(msg, { text: p.body, drafts: p.drafts.map(c => ({ kind: 'caption', caption: c })), partialDraft: null, stopped: true, live: !!p.body });
       } else {
-        // 5. no AI here (or it failed): the local reply, at once
+        // 5. no AI here (or it failed): the local reply, at once (a fee question first loads js/money.js, for feeSplit)
+        if (feeAsk(` ${String(text).toLowerCase().replace(/[’`]/g, "'")} `)) await cm.ready().catch(() => null);
         const r = sample ? sampleReply(text, S) : starterReply(text, S, g);
+        if (r.noLearn) noLearn = true;
         const mem = r.plain ? { before: '', after: '', memo: [] } : memoryLines(g);
         const full = [mem.before, r.text, mem.after].filter(Boolean).join('\n\n');
         msg.demo = true; msg.live = false; msg.text = ''; msg.drafts = []; msg.partialDraft = null;
@@ -1238,13 +1287,14 @@ export function mount(root, ctx) {
     const said = [msg.text, ...(msg.drafts || []).map(d => d.caption)].filter(Boolean).join('\n\n');
     if (brain.isOn() && said) brain.logMessage(biz.id, { role: 'conroy', text: said, thread: threadId });
     // 6. learn, in the background (never holds the reply back)
-    learn(run, text, msg, { stopped: !!msg.stopped, failed }).finally(release);
+    learn(run, text, msg, { stopped: !!msg.stopped, failed, skip: noLearn }).finally(release);
   }
 
-  async function learn(run, userText, msg, { stopped, failed }) {
+  async function learn(run, userText, msg, { stopped, failed, skip = false }) {
     let status = failed ? 'error' : stopped ? 'cancelled' : 'done';
     try {
-      if (!stopped && !failed && brain.isOn()) {
+      if (skip) { if (!stopped && !failed && brain.isOn()) brain.step(run, { stage: 'learn', detail: 'Nothing new to save' }); }   // a question, not a fact
+      else if (!stopped && !failed && brain.isOn()) {
         // "Remembering…" only shows when saving really takes a moment (the AI reader), never as theatre
         const slow = setTimeout(() => { if (S.runId === run && !S.busy && !S.listening) V().presence('remembering'); }, 160);
         const got = await brain.learnFrom({ businessId: biz.id, userText, conroyText: msg.text, source: { kind: 'chat', label: 'From our chat' } }).finally(() => clearTimeout(slow));
@@ -1401,6 +1451,8 @@ export function mount(root, ctx) {
 
     // a website: only ever "a modern website", never how it is made (docs/CHANGES-2026-12-17.md item 6)
     if (websiteAsk(tx)) return websiteReply();
+    // Meet Conroy's fee and Whop's processing fee (before the plan price, the prices and the hours)
+    if (feeAsk(tx)) return feeReply(tx);
 
     // advice first: Meet Conroy's own plan price, filing tax, loans and equipment (CHANGES 2026-12-12 §R3.3, §R3.5)
     const adv = adviceIntent(tx);

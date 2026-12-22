@@ -6,8 +6,9 @@ Plain HTML, CSS and JavaScript modules. No build step, no framework, no CDN: eve
 
 **The built-in business is demo data**: a made-up salon, Tasha's Beauty Salon. Every number, client and file of it is
 labelled sample. A person can also add their own business in Welcome (or Account › Add another business); its screens
-start empty and fill with what they make, on this device only. The 8% seller fee and the US$9 minimum product price are
-not changed anywhere.
+start empty and fill with what they make, on this device only. The 3% seller fee (the owner's, 17 December 2026; it was
+8%), Whop's processing fee (2.7% + US$0.30 per payment, set by Whop) and the US$9 minimum product price come from
+`js/data.js` `WHOP` and are the same everywhere.
 
 ## Run it
 

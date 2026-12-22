@@ -36,7 +36,7 @@ import { ensureContrast, contrast, textOn, hexToOklch, oklchToHex, normHex } fro
 import { copyPrompt } from '../house-style.js';
 import { ask } from '../ai.js';
 import { BOOKS, bookPDF } from './purchases.js';
-import { WHOP } from '../data.js';
+import { WHOP, WHOP_FEE_TEXT } from '../data.js';
 import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t)
 import { rulesFor } from '../advice.js';
 import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage, promoClash, fitPromos, isolateTitle } from '../money.js';
@@ -402,7 +402,7 @@ export async function mount(root, ctx) {
         </div>
         <div data-split-chips>${splitChipsHTML()}</div>
         <div class="st-split__out" data-split-rows>${splitRowsHTML()}</div>
-        <p class="st-split__foot">The Meet Conroy fee is always 3% of the price, rounded to the nearest cent. Whop's own processing fee comes off as well: <bdi class="tnum">${esc(WHOP.processingFee)}</bdi>. <span>Whop sets this fee and can change it.</span></p>
+        <p class="st-split__foot">The Meet Conroy fee is always 3% of the price, rounded to the nearest cent. Whop's own processing fee comes off as well: <bdi class="tnum">${esc(WHOP_FEE_TEXT)}</bdi>. <span>Whop sets this fee and can change it.</span></p>
       </section>
 
       <section class="st-sec st-links" aria-labelledby="st-links-h">
@@ -691,7 +691,7 @@ export async function mount(root, ctx) {
         <li><span class="st-step__n" aria-hidden="true">2</span><span>Allow Meet Conroy to set up your products and payment links.</span></li>
         <li><span class="st-step__n" aria-hidden="true">3</span><span>Come back here. Your store is ready to sell.</span></li>
       </ol>
-      <p class="muted">Whop takes the payments and pays you out. Meet Conroy's fee is 3% of each sale. Whop's own processing fee: <bdi class="tnum">${esc(WHOP.processingFee)}</bdi>. <span>Whop sets this fee and can change it.</span></p>
+      <p class="muted">Whop takes the payments and pays you out. Meet Conroy's fee is 3% of each sale. Whop's own processing fee: <bdi class="tnum">${esc(WHOP_FEE_TEXT)}</bdi>. <span>Whop sets this fee and can change it.</span></p>
       <div class="st-whopsheet__note"><span class="icon-tile">${icon('info')}</span><p>Connecting isn't switched on in this preview yet: <span class="st-owner">[Owner to fill in: Whop sign-in (OAuth) for the real app]</span>. You can still add products and see your checkout page.</p></div>`;
     ui.openSheet({ title: connected ? 'Connected to Whop' : 'Connect Whop', eyebrow: 'Storefront', body, size: 'sm', className: 'st-sheet',
       foot: '<button class="btn btn--solid btn--block" type="button" data-sheet-close>Got it</button>' });
@@ -813,7 +813,7 @@ export async function mount(root, ctx) {
       <div class="field">
         <div class="st-form__row"><label class="label" for="stf-desc">Description</label>
           <button class="btn btn--neural btn--sm" type="button" data-write>${icon('sparkle')}<span class="neural-text">Write it for me</span></button></div>
-        <textarea class="textarea" id="stf-desc" rows="4" maxlength="700" aria-describedby="stf-desc-h"></textarea>
+        <textarea class="textarea" id="stf-desc" rows="4" aria-describedby="stf-desc-h"></textarea>
         <p class="hint" id="stf-desc-h" role="status" aria-live="polite" data-desc-hint>One line on what the buyer gets, then a few words on why it helps.</p>
       </div>
       <div class="field">
@@ -1070,7 +1070,7 @@ export async function mount(root, ctx) {
     return csv(sales.map(s => {
       const x = splitSale(s.price);
       return { Date: s.date, Buyer: `${s.buyer} (sample)`, Product: s.title, 'Price (US$)': (x.price / 100).toFixed(2), [`Meet Conroy fee ${FEE_PCT}% (US$)`]: (x.fee / 100).toFixed(2),
-        "Whop's processing fee": WHOP.processingFee, "You get before Whop's fee (US$)": (x.you / 100).toFixed(2),
+        "Whop's processing fee (rate, set by Whop)": WHOP.processingFee, "You get before Whop's fee (US$)": (x.you / 100).toFixed(2),
         Status: s.status === 'paid' ? 'Paid · confirmed by Whop' : 'Waiting for Whop to confirm' };
     }));
   }

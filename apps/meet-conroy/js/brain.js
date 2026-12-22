@@ -91,7 +91,9 @@ function similar(a, b) {
 }
 export function remember({ businessId, topic, title, text, source = {}, pinned = false, sample } = {}) {
   const s = read();
-  text = clean(text, 600); title = clean(title, 80);
+  // what the owner writes in themselves is kept whole (docs/CHANGES-2026-12-17.md: no limit on what people write);
+  // what Conroy picks out of a chat stays short
+  text = clean(text, source.kind === 'manual' ? Infinity : 600); title = clean(title, 80);
   if (!businessId || !text) return null;
   topic = TOPIC_IDS.has(topic) ? topic : 'about';
   if (!title) title = text.split(/[.!?]/)[0].slice(0, 60);
@@ -117,7 +119,7 @@ export function remember({ businessId, topic, title, text, source = {}, pinned =
 export function update(id, patch = {}) {
   const r = read().items.find(x => x.id === id); if (!r) return null;
   if ('title' in patch) r.title = clean(patch.title, 80) || r.title;
-  if ('text' in patch) r.text = clean(patch.text, 600) || r.text;
+  if ('text' in patch) r.text = clean(patch.text, Infinity) || r.text;   // edited by the owner on the Brain screen: kept whole
   if ('topic' in patch && TOPIC_IDS.has(patch.topic)) r.topic = patch.topic;
   if ('pinned' in patch) r.pinned = !!patch.pinned;
   r.updatedAt = new Date().toISOString();

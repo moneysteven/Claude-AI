@@ -217,6 +217,9 @@ export const WHOP = Object.freeze({
   // receiptEmail: 'Whop also emails the buyer its own receipt.' once Whop confirms it.
   facts: Object.freeze({ receiptEmail: null }),
 });
+/** Whop's processing fee inside a sentence: the same words with no-break spaces, so "2.7% + US$0.30" never breaks across
+    two lines (in Arabic at 390 px it did: "2.7% +" on one line, "US$0.30." on the next). Table cells keep it whole in a <bdi>. */
+export const WHOP_FEE_TEXT = WHOP.processingFee.replace(/ /g, '\u00a0');
 
 // Real local media used by the shell and views (sizes in bytes, measured from the files).
 export const MEDIA = {

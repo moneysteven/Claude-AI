@@ -21,7 +21,7 @@ import * as password from '../password.js';
 import { esc, icon, dlButton, bindDownload, openSheet, toast, announce, fitDisplay, wireTabs } from '../ui.js';
 import { csv, slug } from '../downloads.js';
 import { t } from '../i18n.js';
-import { jaToday, fmtDate, DEMO, WHOP } from '../data.js';
+import { jaToday, fmtDate, DEMO, WHOP, WHOP_FEE_TEXT } from '../data.js';
 import { ownInvoices } from './invoice.js';
 
 export const meta = { title: 'Money' };
@@ -105,7 +105,7 @@ export async function mount(root, ctx) {
         <ol class="mo-how__list" role="list">
           <li>${tr('Your buyer pays through Whop.')}</li>
           <li>${tr("Meet Conroy's fee is 3% of each sale. There's no minimum fee.")}</li>
-          <li><span>${tr("Whop's processing fee: {fee}.", { fee: WHOP.processingFee })}</span> <span>${tr('Whop sets this fee and can change it.')}</span></li>
+          <li><span>${tr("Whop's processing fee: {fee}.", { fee: WHOP_FEE_TEXT })}</span> <span>${tr('Whop sets this fee and can change it.')}</span></li>
           <li>${tr('The rest goes to your Whop balance. You withdraw it through Whop.')}</li>
           <li>${tr('The lowest price is US$9, so you always keep more than the fees.')}</li>
         </ol>

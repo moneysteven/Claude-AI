@@ -1116,8 +1116,9 @@ export function mount(root, ctx) {
       </div>`;
     paintFoot();
   }
-  /** "I read all 214 words you wrote." (shown for a real paragraph: proof that nothing was cut) */
-  const everyWord = n => (n >= 30 ? `<p class="wl-read__every">${icon('check-circle', { size: 16 })}<span>${esc(t('I read all {n} words you wrote.', { n }))}</span></p>` : '');
+  /** "I read every word you wrote." (shown for a real paragraph: proof that nothing was cut; never a number, nothing on
+      Welcome counts what they wrote, docs/CHANGES-2026-12-17.md item 2) */
+  const everyWord = n => (n >= 30 ? `<p class="wl-read__every">${icon('check-circle', { size: 16 })}<span>${esc(t('I read every word you wrote.'))}</span></p>` : '');
   function renderRead() {
     const r = draft.read; if (!r) return;
     const tn = r.source === 'ai' ? ' translate="no"' : '';       // the AI already wrote it in the person's language

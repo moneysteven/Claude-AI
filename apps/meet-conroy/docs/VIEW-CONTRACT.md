@@ -451,9 +451,16 @@ Save to this device). Money `J$4,500` / `US$9`, tabular numerals (`.tnum`). Time
 
 **Typing (the owner, 17 December 2026).** Nothing under a box a person writes in counts, measures or fills up while they
 type: no word count, no progress line, no "characters left" (a line under the Welcome box made people feel there was a
-limit). A box where they tell their story or their business (Welcome's three "tell me" boxes and "Anything else",
-Account › Edit details, Smart Notes, Conroy's message box, Home's "Anything else", CRM notes) has no `maxlength`. A hint
-above the box may invite more ("Say as much as you like. There's no limit."). Short fields keep sensible limits.
+limit). A box where they write freely (Welcome's three "tell me" boxes and "Anything else", Account › Edit details,
+Smart Notes, Conroy's message box, Home's "Anything else", CRM notes, Conroy's Brain "What should I remember?" and "What I
+remember", Create's "What should I make…", a Storefront product's description, an invoice's "Note to your client") has no
+`maxlength`, and nothing cuts what they wrote when it is saved. A hint above the box may invite more ("Say as much as you
+like. There's no limit."). Short fields (names, titles, phone numbers, emails, links) keep sensible limits.
+The only free-writing boxes with a limit, each for a reason outside the app: QR Codes › Text (600, as much as a QR code
+holds; at the limit, and only then, it says "That's as much as a QR code can hold."), QR Codes › First message (300) and
+Email message (400) for the same reason, Auto Post's caption (2,200, Instagram's limit), Money's dispute "What happened, in
+your own words" (2,000, the 16 December plan), a refund's reason (200) and an invoice's "How clients pay you" (240: bank
+details for the "How to pay" box on every invoice, not a story). None of them shows a running count.
 
 ## 13. Check your work
 
@@ -982,7 +989,12 @@ with the "Sample" pill). The fee is explained in one place, "How payments work" 
 half up; the lowest price stays US$9. Whop's processing fee is `WHOP.processingFee`, written exactly "2.7% + US$0.30"
 (per payment): it replaced every "[Owner to fill in]" for Whop's fee (Storefront's split, product sheet, Whop sheet and
 Payouts card; Money's "How payments work", the balance card's "This month", Get paid with Whop, the link maker; both sales
-CSVs), and each of those explanations says once "Whop sets this fee and can change it." Amounts a seller receives ("You'll
+CSVs), and each of those explanations says once "Whop sets this fee and can change it." The same goes wherever paying or
+selling through Whop is explained next to the 3%: Quotes & Invoices' "Let them pay online through Whop" note, Purchases'
+"Selling? Open your Storefront" card and the local Conroy's answer to "What's the fee?". Inside a sentence use
+`WHOP_FEE_TEXT` (js/data.js: the same words with no-break spaces, so "2.7% + US$0.30" never splits across two lines); a
+table cell keeps `WHOP.processingFee` in a `<bdi>`. Get paid names whose fee is whose: "Meet Conroy's fee is 3% of each
+sale. Whop's processing fee: 2.7% + US$0.30." (never "3% Meet Conroy fee + 2.7% + US$0.30"). Amounts a seller receives ("You'll
 receive about …", "You get", "Yours after the 3% fee") take off only the Meet Conroy fee and say "before Whop's processing
 fee": Whop's fee is never subtracted inside them.
 

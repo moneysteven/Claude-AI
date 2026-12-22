@@ -35,7 +35,7 @@
 //
 // Every function returns a value and none throws. English strings come back untranslated: callers pass them through
 // t() (a message with {placeholders} comes with `vars`: t(r.message, r.vars)).
-import { WHOP, jaToday, addDays, daysAgo, daysBetween, fmtDate, money as fmtMoney } from './data.js';
+import { WHOP, WHOP_FEE_TEXT, jaToday, addDays, daysAgo, daysBetween, fmtDate, money as fmtMoney } from './data.js';
 import * as business from './business.js';
 import { store, esc, openSheet, toast, announce, dlButton, runDownload } from './ui.js';
 import { icon } from './icons.js';
@@ -270,7 +270,7 @@ function getPaidSheet(id) {
       <p class="mo-getpaid__lead">${esc(t(WHOP_LINE))} ${ownerLink('Whop Terms')} · ${ownerLink('Whop Privacy Policy')}</p>
       <ol class="mo-getpaid__list" role="list">
         ${lines.map(l => `<li>${esc(t(l))}</li>`).join('')}
-        <li><span>${esc(t('Each sale: 3% Meet Conroy fee + {fee}. Lowest price: US$9.', { fee: WHOP.processingFee }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span></li>
+        <li><span>${esc(t("Meet Conroy's fee is 3% of each sale. Whop's processing fee: {fee}.", { fee: WHOP_FEE_TEXT }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span> <span>${esc(t('Lowest price US$9.'))}</span></li>
       </ol>
       <p class="mo-soonrow"><span>${esc(t('Payouts to Jamaican bank accounts'))}</span><span class="pill pill--quiet">${esc(t(SOON))}</span></p>
       <label class="mo-check mo-getpaid__agree"><input type="checkbox" data-agree-box>
@@ -281,7 +281,7 @@ function getPaidSheet(id) {
         <p><strong>${esc(t('Who checks it:'))}</strong> ${esc(t('Sumsub confirms your ID for Whop, and Whop checks that your bank account is in your name before paying you.'))}</p>
         <p><strong>${esc(t("How it's protected:"))}</strong> ${esc(t("you enter everything in Whop's own secure screens, so it goes straight to Whop and Sumsub, never to Meet Conroy. Both protect it with strong security and encryption."))}</p>
         <p><strong>${esc(t('Who handles the money:'))}</strong> ${esc(t('Whop, Inc. is a separate company from Steven Scale Solutions (trading as MeetConroy). Meet Conroy does not hold, transfer or store your money. Whop processes payments through its financial partners, such as Stripe, Checkout.com, Adyen and Airwallex.'))}</p>
-        <p><strong>${esc(t('Fees:'))}</strong> ${esc(t("3% Meet Conroy fee + {fee} per sale. Lowest price US$9, so you always keep more than the fees. Whop's payout fees apply when you withdraw.", { fee: WHOP.processingFee }))}</p>
+        <p><strong>${esc(t('Fees:'))}</strong> <span>${esc(t("Meet Conroy's fee is 3% of each sale. Whop's processing fee: {fee}.", { fee: WHOP_FEE_TEXT }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span> <span>${esc(t('The lowest price is US$9, so you always keep more than the fees.'))}</span> <span>${esc(t("Whop's payout fees apply when you withdraw."))}</span></p>
         <p class="small">${ownerLink('Whop Terms')} · ${ownerLink('Whop Privacy Policy')} · ${ownerLink('Sumsub Privacy Notice')} · ${esc(t('Meet Conroy Terms'))} · ${esc(t('Meet Conroy Privacy Policy'))}</p>
       </div>`;
     const foot = `<button class="btn btn--gold btn--lg btn--block" type="button" data-continue disabled aria-describedby="mo-gp-hint">${esc(t('Continue'))}</button>
@@ -474,7 +474,7 @@ export function salesRows({ bizId = null } = {}) {
   const sample = isSampleBiz(idOf(bizId));
   return listSales({ bizId, limit: 500 }).map(s => ({ Date: s.paidAt.slice(0, 10), Buyer: sample ? `${s.buyer} (sample)` : s.buyer,
     Items: s.items.map(i => `${i.qty} × ${i.title}`).join('; '), 'Total (US$)': (s.totalCents / 100).toFixed(2),
-    [`Meet Conroy fee ${FEE_PCT}% (US$)`]: (s.feeCents / 100).toFixed(2), "Whop's processing fee": WHOP.processingFee,
+    [`Meet Conroy fee ${FEE_PCT}% (US$)`]: (s.feeCents / 100).toFixed(2), "Whop's processing fee (rate, set by Whop)": WHOP.processingFee,
     [`Yours after the ${FEE_PCT}% fee, before Whop's fee (US$)`]: (s.afterFeeCents / 100).toFixed(2), Status: STATUS_WORDS[s.status] || s.status, Receipt: s.receiptId || '' }));
 }
 export const STATUS_WORDS = { paid: 'Paid', waiting: 'Waiting', refunded: 'Refunded', 'part-refunded': 'Part refunded', disputed: 'Disputed' };
@@ -683,7 +683,7 @@ export function openLinkMaker(prefill = {}) {
         <div class="field"><label class="label" for="mo-lk-title">${esc(t('What are you selling?'))}</label>
           <input class="input" id="mo-lk-title" maxlength="80" autocomplete="off" value="${esc(clean(p.title, 80))}" aria-describedby="mo-lk-title-e" translate="no">
           <p class="mo-err" id="mo-lk-title-e" role="status" aria-live="polite"></p></div>
-        <p class="mo-feenote">${icon('info')}<span><span>${esc(t("Meet Conroy's fee is 3% of each sale. Whop's processing fee: {fee}.", { fee: WHOP.processingFee }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span></span></p>
+        <p class="mo-feenote">${icon('info')}<span><span>${esc(t("Meet Conroy's fee is 3% of each sale. Whop's processing fee: {fee}.", { fee: WHOP_FEE_TEXT }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span></span></p>
         <div class="field"><label class="label" for="mo-lk-price">${esc(t('Price (US$)'))}</label>
           <div class="input-wrap mo-money"><span class="mo-money__cur" aria-hidden="true"><bdi>US$</bdi></span><input class="input input--num" id="mo-lk-price" inputmode="decimal" autocomplete="off" value="${esc(priceIn)}" aria-describedby="mo-lk-price-h mo-lk-price-e mo-lk-get"></div>
           <p class="hint" id="mo-lk-price-h">${esc(t('Lowest price US$9.'))}</p>
