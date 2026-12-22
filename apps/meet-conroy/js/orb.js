@@ -6,6 +6,8 @@
 //   speaking  the centre spark pulses with the words (call el.speak(level 0..1) per audio frame, or let it idle-talk)
 //   success   a gold glint sweeps across the C (el.success() plays it once, then returns to the previous state)
 // DPR-aware, one shared rAF loop, paused off-screen and when the tab is hidden, static emblem under reduced motion.
+// Thinking keeps the shared 1.6 s beat; under 100 px a thinking mark shows the Thinking Brain's CSS light (js/thinking.js)
+// instead of its canvas, and that light fades slowly under reduced motion. watchVisible() is the one IntersectionObserver.
 // Attributes: size (px), state, static (no canvas), label (makes it role="img" with that name; otherwise aria-hidden).
 
 const PAD = 0.2;                                   // canvas extends 20% beyond the emblem on each side
@@ -103,16 +105,39 @@ function drawGlow(c, X, Y, S, a, tint = 0) {
 }
 
 /* ------------------------------------------------------------------ shared ticker */
-const live = new Set(); let raf = 0;
+// Low-end phones draw every other frame (30 a second): little memory, few cores, or Data Saver (thinking-brain.md 4.2).
+// Safari reports no memory, so iPhones keep 60.
+const LOW_END = (() => { try { const n = navigator; return (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4) || !!n.connection?.saveData; } catch (e) { return false; } })();
+const BEAT = 1.6;                                 // the thinking beat in seconds, shared with the CSS brains (js/thinking.js)
+const live = new Set(); let raf = 0, odd = false;
 function frame(now) {
   raf = 0; if (document.hidden) return;
   let any = false;
-  live.forEach(m => { if (m._visible) { m._draw(now / 1000); any = true; } });
+  odd = !odd;
+  live.forEach(m => { if (m._visible && !m._light) { if (!LOW_END || odd) m._draw(now / 1000); any = true; } });
   if (any) raf = requestAnimationFrame(frame);
 }
 function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
-document.addEventListener('visibilitychange', kick);
-const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { e.target._visible = e.isIntersecting; if (e.isIntersecting) kick(); }), { rootMargin: '40px' }) : null;
+document.addEventListener('visibilitychange', () => { kick(); live.forEach(m => m._pause?.()); });
+/* ONE IntersectionObserver for every mark and every Thinking Brain on the page (40 px margin). */
+const watchers = new WeakMap();
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  const cb = watchers.get(e.target);
+  if (cb) cb(e.isIntersecting); else { e.target._visible = e.isIntersecting; if (e.isIntersecting) kick(); }
+}), { rootMargin: '40px' }) : null;
+/** watchVisible(el, visible => …) → unwatch(). Calls back when el comes on or goes off screen (at once with true without an observer). */
+export function watchVisible(el, cb) {
+  if (!io) { cb(true); return () => {}; }
+  watchers.set(el, cb); io.observe(el);
+  return () => { watchers.delete(el); io.unobserve(el); };
+}
+/* the CSS light for small marks (under 100 px) while thinking: the Thinking Brain's layers, no canvas (js/thinking.js) */
+let lightArt = null;
+const syncBeat = el => {
+  const now = performance.now();
+  el.style.setProperty('--tb-sync', -(now % (BEAT * 1000)) / 1000 + 's');
+  el.style.setProperty('--tb-sync-slow', -(now % (BEAT * 2000)) / 1000 + 's');
+};
 
 /* ------------------------------------------------------------------ the element */
 const STATES = ['idle', 'listening', 'thinking', 'speaking', 'success'];
@@ -122,9 +147,18 @@ class ConroyMark extends HTMLElement {
   connectedCallback() {
     if (!this._built) this._build();
     this._sync();
-    if (!this._static) { live.add(this); if (io) io.observe(this); else { this._visible = true; kick(); } }
+    const watch = !this._static || this._light;
+    if (watch) this._unwatch = watchVisible(this, vis => { this._visible = vis; this._pause(); if (vis) kick(); });
+    if (!this._static) live.add(this);
   }
-  disconnectedCallback() { live.delete(this); io?.unobserve(this); this._ro?.disconnect(); this._built = false; this.innerHTML = ''; }
+  disconnectedCallback() { live.delete(this); this._unwatch?.(); this._unwatch = null; this._ro?.disconnect(); this._built = false; this._light = false; this.innerHTML = ''; }
+  /** the CSS light pauses off screen and in the background, and re-joins the beat when it comes back */
+  _pause() {
+    if (!this._light) return;
+    const paused = document.hidden || this._visible === false, was = this.hasAttribute('data-paused');
+    this.toggleAttribute('data-paused', paused);
+    if (was && !paused) { this.setAttribute('data-restart', ''); void this.offsetWidth; this.removeAttribute('data-restart'); syncBeat(this); }
+  }
   attributeChangedCallback(name, old, val) {
     if (!this._built) return;
     if (name === 'state' && val === 'success' && old !== 'success') { this._prev = STATES.includes(old) && old !== 'success' ? old : 'idle'; this._t0 = performance.now() / 1000; }
@@ -159,10 +193,35 @@ class ConroyMark extends HTMLElement {
   }
   _sync() {
     const px = Number(this.getAttribute('size')); if (px) this.style.setProperty('--cm-size', px + 'px');
+    // under 100 px a thinking mark shows the CSS light (glow, halo, spark; the network rings from 44 px) instead of its
+    // canvas, on the shared 1.6 s beat; it fades slowly under reduced motion. Static marks never light up.
+    const light = this.state === 'thinking' && !this.hasAttribute('static') && (px || this.clientWidth || 120) < 100;
+    if (light !== !!this._light) {
+      this._light = light;
+      this.toggleAttribute('data-light', light);
+      if (light) {
+        if (!this.querySelector('.tb__glow')) this._addLight(px || this.clientWidth || 40);
+        syncBeat(this);
+        if (!this._unwatch) this._unwatch = watchVisible(this, vis => { this._visible = vis; this._pause(); if (vis) kick(); });
+        this._ctx?.clearRect(0, 0, this._W || 0, this._W || 0);
+      }
+    } else if (light && this.hasAttribute('data-restart')) syncBeat(this);
+    if (this.state === 'thinking' && !light) syncBeat(this);      // the big mark's halo keeps the same beat
     const label = this.getAttribute('label');
     if (label) { this.setAttribute('role', 'img'); this.setAttribute('aria-label', label); this.removeAttribute('aria-hidden'); }
     else { this.setAttribute('aria-hidden', 'true'); this.removeAttribute('role'); }
     kick();
+  }
+  _addLight(px) {
+    if (!lightArt) lightArt = import('./thinking.js');
+    lightArt.then(m => {
+      if (!this._built || this.querySelector('.tb__glow')) return;
+      const tmp = document.createElement('template');
+      tmp.innerHTML = m.brainArtHTML({ size: px >= 44 ? 'medium' : 'small', px, img: false });
+      const halo = tmp.content.querySelector('.tb__halo');
+      this.prepend(halo); this.append(tmp.content);
+      syncBeat(this);
+    }).catch(() => {});
   }
   _draw(t) {
     const c = this._ctx; if (!c || !this._W) return;
@@ -178,8 +237,10 @@ class ConroyMark extends HTMLElement {
       amp = performance.now() - this._levelAt < 220 ? this._level
         : Math.max(0, Math.min(1, .35 + .45 * Math.sin(t * 9.3) * Math.sin(t * 3.1 + 1.2) + .2 * Math.sin(t * 17)));
     }
-    const glow = { idle: .10 + .05 * Math.sin(t * 1.1), listening: .2 + .05 * Math.sin(t * 3), thinking: .22 + .08 * Math.sin(t * 5), speaking: .14 + amp * .16, success: .1 }[st];
-    drawGlow(c, X, Y, S, glow, st === 'thinking' ? .5 + .5 * Math.sin(t * 2) : 0);
+    // thinking keeps the 1.6 s beat of the CSS brains: the glow is lowest at 0 and fullest at 0.8 s of each beat
+    const beat = (t % BEAT) / BEAT, swell = .5 - .5 * Math.cos(Math.PI * 2 * beat);
+    const glow = { idle: .10 + .05 * Math.sin(t * 1.1), listening: .2 + .05 * Math.sin(t * 3), thinking: .16 + .14 * swell, speaking: .14 + amp * .16, success: .1 }[st];
+    drawGlow(c, X, Y, S, glow, st === 'thinking' ? swell : 0);
 
     if (st === 'listening') {
       for (let i = 0; i < 3; i++) {
@@ -189,10 +250,12 @@ class ConroyMark extends HTMLElement {
       }
     }
     if (st === 'thinking') {
-      const period = 1.5, wave = 3.4;
+      // one wave per 1.6 s beat, travelling outward from the spark: the inner network peaks at about 0.48 s, the outer
+      // at about 0.88 s, as the CSS rings do (each line lights for 0.6 s; no point brightens more than once a second)
+      const at = t % BEAT, win = .6, peakAt = d => .48 + .4 * Math.min(1, d / G.maxD);
       c.lineCap = 'round';
       G.edges.forEach(e => {
-        const ph = ((t * 1.1 - e.d * wave) % period + period) % period;
+        const ph = ((at - peakAt(e.d) + win / 2) % BEAT + BEAT) % BEAT / win;
         if (ph > 1) return;
         const a = Math.sin(Math.PI * ph);
         c.strokeStyle = rgba(e.c, .55 * a); c.lineWidth = Math.max(.8, 1.1 * k);
@@ -201,7 +264,7 @@ class ConroyMark extends HTMLElement {
         c.fillStyle = rgba(COLORS.spark, .9 * a); c.beginPath(); c.arc(X(px), Y(py), Math.max(.8, 1.4 * k), 0, Math.PI * 2); c.fill();
       });
       G.nodes.forEach(n => {
-        const ph = ((t * 1.1 - n.d * wave) % period + period) % period;
+        const ph = ((at - peakAt(n.d)) % BEAT + BEAT) % BEAT;
         if (ph > .3) return;
         const a = 1 - ph / .3;
         c.fillStyle = rgba(n.c, .7 * a); c.beginPath(); c.arc(X(n.x), Y(n.y), Math.max(1.2, S * .012 * (1 + a)), 0, Math.PI * 2); c.fill();

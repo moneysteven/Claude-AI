@@ -85,6 +85,8 @@ for s in (256, 512, 1024):
     if s >= 512:    # keep the PNG fallback under budget: 256 colours + dither is invisible on this artwork
         r = r.quantize(colors=256 if s == 512 else 64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
     r.save(f"assets/brand/emblem-{s}.png", optimize=True)
+# the thinking brain's small size (20 to 32 px, 3x screens): about 3 KB, WebP only (docs/design-2026-12-22/thinking-brain.md 4.3)
+save_webp(sharpen_small(emblem, 96), "assets/brand/emblem-96.webp", 82)
 
 # ---------- full logo ----------
 for w in (960, 1600):
