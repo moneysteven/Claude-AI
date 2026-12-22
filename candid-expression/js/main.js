@@ -364,8 +364,8 @@
   }
 
   /* ---------- Seasonal promotion (window.PROMO in content.js) ---------- */
-  /* While a promotion runs, the home page opens on its flyer, shown whole, instead of
-     the intro (once per visit), with buttons to book on WhatsApp or call. A button in
+  /* While a promotion or notice runs, the home page opens on its flyer, shown whole,
+     instead of the intro (once per visit), with WhatsApp and Call buttons. A button in
      the headline shows it again. It stops by itself after its last day. Returns true
      when the flyer opens, so the intro is skipped. */
   function promoNow() {
@@ -395,7 +395,7 @@
           (p.width && p.height ? ' width="' + esc(p.width) + '" height="' + esc(p.height) + '"' : "") + ' decoding="async">' +
         '<div class="promo__actions">' +
           '<a class="btn btn--wa" href="' + esc(waLink(p.bookText || "")) + '" target="_blank" rel="noopener">' + icon("wa") + esc(p.bookLabel || "Book on WhatsApp") + "</a>" +
-          '<a class="btn btn--outline-light" href="' + esc(LINKS.tel) + '">' + icon("phone") + "Call " + esc(SITE.phoneDisplay) + "</a>" +
+          (p.call === false ? "" : '<a class="btn btn--outline-light" href="' + esc(LINKS.tel) + '">' + icon("phone") + "Call " + esc(SITE.phoneDisplay) + "</a>") +
         "</div>" +
         '<button class="promo__enter" type="button">Continue to website <span aria-hidden="true">&rarr;</span></button>' +
       "</div>";
@@ -449,9 +449,9 @@
       copy.insertBefore(pill, copy.firstChild);
     }
 
-    /* Open on arrival, once per visit, as soon as the flyer has loaded. */
-    var shown = false;
-    try { shown = sessionStorage.getItem("ce-promo") === "1"; sessionStorage.setItem("ce-promo", "1"); } catch (e) {}
+    /* Open on arrival, once per visit for each flyer, as soon as it has loaded. */
+    var shown = false, key = "ce-promo:" + p.image;
+    try { shown = sessionStorage.getItem(key) === "1"; sessionStorage.setItem(key, "1"); } catch (e) {}
     if (shown) return false;
     var opened = false, failed = false;
     var go = function () { if (!opened && !failed) { opened = true; open(); } };
