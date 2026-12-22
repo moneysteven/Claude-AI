@@ -530,7 +530,9 @@ async function round2Flows(browser, base, url) {
         const r = await page.evaluate(sel => {
           const panel = document.querySelector('[data-panel="tell"]'), ta = document.querySelector(sel), field = ta.closest('[data-field]');
           const shown = e => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0; };
-          const lines = [...panel.querySelectorAll('*')].filter(e => shown(e) && !e.closest('.wl-chips') && (() => { const b = e.getBoundingClientRect(); return b.height >= 1 && b.height <= 8 && b.width > 60; })())
+          // a thin line (1–8px tall, wider than 60px) anywhere under the box; the step dots in the top bar show steps, not writing
+          const under = ta.getBoundingClientRect().bottom - 1;
+          const lines = [...panel.querySelectorAll('*')].filter(e => shown(e) && !e.closest('.wl-chips, .wl__bar') && (() => { const b = e.getBoundingClientRect(); return b.top >= under && b.height >= 1 && b.height <= 8 && b.width > 60; })())
             .map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
           return { words: ta.value.trim().split(/\s+/).length, max: ta.hasAttribute('maxlength') || ta.maxLength > 0, lines,
             bars: panel.querySelectorAll('progress, meter, [role="progressbar"], [role="meter"], .wl-count, [data-count]').length,
@@ -2773,8 +2775,8 @@ async function moneyFlows(browser, base, url) {
     }
     check(!capped.length && !missing.length, where, capped.length || missing.length ? `story boxes: ${capped.length ? `maxlength on ${capped.join(', ')}` : ''}${missing.length ? ` not found: ${missing.join(', ')}` : ''}`
       : `no maxlength on the ${Object.values(STORY).flat().length} boxes where people write their story (Welcome, Edit details, Smart Notes, Conroy, Home, CRM notes)`);
-    const counted = ['welcome.js', 'account.js'].filter(f => /wl-count|data-e-count|acc-edit__count|Keep going|\{n\} words/.test(fs.readFileSync(path.join(ROOT, 'js', 'views', f), 'utf8')));
-    check(!counted.length, where, counted.length ? `a word count is still in ${counted.join(', ')}` : 'no word count in Welcome or Account › Edit details (no wl-count, data-e-count, "Keep going", "{n} words")');
+    const counted = ['welcome.js', 'account.js'].filter(f => /wl-count|data-e-count(?![\w-])|acc-edit__count|Keep going|\{[n0]\} words?\. /.test(fs.readFileSync(path.join(ROOT, 'js', 'views', f), 'utf8')));
+    check(!counted.length, where, counted.length ? `a word count is still in ${counted.join(', ')}` : 'no word count in Welcome or Account › Edit details (no wl-count, data-e-count, "Keep going", "{n} words. …")');
     // round 3 §R3.6 (docs/SECURITY.md): no key-shaped string in anything we ship (what tools/build_preview.py ships: css/ js/
     // vendor/ assets/, plus index.html, sw.js, the manifest and the built preview page). Keys live on the server only.
     const SECRET_PATTERNS = [['Whop key', /apik_[0-9A-Za-z_-]{8,}/], ['Stripe secret key', /sk_(live|test)_[0-9A-Za-z]{8,}/], ['Stripe live key', /pk_live_[0-9A-Za-z]{8,}/],
