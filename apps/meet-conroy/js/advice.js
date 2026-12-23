@@ -87,8 +87,8 @@ export const ENTERPRISE_FACT = `Judy Enterprise is ${US(ENTERPRISE_ORG_USD)} a m
   + `for ${ENTERPRISE_MIN_PEOPLE} to ${ENTERPRISE_MAX_SELF_SERVE} people (the smallest bill is ${US(ENTERPRISE_SMALLEST_USD)} a month for ${ENTERPRISE_MIN_PEOPLE} people; above ${ENTERPRISE_MAX_SELF_SERVE} people they talk to us first). It `
   + `includes all of Meet Conroy and the CRM for everyone, and ${US(ENTERPRISE_SHARED_BASE_USD)} of shared use a month plus ${US(ENTERPRISE_SHARED_PER_PERSON_USD)} for each person, at `
   + `Enterprise rates. Use beyond that is paid ahead, inside a monthly spend limit the organisation must set. Yearly by invoice at ${ENTERPRISE_YEARLY_OFF_PCT}% off after three monthly payments. Single sign-on and directory sync are not available yet. Judy Team `
-  + `is unchanged at ${US(TEAM_SEAT_USD[0])} or ${US(TEAM_SEAT_USD[1])} a seat a month, without the CRM; a Team seat can take the place of a person's ${US(ENTERPRISE_PERSON_USD)} `
-  + `on an Enterprise bill. With fewer than ${ENTERPRISE_MIN_PEOPLE} people, say Judy Enterprise starts at ${ENTERPRISE_MIN_PEOPLE} people and the smallest bill is `
+  + `is unchanged at ${US(TEAM_SEAT_USD[0])} or ${US(TEAM_SEAT_USD[1])} a seat a month, without the CRM; on an Enterprise bill a Team seat can take the place `
+  + `of a person's ${US(ENTERPRISE_PERSON_USD)}, at Team's monthly price, and it counts toward the ${ENTERPRISE_MIN_PEOPLE} people. With fewer than ${ENTERPRISE_MIN_PEOPLE} people, say Judy Enterprise starts at ${ENTERPRISE_MIN_PEOPLE} people and the smallest bill is `
   + `${US(ENTERPRISE_SMALLEST_USD)} a month, never quote a smaller Enterprise total, and give the Judy Team or CRM price for their number instead`;
 
 /* ------------------------------------------------------------------ the rules (English: they go to the AI) */
@@ -522,6 +522,15 @@ const enterpriseQuoteLine = n => {
 /** Judy Team seats on a Judy Enterprise bill (pricing paper decision 10, 23 December 2026; review F5). */
 const teamOnEnterpriseLine = () => t("On a Judy Enterprise bill, a Judy Team seat can take the place of a person's {person}, at Judy Team's monthly price, and it counts toward the {min} people Judy Enterprise starts at.",
   { person: US(ENTERPRISE_PERSON_USD), min: ENTERPRISE_MIN_PEOPLE });
+/** Judy Team's two seat prices and its size, without the CRM (the plans list and the comparison with Judy Enterprise). */
+const teamListLine = () => t('Judy Team is {standard} or {premium} a seat a month, for {min} to {max} people, without the CRM.',
+  { standard: US(TEAM_SEAT_USD[0]), premium: US(TEAM_SEAT_USD[1]), min: TEAM_MIN_SEATS, max: TEAM_MAX_SEATS });
+/** More people than Judy Team takes (build plan 5.2: up to 150 seats; review F1): Judy Enterprise instead. */
+const teamCapLine = n => t('Judy Team goes up to {max} people. For {n} people, the plan is Judy Enterprise, which gives each person Meet Conroy and the CRM.',
+  { max: TEAM_MAX_SEATS, n: Number(n).toLocaleString('en-US') });
+/** Judy Team and Judy Enterprise named together ("Judy Team or Judy Enterprise?", "Can a Judy Team seat be on a Judy
+ *  Enterprise bill?"; review F5, F9): both plans, the totals for the people said, and Team seats on an Enterprise bill. */
+const NAMES_BOTH = tx => /\bjudy\s+team\b/.test(tx) && /\benterprise\b/.test(tx);
 /** A plan name and its price kept on one line ("Teeny Plan US$25", with no-break spaces). */
 const together = s => String(s).replace(/ /g, '\u00A0');
 /** "The plans for one business owner, a month each: Teeny Plan US$25, Javell Plan US$50, Sanja Plan US$110, and Steven Plan
@@ -576,9 +585,7 @@ function individualAnswer(id) {
  */
 export function planPriceAnswer(profile = business.active(), bill = null, which = 'both', quote = null, topic = null, text = '') {
   const L = [];
-  const crmLine = crmPriceLine;
-  const entLine = () => t('Judy Enterprise is {org} a month for your organisation, plus {person} a month for each person, from 10 people. The smallest bill is {smallest} a month.',
-    { org: US(ENTERPRISE_ORG_USD), person: US(ENTERPRISE_PERSON_USD), smallest: US(ENTERPRISE_SMALLEST_USD) });
+  const crmLine = crmPriceLine, entLine = enterpriseLine;
   // "For 5 people (you and 4 more), that is US$35 + 4 × US$14 = US$91 a month." (the people the message names, the owner
   // always among them and said so: "me and 4 staff" and "5 people" are both 5)
   const quoteLine = q => {
@@ -599,20 +606,9 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
   const pushOwn = b => { L.push(ownLine(b)); if (b.clientCompanies) cc = true; };
   const ccNote = () => { if (cc) L.push(t('Client company folders are not open yet. This is what they will cost when they open.')); cc = false; };
   // Judy Enterprise and Judy Team for the number of people the message names, as said (review F3); never an Enterprise
-  // total below the smallest bill: under 10 people, Judy Team and the CRM for their number instead
+  // total below the smallest bill: under 10 people, Judy Team and the CRM for their number instead (enterpriseQuoteLine)
   const SEAT = { standard: US(TEAM_SEAT_USD[0]), premium: US(TEAM_SEAT_USD[1]) };
-  const entQuote = n => {
-    if (n < ENTERPRISE_MIN_PEOPLE) {
-      if (n < TEAM_MIN_SEATS) return t('Judy Enterprise starts at {min} people. For 1 person, the CRM is {total} a month.', { min: ENTERPRISE_MIN_PEOPLE, total: US(crm.billFor({ people: 1 }).total) });
-      const b = crm.billFor({ people: n });
-      return t('Judy Enterprise starts at {min} people. For {n} people, Judy Team is {standard} or {premium} a seat a month, and the CRM is {calc} = {total} a month.',
-        { min: ENTERPRISE_MIN_PEOPLE, n, ...SEAT, calc: crm.calcText(b), total: US(b.total) });
-    }
-    if (n > ENTERPRISE_MAX_SELF_SERVE) return t('For {n} people, talk to us first. You can sign up on your own for up to {max} people.', { n: n.toLocaleString('en-US'), max: ENTERPRISE_MAX_SELF_SERVE });
-    return t('For {n} people, that is {org} + {n} × {person} = {total} a month, with {shared} of shared use.', { n, org: US(ENTERPRISE_ORG_USD), person: US(ENTERPRISE_PERSON_USD),
-      total: US(ENTERPRISE_ORG_USD + n * ENTERPRISE_PERSON_USD), shared: US(ENTERPRISE_SHARED_BASE_USD + n * ENTERPRISE_SHARED_PER_PERSON_USD) });
-  };
-  const teamQuote = teamQuoteLine;
+  const entQuote = enterpriseQuoteLine, teamQuote = teamQuoteLine;
   const links = [{ label: t('Open Account'), href: '#account', icon: 'user' }, ...(bill ? [{ label: t('Open CRM & Accounting'), href: '#crm', icon: 'org' }] : [])];
   // an individual plan by name (Teeny Plan, Javell Plan, Sanja Plan, Steven Plan; the dictated "Java plan" is Javell
   // Plan): its price from content/plans.json, then the other individual plans
@@ -658,6 +654,8 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
     if (!n || n >= ENTERPRISE_MIN_PEOPLE) L.push(t('Each month comes with {base} of shared use plus {each} for each person, for all of Meet Conroy and the CRM. After that, you pay ahead, inside a monthly limit you set.', { base: US(ENTERPRISE_SHARED_BASE_USD), each: US(ENTERPRISE_SHARED_PER_PERSON_USD) }));
     if (!n || inRange) L.push(t('It is for 10 to 300 people. Above 300, talk to us first.'));
     if (!n || n >= ENTERPRISE_MIN_PEOPLE) L.push(t('Judy Team stays at {standard} or {premium} a seat a month, without the CRM.', SEAT));
+    // Judy Team named with Judy Enterprise: a Team seat on an Enterprise bill (pricing paper decision 10; review F5)
+    if (NAMES_BOTH(String(text).toLowerCase())) L.push(teamOnEnterpriseLine());
   } else if (which === 'crm') {
     L.push(crmLine());
     if (quote) pushQuote(quote);
@@ -666,6 +664,9 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
     if (bill && bill.open) L.push(t('Places waiting for a name are not billed. When everyone has joined, it will be {total} a month.', { total: US(bill.planned) }));
     L.push(t('Your departments share the questions and storage, and everyone signs in as themselves.'));
     if (!crm.cloudOpen()) L.push(cloudOpensLine());
+    // "How much is the team plan?" on a business with a CRM: its CRM first, then Judy Team, the plan with "Team" in its
+    // name, each person with their own Conroy (review F9)
+    if (/\bteam plans?\b/.test(String(text).toLowerCase())) L.push(teamListLine());
   } else {
     L.push(crmLine());
     if (quote) pushQuote(quote);
@@ -682,12 +683,15 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
  * "Which plan has the Storefront?", "Which plan has the cloud computer browser?", "Does my plan include invoices?",
  * "What's the biggest plan?" (the owner's answers of 23 December 2026) → { kind: 'feature', id } (a feature id from
  * content/plans.json) | { kind: 'biggest' } | { kind: 'list' } ("What plans are there?", "How much are the plans?") |
- * { kind: 'judy-team', id, n, price } ("What does Judy Team include?", "How much is Judy Team for 12 people?", "Does Judy
- * Team have the Storefront?": id is the feature it names or null, n the number of people said or 0, price true for a
- * price question) | { kind: 'team', n }
- * ("Which plan is for my team?", "Can my staff each have Conroy?") | null. Only a question about which plan has
- * something: "How much is the CRM?" stays a price question (adviceIntent) and "Open my Storefront" is not a plan
- * question. Judy Team beside Judy Enterprise or compared with it stays the price answer. text: the message, any case.
+ * { kind: 'judy-team', id, n, people, price, topic? } ("What does Judy Team include?", "How much is Judy Team for 12
+ * people?", "Does Judy Team have the Storefront?": id is the feature it names or null, n the number of people said or 0
+ * (as said), people the same with the owner counted (for the CRM), price true for a price question, topic 'storage'
+ * for "How much storage does Judy Team have?": an amount, not a price) | { kind: 'team', n, people } ("Which plan is
+ * for my team?", "Can my staff each have Conroy?") | { kind: 'team-vs-enterprise', n } ("Judy Team or Judy
+ * Enterprise?", "Compare Judy Team and Judy Enterprise", "Can a Judy Team seat be on a Judy Enterprise bill?") | null.
+ * Only a question about which plan has something: "How much is the CRM?" stays a price question (adviceIntent) and
+ * "Open my Storefront" is not a plan question. A plain price question naming both Judy Team and Judy Enterprise stays
+ * the price answer. text: the message, any case.
  */
 export function planFeatureAsk(text = '') {
   // the app's own question, in the person's language ("Ask Conroy" on a CRM-only business's #store screen sends
@@ -696,17 +700,25 @@ export function planFeatureAsk(text = '') {
   const tx = ` ${String(text).toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ')} `;
   if (/\b(?:biggest|largest|highest|top|most complete)\s+(?:meet conroy\s+)?plan\b|\bplan\s+(?:with|that has)\s+(?:everything|every feature|all (?:the )?features)\b/.test(tx)) return { kind: 'biggest' };
   // Judy Team by name (filled in from the build plan's section 5.2 on 23 December 2026), with the feature it names and
-  // the number of people said; the app's own chip in the person's language too
-  const heads = () => { const q = planQuoteFrom(tx); return q && q.named ? q.heads : 0; };
-  // a price question about it ("How much is Judy Team for 12 people?", "What does Judy Team cost?") → price: its seats,
-  // the total for the people said and yearly, first (Judy Enterprise named or compared stays the price answer)
+  // the number of people said (heads, as said: for Judy Team and Judy Enterprise; people, the owner counted: for the
+  // CRM); the app's own chip in the person's language too
+  const q = planQuoteFrom(tx), heads = q && q.named ? q.heads : 0, people = q && q.named ? q.people : 0;
+  // Judy Team and Judy Enterprise named together and compared, or a Team seat on an Enterprise bill ("Judy Team or Judy
+  // Enterprise?", "Compare Judy Team and Judy Enterprise", "Can a Judy Team seat be on a Judy Enterprise bill?"; review F5,
+  // F9) → both plans side by side; a plain price question naming both stays the price answer
+  if (NAMES_BOTH(tx) && /\b(?:or|vs|versus|compare|compared|comparison|difference|differences|differ|better|which|bill|seats?|together|mix|both)\b/.test(tx)) return { kind: 'team-vs-enterprise', n: heads };
+  // a question about it ("How much is Judy Team for 12 people?", "What does Judy Team cost?") → price: its seats, the
+  // total for the people said and yearly, first. "How much storage …" (or messages, video, voice, hours, images) asks
+  // for an amount, not a price (review F2): storage gets the storage line, the others the whole plan.
   if (sameWords(text, t('What does Judy Team include?')) || (JUDY_TEAM_ASK.test(tx) && !/\b(?:enterprise|difference|differ|compare|comparison|vs|versus|better)\b/.test(tx))) {
-    const price = /\b(?:how much|price|prices|cost|costs|pay)\b/.test(tx);
-    return { kind: 'judy-team', id: price ? null : plans.featureFromText(tx.replace(/\bjudy\s+team(?:\s+plan)?\b/g, ' ')), n: heads(), price };
+    const amount = tx.match(/\bhow much\s+(?:more\s+|extra\s+)?(storage|space|room|gb|data|video|videos|voice|messages?|hours?|images?|pictures?|photos?|leads?)\b/);
+    const storage = !!amount && /^(?:storage|space|room|gb|data)$/.test(amount[1]);
+    const price = !amount && /\b(?:how much|price|prices|cost|costs|pay)\b/.test(tx);
+    return { kind: 'judy-team', id: price || amount ? null : plans.featureFromText(tx.replace(/\bjudy\s+team(?:\s+plan)?\b/g, ' ')), n: heads, people, price, ...(storage ? { topic: 'storage' } : {}) };
   }
   // a team where each person has their own Conroy: Judy Team, before the feature words ("Which plan is for my
   // employees?" is the team, while "Which plan lets me add my employees?" stays the seats feature)
-  if (TEAM_ASK.test(tx) && !NOT_TEAM.test(tx)) return { kind: 'team', n: heads() };
+  if (TEAM_ASK.test(tx) && !NOT_TEAM.test(tx)) return { kind: 'team', n: heads, people };
   const asks = /\b(?:which|what|wich|wah)\s+(?:meet conroy\s+)?plans?\b|\bplans?\s+(?:has|have|with|includes?|gets?|comes? with)\b|\b(?:does|do|will)\s+(?:my|the|your|our|this|a)\s+plan\s+(?:have|has|include|includes|come with|get)\b|\b(?:is|are)\b[^.?!]{1,40}\b(?:in|on|part of)\s+(?:my|the|our|this|every|each)\s+plans?\b|\bplans?\s+do\s+(?:i|we)\s+need\b/;
   // the plans themselves ("What plans are there?", "How much are the plans?", "Show me all the plans"): every plan,
   // smallest first (release check of the owner's answers, 23 December 2026). Someone's own plans for the day or the
@@ -773,14 +785,13 @@ export function namesStorefront(text = '') {
  * feature adds its "In this preview, …" note (P12). The Storefront on a CRM-only business → "The CRM plan doesn't
  * include the Storefront.", the plans that do (smallest first) and the smallest of them. 'biggest' → Judy Enterprise,
  * for organisations that want every feature of the other plans inside their organisation, and its price. 'list' → every
- * plan, smallest first: the four individual plans, the CRM, Judy Team and Judy Enterprise, with their prices. 'team' and
- * 'judy-team' → teamAnswer (below). → { text, links, chips? }
+ * plan, smallest first: the four individual plans, the CRM, Judy Team and Judy Enterprise, with their prices. 'team',
+ * 'judy-team' and 'team-vs-enterprise' → teamAnswer (below). → { text, links, chips? }
  */
 export function planFeatureAnswer(profile = business.active(), ask = null) {
-  if (ask && (ask.kind === 'team' || ask.kind === 'judy-team')) return teamAnswer(profile, ask);
+  if (ask && (ask.kind === 'team' || ask.kind === 'judy-team' || ask.kind === 'team-vs-enterprise')) return teamAnswer(profile, ask);
   const L = [], links = [];
-  const entLine = () => t('Judy Enterprise is {org} a month for your organisation, plus {person} a month for each person, from 10 people. The smallest bill is {smallest} a month.',
-    { org: US(ENTERPRISE_ORG_USD), person: US(ENTERPRISE_PERSON_USD), smallest: US(ENTERPRISE_SMALLEST_USD) });
+  const entLine = enterpriseLine;
   // the smallest plan of a list (no pronoun for the feature: its gender differs by language, review W-08)
   const smallest = p => (p.id === 'enterprise' ? [t('That comes with {plan}.', { plan: planName(p) }), entLine()] : [t('The smallest of them is {plan}, at {price} a month.', { plan: planName(p), price: planUSD(p) })]);
   if (!ask) return { text: '', links };
@@ -799,8 +810,7 @@ export function planFeatureAnswer(profile = business.active(), ask = null) {
     const big = plans.biggestPlan();
     L.push(individualLine(), crmPriceLine());
     if (!crm.cloudOpen()) L.push(cloudOpensLine());
-    L.push(t('Judy Team is {standard} or {premium} a seat a month, for {min} to {max} people, without the CRM.',
-      { standard: US(TEAM_SEAT_USD[0]), premium: US(TEAM_SEAT_USD[1]), min: TEAM_MIN_SEATS, max: TEAM_MAX_SEATS }));
+    L.push(teamListLine());
     L.push(t('The biggest plan is {plan}. It is for organisations that want every feature of the other plans inside their organisation, with Meet Conroy and the CRM for each person.', { plan: planName(big) }));
     L.push(big.id === 'enterprise' ? entLine() : t('{plan} is {price} a month.', { plan: planName(big), price: planUSD(big) }));
     L.push(t('You can see your own plan in Account › Plan.'));
@@ -860,14 +870,22 @@ export function planFeatureAnswer(profile = business.active(), ask = null) {
  * js/plans.js TEAM, so no number is typed twice. → { text, links, chips }
  *   'team' ("Which plan is for my team?", "Can my staff each have Conroy?"): Judy Team, for a team where each person has
  *     their own Conroy, for 2 to 150 people; a Standard seat has everything Javell Plan has and a Premium seat the same
- *     features with Sanja Plan's amounts, each with its price; the total for the number of people said; no CRM (add the
- *     CRM, or Judy Enterprise from 10 people). A CRM-only business first hears that its CRM already keeps its team.
+ *     features with Sanja Plan's amounts, each with its price; the totals for the number of people said, each naming
+ *     its seats (review W2); no CRM (add the CRM, or Judy Enterprise from 10 people). A CRM-only business first hears
+ *     that its CRM already keeps its team, what each extra person costs and its CRM total for the people said (F3).
  *   'judy-team' ("What does Judy Team include?"): the seats and both prices, yearly, the cloud computer browser for My
  *     Employee (not ready yet), 5 GB a seat and storage per seat on the team's bill, one bill, the admin and the shared
- *     workspace, company sign-in from 5 seats (not available yet: email for now), no CRM. With a feature named ("Does
- *     Judy Team have the Storefront?"): Judy Team has it (not ready yet, or the preview note, as the feature says) and
- *     the two seats; the CRM → no CRM; any other feature → Judy Team doesn't include it, then which plan has it (an
- *     undecided feature: which plans include it isn't set yet).
+ *     workspace, company sign-in from 5 seats (not available yet: email for now), no CRM. A price question: the seats,
+ *     the totals, yearly and no CRM. "How much storage …?": the storage line (review F2). With a feature named ("Does
+ *     Judy Team have the Storefront?"): "Yes, that comes with Judy Team." (not ready yet, or the preview note, as the
+ *     feature says; never "has it" for a plural feature: review W1) and the two seats; the CRM → no CRM; any other
+ *     feature → "That doesn't come with Judy Team.", then which plan has it (an undecided feature: which plans include
+ *     it isn't set yet).
+ *   'team-vs-enterprise' ("Judy Team or Judy Enterprise?", "Can a Judy Team seat be on a Judy Enterprise bill?"; review
+ *     F5, F9): Judy Team (its seats, no CRM), Judy Enterprise (Conroy and the CRM for each person, its price), the
+ *     totals for the people said, and a Team seat on an Enterprise bill (pricing paper decision 10).
+ * More than 150 people (review F1): Judy Team goes up to 150, so Judy Enterprise, with its total (above 300, talk to us
+ * first); never "the plan is Judy Team". One person: Judy Team starts at 2 people, and the plans for one business owner.
  * Judy Team ranks above the individual plans and the CRM, so it is never the smallest plan in a feature answer
  * (tools/qa-plans.js checks that no feature's smallest plan is Judy Team).
  */
@@ -876,55 +894,93 @@ function teamAnswer(profile, ask) {
   if (!team || !st || !pr) return { text: '', links: [] };
   const L = [], links = [{ label: t('Open Account'), href: '#account', icon: 'user' }], chips = ['What does Judy Team include?'];
   const seats = team.seats || {}, ent = plans.planById('enterprise'), cur = plans.currentPlanId(profile);
+  const n = ask.n || 0, sMin = seats.min || TEAM_MIN_SEATS, sMax = seats.max || TEAM_MAX_SEATS, over = n > sMax;
   const seatLines = () => [
     t('A Standard seat is {price} a month and has everything {plan} has, including {messages} messages a month ({x}).', { price: US(st.amount), plan: st.plan.name, messages: count(st.plan.allowances.messages), x: st.x }),
-    t('A Premium seat is {price} a month and has the same features with the amounts of {plan}, including {messages} messages a month ({x}).', { price: US(pr.amount), plan: pr.plan.name, messages: count(pr.plan.allowances.messages), x: pr.x }),
+    t("A Premium seat is {price} a month and has the same features with {plan}'s amounts, including {messages} messages a month ({x}).", { price: US(pr.amount), plan: pr.plan.name, messages: count(pr.plan.allowances.messages), x: pr.x }),
   ].join(' ');
   const min = ent ? ent.minPeople : ENTERPRISE_MIN_PEOPLE;
   const noCrm = () => (cur === 'crm'
-    ? t("Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.", { min })
-    : t("Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.", { min }));
-  const quote = () => { const n = ask.n || 0; if (n >= seats.min && n <= seats.max) L.push(teamQuoteLine(n)); };
+    ? t("Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise (from {min} people), which gives each person Meet Conroy and the CRM.", { min })
+    : t("Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise (from {min} people), which gives each person Meet Conroy and the CRM.", { min }));
+  // more people than Judy Team takes: Judy Enterprise and its total for them (review F1)
+  const overLines = () => [teamCapLine(n), enterpriseLine(), enterpriseQuoteLine(n)];
+  // the totals for the people said: each names its seats (2 to 150; review W2), one person → the individual plans, more
+  // than 150 → Judy Enterprise
+  const quote = () => {
+    if (n >= sMin && n <= sMax) L.push(teamCountLine(n));
+    else if (n === 1) L.push(`${t('Judy Team starts at {min} people.', { min: sMin })} ${individualLine()}`);
+    else if (over) L.push(...overLines());
+  };
+  const add = (team.storageAddOns || [])[0];
+  const storageLine = () => (team.storageGBPerSeat && add ? t("Each seat has {gb} GB of storage. You can add more to a seat on the team's bill, from {price} a month for {more} GB.", { gb: team.storageGBPerSeat, price: US(add.amount), more: add.gb }) : '');
+  const done = (c = chips) => ({ text: L.filter(Boolean).join('\n\n'), links, chips: c });
+  if (ask.kind === 'team-vs-enterprise') {
+    // Judy Team (each person their own Conroy, the two seats), no CRM or Judy Enterprise with it, Judy Enterprise's
+    // price, the totals for the people said, then a Team seat on an Enterprise bill
+    L.push(`${t('Judy Team is for {min} to {max} people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.', { min: sMin, max: sMax })} ${seatLines()}`);
+    if (n >= sMin && n <= sMax) L.push(teamCountLine(n)); else if (over) L.push(teamCapLine(n));
+    L.push(noCrm(), enterpriseLine());
+    if (n) L.push(enterpriseQuoteLine(n));
+    L.push(teamOnEnterpriseLine());
+    return done();
+  }
   if (ask.kind === 'team') {
-    if (cur && plans.planHas(cur, 'seats')) L.push(t('Your plan, {plan}, already has room for your team: each person signs in as themselves.', { plan: planName(plans.planById(cur)) }));
-    L.push(t('For a team where each person has their own Conroy, the plan is Judy Team, for {min} to {max} people.', { min: seats.min, max: seats.max }), seatLines());
+    // a CRM-only business: its CRM already keeps its team, at the CRM's price for each extra person, and its CRM total
+    // for the people said, the owner counted (review F3: never read as everyone on the US$35)
+    if (cur === 'crm' && plans.planHas(cur, 'seats')) {
+      L.push(t('Your plan, {plan}, already has room for your team: each person signs in as themselves, and each extra person is {price} a month.', { plan: planName(plans.planById(cur)), price: US(crm.EXTRA_PERSON_USD) }));
+      const p = ask.people || 0;
+      if (p) {
+        const b = crm.billFor({ people: p }), v = { n: p, others: p - 1, calc: crm.calcText(b), total: US(b.total) };
+        L.push(p === 1 ? t('For 1 person, that is {total} a month.', v) : t('For {n} people (you and {others} more), that is {calc} = {total} a month.', v));
+      }
+    }
+    if (over) { L.push(...overLines()); return done([]); }
+    L.push(t('For a team where each person has their own Conroy, the plan is Judy Team, for {min} to {max} people.', { min: sMin, max: sMax }), seatLines());
     quote();
     L.push(noCrm());
-    return { text: L.join('\n\n'), links, chips };
+    return done();
   }
+  // a price question for more people than Judy Team takes: Judy Enterprise, with its total (review F1)
+  if (ask.price && over) { L.push(...overLines()); return done([]); }
+  // "How much storage does Judy Team have?": the storage line, not the prices (review F2)
+  if (ask.topic === 'storage' && storageLine()) { L.push(storageLine()); return done(); }
   const f = ask.id ? plans.featureById(ask.id) : null;
   if (f && plans.planHas(team.id, f.id)) {
+    // "that comes with": no pronoun for the feature, whose number and gender differ by language (review W1, W-08)
     const coming = f.status === 'coming', v = { plan: team.name };
-    L.push(f.everyPlan ? t('That comes with every plan.') : !coming ? t('Yes, {plan} has it.', v) : f.realApp ? t("Yes, {plan} has it. It isn't ready yet: it's planned for the real app.", v) : t("Yes, {plan} has it. It isn't ready yet.", v));
+    L.push(f.everyPlan ? t('That comes with every plan.') : !coming ? t('Yes, that comes with {plan}.', v) : f.realApp ? t("Yes, that comes with {plan}. It isn't ready yet: it's planned for the real app.", v) : t("Yes, that comes with {plan}. It isn't ready yet.", v));
     // the preview note, never the Storefront's on a CRM-only business (it has no Storefront to set up)
-    const n = f.status === 'preview-only' && (f.id !== 'storefront' || plans.hasStorefront(profile)) ? previewNoteFor(f.id) : '';
-    if (n) L.push(n);
+    const pn = f.status === 'preview-only' && (f.id !== 'storefront' || plans.hasStorefront(profile)) ? previewNoteFor(f.id) : '';
+    if (pn) L.push(pn);
     L.push(seatLines());
     quote();
-    return { text: L.join('\n\n'), links, chips };
+    return done();
   }
-  if (f && f.id === 'crm') return { text: noCrm(), links, chips };
+  if (f && f.id === 'crm') { L.push(noCrm()); return done(); }
   if (f) {
     // not on Judy Team: say so (an undecided feature is not a "no": which plans include it isn't set yet), then which plan has it
     const other = planFeatureAnswer(profile, { kind: 'feature', id: f.id });
-    if (plans.plansWith(f.id).length && !plans.isUndecided(f.id)) L.push(t("{plan} doesn't include it.", { plan: team.name }));
+    if (plans.plansWith(f.id).length && !plans.isUndecided(f.id)) L.push(t("That doesn't come with {plan}.", { plan: team.name }));
     return { text: [...L, other.text].filter(Boolean).join('\n\n'), links: other.links, chips };
   }
-  // the whole plan, from content/plans.json (a price question: the seats, the total, yearly and no CRM)
-  const add = (team.storageAddOns || [])[0], sso = (team.signIn || {}).ssoFromSeats;
-  L.push(t('Judy Team is for {min} to {max} people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.', { min: seats.min, max: seats.max }), seatLines());
+  // the whole plan, from content/plans.json (a price question: the seats, the totals, yearly and no CRM)
+  const sso = (team.signIn || {}).ssoFromSeats;
+  L.push(t('Judy Team is for {min} to {max} people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.', { min: sMin, max: sMax }), seatLines());
   quote();
   if (st.yearly && pr.yearly) {
     L.push(t('Paid yearly, a Standard seat is {standardMonth} a month ({standardYear} a year), and a Premium seat is {premiumMonth} a month ({premiumYear} a year).',
       { standardMonth: US(st.yearly.perMonth), standardYear: US(st.yearly.perYear), premiumMonth: US(pr.yearly.perMonth), premiumYear: US(pr.yearly.perYear) }));
   }
-  if (ask.price) { L.push(noCrm()); return { text: L.join('\n\n'), links, chips }; }
+  if (ask.price) { L.push(noCrm()); return done(); }
   if (plans.planHas(team.id, 'ai-browser')) L.push(t("Every seat includes the cloud computer browser for My Employee. It isn't ready yet: it's planned for the real app."));
-  L.push([team.storageGBPerSeat && add ? t("Each seat has {gb} GB of storage. You can add more to a seat on the team's bill, from {price} a month for {more} GB.", { gb: team.storageGBPerSeat, price: US(add.amount), more: add.gb }) : '',
-    t('The whole team is on one bill. An admin invites and removes people and assigns the seats, and everyone works in one shared workspace.')].filter(Boolean).join(' '));
+  L.push([storageLine(), t('The whole team is on one bill. An admin invites and removes people and assigns the seats, and everyone works in one shared workspace.')].filter(Boolean).join(' '));
+  // single sign-on: planned, not available yet (the 23 December pricing paper flags its cost on 5 seats: content/plans.json
+  // judy-team ownerToFill, review F4), so for now everyone signs in with their email
   if (sso) L.push(t('Company sign-in (single sign-on) is planned from {min} seats. It is not available yet, so for now everyone signs in with their email.', { min: sso }));
   L.push(noCrm());
-  return { text: L.join('\n\n'), links, chips: [] };
+  return done([]);
 }
 
 /**

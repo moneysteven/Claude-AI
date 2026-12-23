@@ -107,9 +107,10 @@ function noStoreHTML({ esc, icon, t }) {
   const usd = n => `US$${Number(n).toLocaleString('en-US')}`;
   // Judy Enterprise: its person price is a month too, and it starts at 10 people (the smallest bill is US$650), so a
   // one-person CRM business never reads it as US$425 (reviews P5, W-03); Judy Team: its two seat prices (build plan 5.2)
+  // and its smallest team, 2 people, so a one-person business never reads it as US$50 for them (review F7)
   const seatPrices = p => (p.priceOptions || []).filter(o => o && o.amount);
   const price = p => (p.perPerson ? t('{org} a month, plus {person} a month for each person, from {min} people', { org: usd(p.price.amount), person: usd(p.perPerson.amount), min: p.minPeople || 10 })
-    : seatPrices(p).length === 2 ? t('{standard} or {premium} a seat a month', { standard: usd(seatPrices(p)[0].amount), premium: usd(seatPrices(p)[1].amount) })
+    : seatPrices(p).length === 2 ? t('{standard} or {premium} a seat a month, from {min} people', { standard: usd(seatPrices(p)[0].amount), premium: usd(seatPrices(p)[1].amount), min: (p.seats && p.seats.min) || 2 })
       : t('{amount} a month', { amount: usd(p.price.amount) }));
   const ask = encodeURIComponent(t('Which plan has the Storefront?'));
   return `

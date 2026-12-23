@@ -45,6 +45,13 @@
 //       "How much is Judy Team for 12 people?", "Does Judy Team have the Storefront / the Vault / the CRM?" from the file
 //       (and a CRM-only business first hears its CRM already has room for its team); price questions about the CRM, the
 //       team plan or Judy Enterprise stay the price answers
+//       The review of the fill-in (F1-F9, W1-W10): more than 150 people get Judy Enterprise and its total (200 and 400
+//       people, both routes); "How much storage does Judy Team have?" gets the storage; a CRM-only team hears US$14 for
+//       each extra person and its CRM total; single sign-on from 5 seats is an owner question; a Team seat on a Judy
+//       Enterprise bill (answers, TEAM_FACT, ENTERPRISE_FACT); Judy Team beside Judy Enterprise; "the team plan" names
+//       Judy Team; the #store line says "from 2 people"; "Yes, that comes with Judy Team." (never "has it" for a plural);
+//       totals that name their seats and say the CRM once; the Arabic sums isolated, away from the plan name; the
+//       fixed nl, ru, tr, ar, de, pt, it, hi, vi, fil and ko translations
 //   The review fixes (P1-P12, W-01-W-13): plurals ("Which plan has invoices?"), Teeny's add-ons equal the catalogue (Images
 //   Plus +100), the undecided features never sold as Judy Enterprise only, the CRM's whole price and its price once the
 //   cloud computer opens, "Your plan, CRM & Accounting, has it.", the preview notes, the Judy Enterprise line with its
@@ -109,25 +116,38 @@ const NEW = [
 ];
 // Judy Team's answers, word for word (each in content/strings.en.json and all 19 dictionaries)
 function TEAM_NEW_EN() {
-  return ["{plan} doesn't include it.", '{standard} or {premium} a seat a month',
-    'A Premium seat is {price} a month and has the same features with the amounts of {plan}, including {messages} messages a month ({x}).',
+  return ["That doesn't come with {plan}.", '{standard} or {premium} a seat a month, from {min} people',
+    "A Premium seat is {price} a month and has the same features with {plan}'s amounts, including {messages} messages a month ({x}).",
     'A Standard seat is {price} a month and has everything {plan} has, including {messages} messages a month ({x}).',
     'Company sign-in (single sign-on) is planned from {min} seats. It is not available yet, so for now everyone signs in with their email.',
     "Each seat has {gb} GB of storage. You can add more to a seat on the team's bill, from {price} a month for {more} GB.",
     "Every seat includes the cloud computer browser for My Employee. It isn't ready yet: it's planned for the real app.",
     'For a team where each person has their own Conroy, the plan is Judy Team, for {min} to {max} people.',
-    "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.",
-    "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.",
+    "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise (from {min} people), which gives each person Meet Conroy and the CRM.",
+    "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise (from {min} people), which gives each person Meet Conroy and the CRM.",
     'Judy Team is for {min} to {max} people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.',
     'Paid yearly, a Standard seat is {standardMonth} a month ({standardYear} a year), and a Premium seat is {premiumMonth} a month ({premiumYear} a year).',
     'The whole team is on one bill. An admin invites and removes people and assigns the seats, and everyone works in one shared workspace.',
-    'What does Judy Team include?', 'Yes, {plan} has it.', "Yes, {plan} has it. It isn't ready yet: it's planned for the real app.", "Yes, {plan} has it. It isn't ready yet.",
-    'Your plan, {plan}, already has room for your team: each person signs in as themselves.'];
+    'What does Judy Team include?', 'Yes, that comes with {plan}.', "Yes, that comes with {plan}. It isn't ready yet: it's planned for the real app.", "Yes, that comes with {plan}. It isn't ready yet.",
+    'Your plan, {plan}, already has room for your team: each person signs in as themselves, and each extra person is {price} a month.',
+    // the review of the Judy Team fill-in (F1, F5, W2): more than 150 people, one person, the totals naming their seats,
+    // and a Team seat on a Judy Enterprise bill
+    'For {n} people, that is {n} × {standard} = {total} a month on Standard seats, or {n} × {premium} = {premiumTotal} a month on Premium seats.',
+    'Judy Team goes up to {max} people. For {n} people, the plan is Judy Enterprise, which gives each person Meet Conroy and the CRM.',
+    'Judy Team starts at {min} people.',
+    "On a Judy Enterprise bill, a Judy Team seat can take the place of a person's {person}, at Judy Team's monthly price, and it counts toward the {min} people Judy Enterprise starts at."];
 }
 // strings the review fixes retired: gone from content/strings.en.json and every dictionary
 const RETIRED = ['It comes with {plan}.', '{org} a month, plus {person} for each person', 'Your CRM keeps your customers, invoices and accounts. The Storefront, for selling online, comes with these plans:',
   'The biggest plan is {plan}. It is for organisations that want every feature of the other plans inside the organisation, with Meet Conroy and the CRM for each person.',
-  'Do it on your phone first: WhatsApp, your Status and your Storefront link cost nothing extra.'];
+  'Do it on your phone first: WhatsApp, your Status and your Storefront link cost nothing extra.',
+  // the review of the Judy Team fill-in: "has it" / "include it" for a plural feature (W1), the CRM line without its
+  // person price (F3), the #store line without Judy Team's smallest team (F7), and the English reworded (W8)
+  'Yes, {plan} has it.', "Yes, {plan} has it. It isn't ready yet: it's planned for the real app.", "Yes, {plan} has it. It isn't ready yet.", "{plan} doesn't include it.",
+  'Your plan, {plan}, already has room for your team: each person signs in as themselves.', '{standard} or {premium} a seat a month',
+  "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.",
+  "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.",
+  'A Premium seat is {price} a month and has the same features with the amounts of {plan}, including {messages} messages a month ({x}).'];
 // Teeny Plan's add-ons: the build plan (5.4, items 34 and 37) and the real app's add_on_catalogue (review P2: Images Plus is +100)
 const ADDONS = { 'my-employee-starter': { code: 'employee_starter', amount: 15, grants: { myEmployeeMinutes: 240 }, meter: 'employee_minutes' },
   'voice-plus': { code: 'voice_plus', amount: 7, grants: { voiceMinutes: 60 }, meter: 'voice_minutes' },
@@ -247,8 +267,12 @@ module.exports = async function plans(h) {
         `Judy Team's limits: a Standard seat "${(L.standard || '').slice(0, 40)}…" (Javell Plan), a Premium seat "${(L.premium || '').slice(0, 40)}…" (Sanja Plan), leads pooled across seats, 2 to 150 seats (Standard and Premium mixed), 5 GB a seat, single sign-on from 5 seats (not available yet), the individual storage add-ons${addOk ? '' : ' (DIFFERENT add-ons)'}, one bill, admin, a shared workspace, 5-minute voice notes`);
       const notes = jt.notes || '';
       check(/section 5\.2/.test(jt.featuresFrom || '') && /section 5\.2/.test(notes) && /Add the CRM, or move to Judy Enterprise, for the CRM|add the CRM, or move to Judy Enterprise, for the CRM/.test(notes) && /in place of that person's US\$25, counting toward the 10/.test(notes)
-        && /gmail_inbox and give-to-person/.test(notes) && /never names it as the smallest plan/.test(notes) && !(jt.ownerToFill || []).some(x => /features of Judy Team/.test(x)) && jt.status === 'unchanged', where,
-        'Judy Team\'s notes record the source (build plan section 5.2, 8.19, 8.30), the CRM note (add the CRM, or Judy Enterprise), the Enterprise-bill note (in place of that person\'s US$25, counting toward the 10), why the inbox and task assignment are left out (undecided), and no "[Owner to confirm: the features of Judy Team]"');
+        && /gmail_inbox and give-to-person/.test(notes) && /never names it as the smallest plan/.test(notes) && !(jt.ownerToFill || []).some(x => /features of Judy Team/.test(x)) && jt.status === 'unchanged'
+        // the owner's open questions on Judy Team: single sign-on from 5 seats against the pricing paper's cost (review F4),
+        // and the two Round 5 features the build plan names for Judy Team seats (review F6)
+        && (jt.ownerToFill || []).some(x => /Owner to confirm: single sign-on from 5 Judy Team seats \(build plan 5\.2\)[^\]]*US\$125 a month connection on 5 Standard seats at −11\.2%/.test(x)) && /pricing paper/.test(notes)
+        && (jt.ownerToFill || []).some(x => /except inbox management \(8\.6\) and assigning tasks to staff \(8\.18\.1\)/.test(x)), where,
+        'Judy Team\'s notes record the source (build plan section 5.2, 8.19, 8.30), the CRM note (add the CRM, or Judy Enterprise), the Enterprise-bill note (in place of that person\'s US$25, counting toward the 10), why the inbox and task assignment are left out (undecided), and no "[Owner to confirm: the features of Judy Team]"; the owner is asked about single sign-on from 5 seats (the pricing paper\'s −11.2%) and the inbox and task features the build plan names for Team seats (reviews F4, F6)');
       // no feature's smallest plan is Judy Team (it ranks above the individual plans and the CRM)
       const lowest = P.features.map(f => ({ id: f.id, p: P.plans.filter(p => (p.includes || []).includes(f.id)).sort((a, b) => a.rank - b.rank)[0] })).filter(x => x.p && x.p.id === 'judy-team').map(x => x.id);
       check(!lowest.length, where, lowest.length ? `Judy Team would be the smallest plan for ${lowest.join(', ')}` : 'no feature\'s smallest plan is Judy Team: every feature it has is on an individual plan or the CRM first');
@@ -298,8 +322,33 @@ module.exports = async function plans(h) {
     const fx = [[dicts.tr["The biggest plan is {plan}. It is for organisations that want every feature of the other plans inside their organisation, with Meet Conroy and the CRM for each person."], /verilir\.$/],
       [dicts.tr['{plan} is {price} a month, with {messages} messages a month ({x}).'], /mesaj içerir \(\{x\}\)\.$/], [dicts.tr['{plan} is {price} a month, with {messages} messages a month.'], /mesaj içerir\.$/],
       [dicts.sw['The smallest of them is {plan}, at {price} a month.'], /kati ya hivyo/], [dicts.jam['Open it'], /^Open it$/], [dicts.jam['Paste a payment link first.'], /first\.$/]];
+    // the review of the Judy Team fill-in (W3-W10): storage added to a seat (nl, ru, tr), Russian pronouns and wording,
+    // Arabic counts and sums kept apart from the plan name, and the small German, Portuguese, Italian, Hindi,
+    // Vietnamese, Filipino, Korean and Turkish slips
+    const ST = "Each seat has {gb} GB of storage. You can add more to a seat on the team's bill, from {price} a month for {more} GB.";
+    const NOCRM = "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise (from {min} people), which gives each person Meet Conroy and the CRM.";
+    const NOCRM2 = "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise (from {min} people), which gives each person Meet Conroy and the CRM.";
+    const SSO = 'Company sign-in (single sign-on) is planned from {min} seats. It is not available yet, so for now everyone signs in with their email.';
+    const COUNT = 'For {n} people, that is {n} × {standard} = {total} a month on Standard seats, or {n} × {premium} = {premiumTotal} a month on Premium seats.';
+    const QUOTE = 'For {n} people, Judy Team is {n} × {standard} = {total} a month, or {n} × {premium} = {premiumTotal} a month, without the CRM.';
+    fx.push([dicts.nl[ST], /per plek opslag bijkopen/], [dicts.ru[ST], /Хранилище для места можно увеличить/], [dicts.tr[ST], /depolama alanını ekibin faturası üzerinden artırabilirsin/],
+      [dicts.ru[NOCRM], /Чтобы получить и CRM/], [dicts.ru[NOCRM2], /пришлось бы сохранить/], [dicts.ru["Every seat includes the cloud computer browser for My Employee. It isn't ready yet: it's planned for the real app."], /Он пока не готов: он запланирован/],
+      [dicts.ru['For a team where each person has their own Conroy, the plan is Judy Team, for {min} to {max} people.'], /^(?!.*для команд от).*Judy Team — от \{min\} до \{max\} человек\.$/],
+      [dicts.ar['Judy Team is for {min} to {max} people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.'], /\(عدد الأشخاص: من \{min\} إلى \{max\}\)/],
+      [dicts.ar['For a team where each person has their own Conroy, the plan is Judy Team, for {min} to {max} people.'], /Judy Team \(عدد الأشخاص: من \{min\} إلى \{max\}\)\.$/],
+      [dicts.ar[COUNT], /^(?!.*Judy Team).*\u2066\{n\} × \{standard\} = \{total\}\u2069.*\u2066\{n\} × \{premium\} = \{premiumTotal\}\u2069/], [dicts.ar[QUOTE], /تكلفة Judy Team هي \u2066\{n\}/],
+      [dicts.de[SSO], /^Die Anmeldung mit dem Firmenkonto/], [dicts.de[NOCRM], /, der jeder Person/], [dicts.pt[NOCRM], /Para tê-lo também/], [dicts.it[ST], /aggiungerne di più/],
+      [dicts.hi['The whole team is on one bill. An admin invites and removes people and assigns the seats, and everyone works in one shared workspace.'], /आमंत्रित करता/], [dicts.vi[NOCRM], /gói này mang đến cho mỗi người cả Meet Conroy và CRM/],
+      [dicts.fil['A Standard seat is {price} a month and has everything {plan} has, including {messages} messages a month ({x}).'], /mayroon itong lahat ng mayroon ang \{plan\}/], [dicts.ko[SSO], /이상부터 제공될 예정이에요/],
+      [dicts.tr[SSO], /Henüz kullanılamıyor/], [dicts.tr[NOCRM2], /korursun ya da Judy Enterprise planını seçebilirsin/]);
     const fxBad = fx.filter(([v, re]) => !re.test(v || '')).map(([v]) => v);
-    check(!fxBad.length, where, fxBad.length ? `fixed translations: ${fxBad.join(' | ')}` : 'Turkish ends its plan lines with a verb ("…verilir.", "…mesaj içerir."), Swahili says "kati ya hivyo", Patois says "Open it" and "Paste a payment link first." (reviews W-04, W-09, W-13)');
+    check(!fxBad.length, where, fxBad.length ? `fixed translations: ${fxBad.join(' | ')}` : 'Turkish ends its plan lines with a verb ("…verilir.", "…mesaj içerir."), Swahili says "kati ya hivyo", Patois says "Open it" and "Paste a payment link first." (reviews W-04, W-09, W-13); the Judy Team storage line says storage is added (nl, ru, tr), the Russian, Arabic, German, Portuguese, Italian, Hindi, Vietnamese, Filipino, Korean and Turkish fixes are in (Judy Team review W3-W10)');
+    // W1 in every language: the "that comes with" answers are built on each language's "That comes with {plan}." (no
+    // pronoun for the feature); W3: no Arabic Judy Team string puts a number, a count or a sum straight after the name
+    const tcw = CODES.filter(c => { const base = dicts[c]['That comes with {plan}.'], y = dicts[c]['Yes, that comes with {plan}.'], no = dicts[c]["That doesn't come with {plan}."];
+      return !base || !y || !no || y === base || /\b(?:has it|include it)\b/.test(y + no); });
+    const arJT = TEAM_NEW_EN().filter(k => /Judy Team/.test(dicts.ar[norm(k)] || '') && /Judy Team[\s\u2066\u2067\u2068]*(?:\d|\{(?:n|standard|premium|total|premiumTotal|price|min|max)\})/.test(dicts.ar[norm(k)]));
+    check(!tcw.length && !arJT.length, where, tcw.length || arJT.length ? `${tcw.length ? `"Yes, that comes with" missing or a copy in ${tcw.join(', ')}` : ''} ${arJT.length ? `Arabic puts a number straight after Judy Team: ${arJT.map(k => k.slice(0, 40)).join(' | ')}` : ''}` : `all ${CODES.length} languages say "Yes, that comes with {plan}." and "That doesn't come with {plan}." (review W1); no Arabic Judy Team line has a number straight after the name (review W3)`);
     const BAD = /\bfree\b|\bno cost\b|\bAI\b|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, OFFER = /\b(?:want me to|would you like me to)\b/i;
     const badWords = NEW.filter(s => BAD.test(s) || OFFER.test(s));
     const arOk = NEW.filter(s => /\p{L}{4}/u.test(s.replace(/\{\w+\}/g, ''))).every(s => /[\u0600-\u06FF]/.test(dicts.ar[norm(s)] || ''));
@@ -346,7 +395,7 @@ module.exports = async function plans(h) {
           links: [...(box?.querySelectorAll('a') || [])].map(a => a.getAttribute('href')), shop: !!v.querySelector('.st-hero, [data-add]'), sw: document.documentElement.scrollWidth,
           title: document.title };
       });
-      const wantLines = ['Teeny Plan · US$25 a month', 'Javell Plan · US$50 a month', 'Sanja Plan · US$110 a month', 'Steven Plan · US$230 a month', 'Judy Team · US$50 or US$110 a seat a month', 'Judy Enterprise · US$400 a month, plus US$25 a month for each person, from 10 people'];
+      const wantLines = ['Teeny Plan · US$25 a month', 'Javell Plan · US$50 a month', 'Sanja Plan · US$110 a month', 'Steven Plan · US$230 a month', 'Judy Team · US$50 or US$110 a seat a month, from 2 people', 'Judy Enterprise · US$400 a month, plus US$25 a month for each person, from 10 people'];
       check(s.box && s.h === "The CRM plan doesn't include the Storefront" && JSON.stringify(s.lines) === JSON.stringify(wantLines) && !s.shop && s.links[0] === '#crm'
         && s.lede === 'Your CRM keeps your customers, invoices and books. The Storefront, for selling online, comes with these plans:'
         && /^#conroy\?ask=Which%20plan%20has%20the%20Storefront%3F&send=1$/.test(s.links[1] || '') && s.sw <= w, where,
@@ -425,13 +474,23 @@ module.exports = async function plans(h) {
     opener: 'For a team where each person has their own Conroy, the plan is Judy Team, for 2 to 150 people.',
     intro: 'Judy Team is for 2 to 150 people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.',
     standard: 'A Standard seat is US$50 a month and has everything Javell Plan has, including 800 messages a month (8X).',
-    premium: 'A Premium seat is US$110 a month and has the same features with the amounts of Sanja Plan, including 2,000 messages a month (20X).',
+    premium: "A Premium seat is US$110 a month and has the same features with Sanja Plan's amounts, including 2,000 messages a month (20X).",
     yearly: 'Paid yearly, a Standard seat is US$45 a month (US$540 a year), and a Premium seat is US$105 a month (US$1,260 a year).',
     browser: "Every seat includes the cloud computer browser for My Employee. It isn't ready yet: it's planned for the real app.",
     storage: "Each seat has 5 GB of storage. You can add more to a seat on the team's bill, from US$2 a month for 50 GB.",
     admin: 'The whole team is on one bill. An admin invites and removes people and assigns the seats, and everyone works in one shared workspace.',
     sso: 'Company sign-in (single sign-on) is planned from 5 seats. It is not available yet, so for now everyone signs in with their email.',
-    noCrm: "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise, from 10 people, which gives each person Meet Conroy and the CRM.",
+    noCrm: "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise (from 10 people), which gives each person Meet Conroy and the CRM.",
+    noCrmCrm: "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise (from 10 people), which gives each person Meet Conroy and the CRM.",
+    // the review of the fill-in (F1, F5, W2): over 150 people, the Enterprise line and totals, a Team seat on an Enterprise bill
+    cap200: 'Judy Team goes up to 150 people. For 200 people, the plan is Judy Enterprise, which gives each person Meet Conroy and the CRM.',
+    cap400: 'Judy Team goes up to 150 people. For 400 people, the plan is Judy Enterprise, which gives each person Meet Conroy and the CRM.',
+    ent: 'Judy Enterprise is US$400 a month for your organisation, plus US$25 a month for each person, from 10 people. The smallest bill is US$650 a month.',
+    ent200: 'For 200 people, that is US$400 + 200 × US$25 = US$5,400 a month, with US$2,100 of shared use.',
+    ent400: 'For 400 people, talk to us first. You can sign up on your own for up to 300 people.',
+    onEnt: "On a Judy Enterprise bill, a Judy Team seat can take the place of a person's US$25, at Judy Team's monthly price, and it counts toward the 10 people Judy Enterprise starts at.",
+    count8: 'For 8 people, that is 8 × US$50 = US$400 a month on Standard seats, or 8 × US$110 = US$880 a month on Premium seats.',
+    count12: 'For 12 people, that is 12 × US$50 = US$600 a month on Standard seats, or 12 × US$110 = US$1,320 a month on Premium seats.',
   };
   const ask = async (page, q) => {
     const n0 = await page.$$eval('.v-conroy .cx-msg--conroy:not(.is-thinking)', e => e.length);
@@ -491,15 +550,29 @@ module.exports = async function plans(h) {
         // N10 Judy Team, from the build plan's section 5.2: a team where each person has their own Conroy, and the plan itself
         ...['Which plan is for my team?', 'Can my staff each have Conroy?', 'Is there a plan for teams?', 'What plan should my employees get?'].map(q => [q, [TEAM.opener, TEAM.standard, TEAM.premium, TEAM.noCrm],
           { link: '#account', chip: 'What does Judy Team include?', order: true, not: /smallest plan|Judy Enterprise is US\$400|Your plan, |I won't guess/ }]),
-        ['Which plan is for my team of 8?', [TEAM.opener, TEAM.standard, TEAM.premium, 'For 8 people, Judy Team is 8 × US$50 = US$400 a month, or 8 × US$110 = US$880 a month, without the CRM.', TEAM.noCrm], { order: true }],
+        // the totals name their seats and the CRM is said once, after them (review W2)
+        ['Which plan is for my team of 8?', [TEAM.opener, TEAM.standard, TEAM.premium, TEAM.count8, TEAM.noCrm], { order: true, not: /without the CRM/ }],
         ['What does Judy Team include?', [TEAM.intro, TEAM.standard, TEAM.premium, TEAM.yearly, TEAM.browser, TEAM.storage, TEAM.admin, TEAM.sso, TEAM.noCrm], { link: '#account', order: true, not: /smallest plan|isn't available yet|is available|free/ }],
-        ['How much is Judy Team for 12 people?', [TEAM.intro, TEAM.standard, TEAM.premium, 'For 12 people, Judy Team is 12 × US$50 = US$600 a month, or 12 × US$110 = US$1,320 a month, without the CRM.', TEAM.yearly, TEAM.noCrm],
-          { order: true, chip: 'What does Judy Team include?', not: /Judy Enterprise is US\$400|single sign-on|I won't guess/ }],
-        ['Does Judy Team have the Storefront?', ['Yes, Judy Team has it.', "In this preview, you can set up products, but it can't take payments yet.", TEAM.standard], { not: /smallest plan|doesn't include/ }],
-        ['Does Judy Team have the cloud computer browser?', ["Yes, Judy Team has it. It isn't ready yet: it's planned for the real app.", TEAM.standard], { not: /smallest plan/ }],
-        ['Does Judy Team include the CRM?', [TEAM.noCrm], { not: /Yes, Judy Team has it/ }],
-        ['Does Judy Team have the Vault?', ["That isn't ready yet. Which plans include it isn't set yet."], { not: /Judy Enterprise|US\$650|US\$400|doesn't include it/ }],
-        ['Does Judy Team have client companies?', ["Judy Team doesn't include it.", 'The smallest plan that has it is CRM & Accounting, at US$35 a month.'], { order: true }],
+        ['How much is Judy Team for 12 people?', [TEAM.intro, TEAM.standard, TEAM.premium, TEAM.count12, TEAM.yearly, TEAM.noCrm],
+          { order: true, chip: 'What does Judy Team include?', not: /Judy Enterprise is US\$400|single sign-on|I won't guess|without the CRM/ }],
+        // "that comes with": never "has it" / "include it" for a feature whose name is plural (review W1)
+        ['Does Judy Team have the Storefront?', ['Yes, that comes with Judy Team.', "In this preview, you can set up products, but it can't take payments yet.", TEAM.standard], { not: /smallest plan|doesn't come|has it|include it/ }],
+        ['Does Judy Team have the cloud computer browser?', ["Yes, that comes with Judy Team. It isn't ready yet: it's planned for the real app.", TEAM.standard], { not: /smallest plan|has it/ }],
+        ['Does Judy Team have invoices?', ['Yes, that comes with Judy Team.', TEAM.standard], { not: /has it|include it|smallest plan|owes you/i }],
+        ['Does Judy Team include the CRM?', [TEAM.noCrm], { not: /Yes, that comes with|has it/ }],
+        ['Does Judy Team have the Vault?', ["That isn't ready yet. Which plans include it isn't set yet."], { not: /Judy Enterprise|US\$650|US\$400|doesn't come|Judy Team has it|doesn't include it/ }],
+        ['Does Judy Team have client companies?', ["That doesn't come with Judy Team.", 'The smallest plan that has it is CRM & Accounting, at US$35 a month.'], { order: true, not: /Judy Team has it|Judy Team doesn't include it/ }],
+        // more people than Judy Team takes (build plan 5.2: up to 150): Judy Enterprise and its total, on both routes (review F1)
+        ...['How much is Judy Team for 200 people?', 'Which plan is for my team of 200?'].map(q => [q, [TEAM.cap200, TEAM.ent, TEAM.ent200], { order: true, not: /the plan is Judy Team|Judy Team is for|200 × US\$50|US\$10,000/ }]),
+        ...['How much is Judy Team for 400 people?', 'Is there a plan for 400 people?'].map(q => [q, [TEAM.cap400, TEAM.ent, TEAM.ent400], { order: true, not: /the plan is Judy Team|Judy Team is for|400 × US\$/ }]),
+        // "how much" + an amount is the amount, not the price (review F2)
+        ['How much storage does Judy Team have?', [TEAM.storage], { not: /US\$50 a month|US\$110|doesn't include the CRM/ }],
+        // Judy Team and Judy Enterprise side by side, and a Team seat on an Enterprise bill (review F5, F9)
+        ...['Judy Team or Judy Enterprise?', 'Compare Judy Team and Judy Enterprise', 'Can a Judy Team seat be on a Judy Enterprise bill?'].map(q => [q, [TEAM.intro, TEAM.standard, TEAM.premium, TEAM.noCrm, TEAM.ent, TEAM.onEnt],
+          { order: true, chip: 'What does Judy Team include?', not: /I won't guess|Which plans include|smallest plan/ }]),
+        ['Judy Team or Judy Enterprise for 12 people?', [TEAM.count12, TEAM.noCrm, TEAM.ent, 'For 12 people, that is US$400 + 12 × US$25 = US$700 a month', TEAM.onEnt], { order: true }],
+        // "the team plan" names Judy Team next to the CRM (review F9)
+        ['How much is the team plan?', ['Judy Team is US$50 or US$110 a seat a month, for 2 to 150 people, without the CRM.'], { not: /the plan is Judy Team/ }],
       ];
       for (const [q, want, o = {}] of cases) {
         const a = await ask(page, q);
@@ -524,12 +597,19 @@ module.exports = async function plans(h) {
       // the price comparison
       const TEAM_Q = { team: ['Which plan is for my team?', 'Can my staff each have Conroy?', 'Is there a plan for teams?', 'What plan should my employees get?', 'Which plan is best for 12 people?', 'I want Conroy for my whole team', 'Do you have a team plan?', 'Can all my staff use Conroy?'],
         'judy-team': ['What does Judy Team include?', 'Tell me about Judy Team', 'Judy Team?', 'How much is Judy Team?', 'Does Judy Team have the Storefront?', 'What does Judy Team cost?'],
-        none: ['How much will my team plan cost a month?', 'How much does the Enterprise plan cost for my team?', 'Make a plan for my team this week', 'Write a sales plan for my team', "What's the difference between Judy Team and Judy Enterprise?", "I'm on Judy Team, write me a post", 'How much would the CRM cost for my team of 14?'],
+        none: ['How much will my team plan cost a month?', 'How much does the Enterprise plan cost for my team?', 'Make a plan for my team this week', 'Write a sales plan for my team', "I'm on Judy Team, write me a post", 'How much would the CRM cost for my team of 14?'],
+        'team-vs-enterprise': ["What's the difference between Judy Team and Judy Enterprise?", 'Judy Team or Judy Enterprise?', 'Compare Judy Team and Judy Enterprise', 'Judy Team vs Judy Enterprise', 'Can a Judy Team seat be on a Judy Enterprise bill?'],
         feature: ['Which plan lets me add my employees?', 'Which plan has seats?'] };
       const tk = await page.evaluate(async Q => { const A = await import('/js/advice.js'); const k = q => { const r = A.planFeatureAsk(q); return r ? r.kind : null; };
         return Object.fromEntries(Object.entries(Q).map(([w, qs]) => [w, qs.filter(q => k(q) !== (w === 'none' ? null : w)).map(q => `${q} → ${k(q)}`)])); }, TEAM_Q);
       const tbad = Object.values(tk).flat();
-      check(!tbad.length, where, tbad.length ? `the team questions: ${tbad.join(' | ')}` : `${TEAM_Q.team.length} ways of asking for a team plan get Judy Team; ${TEAM_Q['judy-team'].length} questions that name Judy Team get its answer; ${TEAM_Q.none.length} price, compare or own-plan questions stay what they were; adding staff stays the seats feature`);
+      check(!tbad.length, where, tbad.length ? `the team questions: ${tbad.join(' | ')}` : `${TEAM_Q.team.length} ways of asking for a team plan get Judy Team; ${TEAM_Q['judy-team'].length} questions that name Judy Team get its answer; ${TEAM_Q.none.length} price or own-plan questions stay what they were; ${TEAM_Q['team-vs-enterprise'].length} that set Judy Team beside Judy Enterprise get both; adding staff stays the seats feature`);
+      // N10 the Arabic team answer, as Conroy writes it: the plan name never runs into a number, and both sums are isolated
+      // left to right (review W3)
+      const arT = await page.evaluate(async () => { const i = await import('/js/i18n.js'), A = await import('/js/advice.js'); await i.setLang('ar');
+        const r = A.planFeatureAnswer(undefined, A.planFeatureAsk('Which plan is for my team of 8?')).text; await i.setLang('en'); return r; });
+      check(/[\u0600-\u06FF]/.test(arT) && !/Judy Team[\s\u2066-\u2069]*\d/.test(arT) && /\u20668 × US\$50 = US\$400\u2069/.test(arT) && /\u20668 × US\$110 = US\$880\u2069/.test(arT), where,
+        /Judy Team[\s\u2066-\u2069]*\d/.test(arT) ? `Arabic "Which plan is for my team of 8?" puts a number straight after Judy Team: "${arT.slice(0, 160)}"` : 'the Arabic team answer keeps Judy Team apart from the numbers, and both sums ("8 × US$50 = US$400", "8 × US$110 = US$880") are isolated left to right (review W3)');
       // N10 Judy Team is never "the smallest" plan in any feature answer (it ranks above the individual plans and the CRM)
       const smallestJT = await page.evaluate(async () => { const A = await import('/js/advice.js'), P = await import('/js/plans.js');
         return P.FEATURES.filter(f => (P.lowestPlanWith(f.id) || {}).id === 'judy-team' || /smallest[^.]*Judy Team/.test(A.planFeatureAnswer(undefined, { kind: 'feature', id: f.id }).text || '')).map(f => f.id); });
@@ -537,6 +617,10 @@ module.exports = async function plans(h) {
       // N10 js/plans.js carries Judy Team's seats from the file (build_plans picks seats, storageGBPerSeat, storageAddOns, signIn)
       const tm = await page.evaluate(async () => { const P = await import('/js/plans.js'); const s = P.teamSeat('standard'), p = P.teamSeat('premium');
         return { seats: P.TEAM && P.TEAM.seats, gb: P.TEAM && P.TEAM.storageGBPerSeat, sso: P.TEAM && P.TEAM.signIn, add: P.TEAM && (P.TEAM.storageAddOns || []).length, st: s && s.plan.name, pr: p && p.plan.name, fact: P.TEAM_FACT }; });
+      const ef = await page.evaluate(async () => { const A = await import('/js/advice.js'); return A.ENTERPRISE_FACT || ''; });
+      check(/On a Judy Enterprise bill, a Judy Team seat can take the place of a person's US\$25, at Judy Team's monthly price, and it counts toward the 10 people Judy Enterprise starts at/.test(tm.fact || '') && /Judy Team goes up to 150 people: for more, name Judy Enterprise/.test(tm.fact || '')
+        && /a Team seat can take the place of a person's US\$25, at Team's monthly price, and it counts toward the 10 people/.test(ef), where,
+        'TEAM_FACT says Judy Team goes up to 150 people and that a Team seat on a Judy Enterprise bill takes a person\'s US$25 at Team\'s monthly price, counting toward the 10; ENTERPRISE_FACT says the same (reviews F1, F5)');
       check(tm.seats?.min === 2 && tm.seats?.max === 150 && tm.gb === 5 && tm.sso?.ssoFromSeats === 5 && tm.add === 4 && tm.st === 'Javell Plan' && tm.pr === 'Sanja Plan' && /not available yet/.test(tm.fact || '') && !/Owner to/.test(tm.fact || ''), where,
         `js/plans.js: TEAM has 2 to 150 seats, 5 GB a seat, single sign-on from 5 seats and 4 storage add-ons; a Standard seat is ${tm.st}'s, a Premium seat ${tm.pr}'s; TEAM_FACT says single sign-on is not available yet`);
       // every preview note in advice.js is the plans file's previewNote after "In this preview, " (review P12)
@@ -559,10 +643,15 @@ module.exports = async function plans(h) {
       }
       // N10 a CRM-only business asks for a team plan: its CRM already has room for its team, then Judy Team, and the CRM line for a CRM business
       const ct = await ask(page, 'Which plan is for my team?'), ctx2 = ct.text.replace(/[’]/g, "'");
-      const wantT = ['Your plan, CRM & Accounting, already has room for your team: each person signs in as themselves.', TEAM.opener, TEAM.standard, TEAM.premium,
-        "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise, from 10 people, which gives each person Meet Conroy and the CRM."];
+      const wantT = ['Your plan, CRM & Accounting, already has room for your team: each person signs in as themselves, and each extra person is US$14 a month.', TEAM.opener, TEAM.standard, TEAM.premium, TEAM.noCrmCrm];
       const missT = wantT.filter(x => !ctx2.includes(x));
       check(!missT.length && !ct.card && ct.chips.includes('What does Judy Team include?'), where, missT.length ? `CRM-only "Which plan is for my team?" → missing ${missT.map(x => `"${x.slice(0, 50)}"`).join(', ')} (got "${ctx2.slice(0, 160)}")` : `CRM-only "Which plan is for my team?" → "${ctx2.split('\n')[0]}", then Judy Team and the CRM line for a CRM business`);
+      // with a number: the CRM's own total for them (the owner counted, US$14 for each extra person), never read as
+      // everyone on the US$35 (review F3), then Judy Team's totals for each seat
+      const c8 = await ask(page, 'Which plan is for my team of 8?'), c8t = c8.text.replace(/[’]/g, "'");
+      const want8 = ['Your plan, CRM & Accounting, already has room for your team: each person signs in as themselves, and each extra person is US$14 a month.', 'For 8 people (you and 7 more), that is US$35 + 7 × US$14 = US$133 a month.', TEAM.opener, TEAM.count8, TEAM.noCrmCrm];
+      const miss8 = want8.filter(x => !c8t.includes(x)), order8 = want8.every((x, i) => i === 0 || c8t.indexOf(x) > c8t.indexOf(want8[i - 1]));
+      check(!miss8.length && order8 && !c8.card, where, miss8.length || !order8 ? `CRM-only "Which plan is for my team of 8?" → ${miss8.length ? `missing ${miss8.map(x => `"${x.slice(0, 60)}"`).join(', ')}` : 'out of order'} (got "${c8t.slice(0, 200)}")` : 'CRM-only "Which plan is for my team of 8?" → the CRM\'s US$14 for each extra person and its total for 8 (US$35 + 7 × US$14 = US$133), then Judy Team\'s totals for each seat and the CRM line for a CRM business');
       const c2 = await ask(page, 'Can I sell my services online with the Storefront?');
       check(!c2.card && c2.text.includes("The CRM plan doesn't include the Storefront.") && !c2.links.some(h => /^#store/.test(h)) && !/your Storefront/i.test(c2.text), where,
         `CRM-only "Can I sell my services online with the Storefront?" → "${c2.text.split('\n')[0].slice(0, 90)}", no "your Storefront", no link to #store`);

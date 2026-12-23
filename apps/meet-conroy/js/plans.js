@@ -122,5 +122,7 @@ export const TEAM_FACT = (() => {
     + `Every ${TEAM.name} seat is on one bill, an admin invites, removes and assigns the seats, and the team shares one workspace. `
     + `${sso ? `Single sign-on is planned from ${sso} seats and is not available yet, so for now everyone signs in with their email. ` : ''}`
     + `${TEAM.name} does not include the CRM, client companies or the cloud computer for tax websites: for those, add the CRM, or choose ${ent ? `${ent.name} (from ${ent.minPeople} people)` : 'the biggest plan'}. `
+    + `${seats.max ? `${TEAM.name} goes up to ${seats.max} people: for more, name ${ent ? ent.name : 'the biggest plan'}, never a ${TEAM.name} total. ` : ''}`
+    + `${ent && ent.perPerson ? `On a ${ent.name} bill, a ${TEAM.name} seat can take the place of a person's ${US(ent.perPerson.amount)}, at ${TEAM.name}'s monthly price, and it counts toward the ${ent.minPeople} people ${ent.name} starts at. ` : ''}`
     + `${TEAM.name} ranks above the individual plans and the CRM, so for one person's feature name the smallest plan that has it, never ${TEAM.name}`;
 })();
