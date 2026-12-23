@@ -23,6 +23,7 @@ import { DEMO, fmtDate, jaToday, jmd, money as moneyIn } from '../data.js';
 import { registerNudge, setRegisterNudge, registerQuestion, registryName, planOf, planPatch, planAddExtra, NEXT_STATUS } from '../advice.js';
 import { countryName } from '../country.js';
 import * as crm from '../crm.js';
+import { hasStorefront } from '../plans.js';
 
 export const meta = { title: 'Home' };
 
@@ -149,7 +150,7 @@ function heroHTML(ctx, { eyebrow, lines, lede }) {
         <span class="ask-bar__go" aria-hidden="true">${icon('mic')}</span>
       </a>
       <div class="chips hh__chips" role="group" aria-label="Quick actions" style="--i:4">
-        ${QUICK.map(([href, ic, label]) => `<a class="chip" href="${href}">${icon(ic)}${label}</a>`).join('')}
+        ${QUICK.filter(([href]) => href !== '#store' || hasStorefront(ctx.biz)).map(([href, ic, label]) => `<a class="chip" href="${href}">${icon(ic)}${label}</a>`).join('')}
       </div>
     </div>
   </header>`;
@@ -569,7 +570,8 @@ function mountStarter(root, ctx) {
     return uniq.length ? uniq : (STARTER_PLAN[biz.stage] || STARTER_PLAN.running);
   }
   const wayFor = step => {
-    const w = STEP_WAYS.find(([re]) => re.test(step));
+    // a CRM-only business has no Storefront (the owner, 23 December 2026): its steps never lead there
+    const w = STEP_WAYS.find(([re, href]) => re.test(step) && (href !== '#store' || hasStorefront(biz)));
     if (w) return { href: w[1], label: w[2], icon: w[3] };
     return { href: `#conroy?ask=${encodeURIComponent(t('Help me with this: {step}', { step }))}`, label: 'Do it with Conroy', icon: 'chat' };
   };

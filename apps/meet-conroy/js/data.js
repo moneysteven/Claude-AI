@@ -263,8 +263,9 @@ function buildDemo() {
 
 // Everything the plan leaves open. Shown as [Owner to fill in: …] and listed in the final message.
 export const MISSING = [
-  'Meet Conroy plan names and prices',
-  'Plan usage numbers (messages, voice minutes, edit minutes, image/video allowance, credits)',
+  // the plan names and prices are decided (Teeny Plan, Javell Plan, Sanja Plan, Steven Plan, the CRM, Judy Team, Judy
+  // Enterprise: content/plans.json, the owner's answers of 23 December 2026); what the build plan leaves open stays here
+  'The images, video and 3D allowances of the individual plans (build plan item 107) and which plans have the features the build plan does not name',
   'Download limits per purchase',
   'Export link lifetime for "Download all my data" (plan says short-lived)',
   'Delivery method for purchases (Whop delivery or signed link) once the Whop sandbox is tested',

@@ -14,7 +14,8 @@
 // switch, Open another account → #welcome?account=new; Your businesses lists the current account's own), Language &
 // region (Language + Country, js/country.js openCountrySheet), and Plan: CRM & Accounting (Part C, decided 23 December
 // 2026: the business price and each extra person, from js/crm.js) with its people and monthly total when the active
-// business is CRM only (profile.kind 'crm'); other plan names stay [Owner to fill in].
+// business is CRM only (profile.kind 'crm'). The plan names are decided (content/plans.json, 23 December 2026), but the
+// preview does not know which plan another business is on, so the sample account's Plan row stays a placeholder.
 // Appearance: Language (the shared sheet), Background (colour circle, ground mode: the whole app ground changes live while
 // the finger moves; only the ground, gold and white stay), Night/Day tiles whose mini previews wear the chosen ground.
 // Security: the app PIN (js/pin.js; its sheets are js/lock.js: switch it on / off, Change PIN, Lock after, Forgot PIN?)

@@ -1,43 +1,25 @@
 {
-  "about": "Meet Conroy's plans: the one list Conroy reads when someone asks for a feature their plan may not have. Conroy quotes only what is written here and never guesses. Known today: the CRM, Judy Team and Judy Enterprise (decided by the owner on 23 December 2026) and the Storefront rules; everything marked [Owner to fill in] or [Owner to confirm] is the owner's to complete. Plan for the build: docs/ROUND-4-PLAN.md, R4.2.",
-  "howToFill": [
-    "Give each plan its name, its price and what it includes. Leave price.amount as null until the price is final: Conroy then says it doesn't have the price yet.",
-    "price.per is 'month' or 'year'. price.unit is 'account' (one price for the whole account) or 'person' (a price for each person, like a Judy Enterprise person or a Judy Team seat).",
-    "The crm row's afterCloud price and its cloud computer hours are the only cloud computer prices in this file. Conroy says them only as 'when the cloud computer opens' and never offers the cloud computer as usable today.",
-    "Other price fields (crm and enterprise rows): afterCloud is the business price from each customer's first renewal after the cloud computer opens; extra is the price of each extra person (unit 'extra person'); clientCompanies is the price for each 10 active client companies (unit '10 client companies', counting says how they are counted); addOns are extras on the same bill, each with its amount and either per ('month': every month) or lasts ('until the next bill': bought once), and onlyOnceCloudOpens: true when it cannot be bought before the cloud computer opens (available: false when it cannot be bought yet at all); extrasLimit is the monthly limit for extras (default, and the rule at the limit); perPerson is the Judy Enterprise price for each person; minPeople and maxSelfServe are the fewest people on a Judy Enterprise bill and the most who can sign up on their own; smallestBill is the smallest Judy Enterprise bill (for minPeople people).",
-    "includes lists feature ids from the features list below. A feature can be in more than one plan.",
-    "limits are written in your own words and shown exactly as written, for example \"500 messages a month\". Leave them out rather than guess.",
-    "rank puts the plans in order from the smallest (1) to the biggest. Conroy suggests the lowest-ranked plan that has the feature someone asked for.",
-    "Add or remove plans as you like: the ids plan-1 and plan-2 are only placeholders.",
-    "Never describe a plan or a price as costing nothing, in any words: the app's wording rules forbid it, and this text is shown in the app.",
-    "The Storefront rules under 'fixed' never change and are the same on every plan.",
-    "Each feature has a status. 'ready': works in the app now. 'preview-only': shown in the preview as a labelled demo (its previewNote says what doesn't work yet). 'coming': not built yet; Conroy says it isn't ready and never names a plan or price for it (realApp: true adds that it is planned for the real app). 'not-offered': on no plan. Please don't change a status yourself: the build changes it when a feature really works, and QA checks it.",
-    "'route' is where Conroy sends someone who asks for the feature (null when there is nowhere to go yet).",
-    "Features marked everyPlan (first money online, the trading guide) must be in every plan you fill in, and never get a price: the first money is never sold, and trading is never upsold.",
-    "Please put the Storefront (storefront) in every plan if you can. If you leave it out of a plan, Conroy guides people on that plan to their first money with a service or WhatsApp instead, and never tells them to buy a plan to sell.",
-    "Until a plan has its real name, Conroy never names it and the Plans screen shows it as a draft."
-  ],
+  "about": "Meet Conroy's plans: the one list Conroy reads when someone asks for a feature their plan may not have. Conroy quotes only what is written here and never guesses. Every plan has its name and price: the four individual plans (Teeny Plan, Javell Plan, Sanja Plan and Steven Plan) from the owner's build plan (names decided on 22 November 2026 and kept on 23 December 2026), and the CRM, Judy Team and Judy Enterprise (decided by the owner on 23 December 2026). Anything still marked [Owner to fill in], [Owner to confirm] or [Owner to approve] is the owner's to complete. Plan for the build: docs/ROUND-4-PLAN.md, R4.2. js/plans.js is built from this file (node tools/build_plans.js; tools/qa-plans.js checks they match).",
+  "howToFill": ["Give each plan its name, its price and what it includes. Leave price.amount as null until the price is final: Conroy then says it doesn't have the price yet.", "price.per is 'month' or 'year'. price.unit is 'account' (one price for the whole account) or 'person' (a price for each person, like a Judy Enterprise person or a Judy Team seat).", "yearly (individual plans): offered false means monthly only (no yearly price, rate or checkout); otherwise perMonth and perYear are the yearly prices in US dollars, as numbers. The rule is under 'individual'.", "allowances (individual plans) are the monthly allowances as numbers, the same as the real app's plan_allowances rows; limits say the same in the build plan's own words.", "The crm row's afterCloud price and its cloud computer hours are the only cloud computer prices in this file. Conroy says them only as 'when the cloud computer opens' and never offers the cloud computer as usable today. My Employee's hours on the cloud computer browser (Javell Plan and up) are planned for the real app, and Conroy says so whenever he names them.", "Other price fields (crm and enterprise rows): afterCloud is the business price from each customer's first renewal after the cloud computer opens; extra is the price of each extra person (unit 'extra person'); clientCompanies is the price for each 10 active client companies (unit '10 client companies', counting says how they are counted); addOns are extras on the same bill, each with its amount and either per ('month': every month) or lasts ('until the next bill': bought once), and onlyOnceCloudOpens: true when it cannot be bought before the cloud computer opens (available: false when it cannot be bought yet at all); extrasLimit is the monthly limit for extras (default, and the rule at the limit); perPerson is the Judy Enterprise price for each person; minPeople and maxSelfServe are the fewest people on a Judy Enterprise bill and the most who can sign up on their own; smallestBill is the smallest Judy Enterprise bill (for minPeople people).", "includes lists feature ids from the features list below. A feature can be in more than one plan.", "limits are written in your own words and shown exactly as written, for example \"500 messages a month\". Leave them out rather than guess.", "rank puts the plans in order from the smallest (1) to the biggest. Conroy suggests the lowest-ranked plan that has the feature someone asked for. Judy Enterprise is the biggest plan: it has the highest rank and includes every feature any other plan has (tools/qa-plans.js checks both).", "The four individual plans come from the owner's build plan (section 5.1; names: owner decision of 22 November 2026, item 25) and the real app's catalogue (supabase/migrations/20261216000200_billing_usage.sql). Change them there first, then here.", "Never describe a plan or a price as costing nothing, in any words: the app's wording rules forbid it, and this text is shown in the app.", "The Storefront rules under 'fixed' never change and are the same on every plan that has the Storefront (the four individual plans and Judy Enterprise; never the CRM).", "Each feature has a status. 'ready': works in the app now. 'preview-only': shown in the preview as a labelled demo (its previewNote says what doesn't work yet). 'coming': not built yet; Conroy always says it isn't ready yet (realApp: true adds that it is planned for the real app). Asked which plan has it, he names the smallest plan that lists it and its price in the same answer as 'it isn't ready yet', and never offers it as usable today. 'not-offered': on no plan. Please don't change a status yourself: the build changes it when a feature really works, and QA checks it.", "'route' is where Conroy sends someone who asks for the feature (null when there is nowhere to go yet).", "Features marked everyPlan (first money online, the trading guide) must be in every plan you fill in, and never get a price: the first money is never sold, and trading is never upsold.", "The Storefront (storefront) is on the four individual plans and Judy Enterprise, never on the CRM (the owner, 23 December 2026: a CRM-only business does not get the Storefront); Judy Team's features are still [Owner to confirm]. On the CRM plan the app shows no Storefront door, a #store link explains it kindly, and Conroy, when asked, says the CRM plan doesn't include it and names the plans that do, smallest first. He never tells anyone to buy a plan to make their first money.", "Until a plan has its real name, Conroy never names it.", "individual.undecided lists the features the owner has not yet placed on the four individual plans (the Vault, its private backup, more than one business and the Round 5 features; the build plan does not say). Judy Enterprise lists them because it has every feature, but that is not a decision that only Judy Enterprise has them: asked which plan has one, Conroy says 'You can use it here' with the link when the app has it (and its preview note), or that it isn't ready yet, and that which plans include it isn't set yet. He never gives the Judy Enterprise price as the way to get it.", "previewNote (preview-only features) finishes the sentence 'In this preview, …', which Conroy says after the plan answer; js/advice.js has each one in t() so it is translated, and tools/qa-plans.js checks they match."],
   "version": 1,
   "updated": "2026-12-23",
-  "status": "Draft, revised after review on 15 December 2026 (features now say ready, preview-only, coming or not-offered). Known: the CRM (US$35 a month until the cloud computer opens, then US$39; US$14 an extra person; US$20 for each 10 client companies), Judy Team (unchanged) and Judy Enterprise (US$400 + US$25 a person, 10 to 300 people), and the Storefront rules (3% seller fee, the owner's on 17 December 2026 (was 8%), plus Whop's processing fee of 2.7% + US$0.30 per payment, US$9 lowest product price). Everything else is waiting for the owner.",
+  "status": "Every plan has its name and price (23 December 2026). The four individual plans from the owner's build plan: Teeny Plan (monthly only), Javell Plan (8X), Sanja Plan (20X) and Steven Plan (60X); the CRM (US$35 a month until the cloud computer opens, then US$39; US$14 an extra person; US$20 for each 10 client companies; no Storefront), Judy Team (unchanged) and Judy Enterprise (US$400 + US$25 a person, 10 to 300 people; the biggest plan, with every feature of the other plans); and the Storefront rules (3% seller fee, the owner's on 17 December 2026 (was 8%), plus Whop's processing fee of 2.7% + US$0.30 per payment, US$9 lowest product price). Still with the owner: the images, video and 3D allowances (item 107), Judy Team's feature list, and which plans have the features the build plan does not mention.",
   "currency": "USD",
   "fixed": {
     "storefront": {
       "sellerFeePercent": 3,
       "whopProcessingFee": "2.7% + US$0.30",
       "minimumProductPriceUSD": 9,
-      "rule": "The same on every plan; only the owner changes it. Matches WHOP.feePct, WHOP.minPriceUSD and WHOP.processingFee in js/data.js (the owner set 3% on 17 December 2026; it was 8%). Whop's own processing fee (2.7% + US$0.30 per payment) comes off each sale as well; Whop sets it and can change it. Always say so next to the 3% (for example: 3% of each sale plus Whop's processing fee, 2.7% + US$0.30)."
+      "rule": "The same on every plan that has the Storefront: the four individual plans and Judy Enterprise, never on the CRM (the owner, 23 December 2026); Judy Team's features are still [Owner to confirm]. Only the owner changes it. Matches WHOP.feePct, WHOP.minPriceUSD and WHOP.processingFee in js/data.js (the owner set 3% on 17 December 2026; it was 8%). Whop's own processing fee (2.7% + US$0.30 per payment) comes off each sale as well; Whop sets it and can change it. Always say so next to the 3% (for example: 3% of each sale plus Whop's processing fee, 2.7% + US$0.30)."
     },
-    "downloads": {
-      "rule": "Downloading what you made is included on every plan and doesn't use your plan (existing app wording)."
-    }
+    "downloads": { "rule": "Downloading what you made is included on every plan and doesn't use your plan (existing app wording)." }
   },
   "features": [
     { "id": "chat", "label": "Chat with Conroy", "words": ["chat", "ask conroy", "message conroy", "aks conroy"], "status": "ready", "route": "#conroy" },
     { "id": "talk", "label": "Talk to Conroy (press the Conroy button and talk)", "words": ["talk to you", "speak to you", "voice", "press and talk", "talk to conroy", "chat by voice"], "status": "coming", "route": "#conroy", "note": "Round 4 (R4.3). The voice builder sets it to ready when its step is green. In the preview it works only where the preview offers dictation (people in the owner's Claude organization, Chrome or Edge on a computer, the Claude desktop app); elsewhere Conroy says \"Talking to Conroy isn't available for you in this preview.\"" },
     { "id": "hey-conroy", "label": "Listen for \"Hey Conroy\" while the app is open", "words": ["hey conroy", "without touching the phone", "wake word", "like siri"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the installed Meet Conroy app (docs/ROUND-4-PLAN.md R4.3). Not built." },
     { "id": "brain", "label": "Conroy's Brain (Conroy remembers your business)", "words": ["remember", "memory", "brain", "remember mi business"], "status": "ready", "route": "#brain" },
-    { "id": "build-mode", "label": "Build mode (Conroy's bigger AI for big jobs)", "words": ["build mode", "bigger ai", "smarter conroy", "deep answer"], "status": "ready", "route": "#conroy" },
+    { "id": "build-mode", "label": "Build mode (Conroy's bigger Smart model for big jobs)", "words": ["build mode", "bigger ai", "smarter conroy", "deep answer"], "status": "ready", "route": "#conroy" },
     { "id": "studio-images", "label": "Studio: images, posts and flyers", "words": ["image", "picture", "flyer", "promo", "post design", "poster", "mek a flyer"], "status": "ready", "route": "#create" },
     { "id": "studio-video", "label": "Studio: video and clips", "words": ["video", "clip", "reel", "tiktok video"], "status": "ready", "route": "#create" },
     { "id": "studio-3d", "label": "Studio: 3D", "words": ["3d", "3-d", "three d", "3d model"], "status": "ready", "route": "#create" },
@@ -47,89 +29,318 @@
     { "id": "qr", "label": "QR codes", "words": ["qr", "qr code", "scan code"], "status": "ready", "route": "#qr" },
     { "id": "smart-notes", "label": "Smart Notes", "words": ["notes", "smart notes", "voice note", "write it down"], "status": "ready", "route": "#notes" },
     { "id": "health-check", "label": "Business health check", "words": ["health check", "check my business", "how is my business doing"], "status": "ready", "route": "#health" },
-    { "id": "storefront", "label": "Storefront (sell digital products through Whop)", "words": ["storefront", "sell online", "sell e-book", "sell ebook", "whop", "payment link", "sell mi book"], "status": "preview-only", "route": "#store", "previewNote": "you can set up products, but it can’t take payments yet." },
+    { "id": "storefront", "label": "Storefront (sell digital products through Whop)", "words": ["storefront", "sell online", "sell e-book", "sell ebook", "whop", "payment link", "sell mi book"], "status": "preview-only", "route": "#store", "previewNote": "you can set up products, but it can't take payments yet." },
     { "id": "first-money", "label": "First money online (step by step to your first sale)", "words": ["first sale", "first money", "make money online", "mek money online", "how fi sell online"], "status": "coming", "route": "#first-money", "everyPlan": true, "note": "Recommended on every plan: Conroy must never present a paid plan as the way to make the first money (docs/ROUND-4-PLAN.md R4.4)." },
     { "id": "website-builder", "label": "Website builder (download your site as a ZIP)", "words": ["website", "web site", "web page", "landing page", "mek a website", "build a site"], "status": "coming", "route": "#build", "note": "Round 4 (R4.6). The builder sets it to ready when its step is green. Customers only ever hear \"I'll build you a modern website\": the method, its name and its prompts stay on the server and never appear in the app, in Conroy's answers, in downloads or in errors (docs/CHANGES-2026-12-17.md item 6)." },
     { "id": "app-builder", "label": "App planner and build prompt", "words": ["build an app", "make an app", "my own app", "mek a app", "app idea"], "status": "coming", "route": "#build?kind=app", "note": "Round 4 (R4.6). A plan, a mock-up and a build prompt, not a finished app. The builder sets it to ready when its step is green." },
     { "id": "trading-guide", "label": "Trading guide, practice and trade journal (education only)", "words": ["trading", "forex", "ic markets", "tradingview", "trade journal", "learn to trade"], "status": "coming", "route": "#trading", "everyPlan": true, "note": "Education only. Never sold or described as a way to make money." },
     { "id": "vault", "label": "Vault (your IDs and papers, locked with your key)", "words": ["vault", "end to end", "end-to-end", "encrypt", "lock my documents", "keep my id safe", "private notes"], "status": "coming", "route": "#vault", "note": "Round 4 (R4.1). The Vault builder sets it to ready when its step is green." },
     { "id": "private-backup", "label": "Private backup of your Vault", "words": ["backup", "back up my vault", "encrypted backup"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app (needs the server). Not built." },
-    { "id": "several-businesses", "label": "More than one business", "words": ["another business", "second business", "add a business", "two businesses"], "status": "ready", "route": "#welcome?add=1" },
-    { "id": "crm", "label": "CRM and accounting", "words": ["crm", "accounting", "quickbooks", "customers list", "sales team", "deals"], "status": "preview-only", "route": "#crm", "previewNote": "everything stays on this device, and the real app’s server will enforce who sees what." },
+    { "id": "several-businesses", "label": "More than one business", "words": ["another business", "second business", "add a business", "two businesses", "more than one business", "several businesses"], "status": "ready", "route": "#welcome?add=1" },
+    { "id": "crm", "label": "CRM and accounting", "words": ["crm", "accounting", "quickbooks", "customers list", "sales team", "deals"], "status": "preview-only", "route": "#crm", "previewNote": "everything stays on this device, and the real app's server will enforce who sees what." },
     { "id": "seats", "label": "People on your team (each person signs in as themselves)", "words": ["add my staff", "team member", "seat", "my workers", "employees", "extra person", "add a person"], "status": "preview-only", "route": "#crm", "previewNote": "nothing is charged; billing runs in the real app." },
-    { "id": "ai-browser", "label": "AI browser (Conroy uses websites with you)", "words": ["browser", "ai browser", "go on a website for me", "browse", "use the internet for me"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app. Not built anywhere yet." },
-    { "id": "cloud-computer", "label": "Conroy's cloud computer", "words": ["cloud computer", "conroy's computer", "your computer", "computer for me", "tax website"], "status": "coming", "route": null, "realApp": true, "note": "Decided 23 December 2026 (decision 11 a): it belongs to the CRM, with 3 hours a month for the business and 5 more for each 10 client companies once it opens, and 10 more hours for US$15. The person signs in, uploads and presses Submit; Conroy never signs in, submits or pays. Provider: Browserbase first, Anchor second; nothing is opened or bought until the owner approves. Until it opens, Conroy says it isn't ready and offers no hours. CRM & Accounting shows only a labelled picture of it (\"The cloud computer runs in the real app.\")." },
+    { "id": "ai-browser", "label": "Cloud computer browser for My Employee (it uses websites for your business)", "words": ["cloud computer browser", "my employee browser", "my employee", "browser", "ai browser", "go on a website for me", "browse", "use the internet for me"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app; not built anywhere yet. On Javell Plan (8 hours a month of My Employee live work), Sanja Plan (30), Steven Plan (60) and Judy Enterprise (build plan 5.1). Asked which plan has it, Conroy names Javell Plan and its price and says it isn't ready yet." },
+    { "id": "cloud-computer", "label": "Conroy's cloud computer", "words": ["cloud computer", "conroy's computer", "your computer", "computer for me", "tax website"], "status": "coming", "route": null, "realApp": true, "note": "Decided 23 December 2026 (decision 11 a): it belongs to the CRM, with 3 hours a month for the business and 5 more for each 10 client companies once it opens, and 10 more hours for US$15. The person signs in, uploads and presses Submit; Conroy never signs in, submits or pays. Provider: Browserbase, on the owner's own account (the owner, 23 December 2026); the preview names no provider to customers, and the build opens or buys nothing. Until it opens, Conroy says it isn't ready and offers no hours. CRM & Accounting shows only a labelled picture of it (\"The cloud computer runs in the real app.\")." },
     { "id": "client-companies", "label": "Client companies (a folder, filing calendar and checklists for each company you keep books for)", "words": ["client companies", "my clients' books", "keep books for other companies", "bookkeeper", "accounting firm"], "status": "coming", "route": null, "realApp": true, "note": "Priced in the crm row (US$20 a month for each 10 active client companies). Not sold until client companies inside one firm account and filing packs are built (pricing paper 1.4)." },
     { "id": "trade-watch", "label": "Conroy watching or placing trades", "words": ["watch my trades", "trade for me", "place trades", "place a trade", "copy trades", "bot trade", "trade fi mi"], "status": "not-offered", "route": null, "note": "Not offered on any plan. Placing or managing trades for people needs a licence Meet Conroy doesn't hold; waiting for the owner's lawyer (docs/ROUND-4-PLAN.md R4.5). Conroy answers: \"That isn't available\" and shows the safe do-it-yourself path." },
-    {"id": "run-my-business", "label": "Run my business (the owner's desk: this week, hand-offs, departments, results)", "words": ["run my business", "run the business", "my desk", "owner's desk"], "status": "preview-only", "route": "#run", "previewNote": "sample data only; nothing is connected.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "week-check", "label": "Check my week (where the hours went, and the hand-off list)", "words": ["check my week", "where did my week go", "where my time goes", "time check"], "status": "preview-only", "route": "#run?view=week", "previewNote": "the sample week, or a week you type; calendars connect in the real app.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "handoffs-board", "label": "Hand-offs board", "words": ["hand-offs", "hand offs", "jobs to pass on", "delegate"], "status": "preview-only", "route": "#run?view=board", "previewNote": "kept on this device.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "next-week-plan", "label": "Plan my next week (it feeds Daily Target)", "words": ["plan my next week", "plan my week", "next week"], "status": "preview-only", "route": "#run?view=next", "previewNote": "\"Book my week\" is in the real app.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "show-me-once", "label": "Show me once (a guide from a Smart Note or typed steps)", "words": ["show me once", "make a guide", "guide", "how-to for staff"], "status": "preview-only", "route": "#run?view=guide", "previewNote": "a Quick guide made on this device.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "give-to-conroy", "label": "Give it to Conroy (When this happens card and a test run)", "words": ["give it to conroy", "handle it for me", "hand this to conroy"], "status": "preview-only", "route": "#run?view=board", "previewNote": "the test run sends nothing; turning it on is in the real app.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "give-to-person", "label": "Give it to a person (a task with the guide)", "words": ["give it to a person", "assign", "give to staff"], "status": "preview-only", "route": "#run?view=board", "previewNote": "a task in the preview's CRM on this device.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "business-profile", "label": "Your business (a tab in Conroy's Brain)", "words": ["business profile", "company profile", "your business"], "status": "preview-only", "route": "#brain?tab=business", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "departments", "label": "Departments with ready jobs and guides", "words": ["departments", "customer service", "sales team", "operations", "human resources"], "status": "preview-only", "route": "#run?view=dept", "previewNote": "sample results; ready jobs open Conroy's question card.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "weekly-results", "label": "This week's results (Friday)", "words": ["this week's results", "friday results", "hours given back"], "status": "preview-only", "route": "#run?view=friday", "previewNote": "sample results.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "numbers-page", "label": "The numbers page (Insights)", "words": ["numbers", "insights", "kpi", "how am i doing"], "status": "preview-only", "route": "#run?view=numbers", "previewNote": "sample numbers.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "month-quarter", "label": "Month check and quarter report", "words": ["month check", "quarter report", "month end"], "status": "preview-only", "route": "#run", "previewNote": "sample PDFs.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
-    {"id": "calendar_connect", "label": "Connect your calendar", "words": ["connect my calendar", "google calendar", "outlook calendar", "book my week"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it."},
-    {"id": "gmail_inbox", "label": "Sort my connected inbox", "words": ["sort my inbox", "gmail", "outlook inbox", "connect my email"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it."},
-    {"id": "video_research", "label": "Search video platforms for your next video idea", "words": ["video research", "what's working in my field", "trending videos"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it."},
-    {"id": "team_checkin", "label": "Team check-in (open and opt-in)", "words": ["team check-in", "staff survey", "how is my team"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it. The preview shows sample themes only, labelled Sample and Preview."}
+    { "id": "run-my-business", "label": "Run my business (the owner's desk: this week, hand-offs, departments, results)", "words": ["run my business", "run the business", "my desk", "owner's desk"], "status": "preview-only", "route": "#run", "previewNote": "it uses sample data only, and nothing is connected.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "week-check", "label": "Check my week (where the hours went, and the hand-off list)", "words": ["check my week", "where did my week go", "where my time goes", "time check"], "status": "preview-only", "route": "#run?view=week", "previewNote": "it uses the sample week or a week you type; calendars connect in the real app.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "handoffs-board", "label": "Hand-offs board", "words": ["hand-offs", "hand offs", "jobs to pass on", "delegate"], "status": "preview-only", "route": "#run?view=board", "previewNote": "the board is kept on this device.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "next-week-plan", "label": "Plan my next week (it feeds Daily Target)", "words": ["plan my next week", "plan my week", "next week"], "status": "preview-only", "route": "#run?view=next", "previewNote": "“Book my week” waits for the real app.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "show-me-once", "label": "Show me once (a guide from a Smart Note or typed steps)", "words": ["show me once", "make a guide", "guide", "how-to for staff"], "status": "preview-only", "route": "#run?view=guide", "previewNote": "the Quick guide is made on this device.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "give-to-conroy", "label": "Give it to Conroy (When this happens card and a test run)", "words": ["give it to conroy", "handle it for me", "hand this to conroy"], "status": "preview-only", "route": "#run?view=board", "previewNote": "the test run sends nothing; turning it on is in the real app.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "give-to-person", "label": "Give it to a person (a task with the guide)", "words": ["give it to a person", "assign", "give to staff"], "status": "preview-only", "route": "#run?view=board", "previewNote": "the task goes into the CRM on this device.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "business-profile", "label": "Your business (a tab in Conroy's Brain)", "words": ["business profile", "company profile", "your business"], "status": "preview-only", "route": "#brain?tab=business", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "departments", "label": "Departments with ready jobs and guides", "words": ["departments", "customer service", "sales team", "operations", "human resources"], "status": "preview-only", "route": "#run?view=dept", "previewNote": "the results are a sample, and ready jobs open Conroy's question card.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "weekly-results", "label": "This week's results (Friday)", "words": ["this week's results", "friday results", "hours given back"], "status": "preview-only", "route": "#run?view=friday", "previewNote": "the results are a sample.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "numbers-page", "label": "The numbers page (Insights)", "words": ["numbers", "insights", "kpi", "how am i doing"], "status": "preview-only", "route": "#run?view=numbers", "previewNote": "the numbers are a sample.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "month-quarter", "label": "Month check and quarter report", "words": ["month check", "quarter report", "month end"], "status": "preview-only", "route": "#run", "previewNote": "the PDFs are samples.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected." },
+    { "id": "calendar_connect", "label": "Connect your calendar", "words": ["connect my calendar", "google calendar", "outlook calendar", "book my week"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it." },
+    { "id": "gmail_inbox", "label": "Sort my connected inbox", "words": ["sort my inbox", "gmail", "outlook inbox", "connect my email"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it." },
+    { "id": "video_research", "label": "Search video platforms for your next video idea", "words": ["video research", "what's working in my field", "trending videos"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it." },
+    { "id": "team_checkin", "label": "Team check-in (open and opt-in)", "words": ["team check-in", "staff survey", "how is my team"], "status": "coming", "route": null, "realApp": true, "note": "A real-app item (business-os.md 5.2): needs a connection the preview does not have. Switched off until the owner approves it. The preview shows sample themes only, labelled Sample and Preview." }
   ],
+  "individual": {
+    "source": "The owner's build plan (docs/spec/claude-build-prompt-v2.md in the real app: section 5 and 5.1, plan names of 22 November 2026 item 25, credits and Teeny Plan add-ons items 33 to 37) and the real app's catalogue (supabase/migrations/20261216000200_billing_usage.sql: the plans rows and plan_allowances).",
+    "yearlyOffPerMonthUSD": 5,
+    "undecided": ["vault", "private-backup", "several-businesses", "run-my-business", "week-check", "handoffs-board", "next-week-plan", "show-me-once", "give-to-conroy", "give-to-person", "business-profile", "departments", "weekly-results", "numbers-page", "month-quarter", "calendar_connect", "gmail_inbox", "video_research", "team_checkin"],
+    "undecidedRule": "The owner has not yet said which individual plans have these (each individual plan's ownerToFill: the Vault, its private backup, more than one business and the Round 5 features). Judy Enterprise has every feature, so it lists them; Conroy never says they come only with Judy Enterprise.",
+    "yearlyRule": "Monthly and yearly for Javell Plan, Sanja Plan and Steven Plan: yearly is advertised as US$5 off per month and billed as (monthly price - 5) x 12 in one yearly payment. Teeny Plan is monthly only: no yearly price, no yearly rate and no yearly checkout.",
+    "xRule": "X counts messages and build messages on a 100-message unit: 8X is 800 messages, 20X is 2,000 and 60X is 6,000, not 8, 20 or 60 times every other allowance. Teeny Plan has 400 messages and no X label. Other allowances are numbers, not multiples.",
+    "paceRule": "At most 12% of each monthly allowance in any 5 hours and 35% in a week (messages: Teeny Plan 48 / 140, Javell Plan 96 / 280, Sanja Plan 240 / 700, Steven Plan 720 / 2,100).",
+    "rollover": "Unused allowance does not roll over.",
+    "storageAddOns": [
+      { "gb": 50, "amount": 2, "currency": "USD", "per": "month" },
+      { "gb": 200, "amount": 4, "currency": "USD", "per": "month" },
+      { "gb": 500, "amount": 8, "currency": "USD", "per": "month" },
+      { "gb": 1000, "amount": 16, "currency": "USD", "per": "month" }
+    ],
+    "credits": {
+      "packs": [
+        { "amount": 3, "credits": 100 },
+        { "amount": 8, "credits": 300 },
+        { "amount": 25, "credits": 1000 },
+        { "amount": 50, "credits": 2000 },
+        { "amount": 100, "credits": 4000 }
+      ],
+      "rule": "Extra Usage credits are spent only on the metered features already in the customer's plan; credits never unlock a feature the plan does not have. They last 12 months from purchase, work only with an active paid plan, keep their end date when the customer subscribes again, and are lost when the account is deleted. Reminders go out 30 and 7 days before they end. No refunds except where the law requires (items 25, 33, 36 and 37, approved by the owner on 23 November 2026)."
+    }
+  },
   "plans": [
     {
-      "id": "plan-1",
+      "id": "teeny",
       "rank": 1,
-      "name": "[Owner to fill in: plan name]",
-      "price": { "amount": null, "currency": "USD", "per": null, "unit": null },
-      "blurb": "[Owner to fill in: one line, what this plan is for]",
-      "includes": [],
-      "limits": {},
-      "ownerToFill": ["name", "price (amount, month or year, per account or per person)", "blurb", "includes (pick feature ids)", "limits (for example how much AI use is included)"]
-    },
-    {
-      "id": "plan-2",
-      "rank": 2,
-      "name": "[Owner to fill in: plan name]",
-      "price": { "amount": null, "currency": "USD", "per": null, "unit": null },
-      "blurb": "[Owner to fill in: one line, what this plan is for]",
-      "includes": [],
-      "limits": {},
-      "ownerToFill": ["name", "price (amount, month or year, per account or per person)", "blurb", "includes (pick feature ids)", "limits"]
-    },
-    {
-      "id": "plan-browser",
-      "rank": 3,
-      "name": "[Owner to confirm: Java plan]",
-      "price": { "amount": null, "currency": "USD", "per": null, "unit": null },
-      "blurb": "[Owner to fill in: one line, what this plan is for]",
-      "includes": ["ai-browser"],
-      "limits": {},
-      "ownerToFill": [
-        "name: the owner dictated \"Java plan\"; confirm the real name (dictation may have changed it)",
-        "price (amount, month or year, per account or per person)",
-        "blurb",
-        "includes: the other features of this plan",
-        "limits (for example hours of cloud computer use)"
+      "name": "Teeny Plan",
+      "family": "individual",
+      "price": { "amount": 25, "currency": "USD", "per": "month", "unit": "account" },
+      "yearly": {
+        "offered": false,
+        "rule": "Monthly only (build plan 5.1): do not show a yearly price, a yearly rate or a yearly checkout"
+      },
+      "x": null,
+      "blurb": "For one business owner getting started: Conroy, the Studio, the Storefront and the business tools, with 400 messages a month. Monthly only",
+      "includes": ["chat", "talk", "hey-conroy", "brain", "build-mode", "studio-images", "studio-video", "studio-3d", "autopost", "invoices", "business-card", "qr", "smart-notes", "health-check", "storefront", "first-money", "website-builder", "app-builder", "trading-guide"],
+      "allowances": {
+        "messages": 400,
+        "myEmployeeHours": 0,
+        "voiceMinutes": 90,
+        "imagesStandard": 225,
+        "videoSecondsStandard": 55,
+        "models3d": 3,
+        "editMinutes": 30,
+        "xPosts": 20,
+        "leads": 10,
+        "leadsWithSample": 0,
+        "storageGB": 5
+      },
+      "limits": {
+        "messages": "400 messages a month (up to 48 every 5 hours and 140 a week; about 13 a day if you spread them out)",
+        "myEmployee": "My Employee drafts included; live work unlocks on Javell Plan",
+        "voice": "90 voice minutes a month (about 3 a day if spread)",
+        "images": "225 standard images a month [Owner to approve: item 107 allowances]",
+        "video": "55 seconds of standard video a month [Owner to approve: item 107 allowances]",
+        "models3d": "3 3D renders a month [Owner to approve: item 107 allowances]",
+        "editing": "30 source minutes of Assistive Personal Video Edition a month",
+        "xPosts": "20 plain X posts a month (posts without a link)",
+        "leads": "10 leads a month as a taste, with no samples",
+        "storage": "5 GB of account storage (Smart Notes and the business tools use none of the allowances)",
+        "rollover": "Unused allowance does not roll over"
+      },
+      "addOns": [
+        {
+          "id": "my-employee-starter",
+          "label": "My Employee Starter (4 hours of live work)",
+          "amount": 15,
+          "currency": "USD",
+          "per": "month",
+          "grants": { "myEmployeeMinutes": 240 }
+        },
+        {
+          "id": "voice-plus",
+          "label": "Voice Plus (60 more voice minutes)",
+          "amount": 7,
+          "currency": "USD",
+          "per": "month",
+          "grants": { "voiceMinutes": 60 }
+        },
+        {
+          "id": "video-plus",
+          "label": "Video Plus (30 more seconds of video)",
+          "amount": 6,
+          "currency": "USD",
+          "per": "month",
+          "grants": { "videoSecondsStandard": 30 }
+        },
+        {
+          "id": "images-plus",
+          "label": "Images Plus (100 more images)",
+          "amount": 3,
+          "currency": "USD",
+          "per": "month",
+          "grants": { "imagesStandard": 100 },
+          "ownerToFill": "[Owner to approve: item 107 allowances]"
+        }
       ],
-      "notes": "The plan with the browser option (owner, round 4). The feature it lists so far is 'coming' (not built), so Conroy names no plan or price for it until it works. It never includes trade-watch: Conroy does not watch or place trades on any plan. The cloud computer belongs to the CRM (decided 23 December 2026, decision 11 a): an individual plan holder who files for their own business adds the CRM."
+      "addOnsRule": "One of each, no stacking, on the same monthly bill (items 34 and 37, approved by the owner on 23 November 2026). Each grants is what the add-on adds every month, the same as the real app's add_on_catalogue grants (Images Plus: 100 more standard images, 225 to 325, build plan 5.4, still [Owner to approve: item 107 allowances]). When the add-ons reach suggestUpgradeAtUSD a month, Conroy mentions Javell Plan once.",
+      "suggestUpgradeAtUSD": 25,
+      "billing": "Monthly in US dollars through Whop (monthly only)",
+      "status": "decided",
+      "decided": "2026-11-22",
+      "ownerToFill": ["[Owner to fill in: whether this plan also has the Vault, the private backup of the Vault, more than one business and the Round 5 features (Run my business and the rest); the build plan does not say]", "[Owner to approve: item 107 allowances (images, video and 3D)]"],
+      "notes": "Teeny is T-e-e-n-y (the owner's spelling, 22 November 2026, item 25); the owner's 23 December message said \"Teenie\" and \"the plan names stay the same\", so it stays Teeny Plan. Matches the real app's plans row 'teeny' (2500 cents a month, no yearly price)."
+    },
+    {
+      "id": "javell",
+      "rank": 2,
+      "name": "Javell Plan",
+      "family": "individual",
+      "price": { "amount": 50, "currency": "USD", "per": "month", "unit": "account" },
+      "yearly": { "offered": true, "perMonth": 45, "perYear": 540 },
+      "x": "8X",
+      "blurb": "Everything in Teeny Plan, with 800 messages a month (8X) and My Employee live work on the cloud computer browser (8 hours a month, planned for the real app)",
+      "includes": ["chat", "talk", "hey-conroy", "brain", "build-mode", "studio-images", "studio-video", "studio-3d", "autopost", "invoices", "business-card", "qr", "smart-notes", "health-check", "storefront", "first-money", "website-builder", "app-builder", "trading-guide", "ai-browser"],
+      "allowances": {
+        "messages": 800,
+        "myEmployeeHours": 8,
+        "voiceMinutes": 150,
+        "imagesStandard": 320,
+        "videoSecondsStandard": 85,
+        "models3d": 3,
+        "editMinutes": 50,
+        "xPosts": 20,
+        "leads": 30,
+        "leadsWithSample": 5,
+        "storageGB": 5
+      },
+      "limits": {
+        "messages": "800 messages a month (8X; up to 96 every 5 hours and 280 a week; about 27 a day if you spread them out)",
+        "myEmployee": "My Employee live work unlocked: 8 hours a month on the cloud computer browser (planned for the real app); the owner can rename their bot",
+        "voice": "150 voice minutes a month",
+        "images": "320 standard images a month [Owner to approve: item 107 allowances]",
+        "video": "85 seconds of standard video a month [Owner to approve: item 107 allowances]",
+        "models3d": "3 3D renders a month [Owner to approve: item 107 allowances]",
+        "editing": "50 source minutes of Assistive Personal Video Edition a month",
+        "xPosts": "20 plain X posts a month (posts without a link)",
+        "leads": "30 leads a month, 5 of them with a sample",
+        "storage": "5 GB of account storage (Smart Notes and the business tools use none of the allowances)",
+        "rollover": "Unused allowance does not roll over"
+      },
+      "billing": "Monthly in US dollars through Whop, or yearly at US$5 off each month",
+      "status": "decided",
+      "decided": "2026-11-22",
+      "ownerToFill": ["[Owner to fill in: whether this plan also has the Vault, the private backup of the Vault, more than one business and the Round 5 features (Run my business and the rest); the build plan does not say]", "[Owner to approve: item 107 allowances (images, video and 3D)]"],
+      "notes": "The plan with the browser option (owner, round 4): My Employee's live work on the cloud computer browser unlocks here (build plan 5.1, 'Unlocked, 8 hours'). The owner's 23 December message names it Javell plan; the preview's placeholder for it is gone. The browser (feature ai-browser) is 'coming': Conroy names this plan and its price when asked and always says it isn't ready yet. It never includes trade-watch: Conroy does not watch or place trades on any plan. The cloud computer for tax websites belongs to the CRM (decided 23 December 2026, decision 11 a). Matches the real app's plans row 'javell' (5000 cents a month, 54000 a year, 8X)."
+    },
+    {
+      "id": "sanja",
+      "rank": 3,
+      "name": "Sanja Plan",
+      "family": "individual",
+      "price": { "amount": 110, "currency": "USD", "per": "month", "unit": "account" },
+      "yearly": { "offered": true, "perMonth": 105, "perYear": 1260 },
+      "x": "20X",
+      "blurb": "Everything in Javell Plan, with 2,000 messages a month (20X), 30 My Employee hours a month (planned for the real app) and early access to new drops",
+      "includes": ["chat", "talk", "hey-conroy", "brain", "build-mode", "studio-images", "studio-video", "studio-3d", "autopost", "invoices", "business-card", "qr", "smart-notes", "health-check", "storefront", "first-money", "website-builder", "app-builder", "trading-guide", "ai-browser"],
+      "allowances": {
+        "messages": 2000,
+        "myEmployeeHours": 30,
+        "voiceMinutes": 240,
+        "imagesStandard": 680,
+        "videoSecondsStandard": 200,
+        "models3d": 11,
+        "editMinutes": 120,
+        "xPosts": 20,
+        "leads": 100,
+        "leadsWithSample": 25,
+        "storageGB": 5
+      },
+      "limits": {
+        "messages": "2,000 messages a month (20X; up to 240 every 5 hours and 700 a week; about 67 a day if you spread them out)",
+        "myEmployee": "30 hours a month of My Employee live work on the cloud computer browser (planned for the real app)",
+        "voice": "240 voice minutes a month",
+        "images": "680 standard images a month [Owner to approve: item 107 allowances]",
+        "video": "200 seconds of standard video a month [Owner to approve: item 107 allowances]",
+        "models3d": "11 3D renders a month [Owner to approve: item 107 allowances]",
+        "editing": "120 source minutes of Assistive Personal Video Edition a month",
+        "xPosts": "20 plain X posts a month (posts without a link)",
+        "leads": "100 leads a month, 25 of them with a sample",
+        "earlyAccess": "Early access to new drops",
+        "storage": "5 GB of account storage (Smart Notes and the business tools use none of the allowances)",
+        "rollover": "Unused allowance does not roll over"
+      },
+      "billing": "Monthly in US dollars through Whop, or yearly at US$5 off each month",
+      "status": "decided",
+      "decided": "2026-11-22",
+      "ownerToFill": ["[Owner to fill in: whether this plan also has the Vault, the private backup of the Vault, more than one business and the Round 5 features (Run my business and the rest); the build plan does not say]", "[Owner to approve: item 107 allowances (images, video and 3D)]"],
+      "notes": "Sanja is S-a-n-j-a (the owner's spelling, 22 November 2026, item 25); the owner's 23 December message said \"Saundra\" and \"the plan names stay the same\", so it stays Sanja Plan. Matches the real app's plans row 'sanja' (11000 cents a month, 126000 a year, 20X, early access)."
+    },
+    {
+      "id": "steven",
+      "rank": 4,
+      "name": "Steven Plan",
+      "family": "individual",
+      "price": { "amount": 230, "currency": "USD", "per": "month", "unit": "account" },
+      "yearly": { "offered": true, "perMonth": 225, "perYear": 2700 },
+      "x": "60X",
+      "blurb": "Everything in Sanja Plan, with 6,000 messages a month (60X), 60 My Employee hours a month (planned for the real app) and the highest limits of the individual plans",
+      "includes": ["chat", "talk", "hey-conroy", "brain", "build-mode", "studio-images", "studio-video", "studio-3d", "autopost", "invoices", "business-card", "qr", "smart-notes", "health-check", "storefront", "first-money", "website-builder", "app-builder", "trading-guide", "ai-browser"],
+      "allowances": {
+        "messages": 6000,
+        "myEmployeeHours": 60,
+        "voiceMinutes": 420,
+        "imagesStandard": 1400,
+        "videoSecondsStandard": 400,
+        "models3d": 22,
+        "editMinutes": 200,
+        "xPosts": 20,
+        "leads": 300,
+        "leadsWithSample": 100,
+        "storageGB": 5
+      },
+      "limits": {
+        "messages": "6,000 messages a month (60X; up to 720 every 5 hours and 2,100 a week; about 200 a day if you spread them out)",
+        "myEmployee": "60 hours a month of My Employee live work on the cloud computer browser (planned for the real app)",
+        "voice": "420 voice minutes a month",
+        "images": "1,400 standard images a month [Owner to approve: item 107 allowances]",
+        "video": "400 seconds of standard video a month [Owner to approve: item 107 allowances]",
+        "models3d": "22 3D renders a month [Owner to approve: item 107 allowances]",
+        "editing": "200 source minutes of Assistive Personal Video Edition a month (4K counts as 2 edit minutes a minute)",
+        "xPosts": "20 plain X posts a month (posts without a link)",
+        "leads": "300 leads a month, 100 of them with a sample",
+        "earlyAccess": "Early access to new drops",
+        "storage": "5 GB of account storage (Smart Notes and the business tools use none of the allowances)",
+        "rollover": "Unused allowance does not roll over"
+      },
+      "billing": "Monthly in US dollars through Whop, or yearly at US$5 off each month",
+      "status": "decided",
+      "decided": "2026-11-22",
+      "ownerToFill": ["[Owner to fill in: whether this plan also has the Vault, the private backup of the Vault, more than one business and the Round 5 features (Run my business and the rest); the build plan does not say]", "[Owner to approve: item 107 allowances (images, video and 3D)]"],
+      "notes": "Matches the real app's plans row 'steven' (23000 cents a month, 270000 a year, 60X, early access)."
     },
     {
       "id": "crm",
-      "rank": 4,
+      "rank": 5,
       "name": "CRM & Accounting",
       "price": { "amount": 35, "currency": "USD", "per": "month", "unit": "account" },
-      "afterCloud": { "amount": 39, "currency": "USD", "per": "month", "unit": "account", "when": "From each customer's first renewal after the cloud computer opens, with 30 days' notice" },
+      "afterCloud": {
+        "amount": 39,
+        "currency": "USD",
+        "per": "month",
+        "unit": "account",
+        "when": "From each customer's first renewal after the cloud computer opens, with 30 days' notice"
+      },
       "extra": { "amount": 14, "currency": "USD", "per": "month", "unit": "extra person" },
-      "clientCompanies": { "amount": 20, "currency": "USD", "per": "month", "unit": "10 client companies", "counting": "active client companies, rounded up to tens" },
+      "clientCompanies": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "unit": "10 client companies",
+        "counting": "active client companies, rounded up to tens"
+      },
       "addOns": [
-        { "id": "questions-200", "label": "200 more Smart assistant questions", "amount": 16, "currency": "USD", "lasts": "until the next bill" },
+        {
+          "id": "questions-200",
+          "label": "200 more Smart assistant questions",
+          "amount": 16,
+          "currency": "USD",
+          "lasts": "until the next bill"
+        },
         { "id": "storage-10gb", "label": "10 GB more storage", "amount": 5, "currency": "USD", "per": "month" },
-        { "id": "cloud-hours-10", "label": "10 more cloud computer hours", "amount": 15, "currency": "USD", "lasts": "until the next bill", "onlyOnceCloudOpens": true }
+        {
+          "id": "cloud-hours-10",
+          "label": "10 more cloud computer hours",
+          "amount": 15,
+          "currency": "USD",
+          "lasts": "until the next bill",
+          "onlyOnceCloudOpens": true
+        }
       ],
-      "extrasLimit": { "default": 50, "currency": "USD", "per": "month", "rule": "Nothing is bought past it; the owner can change it" },
+      "extrasLimit": {
+        "default": 50,
+        "currency": "USD",
+        "per": "month",
+        "rule": "Nothing is bought past it; the owner can change it"
+      },
       "blurb": "For your whole business: you and as many departments as you need, with each extra person at US$14 a month",
       "includes": ["crm", "seats", "invoices", "client-companies", "cloud-computer", "first-money", "trading-guide"],
       "limits": {
@@ -141,12 +352,13 @@
       "billing": "Monthly, in US dollars, through Whop. The owner is the first person, included in the business price. Places waiting for a name are not billed.",
       "status": "decided",
       "decided": "2026-12-23",
-      "ownerToFill": ["[Owner to confirm: whether a CRM-only business also gets the Storefront (this file asks for it on every plan)]"],
-      "notes": "Decided 23 December 2026 (docs/design-2026-12-23/pricing-crm-enterprise.md, Owner's decision). Matches js/crm.js and CRM_FACT in js/advice.js. The cloud computer and client company folders are 'coming'."
+      "ownerToFill": [],
+      "notes": "Decided 23 December 2026 (docs/design-2026-12-23/pricing-crm-enterprise.md, Owner's decision). Matches js/crm.js and CRM_FACT in js/advice.js. The cloud computer and client company folders are 'coming'. No Storefront: the owner, 23 December 2026, \"No the CRM doesn't get a storefront\" (docs/OWNER-ANSWERS-2026-12-23-plans-storefront-browserbase.md). A CRM-only business has no Storefront door, route or card; #store explains it kindly and names the plans that have it.",
+      "storefront": false
     },
     {
       "id": "judy-team",
-      "rank": 5,
+      "rank": 6,
       "name": "Judy Team",
       "price": { "amount": 50, "currency": "USD", "per": "month", "unit": "person" },
       "priceOptions": [
@@ -162,7 +374,7 @@
     },
     {
       "id": "enterprise",
-      "rank": 6,
+      "rank": 7,
       "name": "Judy Enterprise",
       "price": { "amount": 400, "currency": "USD", "per": "month", "unit": "account" },
       "perPerson": { "amount": 25, "currency": "USD", "per": "month", "unit": "person" },
@@ -175,16 +387,25 @@
       "teamSeats": "On a Judy Enterprise bill, a Judy Team seat (US$50 or US$110 a month, Team's monthly price) can take the place of a person's US$25 and counts toward the 10",
       "singleSignOn": "Inside the organisation fee once an identity provider is chosen and approved; not available yet",
       "addOns": [
-        { "id": "directory-sync", "label": "Directory sync (people added and removed from your own staff directory)", "amount": 250, "currency": "USD", "per": "month", "available": false, "rule": "Only once an identity provider is chosen and approved" }
+        {
+          "id": "directory-sync",
+          "label": "Directory sync (people added and removed from your own staff directory)",
+          "amount": 250,
+          "currency": "USD",
+          "per": "month",
+          "available": false,
+          "rule": "Only once an identity provider is chosen and approved"
+        }
       ],
-      "blurb": "All of Meet Conroy and the CRM for organisations of 10 to 300 people, with shared use and spend limits",
+      "blurb": "The biggest plan: for organisations that want every feature of the other plans inside their organisation. Each person gets Meet Conroy and the CRM, with one shared usage wallet, for 10 to 300 people",
       "includes": ["chat", "talk", "hey-conroy", "brain", "build-mode", "studio-images", "studio-video", "studio-3d", "autopost", "invoices", "business-card", "qr", "smart-notes", "health-check", "storefront", "first-money", "website-builder", "app-builder", "trading-guide", "vault", "private-backup", "several-businesses", "crm", "seats", "ai-browser", "cloud-computer", "client-companies", "run-my-business", "week-check", "handoffs-board", "next-week-plan", "show-me-once", "give-to-conroy", "give-to-person", "business-profile", "departments", "weekly-results", "numbers-page", "month-quarter", "calendar_connect", "gmail_inbox", "video_research", "team_checkin"],
       "limits": { "people": "10 to 300 people self-serve; above 300, talk to us first", "storage": "5 GB for each person" },
       "billing": "Monthly in US dollars through Whop (one charge, or one invoice in the organisation's name); yearly by invoice as above",
       "status": "decided",
       "decided": "2026-12-23",
       "ownerToFill": ["[Owner to confirm: client companies on a Judy Enterprise bill, US$20 for each 10 as in the CRM (pricing paper 3.2)]"],
-      "notes": "Decided 23 December 2026. Replaces the 12 December Judy Enterprise price (US$25 for each person with no organisation fee) and plan v2's Core Medium, Core Large and Per User (retired). Matches ENTERPRISE_FACT in js/advice.js."
+      "notes": "Decided 23 December 2026. Replaces the 12 December Judy Enterprise price (US$25 for each person with no organisation fee) and plan v2's Core Medium, Core Large and Per User (retired). Matches ENTERPRISE_FACT in js/advice.js. The biggest plan (the owner, 23 December 2026: \"Judy enterprise is the biggest growth on all the plan, this is for companies that want to use the feature that we have on the other plans but want to put it into their organ\"): it includes every feature any other plan has.",
+      "biggest": true
     }
   ]
 }

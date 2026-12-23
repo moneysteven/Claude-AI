@@ -30,6 +30,7 @@ import { normHex, contrast, ensureContrast, mix, textOn, luminance, hexToOklch, 
 import * as business from './business.js';
 import { palette, docStyle } from './house-style.js';
 import { t } from './i18n.js';
+import { hasStorefront } from './plans.js';
 
 /* ------------------------------------------------------------------ the choices */
 export const DOT_SHAPES = [
@@ -216,7 +217,8 @@ export function payload(kind, f = {}) {
       return { value: contactCard(f), opens: t('Saves {name} to their contacts', { name: trim(f.name) || trim(f.org) }) };
     }
     case 'payment': {
-      const v = url(f.pay); if (!v) return { error: t('Paste a payment link first. You can make one in your Storefront.') };
+      // a CRM-only business has no Storefront (the owner, 23 December 2026)
+      const v = url(f.pay); if (!v) return { error: hasStorefront(business.active()) ? t('Paste a payment link first. You can make one in your Storefront.') : t('Paste a payment link first.') };
       return { value: v, opens: t('Opens the payment page at {site}', { site: host(v).split('/')[0] }) };
     }
     default: {

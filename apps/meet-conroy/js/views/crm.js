@@ -722,6 +722,8 @@ function mountMain(root, ctx) {
       ['receipt', t('Save the filing receipt back to the CRM')],
     ];
   };
+  // The cloud computer's provider is the owner's choice (23 December 2026: "I'm using browserbase for the cloud computer",
+  // docs/OWNER-ANSWERS-2026-12-23-plans-storefront-browserbase.md). Customers never see a provider's name: this screen names none.
   function renderCloud(el) {
     const ci = info(), site = ci.tax, host = site ? hostOf(site.url) : '';
     const steps = STEPS(), doneN = steps.filter(([id]) => org.filing[id]).length;
@@ -753,7 +755,6 @@ function mountMain(root, ctx) {
           </ul>
           ${crm.cloudOpen() ? '' : `<p class="crm-cc__plan">${esc(t('When the cloud computer opens, your plan includes 3 hours a month, shared by your team, and each 10 client companies add 5 more. 10 more hours: {price}.', { price: data.usd(crm.HOURS_PACK_USD) }))}</p>`}
           <button class="btn btn--solid btn--block" type="button" data-act="cc-open" data-fk="cc-open">${icon('cloud')}<span>Open the cloud computer</span></button>
-          <p class="crm-owner">[Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second]</p>
 
           <section class="crm-cc__tray" aria-labelledby="crm-cc-tray-h">
             <h3 id="crm-cc-tray-h">Upload tray</h3>

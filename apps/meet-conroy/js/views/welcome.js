@@ -1578,6 +1578,8 @@ export function mount(root, ctx) {
       <div data-ent-bill></div>`;
     paintEntBill();
     entNotes.innerHTML = [[W.departments, 'users'], [W.cloudNote, 'cloud'], [W.billing, 'info'],
+      // the owner, 23 December 2026: "No the CRM doesn't get a storefront"
+      [t("The CRM plan doesn't include the Storefront."), 'info'],
       [t('Nothing is charged in this preview. In the real app each person signs in with their own email and password, and the server decides what they can see.'), 'shield'],
       [t("Not sure what to choose? Ask me. I'm here for you."), 'chat']]
       .filter(([x]) => x).map(([x, ic]) => `<p class="wl-note">${icon(ic, { size: 16 })}<span>${esc(x)}</span></p>`).join('');

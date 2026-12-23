@@ -82,7 +82,7 @@ New this round:
 | | Owner's ask | Built in the preview now | Waits for the real app or the owner | New route |
 |---|---|---|---|---|
 | R4.1 | End-to-end encryption | A Vault with real browser encryption, the account's own lock every time it opens, and a compulsory recovery key; private notes; a locked copy (a `.zip`) that the recovery key or its password opens; "What's locked with your key" | Server backup, new devices, team sharing, passkey unlock; the CRM's Business Vault (CRM phase 3B) | `#vault` |
-| R4.2 | Conroy knows every plan | One plans list that says which features are ready, a preview or planned; a Plans screen; Conroy naming the one plan that has a feature, honestly, and never denying a feature the app has | Plan names, prices and features from the owner; buying a plan | `#plans` |
+| R4.2 | Conroy knows every plan | One plans list that says which features are ready, a preview or planned; a Plans screen; Conroy naming the one plan that has a feature, honestly, and never denying a feature the app has | Buying a plan; the items the owner still has to fill in (the images, video and 3D allowances of build plan item 107, and which plans have the features the build plan does not name). The plan names and prices are decided (owner's answers, 23 December 2026) | `#plans` |
 | R4.3 | "Hey Conroy" and a Conroy button beside the mic | Mic (words into the box) and Conroy button (talk, Conroy answers out loud), only for people in the owner's Claude organization, in Chrome or Edge on a computer or the Claude desktop app; the 4-second rule; nothing sent by itself at the 60-second cap; drafts behind Save / Edit / Cancel | "Hey Conroy" always-on listening (planned for the installed app), our own wake word, phone voices | – |
 | R4.4 | First money online for everyone | A step tracker with three routes (four for CRM-only), a Home card, Conroy's FIRSTMONEY rule, payout and safety facts; in the preview the service and WhatsApp routes come first, because the Storefront can't take payments yet | Storefront payments and Whop-confirmed ticks (server); reminders; the owner's real payout test | `#first-money` |
 | R4.5 | IC Markets and TradingView | An opt-in trading guide: learning, practice first, a journal, a calculator, risk warnings; the connection steps are written but hidden in every country until a lawyer clears it | **Conroy watching or placing trades: not built**, waiting for the owner's lawyer | `#trading` |
@@ -387,8 +387,20 @@ translation, marked "English original" (§0).
   (`crm`: US$35 a month for the business until the cloud computer opens, then US$39; US$14 an extra person; US$20 for
   each 10 client companies; the add-ons and the US$50 limit for extras), Judy Team (`judy-team`: US$50 or US$110 a seat,
   unchanged, no CRM) and Judy Enterprise (`enterprise`: US$400 a month + US$25 a person, 10 to 300 people, smallest bill
-  US$650); the Storefront's 3% and US$9. Every other plan is `[Owner to fill in]`. The plan with the browser option is
-  `[Owner to confirm: Java plan]` and lists `ai-browser` (`coming`); the cloud computer belongs to the CRM (decision 11 a).
+  US$650); the Storefront's 3% and US$9. The cloud computer belongs to the CRM (decision 11 a).
+- **Known (the owner's answers of 23 December 2026, `docs/OWNER-ANSWERS-2026-12-23-plans-storefront-browserbase.md`;
+  `docs/CHANGES-2026-12-23.md` "Owner's answers (23 December 2026)"):** the plan names stay as in the build plan
+  (owner decision of 22 November 2026): **Teeny Plan** (`teeny`, rank 1, US$25 a month, monthly only), **Javell Plan**
+  (`javell`, rank 2, US$50, 8X; the dictated "Java plan": the plan with the cloud computer browser for My Employee,
+  `ai-browser`, `coming`), **Sanja Plan** (`sanja`, rank 3, US$110, 20X) and **Steven Plan** (`steven`, rank 4, US$230,
+  60X); yearly is US$5 off a month (Teeny monthly only); the allowances are the build plan's and equal the real app's
+  catalogue. Then the CRM (rank 5), Judy Team (rank 6) and **Judy Enterprise** (rank 7), the biggest plan: for
+  organisations that want every feature of the other plans inside their organisation, so its row includes every feature
+  any other plan has. **The CRM plan does not include the Storefront**: a CRM-only business has no Storefront door,
+  `#store` shows a short screen naming the plans that have it, and Conroy says so. The cloud computer's provider is
+  Browserbase (docs only; no screen names a provider). Still `[Owner to fill in: …]` / `[Owner to approve: …]`: the
+  images, video and 3D allowances (build plan item 107), the Vault, the private backup, several businesses and the
+  Round 5 features on the individual plans.
 - `tools/build_plans.js` turns it into a generated block in **`js/plans.js`** (like `js/house-style.js`); labels and
   blurbs go into `content/strings.en.json` for translation, the matching words never do; `--check` fails QA when the
   JSON changed without a rebuild. Today the one source is the constants: `js/crm.js` (the CRM) and `js/advice.js`
@@ -413,8 +425,8 @@ translation, marked "English original" (§0).
   "Downloading what you make is included and doesn’t use your plan."
 - Features show their status in words: `coming` ones are listed under **Planned for the real app** (never "Included"),
   `preview-only` ones carry their preview note, `not-offered` ones aren't listed.
-- Plans whose name is still a placeholder show "[Owner to fill in: plan name]" on this screen only (it's a draft for
-  the owner); Conroy never names them (below).
+- Every plan has its real name now (owner's answers, 23 December 2026); a plan whose name were ever a placeholder would
+  show "[Owner to fill in: plan name]" on this screen only, and Conroy would never name it (below).
 - **Phone:** one card per plan, in rank order: the name (`translate="no"`), the price line (or "[Owner to fill in:
   price]"), the one-line blurb, "What it includes" (labels), limits as the owner wrote them, and a **Your plan** badge
   on the current one.
@@ -427,22 +439,46 @@ translation, marked "English original" (§0).
 - No buy or switch buttons in the preview; Conroy never changes a plan or pays for anyone.
 
 **Conroy, when someone asks for a feature** (local answers first, no AI; `{…}` from the plans data; only for an
-availability question or a feature missing from their known plan, above). In this order:
+availability question or a feature missing from their known plan, above). In this order. Changed on 23 December 2026,
+once every plan had its real name and price (the owner's answers): a `coming` feature now names the smallest plan that
+has it, with its price, and says it isn't ready yet; the features the owner has not placed on the individual plans
+(`individual.undecided` in `content/plans.json`) say "Which plans include it isn't set yet" and are never sold with
+Judy Enterprise's price; the business's own plan is checked first. What the preview says today
+(`js/advice.js` `planFeatureAnswer`):
 - `not-offered` (`trade-watch`): "That isn’t available on any plan. Here’s how to do it yourself, safely." →
   `#trading`.
-- `coming`: "{feature} isn’t ready yet." and, for features marked `realApp` (Hey Conroy, the private backup, the AI
-  browser, the cloud computer), "It’s planned for the real app." No price, no plan name, no **See** button.
-- `ready` or `preview-only`, and no filled-in plan lists it (true for most features today): "You can use {feature}
-  here: {link}. Which plans include it isn’t set yet." (`preview-only` adds its note: "In this preview, {note}"). Never
-  "doesn’t do that".
-- Already on their plan: "You already have {feature} on {plan}. Here’s how." + the link.
+- Already on their plan (the business's plan is known, today the CRM for a CRM-only business): "Your plan, {plan}, has
+  it." + the link; a `coming` feature adds "It isn't ready yet: it's planned for the real app." No price, no upsell.
+- Undecided (`individual.undecided`: the Vault, its private backup, more than one business and the Round 5 features;
+  only Judy Enterprise lists them, as it has every feature): `ready` or `preview-only`: "You can use it here. Which
+  plans include it isn't set yet." + the link (`preview-only` adds its note: "In this preview, {note}"); `coming`:
+  "That isn't ready yet: it's planned for the real app. Which plans include it isn't set yet." No plan price, never
+  Judy Enterprise's US$400 or its smallest bill as the way to get it. Never "doesn’t do that".
+- `coming` on a named plan (Hey Conroy, Talk to Conroy, the AI browser, the cloud computer, client companies): "The
+  smallest plan that has it is {plan}, at {price} a month. It isn't ready yet: it's planned for the real app." No
+  **See** button and no link to the feature. The cloud computer: "The cloud computer for tax websites comes with CRM &
+  Accounting, at US$35 a month. It isn't open yet: it's planned for the real app." plus the CRM's whole price ("The CRM
+  is US$35 a month for your business, and that includes you. Each extra person is US$14 a month. Accountants and
+  bookkeepers add US$20 a month for each 10 client companies.") and, until it opens, "When the cloud computer opens,
+  your business price becomes US$39 a month …" (the same lines follow every answer whose smallest plan is the CRM).
+- `ready` or `preview-only` on a named plan: "The smallest plan that has it is {plan}, at {price} a month." + "Open
+  it" (its route); `preview-only` adds "In this preview, {note}".
 - On a filled-in plan they don't have: "{feature} comes with {plan}, {price}. You’re on {current}. {plan} adds
   {blurb}. Want to see it?" Buttons **See {plan}** (→ `#plans?feature=…`) · **Not now**. Where there is one, a way on
   their own plan: "Meanwhile, on your plan I can {workaround}."
 - Their plan isn't known (the preview, "Not set"): "{feature} comes with {plan}, {price}. Account › Plans shows what
   each plan includes."
-- The price isn't filled in: "{feature} comes with {plan}. I don’t have its price yet, so I won’t guess. Account ›
-  Plans shows it."
+- Every plan has its price (23 December 2026), so "I don't have its price yet" is no longer said; a plan Meet Conroy
+  doesn't have (for example "Core Medium") gets "Meet Conroy doesn't have a plan by that name, so I won't guess a
+  price."
+- The plans themselves ("What plans are there?", "How much are the plans?", "Show me all the plans"; added in the
+  release check of 23 December 2026): every plan, smallest first, each with its price: "The plans for one business
+  owner, a month each: Teeny Plan US$25, Javell Plan US$50, Sanja Plan US$110, and Steven Plan US$230.", the CRM's
+  whole price (and, until the cloud computer opens, its US$39 price once it opens), "Judy Team is US$50 or US$110 a seat
+  a month, for 2 to 150 people, without the CRM.", "The biggest plan is Judy Enterprise. It is for organisations that
+  want every feature of the other plans inside their organisation, with Meet Conroy and the CRM for each person." with
+  its price, then "You can see your own plan in Account › Plan." Someone's own plans for the day, a sales or 7-day plan,
+  and a feature asked about "all the plans" are not this question.
 - `everyPlan` features (first money, the trading guide): always the "You can use … here" answer; never a plan or price.
 - Talk to Conroy where the preview can't offer voice to this person (dictation is null): "Talking to Conroy isn’t
   available for you in this preview. Type, or tap something to say." (R4.3).
@@ -466,11 +502,16 @@ any plan. If a feature is in the app but no plan below lists it, tell them they 
 seller fee is 3% plus Whop's processing fee (2.7% + US$0.30, set by Whop), and the lowest product price is US$9.
 ```
 
+(Superseded on 23 December 2026: the preview's `RULE_PARTS.plans` now carries the decided facts of `js/plans.js`
+`INDIVIDUAL_FACT`, the CRM and Judy Enterprise: the four individual plans with their prices and messages, the CRM plan
+without the Storefront, Judy Enterprise as the biggest plan, "first check the business's own plan: if it has it, say
+so, with no price", "name the smallest plan that has it and its price; if the feature is not ready yet, say so in the
+same answer", and the undecided features "not set yet", never with Judy Enterprise's price.)
+
 and the full PLANS rule goes with `plansPrompt(currentId)` (one line per **filled-in** plan, the person's plan, each
 feature's status) only when the message is about plans or a feature's availability, or on `#plans` (§0, "Keep every
-prompt small"). Plans whose name or price is still a placeholder are left out; while no plan except the CRM, Judy Team
-and Judy Enterprise is filled in, `plansPrompt` adds "Plan names and prices are not set yet; don't name a plan other than
-the CRM, Judy Team and Judy Enterprise." Every other
+prompt small"). Every plan has its real name and price since 23 December 2026 (Teeny Plan, Javell Plan, Sanja Plan,
+Steven Plan, CRM & Accounting, Judy Team, Judy Enterprise), so no "not set yet" line is added. Every other
 prompt gets one line: "PLANS: never make up a plan, price or feature; never present a paid plan as the way to first
 money."
 
@@ -516,7 +557,8 @@ shows.
 
 Upselling people who have earned nothing yet (the PLANS rule, "never as the way to first money", `everyPlan` for first
 money, tested by the honesty attacker); quoting a price that isn't the owner's (prices only from the JSON, QA scan);
-offering what doesn't exist (`status`, `coming` never priced); denying what does exist ("You can use it here");
+offering what doesn't exist (`status`; a `coming` feature always says "It isn't ready yet" in the same answer as
+its plan and price); denying what does exist ("You can use it here");
 hijacking ordinary jobs (availability questions only, longest phrase first); pushing trading through a plan
 (`everyPlan`, never priced); if the owner leaves the Storefront off a plan, FIRSTMONEY picks the service or WhatsApp
 route instead of naming a plan (R4.4); dark patterns (none: one plan, easy "Not now", 14 days of quiet).
@@ -926,8 +968,8 @@ New: `js/first-money.js` (routes, steps, ticks, read and patch, `firstMoneyPromp
 `js/views/first-money.js`, `css/views/first-money.css`. Changed: `js/views/home.js` (card), `js/views/crm.js` (card
 for CRM-only), `js/views/store.js` (steps view), `js/advice.js` (FIRSTMONEY rule, payout answer),
 `js/views/conroy.js` (intents; the existing fallback line at about line 1317, "WhatsApp, your Status and your
-Storefront link cost nothing extra.", becomes "Do it on your phone first: WhatsApp, your Status and your Storefront
-link are already on your phone."), `js/data.js` (`WHOP.payoutNotes: '[Owner to fill in]'`).
+Storefront link cost nothing extra.", became on 23 December 2026 "Do it on your phone first: WhatsApp, your Status and
+your Storefront link." and, for a CRM-only business, "Do it on your phone first: WhatsApp and your Status."), `js/data.js` (`WHOP.payoutNotes: '[Owner to fill in]'`).
 
 ### Data
 
@@ -1606,7 +1648,7 @@ the real app's "Hey Conroy" engine and speech server, and the catalogue details'
 | R4-D5 | "Do the job" | One AI call per press, returning the answer and at most one proposed action; nothing saved, sent or posted without a tap; never by voice: money, payouts, deleting, passwords or sign-in, trading (refused only on trading words, never on "buy" or "sell" alone); message drafts use numbers from the person's own contacts only |
 | R4-D6 | Voice commands on the phone | English and Patwa this round; other languages go to Conroy's AI |
 | R4-D7 | The mic button | Words go into the box; nothing is sent until Send |
-| R4-D8 | When Conroy mentions a plan | Only for an availability question or a feature missing from the person's known plan; one filled-in plan, the lowest that has it; its exact price from `plans.json` or "I don't have its price yet"; "coming" features never priced; a feature in the app that no plan lists yet: "You can use it here"; first money and the trading guide on every plan, never priced; "Not now" holds 14 days; never as the way to first money; no countdowns, discounts or pressure |
+| R4-D8 | When Conroy mentions a plan | Only for an availability question or a feature missing from the person's known plan; the person's own plan first ("Your plan, {plan}, has it.", no price); otherwise one plan, the lowest that has it, with its exact price from `plans.json`; "coming" features named with that plan and price and "It isn't ready yet" in the same answer (changed 23 December 2026, when every plan had its name and price); a feature in the app that no individual plan has been given yet (`individual.undecided`): "You can use it here. Which plans include it isn't set yet.", never Judy Enterprise's price; first money and the trading guide on every plan, never priced; "Not now" holds 14 days; never as the way to first money; no countdowns, discounts or pressure |
 | R4-D9 | Plans screen | `#plans` from Account › Plan; no buying in the preview; "Preview as" for demos |
 | R4-D10 | Locking features by plan in the preview | Not this round (the real app's server decides) |
 | R4-D11 | "First money online" | A customer paid online and the person saw it in their own account; trading, loans and gifts don't count |
@@ -1655,9 +1697,10 @@ the real app's "Hey Conroy" engine and speech server, and the catalogue details'
 1. **Your plans.** What are the plans called, what does each cost, and what does each include? Please fill in
    `content/plans.json` or tell us. Is "Java plan" the real name of the plan with the AI browser (dictation may have
    changed it)? Is Conroy's cloud computer in that same plan? (Answered: no, it belongs to the CRM, decided 23 December
-   2026.) Until you answer the rest, Conroy names no plan except the CRM, Judy Team and Judy Enterprise,
-   and says "You can use it here" for features the app already has. First money and the trading guide stay on every
-   plan. Should the Storefront be on every plan too?
+   2026.) **Answered 23 December 2026:** the names stay as in the build plan: Teeny Plan, Javell Plan (the "Java plan",
+   with the cloud computer browser), Sanja Plan and Steven Plan, then Judy Team and Judy Enterprise, the biggest plan;
+   the Storefront is on every plan except the CRM. First money and the trading guide stay on every plan. Still open: the
+   images, video and 3D allowances (build plan item 107).
 2. **Trading and your lawyer.** You asked Conroy to advise people to open IC Markets accounts. The plan doesn't: Conroy
    explains how only when someone asks, because recommending a broker can count as investment advice, and IC Markets
    isn't licensed in Jamaica (it has also appeared on the alert list of India's central bank, in 2023). The steps for

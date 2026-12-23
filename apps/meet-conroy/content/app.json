@@ -40,10 +40,9 @@
     "edit_in": "js/data.js (buildDemo)"
   },
   "missing": [
-    "Meet Conroy plan names and prices (other than the CRM, Judy Team and Judy Enterprise, decided 23 December 2026)",
+    "The images, video and 3D allowances of the individual plans (build plan item 107; the plan names and prices are decided: content/plans.json, 23 December 2026)",
     "The official business registry and tax office links for each country in js/country.js (confirm before launch)",
-    "The cloud computer provider for tax filing in the CRM",
-    "Plan usage numbers (messages, voice minutes, edit minutes, image/video allowance, credits)",
+    "Which individual plans have the features the build plan does not name (the Vault, more than one business, Run my business and the rest of round 5)",
     "Download limits per purchase",
     "Export link lifetime for \"Download all my data\" (plan says short-lived)",
     "How long chats are kept and who can see them",

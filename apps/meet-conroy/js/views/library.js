@@ -17,6 +17,7 @@ import { noteMarkdown, noteText, notePDF, waveBars } from './notes.js';
 import { listMade, getMadeBlob } from '../made.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
+import { hasStorefront } from '../plans.js';
 import { invoiceFilename } from './invoice.js';
 
 export const meta = { title: 'Library' };
@@ -288,7 +289,7 @@ export async function mount(root, ctx) {
         <span class="lib-shelf__text"><span class="lib-shelf__t">Purchases</span><span class="lib-shelf__s">${sample ? `${purchasesReady} ready${purchasesWaiting ? ` · ${purchasesWaiting} waiting<span class="lib-long"> for payment</span>` : ''}` : 'What you buy lands here'}</span></span>
         ${icon('arrow-right', { cls: 'lib-shelf__go' })}
       </a>
-      <a class="lib-sell" href="#store">${icon('store', { size: 18 })}<span>Selling? Open your Storefront</span>${icon('arrow-right', { size: 16, cls: 'lib-sell__go' })}</a>
+      ${hasStorefront(ctx.biz) ? `<a class="lib-sell" href="#store">${icon('store', { size: 18 })}<span>Selling? Open your Storefront</span>${icon('arrow-right', { size: 16, cls: 'lib-sell__go' })}</a>` : ''}
     </nav>
   </header>
 

@@ -41,13 +41,17 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
 // shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing,plans]   only the static + round 2 (+ round 3) checks
 //   (website: the owner's 17 December rules in the local Conroy: "a modern website" only, never the method; the fee answers)
 //   (pricing: Part C, the CRM price and Judy Enterprise decided by the owner on 23 December 2026, tools/qa-pricing.js: the
 //    totals for 1, 3 and 14 people and 25 and 60 client companies, one source for every price, the pre-cloud note, Judy
 //    Enterprise from 10 people and 10 to 300 self-serve, no "US$25 a person" or "US$25 a department" or seat words on any
 //    route or in any dictionary, the Part C strings in 19 languages, the sign-up step, Conroy's answers, the CRM card;
 //    also runs on its own: node tools/qa-pricing.js)
+//   (plans: the owner's answers of 23 December 2026, tools/qa-plans.js: Teeny Plan, Javell Plan, Sanja Plan and Steven
+//    Plan with their prices and ranks, Judy Enterprise with every feature of the other plans, a CRM-only business with no
+//    Storefront door and the kind #store screen, Conroy's plan answers, no plan placeholder or provider name on screen;
+//    also runs on its own: node tools/qa-plans.js)
 //   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
 //    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
 //    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
@@ -962,15 +966,18 @@ async function round2Flows(browser, base, url) {
           return { url: (document.querySelector('.crm-cc__url')?.textContent || '').trim(), want: tax && tax.url ? new URL(tax.url).host.replace(/^www\./, '') : null,
             pv: (document.querySelector('.crm-cc__pv')?.textContent || '').trim(), real: /The cloud computer runs in the real app\./.test(txt), login: /Meet Conroy never stores your tax login\./.test(txt),
             wiped: /wiped when you close it/.test(txt),
-            provider: (document.querySelector('#view').textContent || '').replace(/\s+/g, ' ').includes('[Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second]'),
+            // the owner chose the provider on 23 December 2026 (Browserbase): no customer screen names one, and the old note is gone
+            noProvider: !/Browserbase|\bAnchor\b|approve the provider|Browser Use|Steel\.dev/.test(document.querySelector('#view').textContent || ''),
             hours: /When the cloud computer opens, your plan includes 3 hours a month, shared by your team, and each 10 client companies add 5 more\. 10 more hours: US\$15\./.test((document.querySelector('#view').textContent || '').replace(/\s+/g, ' ')),
             usable: /(?:3|three) hours (?:a month )?(?:are |is )?(?:ready|available) (?:now|today)|use (?:it|the cloud computer) (?:now|today)/i.test((document.querySelector('#view').textContent || '').replace(/\s+/g, ' ')) };
         });
         check(cc.pv === 'Preview' && cc.real && cc.login && cc.wiped, where, 'the cloud computer is a labelled preview: "Preview", "The cloud computer runs in the real app.", never stores the tax login, wiped on close');
         check(cc.want ? cc.url === cc.want : cc.url.length > 0, where, `its address bar opens Trinidad and Tobago's tax site ("${cc.url}")`);
-        // replaced (Part C, 23 December 2026; decision 11): was "[Owner to confirm the provider]". Now the decided note word for
-        // word, the hours it will include while it is not open (with the 10-hour price), and nothing that offers it as usable today
-        check(cc.provider && cc.hours && !cc.usable, where, 'it carries [Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second] and "When the cloud computer opens, your plan includes 3 hours a month … 10 more hours: US$15.", never offered as usable today');
+        // replaced twice: Part C (23 December 2026, decision 11) had "[Owner to approve the provider … Browserbase first, Anchor
+        // second]"; the owner then chose Browserbase ("I'm using browserbase for the cloud computer", 23 December 2026), so the
+        // note is gone and no provider is named on the screen at all (only the docs record it). Still: the hours it will
+        // include while it is not open (with the 10-hour price), and nothing that offers it as usable today
+        check(cc.noProvider && cc.hours && !cc.usable, where, 'it names no provider (no Browserbase, Anchor or "[Owner to approve the provider …]") and says "When the cloud computer opens, your plan includes 3 hours a month … 10 more hours: US$15.", never offered as usable today');
         const a = await page.evaluate(auditSrc());
         check(!a.words.length && !a.noName.length && !a.small.length && a.sw <= w, where, a.words.length || a.noName.length || a.small.length || a.sw > w ? `#crm: ${[...a.words.map(x => x.text), ...a.noName, ...a.small, a.sw > w ? `scrollWidth ${a.sw}` : ''].filter(Boolean).join(' | ')}` : '#crm: no banned words, controls named, 44 px targets, no sideways scroll');
         await page.screenshot({ path: path.join(OUT, `r3-crm-only-${w}.png`), fullPage: true });
@@ -3271,6 +3278,13 @@ async function moneyFlows(browser, base, url) {
     if (want('pricing')) {
       if (fs.existsSync(pricingQA)) await require(pricingQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
       else problem('pricing', 'tools/qa-pricing.js is missing');
+    }
+    // the owner's answers (23 December): the plan names, the CRM without the Storefront, Judy Enterprise the biggest plan,
+    // no provider named to customers, tools/qa-plans.js
+    const plansQA = path.join(__dirname, 'qa-plans.js');
+    if (want('plans')) {
+      if (fs.existsSync(plansQA)) await require(plansQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
+      else problem('plans', 'tools/qa-plans.js is missing');
     }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */

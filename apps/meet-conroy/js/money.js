@@ -44,6 +44,7 @@ import { slug, makeZip, canShareFiles, qrSVG, qrPNG } from './downloads.js';
 import * as lock from './lock.js';
 import { createThinking, WORDS as TB } from './thinking.js';
 import { parseAmount, AMOUNT_FORMAT_MESSAGE } from './amount.js';
+import { hasStorefront } from './plans.js';
 import { receiptDocs, saveDoc, nextDocId, invoiceState, invoicePDF, receiptPNG, invoiceFilename, receiptText, receiptLinks, docCurrency } from './views/invoice.js';
 
 /* ================================================================== constants and helpers */
@@ -258,7 +259,9 @@ function fraudNotice() {
 function getPaidSheet(id) {
   return new Promise(resolve => {
     const lines = [
-      'Sell with your own Checkout Page, payment links, QR codes, "Pay now" buttons and an e-book Storefront.',
+      // a CRM-only business has no Storefront (the owner, 23 December 2026), so its sheet never offers one (review P6)
+      hasStorefront(bizOf(id)) ? 'Sell with your own Checkout Page, payment links, QR codes, "Pay now" buttons and an e-book Storefront.'
+        : 'Sell with your own Checkout Page, payment links, QR codes and "Pay now" buttons.',
       // "including to Jamaican bank accounts" is not confirmed with Whop yet (Confirm with Whop item 17), so it sits
       // in its own "Coming when Whop allows it" line below until Whop confirms it (fix batch 2, U8)
       'See what you\'ve earned and withdraw it through Whop, right here in the app.',

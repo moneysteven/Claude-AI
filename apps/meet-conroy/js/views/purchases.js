@@ -14,6 +14,7 @@
 // Also exported for the Storefront (#store): BOOKS (the sample e-books' words) and bookPDF() (a real 6 × 9 in PDF).
 import { loadJsPDF, fetchBlob, blobToDataURL } from '../downloads.js';
 import { dlButton, setDlState } from '../ui.js';
+import { hasStorefront } from '../plans.js';
 import { parseHex, hexToOklch, oklchToHex } from '../color.js';
 
 export const meta = { title: 'Purchases' };
@@ -80,14 +81,14 @@ export async function mount(root, ctx) {
     </section>
     </div>
 
-    <a class="card card--interactive pu-sell" href="#store">
+    ${hasStorefront(ctx.biz) ? `<a class="card card--interactive pu-sell" href="#store">
       <span class="icon-tile icon-tile--lg pu-sell__icon">${icon('store')}</span>
       <span class="pu-sell__text">
         <span class="pu-sell__h">Selling? Open your Storefront</span>
         <span class="pu-sell__sub"><span>Sell your own guides and files with a checkout page and payment links on Whop. The Meet Conroy fee is 3% of each sale.</span> <span>${esc(t("Whop's processing fee: {fee}.", { fee: data.WHOP_FEE_TEXT }))}</span> <span>${esc(t('Whop sets this fee and can change it.'))}</span></span>
       </span>
       ${icon('chevron-right', { cls: 'pu-sell__chev' })}
-    </a>
+    </a>` : ''}
   </div>`;
 
   /* ---------------------------------------------------------------- card markup */

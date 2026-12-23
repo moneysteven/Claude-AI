@@ -464,3 +464,14 @@ body.day .v-store .st-phone__frame{box-shadow:0 0 0 1px rgba(0,0,0,.12),0 40px 7
 .v-store .st-links__money>svg{flex:none;width:18px;height:18px;color:var(--gold-text)}
 .v-store .st-links__money>span{flex:1 1 200px;min-width:0}
 .v-store .st-payouts__money{align-self:flex-start;margin-top:4px}
+
+/* ---------------------------------------------------------------- a CRM-only business: no Storefront (the owner, 23 December 2026) */
+.v-store .st-none{display:flex;flex-direction:column;gap:16px;max-width:40rem;padding-top:6px}
+.v-store .st-none__title{font-size:clamp(1.75rem,6vw,2.75rem);line-height:1.08;overflow-wrap:anywhere}
+.v-store .st-none__lede{max-width:44ch}
+.v-store .st-none__plans{display:flex;flex-direction:column;gap:8px;margin:4px 0 0;padding:0;list-style:none}
+.v-store .st-none__plans li{padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--char-2);line-height:1.4;overflow-wrap:anywhere}
+.v-store .st-none__name{font-weight:700;unicode-bidi:isolate}
+.v-store .st-none__price{color:var(--muted);unicode-bidi:isolate}   /* review W-02: in Arabic the Latin name and "US$25 في الشهر" stay apart */
+.v-store .st-none__acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+@media (max-width:639px){.v-store .st-none__acts .btn{flex:1 1 100%}}

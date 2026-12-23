@@ -44,6 +44,7 @@ import { t, getLang } from './i18n.js';
 import { DEMO, jmd, WHOP } from './data.js';
 import { getCountry, countryInfo, countryNameEn, countryName, money, isCountry } from './country.js';
 import * as crm from './crm.js';
+import * as plans from './plans.js';
 
 /* ------------------------------------------------------------------ "ask Conroy at once" links (#conroy?ask=…&send=1) */
 // Home's "Show me how" and a plan's "Ask Conroy" open Conroy with the question asked at once. Only a tap inside the app
@@ -102,7 +103,9 @@ export const RULE_PARTS = Object.freeze({
   country: 'COUNTRY: Registration, tax and legal answers follow the owner\'s country (given below) and name that country\'s offices. This is general guidance, not legal or tax advice: for decisions that bind them, suggest a qualified accountant or lawyer in that country. Where the app does not know a country\'s details, say so plainly and name the kind of office to ask. Never make up an office, a website, a fee, a form number, a rate or a deadline.',
   // the person drives the cloud computer (pricing paper 2.3, decided 23 December 2026; content/plans.json cloud-computer)
   portals: 'PORTALS: On government and tax websites (for example Tax Administration Jamaica), the person signs in with their own login, answers any text check or one-time code, uploads, checks every figure and presses Submit, and pays from their own bank or device or at a tax office. Conroy never signs in, never types or asks for a password, never presses Submit, File or Pay, and never sees the cloud computer\'s screen; he prepares the figures and a numbered checklist (the filing pack comes when the cloud computer opens, and it is not open yet). An accountant uses their own login, never a client\'s password.',
-  plans: `PLANS: ${CRM_FACT}. ${ENTERPRISE_FACT}. Never make up any other Meet Conroy plan price or usage number. Never say or suggest that the cloud computer, its hours, client company folders or single sign-on can be used today. On a Storefront and with payment links the Meet Conroy seller fee is ${WHOP.feePct}% of each sale and the smallest product price is US$${WHOP.minPriceUSD}. Whop's own processing fee comes off each payment as well: ${WHOP.processingFee}. Whop sets that fee and can change it. When you work out what a seller receives, take off only the Meet Conroy fee and say it is before Whop's processing fee.`,
+  // the individual plans, the Storefront on every plan except the CRM and Judy Enterprise as the biggest plan come from
+  // content/plans.json (js/plans.js INDIVIDUAL_FACT; the owner's answers of 23 December 2026)
+  plans: `PLANS: ${CRM_FACT}. ${ENTERPRISE_FACT}. ${plans.INDIVIDUAL_FACT}. Never make up any other Meet Conroy plan price or usage number. Never say or suggest that the cloud computer, its hours, client company folders or single sign-on can be used today. On a Storefront and with payment links the Meet Conroy seller fee is ${WHOP.feePct}% of each sale and the smallest product price is US$${WHOP.minPriceUSD}. Whop's own processing fee comes off each payment as well: ${WHOP.processingFee}. Whop sets that fee and can change it. When you work out what a seller receives, take off only the Meet Conroy fee and say it is before Whop's processing fee.`,
   // the owner, 17 December 2026: the website method stays on the server, renamed and never shown
   website: 'WEBSITE: When they want a website, say you\'ll build them a modern website. Never name, describe or show the method, a skill, a template, a tool or a prompt behind it, and never say how it is made.',
 });
@@ -395,10 +398,11 @@ export function taxAnswer(profile = business.active()) {
 }
 
 /** Conroy's local answer to "should I take a loan / buy a machine / rent a shop?": digital first, prove it, then spend. */
-export function capitalAnswer() {
+export function capitalAnswer(profile = business.active()) {
   return { text: [
     t("Before you borrow or rent anything, prove people will pay. Here's the low-cost way to start:"),
-    [t('Sell it on WhatsApp, social media and your Storefront first: no shop rent.'),
+    // a CRM-only business has no Storefront (the owner, 23 December 2026)
+    [plans.hasStorefront(profile) ? t('Sell it on WhatsApp, social media and your Storefront first: no shop rent.') : t('Sell it on WhatsApp and social media first: no shop rent.'),
       t('Take pre-orders and deposits, then buy only the stock that is already sold.'),
       t('Rent, borrow or share the equipment, or use a shared kitchen or space, until sales pay for your own.'),
       t('Borrow only after real sales show the machine or the shop will pay for itself.')].map((x, i) => `${i + 1}. ${x}`).join('\n'),
@@ -421,8 +425,10 @@ export function planWhich(text = '', hasCrm = false) {
 }
 /** What else a plan price question is about (review F4): 'hours' (cloud computer hours), 'cloud' (the cloud computer),
  *  'questions' (more Smart assistant questions), 'storage' (more storage), 'sso' (single sign-on or directory sync),
- *  'yearly' (paying for a year), 'other' (a plan with no price yet: the "Java plan" of the dictation, or a retired plan),
- *  or null. Only the topic: adviceIntent decides whether the message is a price question at all. */
+ *  'individual' (it names one of the four individual plans: Teeny Plan, Javell Plan, Sanja Plan or Steven Plan, also as
+ *  "Teenie", "Saundra" or the dictated "Java plan"; js/plans.js planFromText), 'yearly' (paying for a year), 'other' (a
+ *  plan Meet Conroy does not have: plan v2's retired Core Medium, Core Large and Per User), or null. Only the topic:
+ *  adviceIntent decides whether the message is a price question at all. */
 export function planTopic(text = '') {
   const tx = ` ${String(text).toLowerCase().replace(/[’`]/g, "'")} `;
   if (/\b(?:single sign-?on|sso|directory sync)\b/.test(tx)) return 'sso';
@@ -430,8 +436,9 @@ export function planTopic(text = '') {
   if (/\bcloud computers?\b/.test(tx)) return 'cloud';
   if (/\b(?:\d+\s+)?more\s+(?:smart\s+(?:assistant\s+)?)?questions\b|\bquestions?\s+(?:pack|top-?up)\b/.test(tx)) return 'questions';
   if (/\bmore\s+storage\b|\b\d+\s?gb\b|\bstorage\s+(?:pack|top-?up)\b/.test(tx)) return 'storage';
+  if (plans.planFromText(tx)) return 'individual';
   if (/\b(?:yearly|annually|annual|per year|a year|by the year|for (?:the |a )?(?:whole |full )?year|whole year|12 months)\b/.test(tx)) return 'yearly';
-  if (/\bjava\s+plan\b|\b(?:javell|sanja|core medium|core large|per user)\s+plan\b/.test(tx)) return 'other';
+  if (/\b(?:core medium|core large|per user)\s+plan\b/.test(tx)) return 'other';
   return null;
 }
 /** "How much is the CRM for 5 people?" → { people: 5, clientCompanies: 0 }; "… 3 people and 25 client companies" → both;
@@ -462,17 +469,85 @@ export function planQuoteFrom(text = '') {
   return { people, heads, clientCompanies: c ? Math.min(crm.MAX_CLIENT_COMPANIES, Number(c[1])) : 0, named: !!(p || tm), team: /\bjudy team\b/.test(tx) };
 }
 
+/* ------------------------------------------------------------------ the plans, from content/plans.json (js/plans.js) */
+// The owner's answers of 23 December 2026 (docs/OWNER-ANSWERS-2026-12-23-plans-storefront-browserbase.md): the plan names
+// stay Teeny Plan, Javell Plan, Sanja Plan and Steven Plan, then Judy Team and Judy Enterprise; the CRM plan does not
+// include the Storefront; Judy Enterprise is the biggest plan, with every feature of the other plans. Plan names are
+// proper nouns, shown as written in every language; the CRM's plan is called by its screen name, CRM & Accounting.
+const planName = p => (p.id === 'crm' ? t('CRM & Accounting') : p.name);
+/** A plan's monthly price as Conroy says it (the CRM: its business price before or after the cloud computer opens). */
+const planUSD = p => US(p.id === 'crm' ? crm.businessUSD() : p.price.amount);
+/** ['Teeny Plan', 'Javell Plan', 'Judy Enterprise'] → "Teeny Plan, Javell Plan and Judy Enterprise" in the app's
+ *  language (Intl.ListFormat where the browser has the language; else the commas and the app's own "and"). */
+export function listOf(names = []) {
+  const lang = getLang();
+  try {
+    if (typeof Intl !== 'undefined' && Intl.ListFormat && Intl.ListFormat.supportedLocalesOf([lang]).length) return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(names);
+  } catch (e) { /* the fallback below */ }
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${t('and')} ${names[names.length - 1]}`;
+}
+/** A count (messages a month) in the app's language with Latin digits: "2,000" in English, "2.000" in German, "2 000" in
+ *  French (review W-05: never "2,000" where the comma is the decimal mark); en-US where the browser lacks the language. */
+const count = n => {
+  const lang = getLang();
+  try { if (typeof Intl !== 'undefined' && Intl.NumberFormat.supportedLocalesOf([lang]).length) return new Intl.NumberFormat(lang, { numberingSystem: 'latn' }).format(Number(n) || 0); } catch (e) { /* below */ }
+  return Number(n || 0).toLocaleString('en-US');
+};
+/** A plan name and its price kept on one line ("Teeny Plan US$25", with no-break spaces). */
+const together = s => String(s).replace(/ /g, '\u00A0');
+/** "The plans for one business owner, a month each: Teeny Plan US$25, Javell Plan US$50, Sanja Plan US$110, and Steven Plan
+ *  US$230." (the app's own list words, Intl.ListFormat: review W-10) */
+const individualLine = () => t('The plans for one business owner, a month each: {list}.', { list: listOf(plans.INDIVIDUAL.map(p => together(`${p.name} ${US(p.price.amount)}`))) });
+/** The CRM's price line (the business, each extra person, each 10 client companies), as Conroy says it everywhere. */
+const crmPriceLine = () => t('The CRM is {business} a month for your business, and that includes you. Each extra person is {extra} a month. Accountants and bookkeepers add {block} a month for each 10 client companies.',
+  { business: US(crm.businessUSD()), extra: US(crm.EXTRA_PERSON_USD), block: US(crm.CLIENT_BLOCK_USD) });
+/** Before the cloud computer opens: the CRM's price once it opens (US$39), with 30 days' notice. */
+const cloudOpensLine = () => t("When the cloud computer opens, your business price becomes {after} a month, with 3 hours of it included. You get 30 days' notice first.", { after: US(crm.BUSINESS_USD) });
+/** "In this preview, …" for a preview-only feature (content/plans.json previewNote, the same words; tools/qa-plans.js
+ *  checks they match). Each is a whole sentence in t(), so every language gets it. */
+const PREVIEW_NOTE = {
+  autopost: () => t('In this preview, nothing is really posted.'),
+  storefront: () => t("In this preview, you can set up products, but it can't take payments yet."),
+  crm: () => t("In this preview, everything stays on this device, and the real app's server will enforce who sees what."),
+  seats: () => t('In this preview, nothing is charged; billing runs in the real app.'),
+  'run-my-business': () => t('In this preview, it uses sample data only, and nothing is connected.'),
+  'week-check': () => t('In this preview, it uses the sample week or a week you type; calendars connect in the real app.'),
+  'handoffs-board': () => t('In this preview, the board is kept on this device.'),
+  'next-week-plan': () => t('In this preview, “Book my week” waits for the real app.'),
+  'show-me-once': () => t('In this preview, the Quick guide is made on this device.'),
+  'give-to-conroy': () => t('In this preview, the test run sends nothing; turning it on is in the real app.'),
+  'give-to-person': () => t('In this preview, the task goes into the CRM on this device.'),
+  departments: () => t("In this preview, the results are a sample, and ready jobs open Conroy's question card."),
+  'weekly-results': () => t('In this preview, the results are a sample.'),
+  'numbers-page': () => t('In this preview, the numbers are a sample.'),
+  'month-quarter': () => t('In this preview, the PDFs are samples.'),
+};
+/** The preview note of a preview-only feature, in the app's language, or ''. */
+export const previewNoteFor = id => (PREVIEW_NOTE[id] ? PREVIEW_NOTE[id]() : '');
+/** Conroy's local answer about one individual plan (topic 'individual'): its price, messages, My Employee and yearly. */
+function individualAnswer(id) {
+  const p = plans.planById(id); if (!p) return [];
+  const a = p.allowances || {}, next = plans.INDIVIDUAL.find(x => x.rank > p.rank && (x.allowances || {}).myEmployeeHours);
+  const v = { plan: p.name, price: US(p.price.amount), messages: count(a.messages || 0), x: p.x || '', hours: a.myEmployeeHours || 0,
+    next: next ? next.name : '', month: p.yearly && p.yearly.offered ? US(p.yearly.perMonth) : '', year: p.yearly && p.yearly.offered ? US(p.yearly.perYear) : '' };
+  return [p.x ? t('{plan} is {price} a month, with {messages} messages a month ({x}).', v) : t('{plan} is {price} a month, with {messages} messages a month.', v),
+    v.hours ? t("It has {hours} hours a month of My Employee live work on the cloud computer browser. That isn't ready yet: it's planned for the real app.", v)
+      : next ? t('It has My Employee drafts. Live work starts on {next}.', v) : '',
+    p.yearly && p.yearly.offered ? t('Paid yearly, it is {month} a month, or {year} for the year.', v) : t('{plan} is monthly only.', v),
+  ].filter(Boolean);
+}
+
 /**
  * Conroy's local answer about Meet Conroy's own price (no AI here): only the decided facts (Part C, 23 December 2026),
  * every amount from the constants. bill: crm.bill(org) or null; which: planWhich(); quote: planQuoteFrom() or null (the
  * people and client companies the message names); topic: planTopic() (cloud computer hours, more questions or storage,
- * yearly, or a plan with no price yet; review F4). Never a price for any other plan, never the cloud computer, client
- * company folders or single sign-on as usable today.
+ * yearly, an individual plan by name, or a plan Meet Conroy does not have; review F4). text: the message (which
+ * individual plan it names). Never a price for any other plan, never the cloud computer, client company folders or
+ * single sign-on as usable today.
  */
-export function planPriceAnswer(profile = business.active(), bill = null, which = 'both', quote = null, topic = null) {
+export function planPriceAnswer(profile = business.active(), bill = null, which = 'both', quote = null, topic = null, text = '') {
   const L = [];
-  const crmLine = () => t('The CRM is {business} a month for your business, and that includes you. Each extra person is {extra} a month. Accountants and bookkeepers add {block} a month for each 10 client companies.',
-    { business: US(crm.businessUSD()), extra: US(crm.EXTRA_PERSON_USD), block: US(crm.CLIENT_BLOCK_USD) });
+  const crmLine = crmPriceLine;
   const entLine = () => t('Judy Enterprise is {org} a month for your organisation, plus {person} a month for each person, from 10 people. The smallest bill is {smallest} a month.',
     { org: US(ENTERPRISE_ORG_USD), person: US(ENTERPRISE_PERSON_USD), smallest: US(ENTERPRISE_SMALLEST_USD) });
   // "For 5 people (you and 4 more), that is US$35 + 4 × US$14 = US$91 a month." (the people the message names, the owner
@@ -483,7 +558,6 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
     if (q.clientCompanies) return q.people === 1 ? t('For 1 person and {c} client companies, that is {calc} = {total} a month.', v) : t('For {n} people (you and {others} more) and {c} client companies, that is {calc} = {total} a month.', v);
     return q.people === 1 ? t('For 1 person, that is {total} a month.', v) : t('For {n} people (you and {others} more), that is {calc} = {total} a month.', v);
   };
-  const cloudOpensLine = () => t("When the cloud computer opens, your business price becomes {after} a month, with 3 hours of it included. You get 30 days' notice first.", { after: US(crm.BUSINESS_USD) });
   // "Your CRM has 5 people, so that is US$35 + 4 × US$14 = US$91 a month." (the business's own CRM: the people with a name)
   const ownLine = b => {
     const v = { n: b.people, c: b.clientCompanies.toLocaleString('en-US'), calc: crm.calcText(b), total: US(b.total) };
@@ -512,8 +586,16 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
   const teamQuote = n => t('For {n} people, Judy Team is {n} × {standard} = {total} a month, or {n} × {premium} = {premiumTotal} a month, without the CRM.',
     { n, ...SEAT, total: US(n * TEAM_SEAT_USD[0]), premiumTotal: US(n * TEAM_SEAT_USD[1]) });
   const links = [{ label: t('Open Account'), href: '#account', icon: 'user' }, ...(bill ? [{ label: t('Open CRM & Accounting'), href: '#crm', icon: 'org' }] : [])];
-  // a plan with no price yet (the "Java plan" of the dictation, a retired plan): no price at all, never a guess
-  if (topic === 'other') return { text: t("I don't have that plan's price yet, so I won't guess it. You can see your own plan in Account › Plan."), links };
+  // an individual plan by name (Teeny Plan, Javell Plan, Sanja Plan, Steven Plan; the dictated "Java plan" is Javell
+  // Plan): its price from content/plans.json, then the other individual plans
+  if (topic === 'individual') {
+    const id = plans.planFromText(text);
+    const own = individualAnswer(id);
+    if (own.length) return { text: [...own, individualLine(), t('You can see your own plan in Account › Plan.')].join('\n\n'), links };
+  }
+  // a plan Meet Conroy does not have (plan v2's retired Core Medium, Core Large and Per User): no price for it, never a
+  // guess; the plans it does have instead
+  if (topic === 'other') return { text: [t("Meet Conroy doesn't have a plan by that name, so I won't guess a price."), individualLine(), crmLine(), entLine()].join('\n\n'), links };
   // yearly (review F4): the CRM is monthly for now; Judy Enterprise yearly by invoice after three monthly payments
   if (topic === 'yearly') {
     if (which !== 'enterprise') L.push(t('The CRM is billed monthly for now.'));
@@ -562,8 +644,145 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
     ccNote();
     if (!crm.cloudOpen()) L.push(cloudOpensLine());
     L.push(entLine());
+    if (!quote) L.push(individualLine());
   }
   L.push(t("I won't guess the price of any other plan. You can see yours in Account › Plan."));
+  return { text: L.join('\n\n'), links };
+}
+
+/**
+ * "Which plan has the Storefront?", "Which plan has the cloud computer browser?", "Does my plan include invoices?",
+ * "What's the biggest plan?" (the owner's answers of 23 December 2026) → { kind: 'feature', id } (a feature id from
+ * content/plans.json) | { kind: 'biggest' } | { kind: 'list' } ("What plans are there?", "How much are the plans?") | null. Only a question about which plan has something: "How much is the
+ * CRM?" stays a price question (adviceIntent) and "Open my Storefront" is not a plan question. text: the message, any case.
+ */
+export function planFeatureAsk(text = '') {
+  // the app's own question, in the person's language ("Ask Conroy" on a CRM-only business's #store screen sends
+  // t('Which plan has the Storefront?'): review W-01), before the English and Patois words below
+  if (sameWords(text, t('Which plan has the Storefront?'))) return { kind: 'feature', id: 'storefront' };
+  const tx = ` ${String(text).toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ')} `;
+  if (/\b(?:biggest|largest|highest|top|most complete)\s+(?:meet conroy\s+)?plan\b|\bplan\s+(?:with|that has)\s+(?:everything|every feature|all (?:the )?features)\b/.test(tx)) return { kind: 'biggest' };
+  const asks = /\b(?:which|what|wich|wah)\s+(?:meet conroy\s+)?plans?\b|\bplans?\s+(?:has|have|with|includes?|gets?|comes? with)\b|\b(?:does|do|will)\s+(?:my|the|your|our|this|a)\s+plan\s+(?:have|has|include|includes|come with|get)\b|\b(?:is|are)\b[^.?!]{1,40}\b(?:in|on|part of)\s+(?:my|the|our|this|every|each)\s+plans?\b|\bplans?\s+do\s+(?:i|we)\s+need\b/;
+  // the plans themselves ("What plans are there?", "How much are the plans?", "Show me all the plans"): every plan,
+  // smallest first (release check of the owner's answers, 23 December 2026). Someone's own plans for the day or the
+  // week, a business, sales or 7-day plan, and plans "for my business" are not this question. A feature named with it
+  // ("Is the trading guide on all the plans?") stays the feature question.
+  const list = PLAN_LIST_ASK.test(tx) && !NOT_PLAN_LIST.test(tx);
+  const id = asks.test(tx) || list ? plans.featureFromText(tx) : null;
+  if (id) return { kind: 'feature', id };
+  return list ? { kind: 'list' } : null;
+}
+const PLANS_W = String.raw`(?:the |your |all (?:of )?(?:the |your )?)?(?:meet conroy(?:'s)? )?plans\b`;
+const PLAN_LIST_ASK = new RegExp([
+  String.raw`\b(?:what|which|wah)\s+(?:meet conroy\s+)?plans\s+(?:are there|are available|do you have|do you offer|does meet conroy (?:have|offer)|can i (?:choose|pick|get)|you (?:have|got|offer)|unu have|exist)\b`,
+  String.raw`\b(?:what|which) (?:are|is) ${PLANS_W}`, String.raw`\bwhat's ${PLANS_W}`,
+  String.raw`\b(?:list|show(?: me)?|compare|explain)\s+${PLANS_W}`,
+  String.raw`\bhow much (?:are|do|is|for) ${PLANS_W}`, String.raw`\b(?:prices?|costs?) (?:of|for) ${PLANS_W}`,
+  String.raw`\bmeet conroy(?:'s)? plans\b`, String.raw`\bplans and (?:their )?prices\b`, String.raw`\ball (?:of )?(?:the |your )?plans\b`,
+].join('|'));
+const NOT_PLAN_LIST = /\b(?:my|our|business|sales|marketing|7-day|seven-day|weekly|daily|content|posting|payment)\s+plans\b|\bplans\s+(?:for|to)\s+(?:today|tonight|tomorrow|this|next|my|our|the (?:week|weekend|day|month))\b/;
+
+const sameWords = (a, b) => { const f = s => String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/[\s¿?¡!؟。？.]+/g, ' ').trim(); return !!f(a) && f(a) === f(b); };
+/**
+ * Does the message name the Storefront? "storefront" in English or Patois, or the Storefront's name in the app's
+ * language (t('Storefront'): Tienda, Boutique, واجهة المتجر …; review W-01). conroy.js uses it on a CRM-only business,
+ * which has no Storefront.
+ */
+export function namesStorefront(text = '') {
+  const tx = String(text || '').toLowerCase();
+  if (/\bstore ?fronts?\b/.test(tx)) return true;
+  const name = String(t('Storefront') || '').trim().toLowerCase();
+  return name.length >= 3 && name !== 'storefront' && tx.includes(name);
+}
+
+/**
+ * Conroy's local answer to planFeatureAsk (no AI here): from content/plans.json only. A feature → the smallest plan
+ * (lowest rank) that has it, by its real name, with its monthly price; a feature that isn't ready yet says so in the
+ * same sentence; a feature on every plan never gets a price (the first money, the trading guide). The CRM's features
+ * add the CRM's whole price and, before the cloud computer opens, its price once it opens (review P4). A feature the
+ * business's own plan has (a CRM-only business) → "Your plan, CRM & Accounting, has it." with no price (P10). A feature
+ * the owner has not placed on the individual plans (content/plans.json individual.undecided) → "You can use it here"
+ * or "isn't ready yet", and "Which plans include it isn't set yet", never Judy Enterprise's price (P3). A preview-only
+ * feature adds its "In this preview, …" note (P12). The Storefront on a CRM-only business → "The CRM plan doesn't
+ * include the Storefront.", the plans that do (smallest first) and the smallest of them. 'biggest' → Judy Enterprise,
+ * for organisations that want every feature of the other plans inside their organisation, and its price. 'list' → every
+ * plan, smallest first: the four individual plans, the CRM, Judy Team and Judy Enterprise, with their prices. → { text, links }
+ */
+export function planFeatureAnswer(profile = business.active(), ask = null) {
+  const L = [], links = [];
+  const entLine = () => t('Judy Enterprise is {org} a month for your organisation, plus {person} a month for each person, from 10 people. The smallest bill is {smallest} a month.',
+    { org: US(ENTERPRISE_ORG_USD), person: US(ENTERPRISE_PERSON_USD), smallest: US(ENTERPRISE_SMALLEST_USD) });
+  // the smallest plan of a list (no pronoun for the feature: its gender differs by language, review W-08)
+  const smallest = p => (p.id === 'enterprise' ? [t('That comes with {plan}.', { plan: planName(p) }), entLine()] : [t('The smallest of them is {plan}, at {price} a month.', { plan: planName(p), price: planUSD(p) })]);
+  if (!ask) return { text: '', links };
+  if (ask.kind === 'biggest') {
+    const big = plans.biggestPlan();
+    L.push(t('The biggest plan is {plan}. It is for organisations that want every feature of the other plans inside their organisation, with Meet Conroy and the CRM for each person.', { plan: planName(big) }));
+    if (big.id === 'enterprise') L.push(entLine(), t('It is for 10 to 300 people. Above 300, talk to us first.'));
+    else L.push(t('{plan} is {price} a month.', { plan: planName(big), price: planUSD(big) }));
+    links.push({ label: t('Open Account'), href: '#account', icon: 'user' });
+    return { text: L.join('\n\n'), links };
+  }
+  if (ask.kind === 'list') {
+    // every plan, smallest first (content/plans.json and the decided prices): the four individual plans, the CRM with
+    // its whole price (and, before the cloud computer opens, its price once it opens: review P4), Judy Team, then Judy
+    // Enterprise, the biggest plan, for organisations that want every feature of the other plans
+    const big = plans.biggestPlan();
+    L.push(individualLine(), crmPriceLine());
+    if (!crm.cloudOpen()) L.push(cloudOpensLine());
+    L.push(t('Judy Team is {standard} or {premium} a seat a month, for {min} to {max} people, without the CRM.',
+      { standard: US(TEAM_SEAT_USD[0]), premium: US(TEAM_SEAT_USD[1]), min: TEAM_MIN_SEATS, max: TEAM_MAX_SEATS }));
+    L.push(t('The biggest plan is {plan}. It is for organisations that want every feature of the other plans inside their organisation, with Meet Conroy and the CRM for each person.', { plan: planName(big) }));
+    L.push(big.id === 'enterprise' ? entLine() : t('{plan} is {price} a month.', { plan: planName(big), price: planUSD(big) }));
+    L.push(t('You can see your own plan in Account › Plan.'));
+    links.push({ label: t('Open Account'), href: '#account', icon: 'user' });
+    return { text: L.join('\n\n'), links };
+  }
+  const f = plans.featureById(ask.id), list = plans.plansWith(ask.id), low = list[0];
+  if (!f) return { text: '', links };
+  const note = () => { const n = f.status === 'preview-only' ? previewNoteFor(f.id) : ''; if (n) L.push(n); };
+  if (ask.id === 'storefront') {
+    const names = listOf(list.map(planName));
+    if (!plans.hasStorefront(profile)) {
+      // the owner, 23 December 2026: "No the CRM doesn't get a storefront"
+      L.push(t("The CRM plan doesn't include the Storefront."), t('The Storefront comes with {plans}.', { plans: names }), ...smallest(low));
+      links.push({ label: t('Open CRM & Accounting'), href: '#crm', icon: 'org' }, { label: t('Open Account'), href: '#account', icon: 'user' });
+    } else {
+      L.push(t('The Storefront comes with {plans}.', { plans: names }), ...smallest(low));
+      note();
+      links.push({ label: t('Open your Storefront'), href: '#store', icon: 'store' });
+    }
+    return { text: L.join('\n\n'), links };
+  }
+  const cur = plans.currentPlanId(profile), coming = f.status === 'coming';
+  const v = low ? { plan: planName(low), price: planUSD(low) } : {};
+  let usable = !!list.length, crmPrice = false;
+  if (!list.length) L.push(t("That isn't on any Meet Conroy plan."));
+  else if (f.everyPlan) L.push(t('That comes with every plan.'));
+  else if (cur && plans.planHas(cur, ask.id)) {
+    // already on the business's own plan (a CRM-only business and the CRM's features): no upsell, no price (review P10)
+    const own = { plan: planName(plans.planById(cur)) };
+    L.push(!coming ? t('Your plan, {plan}, has it.', own) : f.realApp ? t("Your plan, {plan}, has it. It isn't ready yet: it's planned for the real app.", own) : t("Your plan, {plan}, has it. It isn't ready yet.", own));
+  } else if (low.id === 'enterprise' && plans.isUndecided(ask.id)) {
+    // the owner has not placed it on the individual plans yet: Judy Enterprise lists it because it has every feature,
+    // which never means only Judy Enterprise has it (review P3; docs/ROUND-4-PLAN.md R4-D8): no plan name, no price
+    if (coming) L.push(f.realApp ? t("That isn't ready yet: it's planned for the real app. Which plans include it isn't set yet.") : t("That isn't ready yet. Which plans include it isn't set yet."));
+    else L.push(t("You can use it here. Which plans include it isn't set yet."));
+  } else if (ask.id === 'ai-browser') L.push(t("The smallest plan with the cloud computer browser for My Employee is {plan}, at {price} a month. It isn't ready yet: it's planned for the real app.", v));
+  else if (ask.id === 'cloud-computer') { L.push(t("The cloud computer for tax websites comes with {plan}, at {price} a month. It isn't open yet: it's planned for the real app.", v)); crmPrice = low.id === 'crm'; }
+  else if (low.id === 'enterprise') L.push(coming ? t("That comes with {plan}. It isn't ready yet: it's planned for the real app.", { plan: planName(low) }) : t('That comes with {plan}.', { plan: planName(low) }), entLine());
+  else {
+    if (coming) L.push(f.realApp ? t("The smallest plan that has it is {plan}, at {price} a month. It isn't ready yet: it's planned for the real app.", v) : t("The smallest plan that has it is {plan}, at {price} a month. It isn't ready yet.", v));
+    else L.push(t('The smallest plan that has it is {plan}, at {price} a month.', v));
+    crmPrice = low.id === 'crm';
+  }
+  // the CRM's whole price with its smallest price (each extra person, each 10 client companies), and, before the cloud
+  // computer opens, its price once it opens: US$35 alone is never the price of a CRM with a working cloud computer (review P4)
+  if (crmPrice) { L.push(crmPriceLine()); if (!crm.cloudOpen()) L.push(cloudOpensLine()); }
+  if (usable && !f.everyPlan) note();
+  // where to find it, when the app has it (never the Storefront on a CRM-only business)
+  if (usable && !coming && f.route && (f.route !== '#store' || plans.hasStorefront(profile))) links.push({ label: t('Open it'), href: f.route, icon: 'arrow-right' });
+  links.push({ label: t('Open Account'), href: '#account', icon: 'user' });
   return { text: L.join('\n\n'), links };
 }
 

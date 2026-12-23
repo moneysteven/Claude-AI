@@ -299,6 +299,9 @@ function paintBusiness() {
   if (sub) sub.textContent = p.blank ? 'Tap to start' : p.sample ? 'Sample business' : crmOnly(p) ? 'CRM & Accounting' : business.stageLabel(p.stage);
   R.style.setProperty('--biz-brand', p.colors?.brand || '#E2B85E');
   R.classList.toggle('biz-sample', !!p.sample);
+  // a CRM-only business has no Storefront (the owner, 23 December 2026): no Storefront door in the sidebar (#store
+  // itself shows a short screen with the plans that have it, js/views/store.js)
+  document.querySelectorAll('[data-nav="store"]').forEach(a => { (a.closest('li') || a).hidden = crmOnly(p); });
 }
 paintBusiness();
 document.getElementById('biz-chip')?.addEventListener('click', () => business.openBusinessSwitcher());

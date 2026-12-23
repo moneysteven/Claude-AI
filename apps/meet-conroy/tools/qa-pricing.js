@@ -53,6 +53,12 @@
 //       department's header does (W-3)
 //   W-1 at 390 px with 125 client companies, in English, Russian and French, every line of the Plan and people card
 //       (#crm) and of the CRM card (#home) fits inside the screen (the counted line wraps)
+//   OA  the owner's answers (23 December 2026; the full checks are in tools/qa-plans.js): the dictated "Java plan" is the
+//       Javell Plan, US$50 a month (8X), with its yearly price, the cloud computer browser not ready yet and the four
+//       individual plans with their prices, offline and on screen (it was "I don't have that plan's price yet"); a retired
+//       plan (Core Medium) still gets no price and no guess; "the Teenie plan yearly" is the Teeny Plan, not the CRM's
+//       yearly answer; a "US$25" line that names the Teeny Plan (and no CRM, person, department or seat) is the Teeny
+//       Plan's own price; a cloud computer line no longer passes by naming the provider question
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 
@@ -76,10 +82,12 @@ const UNDECIDED = ['US$29', 'US$10 for each extra person', 'US$10 a month for ea
   '10 more cloud computer hours: US$12', 'US$300 a month for', 'US$20 a month for each person', 'US$225'];
 const staleIn = s => [...STALE, ...UNDECIDED].filter(w => String(s).toLowerCase().includes(w.toLowerCase()));
 // a "US$25" is fine only in a Judy Enterprise sentence (the same string also says US$400 or Judy Enterprise)
-const bad25 = s => /US\$25(?![\d.,]\d)/.test(s) && !/US\$400|Judy Enterprise/.test(s);
+// the owner's answers (23 December): Teeny Plan is US$25 a month, so a line that names the Teeny Plan (and no CRM,
+// person, people, department or seat) carries the Teeny Plan's own price, not the CRM's old one
+const bad25 = s => /US\$25(?![\d.,]\d)/.test(s) && !/US\$400|Judy Enterprise/.test(s) && !(/Teeny Plan/.test(s) && !/\bCRM\b|person|people|department|seat/i.test(s));
 // a cloud computer price or hours line must say it waits for the cloud computer to open (CLOUD_COMPUTER_OPEN is false)
 const cloudNow = s => /cloud computer/i.test(s) && /(US\$|\bhours?\b)/.test(s)
-  && !/once the cloud computer opens|when the cloud computer opens|when it opens|is coming|not open yet|isn.t ready|real app|approve the provider/i.test(s);
+  && !/once the cloud computer opens|when the cloud computer opens|when it opens|is coming|not open yet|isn.t ready|real app/i.test(s);
 const ssoNow = s => /single sign-on/i.test(s) && !/not (?:available|open) yet|once an identity provider|never (?:say|promise)|can be used today/i.test(s);
 
 // Part C's own strings (C.4, C.5 and the screens), word for word: each in content/strings.en.json and in all 19 dictionaries
@@ -131,7 +139,9 @@ const PARTC = [
   'For {n} people, talk to us first. You can sign up on your own for up to {max} people.',
   'For {n} people, that is {org} + {n} × {person} = {total} a month, with {shared} of shared use.',
   'For {n} people, Judy Team is {n} × {standard} = {total} a month, or {n} × {premium} = {premiumTotal} a month, without the CRM.',
-  "I don't have that plan's price yet, so I won't guess it. You can see your own plan in Account › Plan.",
+  // the owner's answers (23 December): the plans have names and prices, so an unknown plan gets these
+  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.", 'The plans for one business owner, a month each: {list}.',
+  'You can see your own plan in Account › Plan.', '{plan} is {price} a month, with {messages} messages a month ({x}).',
   'The CRM is billed monthly for now.',
   'Judy Enterprise can be paid yearly by invoice at {off}% off, after three monthly payments.',
   'On the CRM, 200 more Smart assistant questions are {price}, until your next bill.',
@@ -192,15 +202,15 @@ module.exports = async function pricing(h) {
         const which = ['How much is the cloud computer?', 'How much is single sign-on?', 'What does directory sync cost?', 'How much is Enterprise?', 'How much is the CRM?', 'How much is Meet Conroy?'].map(q => A.planWhich(q, false));
         // the Conroy review: F1 "team plan", F4 the topics, F6 how accountants and owners say it, F3 + F8 the answers
         const qs = q => { const x = A.planQuoteFrom(q); return x ? `${x.people}/${x.clientCompanies}` : 'null'; };
-        const answer = (q, w) => A.planPriceAnswer(b.active(), null, w || A.planWhich(q, false), A.planQuoteFrom(q), A.planTopic(q)).text;
+        const answer = (q, w) => A.planPriceAnswer(b.active(), null, w || A.planWhich(q, false), A.planQuoteFrom(q), A.planTopic(q), q).text;
         const review = {
           team: [A.planWhich('How much will my team plan cost a month?', true), A.planWhich('How much will my team plan cost a month?', false), A.planWhich('How much is Judy Enterprise for my team?', true)],
-          topics: ['How much are extra cloud computer hours?', 'How much are 200 more questions?', 'How much is 10 GB more storage?', 'Do you have single sign-on?', 'Can I pay the CRM yearly?', 'How much is the Java plan?', 'How much is the CRM?', 'I teach Java programming. How much is the CRM?'].map(A.planTopic),
+          topics: ['How much are extra cloud computer hours?', 'How much are 200 more questions?', 'How much is 10 GB more storage?', 'Do you have single sign-on?', 'Can I pay the CRM yearly?', 'How much is the Java plan?', 'How much is the CRM?', 'I teach Java programming. How much is the CRM?', 'How much is the Core Medium plan?', 'How much is the Teenie plan yearly?'].map(A.planTopic),
           said: ["I'm an accountant with 25 clients. How much is the CRM a month?", 'How much would the CRM cost for my team of 14?', 'How much is the CRM for a salon with 40 clients?', 'I keep books for 60 clients, what would the CRM cost?', 'How much is the CRM for my 200 clients?'].map(qs),
           ent: Object.fromEntries([['e8', 'How much is Enterprise for 8 people?'], ['e8s', 'Our organisation has 8 staff, what would Enterprise cost per month?'], ['e25', 'How much is Judy Enterprise for 25 people?'], ['e10', 'How much is Enterprise for 10 people?'],
             ['e300', 'How much is Enterprise for 300 people?'], ['e400', 'How much is Enterprise for 400 people?'], ['t12', 'How much is Judy Team for 12 people?']].map(([k2, q]) => [k2, answer(q)])),
           topic: Object.fromEntries([['hours', 'Can I buy more cloud hours? How much?'], ['questions', 'How much are 200 more questions?'], ['storage', 'How much is 10 GB more storage?'], ['sso', 'Does Judy Enterprise come with single sign-on? How much does it cost?'],
-            ['yearly', 'Can I pay the CRM yearly? How much?'], ['entYear', 'How much is Enterprise if we pay for the whole year?'], ['java', 'How much is the Java plan?'], ['cc', "I'm an accountant with 25 clients. How much is the CRM a month?"], ['team14', 'How much would the CRM cost for my team of 14?'], ['salon', 'How much is the CRM for a salon with 40 clients?']].map(([k2, q]) => [k2, answer(q)])),
+            ['yearly', 'Can I pay the CRM yearly? How much?'], ['entYear', 'How much is Enterprise if we pay for the whole year?'], ['java', 'How much is the Java plan?'], ['core', 'How much is the Core Medium plan?'], ['cc', "I'm an accountant with 25 clients. How much is the CRM a month?"], ['team14', 'How much would the CRM cost for my team of 14?'], ['salon', 'How much is the CRM for a salon with 40 clients?']].map(([k2, q]) => [k2, answer(q)])),
           portal: [A.portalAnswer(b.active(), 'can you log in to taj for me and file my gct?'), A.portalAnswer(b.active(), 'i file taxes for my clients. can you sign in to taj with my client\'s password?')].map(x => x.text),
         };
         // review M-4: the Part C sentences, as the app says them in English
@@ -325,7 +335,7 @@ module.exports = async function pricing(h) {
       {
         const R = r.review, E = R.ent, T = R.topic;
         check(JSON.stringify(R.team) === '["crm","enterprise","enterprise"]', where, `"How much will my team plan cost a month?" is the CRM for a CRM business and Judy Enterprise without one; "Judy Enterprise" stays Enterprise (${R.team.join(', ')}) (review F1)`);
-        check(JSON.stringify(R.topics) === '["hours","questions","storage","sso","yearly","other",null,null]', where, `the topics: cloud hours, 200 questions, 10 GB, single sign-on, yearly, another plan, none (${R.topics.join(', ')}) (review F4)`);
+        check(JSON.stringify(R.topics) === '["hours","questions","storage","sso","yearly","individual",null,null,"other","individual"]', where, `the topics: cloud hours, 200 questions, 10 GB, single sign-on, yearly, the "Java plan" (the Javell Plan, an individual plan), none, none ("I teach Java programming" is not a plan), a retired plan (other), "the Teenie plan yearly" (the Teeny Plan, not the yearly CRM) (${R.topics.join(', ')}) (review F4; the owner's answers, 23 December)`);
         check(JSON.stringify(R.said) === '["1/25","14/0","null","1/60","null"]', where, `"an accountant with 25 clients" → you + 25 client companies, "my team of 14" → 14, "a salon with 40 clients" → no client companies, "books for 60 clients" → 60, "my 200 clients" → none (${R.said.join(', ')}) (review F6)`);
         const amounts = s => (s.match(/US\$[\d,]+/g) || []).map(x => Number(x.slice(3).replace(/,/g, '')));
         const entTotal = s => { const m = s.match(/For \d+ people, that is US\$400 \+ \d+ × US\$25 = US\$([\d,]+) a month/); return m ? Number(m[1].replace(/,/g, '')) : null; };
@@ -341,7 +351,15 @@ module.exports = async function pricing(h) {
           && T.storage.startsWith('On the CRM, 10 GB more storage is US$5 a month.') && T.storage.includes('US$50 unless you change it'), where, '200 questions → US$16, 10 GB → US$5 a month, both with the US$50 limit for extras (review F4)');
         check(/^Single sign-on and directory sync are not available yet/.test(T.sso) && !/US\$250/.test(T.sso), where, 'single sign-on with Judy Enterprise → not available yet first, no price for it (review F4)');
         check(T.yearly.startsWith('The CRM is billed monthly for now.') && !/5% off/.test(T.yearly) && T.entYear.startsWith('Judy Enterprise can be paid yearly by invoice at 5% off, after three monthly payments.'), where, 'yearly: the CRM is billed monthly for now; Judy Enterprise yearly by invoice at 5% off after three monthly payments (review F4)');
-        check(T.java === "I don't have that plan's price yet, so I won't guess it. You can see your own plan in Account › Plan." && !amounts(T.java).length, where, '"How much is the Java plan?" → no price, no guess (review F4)');
+        // the owner's answers (23 December): the "Java plan" of the dictation is the Javell Plan, US$50 a month (8X), from
+        // content/plans.json; a plan Meet Conroy doesn't have still gets no price and no guess
+        check(T.java.startsWith('Javell Plan is US$50 a month, with 800 messages a month (8X).') && T.java.includes('Paid yearly, it is US$45 a month, or US$540 for the year.')
+          && T.java.includes("It has 8 hours a month of My Employee live work on the cloud computer browser. That isn't ready yet: it's planned for the real app.")
+          && T.java.replace(/\u00A0/g, ' ').includes('The plans for one business owner, a month each: Teeny Plan US$25, Javell Plan US$50, Sanja Plan US$110, and Steven Plan US$230.')
+          && ['Teeny Plan US$25', 'Javell Plan US$50', 'Sanja Plan US$110', 'Steven Plan US$230'].every(x => T.java.includes(x.replace(/ /g, '\u00A0')))
+          && JSON.stringify(amounts(T.java).filter(n => ![25, 50, 110, 230, 45, 540].includes(n))) === '[]' && !/Java plan|\[Owner to/.test(T.java), where,
+          '"How much is the Java plan?" → "Javell Plan is US$50 a month, with 800 messages a month (8X).", yearly US$45 / US$540, the browser not ready yet, and the four plans with their prices in the app\'s list words, each name and price kept on one line (review W-10); no other amount (the owner\'s answers, 23 December)');
+        check(T.core.startsWith("Meet Conroy doesn't have a plan by that name, so I won't guess a price.") && !/Core Medium is|Core Medium plan is/.test(T.core), where, '"How much is the Core Medium plan?" → Meet Conroy doesn\'t have a plan by that name, no guess; then the plans that exist (review F4)');
         check(T.cc.includes('For 1 person and 25 client companies, that is US$35 + 3 × US$20 = US$95 a month.') && T.cc.includes('Client company folders are not open yet. This is what they will cost when they open.')
           && T.team14.includes('For 14 people (you and 13 more), that is US$35 + 13 × US$14 = US$217 a month.') && !/client compan(?:y|ies), that is|folders are not open/.test(T.team14)
           && !/US\$20 =|client companies, that is|folders are not open/.test(T.salon), where, 'an accountant with 25 clients → US$95 with "Client company folders are not open yet"; team of 14 → US$217; a salon with 40 clients → no client-company line (review F6, F8)');
@@ -469,7 +487,8 @@ module.exports = async function pricing(h) {
     await page.click('.wl__next');
     await page.waitForSelector('[data-panel="enterprise"]:not([hidden]) .wl-ent__sum');
     const plan = await page.evaluate(() => ({ calc: document.querySelector('.wl-ent__calc')?.textContent.trim(), sum: document.querySelector('.wl-ent__sum')?.textContent.trim(),
-      today: (document.querySelector('.wl-ent__today')?.textContent || '').trim(), txt: document.querySelector('[data-panel="enterprise"]').innerText }));
+      today: (document.querySelector('.wl-ent__today')?.textContent || '').trim(), txt: document.querySelector('[data-panel="enterprise"]').innerText,
+      store: [...document.querySelectorAll('[data-panel="seats"] a, [data-panel="enterprise"] a, [data-panel="seats"] button, [data-panel="enterprise"] button')].filter(e => /^#store/.test(e.getAttribute('href') || '') || /Storefront/.test(e.textContent)).length }));
     return { seats, plan };
   };
   for (const w of [390, 1440]) {
@@ -488,6 +507,9 @@ module.exports = async function pricing(h) {
         check(r.plan.calc === cse.calc && r.plan.sum === cse.sum && /a month for your business/.test(r.plan.txt) && /When it opens, your business price becomes US\$39 a month/.test(r.plan.txt)
           && /Billed monthly in US dollars\. You are the first person, included in your business price\./.test(r.plan.txt) && !/Enterprise|per person a month|seat/i.test(r.plan.txt),
           where, `${cse.n} ${cse.n === 1 ? 'person' : 'people'}: "${r.plan.calc}" = "${r.plan.sum}", the pre-cloud note, no seat words`);
+        // the owner's answers (23 December): the CRM plan has no Storefront, and the plan step says so and offers none
+        check(r.plan.txt.includes("The CRM plan doesn't include the Storefront.") && r.plan.txt.split("The CRM plan doesn't include the Storefront.").join('').indexOf('Storefront') < 0 && r.plan.store === 0, where,
+          `${cse.n} ${cse.n === 1 ? 'person' : 'people'}: the plan step says "The CRM plan doesn't include the Storefront." and has no Storefront link or button (the owner's answers, 23 December)`);
       }
       // the client-company stepper: 44 px tap targets, and it counts in tens
       const tap = await page.evaluate(() => [...document.querySelectorAll('[data-panel="enterprise"] [data-cd], [data-panel="enterprise"] [data-cn], [data-panel="enterprise"] [data-back="seats"]')]
@@ -589,7 +611,8 @@ module.exports = async function pricing(h) {
         'on screen: 8 people → starts at 10 people; 25 people → US$1,025; the second plan answer has no "you told me" (review F3, F7)');
       for (const [q, want] of [['Can I buy more cloud hours? How much?', "The cloud computer isn't open yet, so there are no hours to buy today."], ['How much are 200 more questions?', 'On the CRM, 200 more Smart assistant questions are US$16'],
         ['How much is 10 GB more storage?', 'On the CRM, 10 GB more storage is US$5 a month.'], ['Do you have single sign-on?', 'Single sign-on and directory sync are not available yet'], ['Is the cloud computer ready?', 'The cloud computer for tax websites is not open yet.'],
-        ['Can I pay the CRM yearly? How much?', 'The CRM is billed monthly for now.'], ['How much is the Java plan?', "I don't have that plan's price yet, so I won't guess it."]]) {
+        ['Can I pay the CRM yearly? How much?', 'The CRM is billed monthly for now.'], ['How much is the Java plan?', 'Javell Plan is US$50 a month, with 800 messages a month (8X).'],
+        ['How much is the Core Medium plan?', "Meet Conroy doesn't have a plan by that name, so I won't guess a price."]]) {
         const a = await ask(page, q);
         check(a.includes(want) && !/Silk Press|price list|What does one cost you|demo, so I only know|What do you want this to get you/.test(a), where, `"${q}" → "${want}" (review F4)`);
       }

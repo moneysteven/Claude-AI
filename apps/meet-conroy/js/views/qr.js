@@ -18,6 +18,7 @@ import * as art from '../qr-art.js';
 import * as business from '../business.js';
 import { addMade, thumbFrom } from '../made.js';
 import { t } from '../i18n.js';
+import { hasStorefront } from '../plans.js';
 import { openStudioStyleSheet } from '../house-style.js';
 import { brainArtHTML, joinBeat } from '../thinking.js';
 
@@ -108,8 +109,10 @@ export async function mount(root, ctx) {
     email: field('email', 'Email address', { type: 'email', mode: 'email', ac: 'email', max: 80, ic: 'mail', plain: 1, ph: 'you@example.com' })
       + field('subject', 'Subject', { opt: 1, max: 120 }) + field('body', 'Message', { area: 1, opt: 1, max: 400 }),
     text: field('text', 'Text', { area: 1, rows: 3, max: MAX, full: 1 }),
-    payment: field('pay', 'Payment link', { type: 'url', mode: 'url', max: MAX, ic: 'link', plain: 1, ph: 'Paste your payment link', hint: 'From your bank, your card provider or your Storefront.' })
-      + `<a class="qr-store" href="#store">${icon('store')}<span>Make a payment link in your Storefront</span>${icon('arrow-right')}</a>`,
+    // a CRM-only business has no Storefront (the owner, 23 December 2026): its payment link comes from the bank or card provider
+    payment: hasStorefront(biz) ? field('pay', 'Payment link', { type: 'url', mode: 'url', max: MAX, ic: 'link', plain: 1, ph: 'Paste your payment link', hint: 'From your bank, your card provider or your Storefront.' })
+      + `<a class="qr-store" href="#store">${icon('store')}<span>Make a payment link in your Storefront</span>${icon('arrow-right')}</a>`
+      : field('pay', 'Payment link', { type: 'url', mode: 'url', max: MAX, ic: 'link', plain: 1, ph: 'Paste your payment link', hint: 'From your bank or your card provider.' }),
   };
 
   const tiles = (g, list, cur, glyph, off = () => false) => list.map(o => `<button type="button" class="qr-tile" role="radio" data-g="${g}" data-v="${o.id}" aria-checked="${o.id === cur}" tabindex="${o.id === cur ? 0 : -1}"${off(o.id) ? ' aria-disabled="true"' : ''}><span class="qr-tile__g">${glyph(o.id)}</span><span class="qr-tile__l">${o.label}</span></button>`).join('');

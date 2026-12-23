@@ -42,6 +42,7 @@ import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t
 import { rulesFor } from '../advice.js';
 import { createThinking, withThinking, retryable, WORDS as TB } from '../thinking.js';
 import { SAMPLE_PRODUCTS, SAMPLE_SALES, splitSale, parsePrice, openGetPaid, whopStage, promoClash, fitPromos, isolateTitle } from '../money.js';
+import { hasStorefront, plansWith } from '../plans.js';
 export { splitSale, parsePrice };
 
 export const meta = { title: 'Storefront' };
@@ -97,9 +98,34 @@ const kindLabel = id => ({ 'E-book': t('E-book'), Guide: t('Guide'), Template: t
 const firstSentence = s => { const m = String(s || '').trim().match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(s || '')).trim(); };
 const uid = () => 'p-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+/* ------------------------------------------------------------------ a CRM-only business: no Storefront */
+// The owner, 23 December 2026: "No the CRM doesn't get a storefront" (docs/OWNER-ANSWERS-2026-12-23-plans-storefront-
+// browserbase.md). A #store link on a CRM-only business (profile.kind 'crm') shows this short, kind screen instead: the
+// plans that have the Storefront, smallest first, with their prices (content/plans.json via js/plans.js; plan names are
+// proper nouns, never translated), the way back to its CRM, and Conroy. Each plan is one line ("Teeny Plan · US$25 a month").
+function noStoreHTML({ esc, icon, t }) {
+  const usd = n => `US$${Number(n).toLocaleString('en-US')}`;
+  // Judy Enterprise: its person price is a month too, and it starts at 10 people (the smallest bill is US$650), so a
+  // one-person CRM business never reads it as US$425 (reviews P5, W-03)
+  const price = p => (p.perPerson ? t('{org} a month, plus {person} a month for each person, from {min} people', { org: usd(p.price.amount), person: usd(p.perPerson.amount), min: p.minPeople || 10 }) : t('{amount} a month', { amount: usd(p.price.amount) }));
+  const ask = encodeURIComponent(t('Which plan has the Storefront?'));
+  return `
+  <section class="st-none" aria-labelledby="st-none-h" data-no-store>
+    <p class="eyebrow eyebrow--gold eyebrow--diamond"><span>${esc(t('Storefront'))}</span></p>
+    <h1 class="display st-none__title" id="st-none-h">${esc(t("The CRM plan doesn't include the Storefront"))}</h1>
+    <p class="lede st-none__lede">${esc(t('Your CRM keeps your customers, invoices and books. The Storefront, for selling online, comes with these plans:'))}</p>
+    <ul class="st-none__plans" role="list">${plansWith('storefront').map(p => `<li><span class="st-none__name" translate="no">${esc(p.name)}</span> · <span class="st-none__price tnum">${esc(price(p))}</span></li>`).join('')}</ul>
+    <div class="st-none__acts">
+      <a class="btn btn--gold" href="#crm">${icon('org')}<span>${esc(t('Open CRM & Accounting'))}</span></a>
+      <a class="btn btn--quiet" href="#conroy?ask=${ask}&amp;send=1">${icon('chat')}<span>${esc(t('Ask Conroy'))}</span></a>
+    </div>
+  </section>`;
+}
+
 export async function mount(root, ctx) {
   const { data, ui, icon, esc, t, DEMO } = ctx;
   const biz = ctx.biz;
+  if (!hasStorefront(biz)) { root.innerHTML = noStoreHTML(ctx); return; }
   const isSample = ctx.business.isSample(biz);
   const connected = isSample;                                          // the demo store; others: Money's Get paid with Whop
   const storeSlug = slug(biz.name);

@@ -36,7 +36,8 @@ import * as brain from '../brain.js';
 import { t } from '../i18n.js';
 import { hasOwnName, get as getBusiness } from '../business.js';
 import { BLOCKS } from '../house-style.js';
-import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, planWhich, planQuoteFrom, planTopic, portalAnswer, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, productOf, takeArmedAsk } from '../advice.js';
+import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, planWhich, planQuoteFrom, planTopic, portalAnswer, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, planFeatureAsk, planFeatureAnswer, namesStorefront, productOf, takeArmedAsk } from '../advice.js';
+import { hasStorefront } from '../plans.js';
 import * as crm from '../crm.js';
 import * as AQ from '../ask.js';
 import { STEPS as TB_STEPS, WORDS } from '../thinking.js';
@@ -171,6 +172,7 @@ const ASKED = Symbol('asked');
 /** The job a message is, for the Smart path's keys (ask-first.md 5.1); null for a plain question. */
 function jobOf(raw) {
   const tx = ` ${String(raw || '').toLowerCase().replace(/[’`]/g, "'")} `;
+  if (planFeatureAsk(raw)) return null;                    // "Which plan has …?": the plan facts, never a job's questions
   if (websiteAsk(tx)) return 'build.website';
   const rj = researchJob(tx); if (rj) return rj;
   const adv = adviceIntent(tx);
@@ -448,8 +450,10 @@ const WEBSITE_ASK_LOOSE = new RegExp([
 ].join('|'));
 const NOT_SITE_JOB = new RegExp(String.raw`\b${SITE_JOB}\b`);
 const websiteAsk = tx => WEBSITE_ASK.test(tx) || (WEBSITE_ASK_LOOSE.test(tx) && !NOT_SITE_JOB.test(tx));
-const websiteReply = () => ({ text: t('I’ll build you a modern website. The website maker is on its way to the app. Until then, your Storefront lets you sell online with a payment link.'),
-  links: [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }],
+// (a CRM-only business has no Storefront: the owner, 23 December 2026)
+const websiteReply = (store = true) => ({ text: store ? t('I’ll build you a modern website. The website maker is on its way to the app. Until then, your Storefront lets you sell online with a payment link.')
+    : t('I’ll build you a modern website. The website maker is on its way to the app.'),
+  links: store ? [{ label: t('Open your Storefront'), href: '#store', icon: 'store' }] : [],
   // B16: what it should do first, how it should feel and its web address, from the card (or their saved answers)
   based: basedList(based1('ws.goal', ''), based1('ws.look', ''), based1('ws.address', '')) });
 /* "What's the fee when I sell?" (docs/CHANGES-2026-12-17.md items 3-5): the local Conroy answers with Meet Conroy's 3%,
@@ -511,6 +515,9 @@ function sampleReply(raw, S) {
     if (a === 'tuesday') return { text: `Here's one for Tuesday.`, drafts: [capDraft('tue')], chips: ['Make it shorter'] };
   }
   if (NO.test(tx) && lastC?.ask) return { text: `No problem. I'm right here when you need me.`, chips: ['Write a Sunday post', 'How mi a do today?'], plain: true };
+  // which plan has a feature, and the biggest plan (the owner's answers of 23 December 2026; content/plans.json)
+  const pf = planFeatureAsk(raw);
+  if (pf) { const r = planFeatureAnswer(SAMPLE_PROFILE(), pf); return { text: r.text, links: r.links, plain: true, noLearn: true }; }
   // a website: only ever "a modern website", never how it is made
   if (websiteAsk(tx)) return websiteReply();
   // Meet Conroy's fee and Whop's processing fee (before the price list and the hours, which "fee" and "when" would reach)
@@ -550,7 +557,7 @@ function sampleReply(raw, S) {
   if (portalAsk(tx)) { const r = portalAnswer(SAMPLE_PROFILE(), tx); return { text: r.text, links: [...r.links, { label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }], chips: ['Who owe mi money?'], plain: true, noLearn: true }; }
   const adv = adviceIntent(tx);
   // a price question, not a fact to keep: no memory line in front, nothing saved to Conroy's Brain (review F7)
-  if (adv === 'plan') { const org = crm.get('sample'); const r = planPriceAnswer(SAMPLE_PROFILE(), org ? crm.bill(org) : null, planWhich(tx, !!org), planQuoteFrom(tx), planTopic(tx)); return { text: `${r.text}\n\n${t('(Sample salon: the team is sample.)')}`, links: r.links, chips: ['Write a sales message that fills my chairs'], plain: true, noLearn: true }; }
+  if (adv === 'plan') { const org = crm.get('sample'); const r = planPriceAnswer(SAMPLE_PROFILE(), org ? crm.bill(org) : null, planWhich(tx, !!org), planQuoteFrom(tx), planTopic(tx), tx); return { text: `${r.text}\n\n${t('(Sample salon: the team is sample.)')}`, links: r.links, chips: ['Write a sales message that fills my chairs'], plain: true, noLearn: true }; }
   if (adv === 'tax') { const r = taxAnswer(SAMPLE_PROFILE()); return { text: `${r.text}\n\n${t('(Sample salon: the offices are real for Jamaica, the business is sample.)')}`, links: [...r.links, { label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }], chips: ['Who owe mi money?'] }; }
   if (adv === 'capital') return { text: capitalAnswer().text, chips: ['Write a sales message that fills my chairs', OBJECTION] };
   // selling: the words that close, the price objection, new clients online, registering (CHANGES 2026-12-12 §R3.3)
@@ -1347,8 +1354,10 @@ export function mount(root, ctx) {
       'CAPTIONS: when they ask for a social media post, caption or promo, write each ready-to-post caption between a line [[CAPTION]] and a line [[/CAPTION]]. Under 280 characters, no emoji, at most 2 hashtags. If a price is unknown write [YOUR PRICE]. Put a one-line intro before the caption.',
       // the Studio style (CHANGES 0.8): every caption Conroy writes follows the house style's words block, silently
       `STUDIO STYLE for every caption, post or message you draft: ${String(BLOCKS.copy || '').replace(/^##[^\n]*\n+/, '').replace(/\s*\n\s*/g, ' ').trim()}`,
-      'APP: Things they can open in the app: Quotes & Invoices (makes a PDF on the phone to send on WhatsApp), Auto Post (schedules posts), Create (promos, videos, 3D), Business health check, Business Card, QR codes, Smart Notes, Storefront (sell on Whop), Money (payments by Whop: payment links, receipts, balance, payouts and the Whop card), Library, and Conroy\'s Brain (what you remember). Everything they make can be downloaded, and downloading never uses their plan.',
-      todayLine(),
+      // a CRM-only business has no Storefront (the owner, 23 December 2026): the APP list leaves it out, and STOREFRONT says so
+      hasStorefront(biz) ? 'APP: Things they can open in the app: Quotes & Invoices (makes a PDF on the phone to send on WhatsApp), Auto Post (schedules posts), Create (promos, videos, 3D), Business health check, Business Card, QR codes, Smart Notes, Storefront (sell on Whop), Money (payments by Whop: payment links, receipts, balance, payouts and the Whop card), Library, and Conroy\'s Brain (what you remember). Everything they make can be downloaded, and downloading never uses their plan.'
+        : 'APP: Things they can open in the app: Quotes & Invoices (makes a PDF on the phone to send on WhatsApp), Auto Post (schedules posts), Create (promos, videos, 3D), Business health check, Business Card, QR codes, Smart Notes, Money (payments by Whop: payment links, receipts, balance, payouts and the Whop card), Library, and Conroy\'s Brain (what you remember). Everything they make can be downloaded, and downloading never uses their plan.',
+      hasStorefront(biz) ? '' : 'STOREFRONT: This business is on the CRM plan (CRM & Accounting), which does not include the Storefront. Never send them to a Storefront or suggest selling there. If they ask for it, say the CRM plan doesn\'t include the Storefront and name the plans that do, smallest first, with its price (PLANS).',      todayLine(),
     ];
     if (sample) {
       const svcs = DEMO.services.map(s => `${s.name} ${data.jmd(s.price)} (${s.mins} min${s.note ? ', ' + s.note : ''})`).join('; ');
@@ -1552,6 +1561,8 @@ export function mount(root, ctx) {
         if (numK) r = await numberReply(numK).catch(() => null);
         if (!r) try { r = sample ? sampleReply(text, S) : starterReply(text, S, g); } finally { CARD = null; }
         CARD = null;
+        // a CRM-only business has no Storefront (the owner, 23 December 2026): no Storefront link or chip in any answer
+        if (!hasStorefront(biz)) r = { ...r, links: (r.links || []).filter(l => !/^#store\b/.test(l.href || '')), chips: (r.chips || []).filter(c => CHIP_LINKS[c] !== '#store') };
         if (card) { r = { ...r, based: r.based || AQ.usedFrom(card.plan, card.answers), plain: true }; }
         if (r.noLearn) noLearn = true;
         const mem = r.plain ? { before: '', after: '', memo: [] } : memoryLines(g);
@@ -1754,6 +1765,8 @@ export function mount(root, ctx) {
     const lastC = [...S.thread].reverse().find(m => m.from === 'conroy' && m.status === 'done' && !m.card);
     if (YES.test(tx) && lastC?.ask) return null;                            // "yes" to what Conroy offered
     const need = (job, c = {}) => { const pl = AQ.needed(job, { profile: prof(), text: raw, ctx: { limit, ...c, known: { ...knownIn(tx, raw), ...(c.known || {}) } } }); if (pl) pl.q = raw; return pl; };
+    if (planFeatureAsk(raw)) return null;                                   // which plan has it: the plan facts, at once
+    if (!hasStorefront(biz) && namesStorefront(raw)) return null;              // a CRM-only business: no Storefront, said at once (in any language: W-01)
     if (websiteAsk(tx)) return need('build.website');
     if (feeAsk(tx)) return null;
     if (portalAsk(tx)) return null;                                         // review F2: the portal answer, at once
@@ -2155,7 +2168,7 @@ export function mount(root, ctx) {
       if (!inner.fallback) return inner;
       return { text: [t('Let’s do “{step}” today. Here’s how I’d go about it:', { step }),
         [t('Decide who it’s for and what they get. One clear offer, with the price.'),
-          t('Do it on your phone first: WhatsApp, your Status and your Storefront link cost nothing extra.'),
+          hasStorefront(biz) ? t('Do it on your phone first: WhatsApp, your Status and your Storefront link.') : t('Do it on your phone first: WhatsApp and your Status.'),
           verb === 'book' ? t('Ask for the sale at the end: “Reply YES and I’ll book you in.”') : t('Ask for the sale at the end: “Reply YES and I’ll put one aside for you.”'),
           t('Follow up tomorrow with everyone who answered.')].map((x, i) => `${i + 1}. ${x}`).join('\n'),
         t('Here’s the message for it:')].join('\n\n'), drafts: (starterReply('write a sales message', { ...S2, thread: [], _planHelp: true }, g).drafts || []).slice(0, 1), chips: [OBJECTION] };
@@ -2169,8 +2182,18 @@ export function mount(root, ctx) {
       return { text: `${well}\n\n${t('That’s the moment to make it official. Want the steps for {country}?', { country })}`, ask: 'register', chips: ['Yes, show me the steps', 'Write a sales message that closes'] };
     }
 
+    // which plan has a feature, and the biggest plan (the owner's answers of 23 December 2026; content/plans.json): on a
+    // CRM-only business the Storefront answer says the CRM plan doesn't include it and names the plans that do
+    const pf = planFeatureAsk(raw);
+    if (pf) { const r = planFeatureAnswer(biz, pf); return { text: r.text, links: r.links, chips: biz.kind === 'crm' ? ['Add my first customer', 'Invite my accountant'] : [], plain: true, noLearn: true }; }
+    // the Storefront named on a CRM-only business ("Can I sell online with the Storefront?", "Open my Storefront", or its
+    // name in the app's language: review W-01): the CRM plan doesn't include it, and the plans that do
+    if (!hasStorefront(biz) && namesStorefront(raw)) {
+      const r = planFeatureAnswer(biz, { kind: 'feature', id: 'storefront' });
+      return { text: r.text, links: r.links, chips: ['Add my first customer', 'Invite my accountant'], plain: true, noLearn: true };
+    }
     // a website: only ever "a modern website", never how it is made (docs/CHANGES-2026-12-17.md item 6)
-    if (websiteAsk(tx)) return websiteReply();
+    if (websiteAsk(tx)) return websiteReply(hasStorefront(biz));
     // Meet Conroy's fee and Whop's processing fee (before the plan price, the prices and the hours)
     if (feeAsk(tx)) return feeReply(tx);
 
@@ -2184,7 +2207,7 @@ export function mount(root, ctx) {
     if (adv === 'plan') {
       // a price question, not a fact to keep: no memory line in front, nothing saved to Conroy's Brain (review F7)
       const org = crm.get(biz.id);
-      const r = planPriceAnswer(biz, org ? crm.bill(org) : null, planWhich(tx, !!org), planQuoteFrom(tx), planTopic(tx));
+      const r = planPriceAnswer(biz, org ? crm.bill(org) : null, planWhich(tx, !!org), planQuoteFrom(tx), planTopic(tx), tx);
       return { text: r.text, links: r.links, chips: biz.kind === 'crm' ? ['Add my first customer', 'Invite my accountant'] : ['Write a sales message that closes'], plain: true, noLearn: true };
     }
     if (adv === 'tax') {
@@ -2193,7 +2216,7 @@ export function mount(root, ctx) {
     }
     if (adv === 'capital') {
       const po = starterReply('take pre-orders', { ...S2, thread: [] }, g);
-      return { text: capitalAnswer().text, drafts: (po.drafts || []).slice(0, 1), chips: [OBJECTION],
+      return { text: capitalAnswer(biz).text, drafts: (po.drafts || []).slice(0, 1), chips: [OBJECTION],
         based: basedList(based1('cap.use', ''), based1('cap.amount', ''), based1('cap.when', '')) };
     }
 
@@ -2231,8 +2254,8 @@ export function mount(root, ctx) {
           where2 ? (verb === 'book' ? t('Day 2: post it on {where} with “Reply to book”.', { where: where2 }) : t('Day 2: post it on {where} with “Reply to order”.', { where: where2 }))
             : verb === 'book' ? t('Day 2: post it on WhatsApp Status and Instagram with “Reply to book”.') : t('Day 2: post it on WhatsApp Status and Instagram with “Reply to order”.'),
           t('Day 3: ask 3 people who like you to share it with one friend each.'),
-          t('Day 4: put your offer in your Storefront and share the link.'),
-          t('Days 5 to 7: follow up with everyone who replied but didn’t buy.')].map(x => `- ${x}`).join('\n'),
+          hasStorefront(biz) ? t('Day 4: put your offer in your Storefront and share the link.') : '',
+          t('Days 5 to 7: follow up with everyone who replied but didn’t buy.')].filter(Boolean).map(x => `- ${x}`).join('\n'),
         `${t('Count every sale and tell me the number. I’ll remember.')}${priceNote}${productNote}`].join('\n\n'),
         drafts: [{ kind: 'message', label: t('WhatsApp message'), caption: named ? t('Hi! I’ve started {business}: {thing}. {benefit}. You’re one of the first people I’m telling. {price}. Reply “YES” and {yes}.', v)
           : t('Hi! I’ve started something new: {thing}. {benefit}. You’re one of the first people I’m telling. {price}. Reply “YES” and {yes}.', v) }],
@@ -2335,6 +2358,8 @@ export function mount(root, ctx) {
     // money owed, invoices, quotes
     if (/\b(owe[sd]?|owing|invoice|invoices|bill|unpaid|paid|payment|get paid|quote)\b/.test(tx)) return owedAnswer();
     if (/\b(online|website|sell online|storefront|whop|shop online)\b/.test(tx)) {
+      // a CRM-only business has no Storefront (the owner, 23 December 2026): the plans that do, smallest first
+      if (!hasStorefront(biz)) { const r = planFeatureAnswer(biz, { kind: 'feature', id: 'storefront' }); return { text: r.text, links: r.links, chips: ['Add my first customer'], plain: true, noLearn: true }; }
       return { text: `Your Storefront lets you sell online with a payment link, on Whop, before you ever rent a shop. Add one product, set the price (at least US$9), and share the link on WhatsApp, in your bio and in every post.`, links: [{ label: 'Open your Storefront', href: '#store', icon: 'store' }], chips: ['Get my first 10 customers online'] };
     }
     if (/\b(card|business card)\b/.test(tx)) return { text: `Your Business Card is one clean picture with a QR code on the front. Make it once, share it everywhere.`, links: [{ label: 'Make a business card', href: '#card', icon: 'card' }] };
