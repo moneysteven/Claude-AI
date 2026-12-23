@@ -252,7 +252,8 @@ keyboard (15–128 characters, not the company's or the person's name, not a com
 
 ### 2.5 The fee and prices are worked out on the server
 - **What:** the 3% seller fee (the owner's since 17 December 2026; it was 8%), the US$9 minimum product price, the
-  Enterprise price (US$25 per person a month, as many seats as needed), seat counts, totals and refunds are all
+  CRM price (US$35, US$39 once the cloud computer opens, + US$14 an extra person + US$20 for each 10 client companies),
+  Judy Enterprise (US$400 + US$25 a person), people and client-company counts, totals and refunds are all
   computed on the server from our own records. The app never sends a fee, a total or a price to charge; the server
   refuses those fields. Whop's own processing fee (2.7% + US$0.30 per payment) is Whop's: Whop sets it and can change
   it, and the app shows it beside ours without taking it out of what a seller is told they receive.
@@ -329,7 +330,7 @@ keyboard (15–128 characters, not the company's or the person's name, not a com
 - **How we check:** the provider's isolation settings are recorded and tested before launch: open two sessions as
   two companies and confirm neither can see the other; close a session and confirm the machine and its disk are gone;
   try to reach a site off the allowed list and confirm it is blocked. Session start and end go in the audit log.
-  `[Owner to confirm the provider]`.
+  `[Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second]`.
 
 ### 2.14 Content-Security-Policy and security headers
 - **What:** the app's web host and the API send the headers in part 3 on every response.
@@ -431,6 +432,6 @@ Content-Type, Idempotency-Key` (`DESIGN.md` 9.4).
 - [ ] CRM areas enforced on the server, with tests for each area.
 - [ ] Webhook signature, replay and repeat tests pass against the live secret.
 - [ ] Backups on, and one restore drill done.
-- [ ] Cloud computer isolation tested with two companies. `[Owner to confirm the provider]`
+- [ ] Cloud computer isolation tested with two companies. `[Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second]`
 - [ ] Incident plan contacts filled in.
 - [ ] `[Owner to confirm the official links before launch]`

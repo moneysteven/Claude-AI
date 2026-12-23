@@ -5,7 +5,9 @@
 //                                    captions, Auto Post, Tools): digital first / little capital, a real salesperson, honesty,
 //                                    register when the money comes, country-aware (not a lawyer), plans and prices, and a
 //                                    website only ever as "a modern website" (docs/CHANGES-2026-12-17.md item 6)
-//   RULE_PARTS                     → the same, one entry per rule { capital, sales, ask, honesty, register, country, plans, website }
+//   RULE_PARTS                     → the same, one entry per rule { capital, sales, ask, honesty, register, country, portals,
+//                                    plans, website } (portals: on tax and government websites the person signs in and presses
+//                                    Submit, never Conroy; pricing paper 2.3)
 //   countryContext(code?)          → one short paragraph for a prompt: the person's country, its registry, tax office and
 //                                    sales-tax name (from js/country.js countryInfo), or "the app doesn't know, ask …"
 //   rulesFor(profile?, { only })   → RULES (or only some parts) + countryContext for that business + what Conroy knows
@@ -20,7 +22,18 @@
 //   planOf(profile?)               → Conroy's five-action plan read safely { actions, extras, madeAt } or null
 //   planPatch / planAddExtra       → business.update patches for a status change or one more extra (NEXT_STATUS cycles)
 //   planPrompt(profile?)           → the plan and where it stands, for a Conroy system prompt
-//   ENTERPRISE_FACT · ENTERPRISE_SEAT_USD
+//   CRM_FACT · ENTERPRISE_FACT    → the only Meet Conroy plan prices Conroy may state (Part C, decided by the owner on
+//                                    23 December 2026: docs/design-2026-12-23/pricing-crm-enterprise.md), built from the
+//                                    constants (the CRM's in js/crm.js, Judy Enterprise's here), so no number is typed twice
+//   ENTERPRISE_ORG_USD 400 · ENTERPRISE_PERSON_USD 25 · ENTERPRISE_MIN_PEOPLE 10 · ENTERPRISE_MAX_SELF_SERVE 300 ·
+//   ENTERPRISE_SHARED_BASE_USD 100 · ENTERPRISE_SHARED_PER_PERSON_USD 10 · ENTERPRISE_SMALLEST_USD 650 · TEAM_SEAT_USD [50, 110]
+//   planPriceAnswer(profile, bill, which, quote?, topic?) → Conroy's local answer about Meet Conroy's own price (no AI here)
+//   planWhich(text, hasCrm) → 'sso' | 'cloud' | 'enterprise' | 'crm' | 'both' · planQuoteFrom(text) → { people, heads,
+//                                    clientCompanies, named, team } | null (people counts the owner for the CRM: "me and 4
+//                                    staff" → 5; heads is the number as said, for Judy Enterprise and Judy Team)
+//   planTopic(text) → 'hours' | 'cloud' | 'questions' | 'storage' | 'sso' | 'yearly' | 'other' | null (the add-on,
+//                                    single sign-on, yearly or unpriced plan a price question is about)
+//   portalAnswer(profile?, text?)  → Conroy's local answer to "log in to TAJ for me": the person signs in and presses Submit
 //   armAsk(text) / takeArmedAsk()  → an in-app tap arms "ask Conroy at once"; a link from outside only fills the box
 //
 // Nothing sensitive is stored: only the nudge's state per business ('mc-advice-register-<id>') and the kinds of income
@@ -30,6 +43,7 @@ import { store } from './ui.js';
 import { t, getLang } from './i18n.js';
 import { DEMO, jmd, WHOP } from './data.js';
 import { getCountry, countryInfo, countryNameEn, countryName, money, isCountry } from './country.js';
+import * as crm from './crm.js';
 
 /* ------------------------------------------------------------------ "ask Conroy at once" links (#conroy?ask=…&send=1) */
 // Home's "Show me how" and a plan's "Ask Conroy" open Conroy with the question asked at once. Only a tap inside the app
@@ -49,9 +63,32 @@ if (typeof document !== 'undefined') {
   }, true);
 }
 
-/* ------------------------------------------------------------------ plans and prices (R3.5) */
-export const ENTERPRISE_SEAT_USD = 25;
-export const ENTERPRISE_FACT = 'Enterprise is US$25 per person a month, as many seats as needed';
+/* ------------------------------------------------------------------ plans and prices (R3.5; Part C, 23 December 2026) */
+// Decided by the owner on 23 December 2026 ("Yes to all with the highest margin"): the CRM (its constants live in
+// js/crm.js) and Judy Enterprise (here). English: these go to the Smart model and are never shown as they are.
+export const ENTERPRISE_ORG_USD = 400, ENTERPRISE_PERSON_USD = 25, ENTERPRISE_MIN_PEOPLE = 10, ENTERPRISE_MAX_SELF_SERVE = 300;
+export const ENTERPRISE_SHARED_BASE_USD = 100, ENTERPRISE_SHARED_PER_PERSON_USD = 10;
+export const ENTERPRISE_YEARLY_OFF_PCT = 5;
+export const ENTERPRISE_SMALLEST_USD = ENTERPRISE_ORG_USD + ENTERPRISE_PERSON_USD * ENTERPRISE_MIN_PEOPLE;   // 650
+export const TEAM_SEAT_USD = Object.freeze([50, 110]);
+export const TEAM_MIN_SEATS = 2, TEAM_MAX_SEATS = 150;                      // Judy Team: 2 to 150 people (content/plans.json)
+const US = n => `US$${Number(n).toLocaleString('en-US')}`;
+const AL = crm.ALLOWANCE;
+export const CRM_FACT = `The CRM (CRM & Accounting) is ${US(crm.BUSINESS_BEFORE_CLOUD_USD)} a month for the business until the cloud computer opens: the `
+  + `owner is the first person, any number of departments, and ${AL.business.questions} Smart assistant questions and ${AL.business.gb} GB a month, shared. When the `
+  + `cloud computer opens it becomes ${US(crm.BUSINESS_USD)} a month with ${AL.business.hours} cloud computer hours, from each customer's first renewal after it `
+  + `opens, with 30 days' notice. Each extra person is ${US(crm.EXTRA_PERSON_USD)} a month (adds ${AL.person.questions} questions and ${AL.person.gb} GB). Accountants and bookkeepers `
+  + `add ${US(crm.CLIENT_BLOCK_USD)} a month for each ${crm.CLIENT_BLOCK_SIZE} active client companies, rounded up (adds ${AL.block.questions} questions and ${AL.block.gb} GB, and ${AL.block.hours} cloud computer hours `
+  + `once it opens). Extras: ${crm.PACKS.questions} more questions ${US(crm.QUESTIONS_PACK_USD)}, ${crm.PACKS.gb} GB more storage ${US(crm.STORAGE_PACK_USD)} a month, ${crm.PACKS.hours} more cloud computer hours ${US(crm.HOURS_PACK_USD)} `
+  + `once it opens, inside a monthly limit for extras of ${US(crm.EXTRAS_LIMIT_USD)} unless the owner changes it. Billed monthly in US dollars `
+  + `through Whop. The cloud computer and client company folders are not open yet`;
+export const ENTERPRISE_FACT = `Judy Enterprise is ${US(ENTERPRISE_ORG_USD)} a month for the organisation plus ${US(ENTERPRISE_PERSON_USD)} a month for each person, `
+  + `for ${ENTERPRISE_MIN_PEOPLE} to ${ENTERPRISE_MAX_SELF_SERVE} people (the smallest bill is ${US(ENTERPRISE_SMALLEST_USD)} a month for ${ENTERPRISE_MIN_PEOPLE} people; above ${ENTERPRISE_MAX_SELF_SERVE} people they talk to us first). It `
+  + `includes all of Meet Conroy and the CRM for everyone, and ${US(ENTERPRISE_SHARED_BASE_USD)} of shared use a month plus ${US(ENTERPRISE_SHARED_PER_PERSON_USD)} for each person, at `
+  + `Enterprise rates. Use beyond that is paid ahead, inside a monthly spend limit the organisation must set. Yearly by invoice at ${ENTERPRISE_YEARLY_OFF_PCT}% off after three monthly payments. Single sign-on and directory sync are not available yet. Judy Team `
+  + `is unchanged at ${US(TEAM_SEAT_USD[0])} or ${US(TEAM_SEAT_USD[1])} a seat a month, without the CRM; a Team seat can take the place of a person's ${US(ENTERPRISE_PERSON_USD)} `
+  + `on an Enterprise bill. With fewer than ${ENTERPRISE_MIN_PEOPLE} people, say Judy Enterprise starts at ${ENTERPRISE_MIN_PEOPLE} people and the smallest bill is `
+  + `${US(ENTERPRISE_SMALLEST_USD)} a month, never quote a smaller Enterprise total, and give the Judy Team or CRM price for their number instead`;
 
 /* ------------------------------------------------------------------ the rules (English: they go to the AI) */
 // Each part starts with a one-word caps label: AI instructions, never shown to a person.
@@ -63,7 +100,9 @@ export const RULE_PARTS = Object.freeze({
   honesty: 'HONESTY: Never invent reviews, testimonials, results, numbers, discounts, prices, stock levels, scarcity or deadlines. If a price or fact you need is missing, ask for it first (ASK). Write [YOUR PRICE] or [Owner to fill in: ...] only where they chose to skip that question.',
   register: 'REGISTER: As soon as there are signs of income (paid sales, paid invoices, regular customers, or the owner says they made money), advise registering the business once, kindly, with the steps for their country, and offer to prepare it with them. Do not repeat it in every answer, and never if they say it is already registered.',
   country: 'COUNTRY: Registration, tax and legal answers follow the owner\'s country (given below) and name that country\'s offices. This is general guidance, not legal or tax advice: for decisions that bind them, suggest a qualified accountant or lawyer in that country. Where the app does not know a country\'s details, say so plainly and name the kind of office to ask. Never make up an office, a website, a fee, a form number, a rate or a deadline.',
-  plans: `PLANS: ${ENTERPRISE_FACT} (teams and the CRM). Never make up any other Meet Conroy plan price or usage number. On a Storefront and with payment links the Meet Conroy seller fee is ${WHOP.feePct}% of each sale and the smallest product price is US$${WHOP.minPriceUSD}. Whop's own processing fee comes off each payment as well: ${WHOP.processingFee}. Whop sets that fee and can change it. When you work out what a seller receives, take off only the Meet Conroy fee and say it is before Whop's processing fee.`,
+  // the person drives the cloud computer (pricing paper 2.3, decided 23 December 2026; content/plans.json cloud-computer)
+  portals: 'PORTALS: On government and tax websites (for example Tax Administration Jamaica), the person signs in with their own login, answers any text check or one-time code, uploads, checks every figure and presses Submit, and pays from their own bank or device or at a tax office. Conroy never signs in, never types or asks for a password, never presses Submit, File or Pay, and never sees the cloud computer\'s screen; he prepares the figures and a numbered checklist (the filing pack comes when the cloud computer opens, and it is not open yet). An accountant uses their own login, never a client\'s password.',
+  plans: `PLANS: ${CRM_FACT}. ${ENTERPRISE_FACT}. Never make up any other Meet Conroy plan price or usage number. Never say or suggest that the cloud computer, its hours, client company folders or single sign-on can be used today. On a Storefront and with payment links the Meet Conroy seller fee is ${WHOP.feePct}% of each sale and the smallest product price is US$${WHOP.minPriceUSD}. Whop's own processing fee comes off each payment as well: ${WHOP.processingFee}. Whop sets that fee and can change it. When you work out what a seller receives, take off only the Meet Conroy fee and say it is before Whop's processing fee.`,
   // the owner, 17 December 2026: the website method stays on the server, renamed and never shown
   website: 'WEBSITE: When they want a website, say you\'ll build them a modern website. Never name, describe or show the method, a skill, a template, a tool or a prompt behind it, and never say how it is made.',
 });
@@ -367,19 +406,181 @@ export function capitalAnswer() {
   ].join('\n\n') };
 }
 
+/** Which plan a price question is about: 'sso' (single sign-on or directory sync: not available yet), 'cloud' (the
+ *  cloud computer or its hours: not open yet), 'enterprise' (it names Enterprise, Judy or an organisation, or a team plan
+ *  when the business has no CRM: a CRM business's "team plan" is its CRM, review F1), 'crm' (it names the CRM, or the
+ *  business has a CRM), else 'both'. text: the message, any case. */
+export function planWhich(text = '', hasCrm = false) {
+  const tx = ` ${String(text).toLowerCase()} `;
+  if (/\b(?:single sign-?on|sso|directory sync)\b/.test(tx)) return 'sso';
+  if (/\bcloud (?:computers?|hours?)\b/.test(tx)) return 'cloud';
+  if (/\b(?:enterprise|judy|organi[sz]ations?)\b/.test(tx)) return 'enterprise';
+  if (/\bteam plans?\b/.test(tx) && !hasCrm) return 'enterprise';
+  if (/\bcrm\b/.test(tx) || hasCrm) return 'crm';
+  return 'both';
+}
+/** What else a plan price question is about (review F4): 'hours' (cloud computer hours), 'cloud' (the cloud computer),
+ *  'questions' (more Smart assistant questions), 'storage' (more storage), 'sso' (single sign-on or directory sync),
+ *  'yearly' (paying for a year), 'other' (a plan with no price yet: the "Java plan" of the dictation, or a retired plan),
+ *  or null. Only the topic: adviceIntent decides whether the message is a price question at all. */
+export function planTopic(text = '') {
+  const tx = ` ${String(text).toLowerCase().replace(/[’`]/g, "'")} `;
+  if (/\b(?:single sign-?on|sso|directory sync)\b/.test(tx)) return 'sso';
+  if (/\bcloud (?:computer )?hours?\b|\bhours? (?:of|on|for|with) (?:the )?cloud computer\b/.test(tx)) return 'hours';
+  if (/\bcloud computers?\b/.test(tx)) return 'cloud';
+  if (/\b(?:\d+\s+)?more\s+(?:smart\s+(?:assistant\s+)?)?questions\b|\bquestions?\s+(?:pack|top-?up)\b/.test(tx)) return 'questions';
+  if (/\bmore\s+storage\b|\b\d+\s?gb\b|\bstorage\s+(?:pack|top-?up)\b/.test(tx)) return 'storage';
+  if (/\b(?:yearly|annually|annual|per year|a year|by the year|for (?:the |a )?(?:whole |full )?year|whole year|12 months)\b/.test(tx)) return 'yearly';
+  if (/\bjava\s+plan\b|\b(?:javell|sanja|core medium|core large|per user)\s+plan\b/.test(tx)) return 'other';
+  return null;
+}
+/** "How much is the CRM for 5 people?" → { people: 5, clientCompanies: 0 }; "… 3 people and 25 client companies" → both;
+ *  null when the message names no number of people or client companies. people always counts the owner (the first
+ *  person, in the business price): "5 people" and "5 people including me" are 5; "me and 4 staff", "my 4 employees and
+ *  me", "4 staff" (staff, workers, employees, team members work for the owner) and "3 extra people" are the owner + N;
+ *  "my team of 14" and "a 14-person team" are 14 (review F6). heads is the number as said (+1 for "and me"), for Judy
+ *  Enterprise and Judy Team, where everyone is a person on the bill ("our organisation has 8 staff" → 8). Clients count
+ *  as client companies only from an accountant or bookkeeper ("I'm an accountant with 25 clients" → 25; a salon's "40
+ *  clients" are its customers). team: the message names Judy Team. */
+export function planQuoteFrom(text = '') {
+  const tx = ` ${String(text).toLowerCase().replace(/(\d),(\d{3})\b/g, '$1$2').replace(/[’`]/g, "'")} `;
+  const p = tx.match(/\b(\d{1,4})\s+(extra\s+)?(people|persons?|users|staff(?:\s+members)?|workers|employees|team\s+members)\b/);
+  const tm = p ? null : tx.match(/\bteam\s+of\s+(\d{1,4})\b|\b(\d{1,4})[- ](?:person|people|member)\s+(?:team|firm|office|company|business)\b/);
+  const books = /\b(?:accountants?|bookkeep\w*|keep (?:the )?books|books for|accounting (?:firm|practice|office))\b/.test(tx);
+  const c = tx.match(/\b(\d{1,4})\s+client compan(?:y|ies)\b/) || (books ? tx.match(/\b(\d{1,4})\s+(?:clients?|compan(?:y|ies))\b/) : null);
+  if (!p && !tm && !c) return null;
+  let people = 1, heads = 1;
+  if (p) {
+    const n = Number(p[1]);
+    const inclMe = /\b(?:including|counting)\s+(?:me|myself)\b|\b(?:me|myself)\s+included\b/.test(tx);
+    const andMe = /\b(?:me|myself)\s+(?:and|plus)\b|\b(?:and|plus)\s+(?:me|myself)\b|\bme\s*\+|\+\s*me\b/.test(tx);
+    const theirs = !!p[2] || !/^(?:people|persons?|users)$/.test(p[3]);     // extra people, staff, workers, employees, team members
+    people = n + (!inclMe && (theirs || andMe) ? 1 : 0);
+    heads = n + (!inclMe && andMe ? 1 : 0);
+  } else if (tm) people = heads = Number(tm[1] || tm[2]);
+  people = Math.max(1, Math.min(9999, people)); heads = Math.max(1, Math.min(9999, heads));
+  return { people, heads, clientCompanies: c ? Math.min(crm.MAX_CLIENT_COMPANIES, Number(c[1])) : 0, named: !!(p || tm), team: /\bjudy team\b/.test(tx) };
+}
+
 /**
- * Conroy's local answer about Meet Conroy's own price: the Enterprise fact (the only plan price Conroy states), the team's
- * total when the business has a CRM (seats × US$25), and "I won't guess" for any other plan. org: { seats, monthly } | null
+ * Conroy's local answer about Meet Conroy's own price (no AI here): only the decided facts (Part C, 23 December 2026),
+ * every amount from the constants. bill: crm.bill(org) or null; which: planWhich(); quote: planQuoteFrom() or null (the
+ * people and client companies the message names); topic: planTopic() (cloud computer hours, more questions or storage,
+ * yearly, or a plan with no price yet; review F4). Never a price for any other plan, never the cloud computer, client
+ * company folders or single sign-on as usable today.
  */
-export function planPriceAnswer(profile = business.active(), org = null) {
-  const L = [t('Enterprise is US$25 per person a month, as many seats as you need.')];
-  if (org && org.seats > 0) {
-    L.push(org.seats === 1 ? t('Your team has 1 seat (you), so that is US$25 a month.')
-      : t('Your team has {n} seats (you and everyone with access), so that is {n} × US$25 = {total} a month.', { n: org.seats, total: `US$${(org.seats * ENTERPRISE_SEAT_USD).toLocaleString('en-US')}` }));
-    L.push(t('Adding a person adds a seat. [Owner to confirm: billed monthly; the owner counts as a seat]'));
+export function planPriceAnswer(profile = business.active(), bill = null, which = 'both', quote = null, topic = null) {
+  const L = [];
+  const crmLine = () => t('The CRM is {business} a month for your business, and that includes you. Each extra person is {extra} a month. Accountants and bookkeepers add {block} a month for each 10 client companies.',
+    { business: US(crm.businessUSD()), extra: US(crm.EXTRA_PERSON_USD), block: US(crm.CLIENT_BLOCK_USD) });
+  const entLine = () => t('Judy Enterprise is {org} a month for your organisation, plus {person} a month for each person, from 10 people. The smallest bill is {smallest} a month.',
+    { org: US(ENTERPRISE_ORG_USD), person: US(ENTERPRISE_PERSON_USD), smallest: US(ENTERPRISE_SMALLEST_USD) });
+  // "For 5 people (you and 4 more), that is US$35 + 4 × US$14 = US$91 a month." (the people the message names, the owner
+  // always among them and said so: "me and 4 staff" and "5 people" are both 5)
+  const quoteLine = q => {
+    const b = crm.billFor({ people: q.people, clientCompanies: q.clientCompanies });
+    const v = { n: q.people, others: q.people - 1, c: q.clientCompanies.toLocaleString('en-US'), calc: crm.calcText(b), total: US(b.total) };
+    if (q.clientCompanies) return q.people === 1 ? t('For 1 person and {c} client companies, that is {calc} = {total} a month.', v) : t('For {n} people (you and {others} more) and {c} client companies, that is {calc} = {total} a month.', v);
+    return q.people === 1 ? t('For 1 person, that is {total} a month.', v) : t('For {n} people (you and {others} more), that is {calc} = {total} a month.', v);
+  };
+  const cloudOpensLine = () => t("When the cloud computer opens, your business price becomes {after} a month, with 3 hours of it included. You get 30 days' notice first.", { after: US(crm.BUSINESS_USD) });
+  // "Your CRM has 5 people, so that is US$35 + 4 × US$14 = US$91 a month." (the business's own CRM: the people with a name)
+  const ownLine = b => {
+    const v = { n: b.people, c: b.clientCompanies.toLocaleString('en-US'), calc: crm.calcText(b), total: US(b.total) };
+    if (b.clientCompanies) return b.people === 1 ? t('Your CRM has 1 person (you) and {c} client companies, so that is {calc} = {total} a month.', v) : t('Your CRM has {n} people and {c} client companies, so that is {calc} = {total} a month.', v);
+    return b.people === 1 ? t('Your CRM has 1 person (you), so that is {total} a month.', v) : t('Your CRM has {n} people, so that is {calc} = {total} a month.', v);
+  };
+  // client company folders are 'coming' (content/plans.json; pricing paper 1.4): a total that counts them says so (review F8)
+  let cc = false;
+  const pushQuote = q => { L.push(quoteLine(q)); if (q.clientCompanies) cc = true; };
+  const pushOwn = b => { L.push(ownLine(b)); if (b.clientCompanies) cc = true; };
+  const ccNote = () => { if (cc) L.push(t('Client company folders are not open yet. This is what they will cost when they open.')); cc = false; };
+  // Judy Enterprise and Judy Team for the number of people the message names, as said (review F3); never an Enterprise
+  // total below the smallest bill: under 10 people, Judy Team and the CRM for their number instead
+  const SEAT = { standard: US(TEAM_SEAT_USD[0]), premium: US(TEAM_SEAT_USD[1]) };
+  const entQuote = n => {
+    if (n < ENTERPRISE_MIN_PEOPLE) {
+      if (n < TEAM_MIN_SEATS) return t('Judy Enterprise starts at {min} people. For 1 person, the CRM is {total} a month.', { min: ENTERPRISE_MIN_PEOPLE, total: US(crm.billFor({ people: 1 }).total) });
+      const b = crm.billFor({ people: n });
+      return t('Judy Enterprise starts at {min} people. For {n} people, Judy Team is {standard} or {premium} a seat a month, and the CRM is {calc} = {total} a month.',
+        { min: ENTERPRISE_MIN_PEOPLE, n, ...SEAT, calc: crm.calcText(b), total: US(b.total) });
+    }
+    if (n > ENTERPRISE_MAX_SELF_SERVE) return t('For {n} people, talk to us first. You can sign up on your own for up to {max} people.', { n: n.toLocaleString('en-US'), max: ENTERPRISE_MAX_SELF_SERVE });
+    return t('For {n} people, that is {org} + {n} × {person} = {total} a month, with {shared} of shared use.', { n, org: US(ENTERPRISE_ORG_USD), person: US(ENTERPRISE_PERSON_USD),
+      total: US(ENTERPRISE_ORG_USD + n * ENTERPRISE_PERSON_USD), shared: US(ENTERPRISE_SHARED_BASE_USD + n * ENTERPRISE_SHARED_PER_PERSON_USD) });
+  };
+  const teamQuote = n => t('For {n} people, Judy Team is {n} × {standard} = {total} a month, or {n} × {premium} = {premiumTotal} a month, without the CRM.',
+    { n, ...SEAT, total: US(n * TEAM_SEAT_USD[0]), premiumTotal: US(n * TEAM_SEAT_USD[1]) });
+  const links = [{ label: t('Open Account'), href: '#account', icon: 'user' }, ...(bill ? [{ label: t('Open CRM & Accounting'), href: '#crm', icon: 'org' }] : [])];
+  // a plan with no price yet (the "Java plan" of the dictation, a retired plan): no price at all, never a guess
+  if (topic === 'other') return { text: t("I don't have that plan's price yet, so I won't guess it. You can see your own plan in Account › Plan."), links };
+  // yearly (review F4): the CRM is monthly for now; Judy Enterprise yearly by invoice after three monthly payments
+  if (topic === 'yearly') {
+    if (which !== 'enterprise') L.push(t('The CRM is billed monthly for now.'));
+    if (which === 'enterprise' || which === 'both') L.push(t('Judy Enterprise can be paid yearly by invoice at {off}% off, after three monthly payments.', { off: ENTERPRISE_YEARLY_OFF_PCT }));
+  }
+  if ((topic === 'questions' || topic === 'storage') && which !== 'sso') {
+    // the CRM's extras (the only add-on prices decided), inside the monthly limit for extras
+    L.push(topic === 'questions' ? t('On the CRM, 200 more Smart assistant questions are {price}, until your next bill.', { price: US(crm.QUESTIONS_PACK_USD) })
+      : t('On the CRM, 10 GB more storage is {price} a month.', { price: US(crm.STORAGE_PACK_USD) }),
+      t('Extras stop at your monthly limit for extras: {limit} unless you change it.', { limit: US(crm.EXTRAS_LIMIT_USD) }), crmLine());
+  } else if (which === 'sso') {
+    // single sign-on and directory sync: not available yet, so no price (ENTERPRISE_FACT); then the Enterprise price
+    L.push(t("Single sign-on and directory sync are not available yet, so you can't buy them today. They are planned for Judy Enterprise."), entLine());
+  } else if (which === 'cloud') {
+    // the cloud computer comes only with the CRM; before it opens, what it will include and cost (never usable today)
+    if (crm.cloudOpen()) L.push(crmLine(), crm.priceWords().allowance, t('10 more cloud computer hours: {price}', { price: US(crm.HOURS_PACK_USD) }));
+    else if (topic === 'hours') {
+      // "How much are extra cloud computer hours?": none to buy today
+      L.push(t("The cloud computer isn't open yet, so there are no hours to buy today. When it opens, the CRM comes with 3 hours a month, and 10 more hours are {price}.", { price: US(crm.HOURS_PACK_USD) }), crmLine());
+    } else {
+      L.push(t('The cloud computer for tax websites is not open yet. It comes only with the CRM.'), crmLine(),
+        t('When the cloud computer opens, your plan includes 3 hours a month, shared by your team, and each 10 client companies add 5 more. 10 more hours: {price}.', { price: US(crm.HOURS_PACK_USD) }));
+    }
+    if (quote) pushQuote(quote);
+    ccNote();
+    if (!crm.cloudOpen()) L.push(cloudOpensLine());
+  } else if (which === 'enterprise') {
+    const n = quote && quote.named ? quote.heads : 0, inRange = n >= ENTERPRISE_MIN_PEOPLE && n <= ENTERPRISE_MAX_SELF_SERVE;
+    if (n && quote.team && n >= TEAM_MIN_SEATS && n <= TEAM_MAX_SEATS) L.push(teamQuote(n));
+    L.push(entLine());
+    if (n) L.push(entQuote(n));
+    if (!n || n >= ENTERPRISE_MIN_PEOPLE) L.push(t('Each month comes with {base} of shared use plus {each} for each person, for all of Meet Conroy and the CRM. After that, you pay ahead, inside a monthly limit you set.', { base: US(ENTERPRISE_SHARED_BASE_USD), each: US(ENTERPRISE_SHARED_PER_PERSON_USD) }));
+    if (!n || inRange) L.push(t('It is for 10 to 300 people. Above 300, talk to us first.'));
+    if (!n || n >= ENTERPRISE_MIN_PEOPLE) L.push(t('Judy Team stays at {standard} or {premium} a seat a month, without the CRM.', SEAT));
+  } else if (which === 'crm') {
+    L.push(crmLine());
+    if (quote) pushQuote(quote);
+    if (bill && (!quote || quote.people !== bill.people || quote.clientCompanies !== bill.clientCompanies)) pushOwn(bill);
+    ccNote();
+    if (bill && bill.open) L.push(t('Places waiting for a name are not billed. When everyone has joined, it will be {total} a month.', { total: US(bill.planned) }));
+    L.push(t('Your departments share the questions and storage, and everyone signs in as themselves.'));
+    if (!crm.cloudOpen()) L.push(cloudOpensLine());
+  } else {
+    L.push(crmLine());
+    if (quote) pushQuote(quote);
+    ccNote();
+    if (!crm.cloudOpen()) L.push(cloudOpensLine());
+    L.push(entLine());
   }
   L.push(t("I won't guess the price of any other plan. You can see yours in Account › Plan."));
-  return { text: L.join('\n\n'), links: [{ label: t('Open Account'), href: '#account', icon: 'user' }, ...(org ? [{ label: t('Open CRM & Accounting'), href: '#crm', icon: 'org' }] : [])] };
+  return { text: L.join('\n\n'), links };
+}
+
+/**
+ * Conroy's local answer to "Can you log in to TAJ for me and file my GCT?" (review F2; pricing paper 2.3, decided 23
+ * December 2026): the person signs in with their own login and presses Submit; Conroy never signs in, types a password,
+ * submits or pays; tax is paid from their own bank or phone, or at a tax office. The cloud computer is never offered as
+ * usable today. text: the message (an accountant filing for a client also hears "use your own login"). → { text, links }
+ */
+export function portalAnswer(profile = business.active(), text = '') {
+  const info = countryInfo(countryOf(profile)), tx = String(text).toLowerCase();
+  const L = [t('On a tax or government website, you sign in with your own login and you press Submit. I never sign in, type a password or submit for you.')];
+  if (!crm.cloudOpen()) L.push(t("The cloud computer isn't open yet. When it opens, I'll have your filing pack and a step-by-step checklist ready, and you do the signing in, the uploading and the Submit."));
+  if (/\b(?:clients?|accountants?|bookkeep\w*|for (?:a|my|our) customer)\b/.test(tx)) L.push(t("If you file for a client, use your own login. Never use your client's password."));
+  L.push(t('Pay from your own bank or phone, or at a tax office.'));
+  const links = info.tax?.url ? [{ label: t('Open {office}', { office: shortOffice(info.tax.name) }), href: info.tax.url, icon: 'arrow-up-right', external: true }] : [];
+  return { text: L.join('\n\n'), links };
 }
 
 /* ------------------------------------------------------------------ what a business sells, from the owner's words */

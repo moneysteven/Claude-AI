@@ -28,11 +28,14 @@ Open http://localhost:8080. It must be served over http(s); opening `index.html`
 Tabs: **Home · Conroy · Create · Library · Tools** (a sidebar on screens 1024 px and wider).
 Every route is listed in `content/app.json` and `js/app.js` (`ROUTES`).
 
-**CRM & Accounting** (`#crm`, under More in the sidebar and as a tile in Tools) is the Enterprise plan: an org chart
+**CRM & Accounting** (`#crm`, under More in the sidebar and as a tile in Tools) is the CRM: an org chart
 of departments and people, "View as" a person, customers, deals, tasks, money in, expenses and bills, reports, the
 country's sales tax, and a preview of the cloud computer for filing tax. A person can sign up for the CRM alone
-(Welcome › "I only want the CRM"); that business opens on `#crm`. Enterprise is US$25 per person a month, as many
-seats as needed. Several accounts (one per email) live side by side: Account › Accounts › "Open another account".
+(Welcome › "I only want the CRM"); that business opens on `#crm`. The CRM is US$35 a month for the business until the
+cloud computer opens (then US$39), US$14 for each extra person and US$20 for each 10 client companies; Judy Enterprise
+is a separate plan (US$400 a month + US$25 a person, 10 to 300 people). Decided by the owner on 23 December 2026
+(`docs/design-2026-12-23/pricing-crm-enterprise.md`); every amount comes from `js/crm.js` and `js/advice.js`.
+Several accounts (one per email) live side by side: Account › Accounts › "Open another account".
 
 Every Download button makes a real file on the device: PNG, JPG, MP4, PDF, CSV, vCard, SVG, TXT, Markdown and ZIP.
 PDFs (jsPDF), ZIPs (JSZip) and QR codes (qrcode-generator, drawn in any style by `js/qr-art.js` and read back with
@@ -58,8 +61,8 @@ jsQR to check they scan) are made on the phone; those libraries are in `vendor/`
 | Face ID / fingerprint unlock | `js/unlock.js` |
 | The app PIN (asked each time the app opens; "Forgot PIN?" changes it with a code by email) and the lock screen | `js/pin.js`, `js/lock.js` |
 | Countries: the list, the guess from the device, currencies, sales-tax names, business registry and tax office links, the country picker | `js/country.js` (`[Owner to confirm the official links before launch]`) |
-| Conroy's advice rules (digital first, a real salesperson, register when the money comes, honesty, the Enterprise price), the register suggestion, Conroy's five-action plan | `js/advice.js` |
-| The CRM data (org chart, seats, customers, deals, tasks, money in and out) and its screen | `js/crm.js`; screen `js/views/crm.js` |
+| Conroy's advice rules (digital first, a real salesperson, register when the money comes, honesty, the CRM and Judy Enterprise prices), the register suggestion, Conroy's five-action plan | `js/advice.js` |
+| The CRM data (org chart, people and places waiting for a name, the price and the bill, customers, deals, tasks, money in and out) and its screen | `js/crm.js`; screen `js/views/crm.js` |
 | Several accounts, one per email | `js/accounts.js` |
 | Security notes, the Content Security Policy and the secrets check | `docs/SECURITY.md`, the `<meta http-equiv="Content-Security-Policy">` in `index.html` (QA checks its script hashes) |
 

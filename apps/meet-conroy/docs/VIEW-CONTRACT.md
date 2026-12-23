@@ -850,8 +850,10 @@ Account's keep/delete sheet and Kept businesses → account builder. Welcome's o
 
 Built, wired into the shell (`js/app.js` imports `js/accounts.js` at boot so the shell's business switcher keeps the
 current account in step) and cached offline (`sw.js` SHELL). Import from a view with `../<module>.js`. The round 3
-house rules on top of §14: every prompt follows `advice.RULES`; Conroy may state one plan price only (Enterprise, US$25
-per person a month, as many seats as needed); the seller fee (3%, the owner's since 17 December 2026) and the US$9
+house rules on top of §14: every prompt follows `advice.RULES`; Conroy may state only the CRM and Judy Enterprise facts
+(`CRM_FACT`, `ENTERPRISE_FACT`) and what `content/plans.json` says (decided by the owner on 23 December 2026:
+`docs/design-2026-12-23/pricing-crm-enterprise.md`, built as `docs/design-2026-12-22/BUILD-BRIEF-preview-round5.md`
+Part C), never the cloud computer or single sign-on as usable today; the seller fee (3%, the owner's since 17 December 2026) and the US$9
 minimum change only when the owner says so; no tax login, PIN or
 code is ever stored.
 
@@ -895,7 +897,9 @@ org's `country` / `currency`; Account › Edit details changes one business's co
 
 ```js
 import { RULES, rulesFor, countryContext, incomeSignals, registerNudge, setRegisterNudge, planOf } from '../advice.js';
-RULES / RULE_PARTS              // English AI instructions: capital (digital first), sales, honesty, register, country, plans
+RULES / RULE_PARTS              // English AI instructions: capital (digital first), sales, honesty, register, country, portals
+                                // (on tax and government websites the person signs in, presses Submit and pays; Conroy never
+                                // does), plans (the plan facts, written once in the prompt; FACTS in conroy.js points to them)
                                 // (3% + Whop's 2.7% + US$0.30, from WHOP), website (only ever "a modern website": never the
                                 // method, a skill, a template or a prompt; docs/CHANGES-2026-12-17.md item 6)
 rulesFor(profile, { only, country = true, income = true })   // the rules (or some parts) + country context + income line
@@ -906,12 +910,22 @@ setRegisterNudge(profile, 'done' | 'later' | 'shown' | 'asked')   // 'later' / '
 registerQuestion(profile) · registryName(profile) · registerAnswer(profile)   // "Show me how" question · office · local answer
 countryOf(profile)              // the business's country (profile.country → sample 'JM' → getCountry())
 saysMadeMoney(text)             // "they told me they made money" (English and Patois; wishes, questions and "no … yet" never count)
-taxAnswer(profile) · capitalAnswer() · planPriceAnswer(profile, { seats } | null)   // local answers: filing tax, loans/equipment, plan price
+taxAnswer(profile) · capitalAnswer()   // local answers: filing tax, loans/equipment
+planPriceAnswer(profile, crm.bill(org) | null, which, quote?, topic?)   // the plan price: which = planWhich(text, hasCrm) →
+                                // 'enterprise' | 'crm' | 'both' | 'cloud' | 'sso' ("team plan" is Enterprise only without a CRM);
+                                // quote = planQuoteFrom(text) → { people, heads, clientCompanies, named, team } | null ("for 5
+                                // people", "team of 14", an accountant's "25 clients"); topic = planTopic(text) → 'hours' |
+                                // 'cloud' | 'questions' | 'storage' | 'sso' | 'yearly' | 'other' (another plan: no guess) | null.
+                                // Enterprise uses the number asked: under 10 no Enterprise total, above 300 "talk to us first"
+portalAnswer(profile, text)     // signing in on a tax or government website: the person signs in, presses Submit and pays
 productPhrase(text) · productOf(profile)   // what the business sells ("candles"), '' when unsure → sales drafts use [WHAT YOU SELL]
 armAsk(text) · takeArmedAsk()   // #conroy?ask=…&send=1 sends at once only after a tap inside the app (advice.js arms it from
                                 // a capture-phase click listener); from outside the app the same link only fills the box
 planOf(profile) · planPatch(profile, list, i, status) · planAddExtra(profile, text) · planPrompt(profile)
-ENTERPRISE_FACT ('Enterprise is US$25 per person a month, as many seats as needed') · ENTERPRISE_SEAT_USD (25)
+CRM_FACT · ENTERPRISE_FACT     // English, for the Smart model; built from the constants (the CRM's in js/crm.js), never typed twice
+ENTERPRISE_ORG_USD (400) · ENTERPRISE_PERSON_USD (25) · ENTERPRISE_MIN_PEOPLE (10) · ENTERPRISE_MAX_SELF_SERVE (300)
+ENTERPRISE_SHARED_BASE_USD (100) · ENTERPRISE_SHARED_PER_PERSON_USD (10) · ENTERPRISE_SMALLEST_USD (650) · TEAM_SEAT_USD ([50, 110])
+TEAM_MIN_SEATS (2) · TEAM_MAX_SEATS (150)
 ```
 Stored: `mc-advice-register-<id>` (the card's state) and `mc-advice-income-<id>` (which kinds of signal were seen).
 
@@ -934,10 +948,21 @@ Home shows the plan (To do → Doing → Done, extras, "Add to my plan"); Conroy
 
 ```js
 import * as crm from '../crm.js';
-crm.SEAT_PRICE_USD (25) · crm.SUGGESTED_DEPARTMENTS · crm.AREAS · crm.AREA_LABELS · crm.areaLabel(id) · crm.defaultAreas(dept)
-crm.create({ businessId, company, owner: { name, email }, departments: [{ name, seats }], currency, country }) → org
+// the price (Part C, decided 23 December 2026; US$ a month, monthly through Whop; nothing is charged in the preview)
+crm.BUSINESS_USD (39) · crm.BUSINESS_BEFORE_CLOUD_USD (35) · crm.CLOUD_COMPUTER_OPEN (false) · crm.EXTRA_PERSON_USD (14)
+crm.CLIENT_BLOCK_USD (20) · crm.CLIENT_BLOCK_SIZE (10) · crm.QUESTIONS_PACK_USD (16) · crm.STORAGE_PACK_USD (5) · crm.HOURS_PACK_USD (15)
+crm.EXTRAS_LIMIT_USD (50) · crm.PACKS · crm.ALLOWANCE { business, person, block } · crm.MAX_CLIENT_COMPANIES (5,000)
+crm.cloudOpen(opts?) · crm.businessUSD(opts?) (35 now, 39 with { cloudOpen: true }) · crm.peopleCount(org) (the owner + named people)
+crm.openPlaces(org) (waiting for a name, not billed) · crm.clientCompanies(org) · crm.clientBlocks(n) (Math.ceil(n / 10))
+crm.priceFor({ people, clientCompanies }, opts?) · crm.monthlyUSD(org, opts?) (today) · crm.plannedUSD(org, opts?) (everyone joined)
+crm.allowance(org, opts?) · crm.bill(org, opts?) / crm.billFor({ people, open, clientCompanies }, opts?) (one source for every
+screen and Conroy) · crm.calcText(bill, { planned }?) ("US$35 + 3 × US$14 + 3 × US$20") · crm.priceWords(opts?) (the shared lines)
+crm.extraLine(n) · crm.clientsLine(n)
+crm.SUGGESTED_DEPARTMENTS · crm.AREAS · crm.AREA_LABELS · crm.areaLabel(id) · crm.defaultAreas(dept)
+crm.create({ businessId, company, owner: { name, email }, departments: [{ name, seats }], clientCompanies, currency, country }) → org
+                                // (`seats`: how many places a department starts with, an internal word never shown)
 crm.get(businessId = business.activeId()) → org | null   // the sample salon gets a sample org (rows sample: true)
-crm.update(id, patch) · crm.forget(id) · crm.seats(org) · crm.monthlyUSD(org) (= seats × 25) · crm.onChange(fn) ('mc:crm')
+crm.update(id, patch) · crm.forget(id) · crm.onChange(fn) ('mc:crm')
 crm.people(org) · crm.person(org, id) · crm.canSee(org, personId, area) · add/rename/removeDepartment · add/update/removePerson
 crm.addRow / updateRow / removeRow(id, 'customers'|'deals'|'tasks'|'expenses'|'income'|'files', …) · DEAL_STAGES · EXPENSE_CATEGORIES
 
@@ -952,7 +977,10 @@ erases the business's CRM and every other `mc-<what>-<business id>` key in local
 any per-business key that way. Session `mc-crm-fold-<businessId>` remembers which departments are folded.
 Prototype notes the screens must keep: "In the real app each person signs in with their own email and password, and
 the server enforces what they can see." · "The cloud computer runs in the real app." · "Meet Conroy never stores your tax
-login." · `[Owner to confirm the provider]` · `[Owner to confirm: billed monthly; the owner counts as a seat]`.
+login." · `[Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second]` · "Billed
+monthly in US dollars. You are the first person, included in your business price." · "Prototype: nothing is charged here.
+Billing runs in the real app." The words "seat", "open seat" and "Enterprise" are never shown for the CRM (Judy Enterprise
+is a different plan, only in Conroy's facts and `content/plans.json`); `tools/qa-pricing.js` scans for them.
 
 ### 15.5 Security (§R3.6): `docs/SECURITY.md`
 

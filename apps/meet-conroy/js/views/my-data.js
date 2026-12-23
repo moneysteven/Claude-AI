@@ -497,7 +497,7 @@ export async function mount(root, ctx) {
       if (org) {
         add('businesses', `${F}/crm/crm.json`, json(org));
         const people = crm.people(org);
-        add('businesses', `${F}/crm/team.csv`, csv(people.map(x => ({ Name: x.name || 'Open seat', Email: x.email || '', Role: x.role, Department: x.departmentName || '', Areas: (x.areas || []).join(' ') }))));
+        add('businesses', `${F}/crm/team.csv`, csv(people.map(x => ({ Name: x.name || 'Waiting for a name', Email: x.email || '', Role: x.role, Department: x.departmentName || '', Areas: (x.areas || []).join(' ') }))));
         if ((org.customers || []).length) add('businesses', `${F}/crm/customers.csv`, csv(org.customers.map(c => ({ Name: c.name, Phone: c.phone || '', Email: c.email || '', Notes: c.notes || '', Added: String(c.createdAt || '').slice(0, 10) }))));
         if ((org.deals || []).length) add('businesses', `${F}/crm/deals.csv`, csv(org.deals.map(d => ({ Deal: d.title || d.name || '', Customer: d.customer || '', Stage: d.stage, [`Value (${org.currency || 'JMD'})`]: d.value }))));
         const cur = org.currency || 'JMD';

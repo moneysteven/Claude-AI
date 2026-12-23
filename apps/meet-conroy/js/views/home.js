@@ -623,12 +623,12 @@ function mountStarter(root, ctx) {
      (integrator, round 3) */
   function crmCardHTML() {
     let org = null; try { org = crm.get(id); } catch (e) {}
-    const n = org ? crm.seats(org) : 0;
+    const n = org ? crm.peopleCount(org) : 0;
     return `<a class="card card--gold card--interactive circuit hm-crm" href="#crm" data-reveal>
       <span class="hm-crm__ic" aria-hidden="true">${icon('org', { size: 28 })}</span>
       <span class="hm-crm__text"><span class="eyebrow eyebrow--gold">CRM &amp; Accounting</span>
         <span class="hm-crm__t" translate="no"><bdi>${esc((org && org.company) || biz.name)}</bdi></span>
-        <span class="hm-crm__d">${org ? `<span>${esc(n === 1 ? t('1 seat') : t('{n} seats', { n }))}</span> · ` : ''}<span>Your team, customers, deals and books.</span></span></span>
+        <span class="hm-crm__d">${org ? `<span>${esc(n === 1 ? t('1 person') : t('{n} people', { n }))}</span> · ` : ''}<span>Your team, customers, deals and books.</span></span></span>
       <span class="hm-crm__go" aria-hidden="true">${icon('arrow-right', { cls: 'arrow' })}</span>
     </a>`;
   }

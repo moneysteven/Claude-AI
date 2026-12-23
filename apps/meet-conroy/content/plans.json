@@ -1,8 +1,10 @@
 {
-  "about": "Meet Conroy's plans: the one list Conroy reads when someone asks for a feature their plan may not have. Conroy quotes only what is written here and never guesses. Only Enterprise and the Storefront rules are known today; everything marked [Owner to fill in] or [Owner to confirm] is the owner's to complete. Plan for the build: docs/ROUND-4-PLAN.md, R4.2.",
+  "about": "Meet Conroy's plans: the one list Conroy reads when someone asks for a feature their plan may not have. Conroy quotes only what is written here and never guesses. Known today: the CRM, Judy Team and Judy Enterprise (decided by the owner on 23 December 2026) and the Storefront rules; everything marked [Owner to fill in] or [Owner to confirm] is the owner's to complete. Plan for the build: docs/ROUND-4-PLAN.md, R4.2.",
   "howToFill": [
     "Give each plan its name, its price and what it includes. Leave price.amount as null until the price is final: Conroy then says it doesn't have the price yet.",
-    "price.per is 'month' or 'year'. price.unit is 'account' (one price for the whole account) or 'person' (a price for each person, like Enterprise).",
+    "price.per is 'month' or 'year'. price.unit is 'account' (one price for the whole account) or 'person' (a price for each person, like a Judy Enterprise person or a Judy Team seat).",
+    "The crm row's afterCloud price and its cloud computer hours are the only cloud computer prices in this file. Conroy says them only as 'when the cloud computer opens' and never offers the cloud computer as usable today.",
+    "Other price fields (crm and enterprise rows): afterCloud is the business price from each customer's first renewal after the cloud computer opens; extra is the price of each extra person (unit 'extra person'); clientCompanies is the price for each 10 active client companies (unit '10 client companies', counting says how they are counted); addOns are extras on the same bill, each with its amount and either per ('month': every month) or lasts ('until the next bill': bought once), and onlyOnceCloudOpens: true when it cannot be bought before the cloud computer opens (available: false when it cannot be bought yet at all); extrasLimit is the monthly limit for extras (default, and the rule at the limit); perPerson is the Judy Enterprise price for each person; minPeople and maxSelfServe are the fewest people on a Judy Enterprise bill and the most who can sign up on their own; smallestBill is the smallest Judy Enterprise bill (for minPeople people).",
     "includes lists feature ids from the features list below. A feature can be in more than one plan.",
     "limits are written in your own words and shown exactly as written, for example \"500 messages a month\". Leave them out rather than guess.",
     "rank puts the plans in order from the smallest (1) to the biggest. Conroy suggests the lowest-ranked plan that has the feature someone asked for.",
@@ -16,8 +18,8 @@
     "Until a plan has its real name, Conroy never names it and the Plans screen shows it as a draft."
   ],
   "version": 1,
-  "updated": "2026-12-17",
-  "status": "Draft, revised after review on 15 December 2026 (features now say ready, preview-only, coming or not-offered). Known: Enterprise (US$25 per person a month) and the Storefront rules (3% seller fee, the owner's on 17 December 2026 (was 8%), plus Whop's processing fee of 2.7% + US$0.30 per payment, US$9 lowest product price). Everything else is waiting for the owner.",
+  "updated": "2026-12-23",
+  "status": "Draft, revised after review on 15 December 2026 (features now say ready, preview-only, coming or not-offered). Known: the CRM (US$35 a month until the cloud computer opens, then US$39; US$14 an extra person; US$20 for each 10 client companies), Judy Team (unchanged) and Judy Enterprise (US$400 + US$25 a person, 10 to 300 people), and the Storefront rules (3% seller fee, the owner's on 17 December 2026 (was 8%), plus Whop's processing fee of 2.7% + US$0.30 per payment, US$9 lowest product price). Everything else is waiting for the owner.",
   "currency": "USD",
   "fixed": {
     "storefront": {
@@ -54,9 +56,10 @@
     { "id": "private-backup", "label": "Private backup of your Vault", "words": ["backup", "back up my vault", "encrypted backup"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app (needs the server). Not built." },
     { "id": "several-businesses", "label": "More than one business", "words": ["another business", "second business", "add a business", "two businesses"], "status": "ready", "route": "#welcome?add=1" },
     { "id": "crm", "label": "CRM and accounting", "words": ["crm", "accounting", "quickbooks", "customers list", "sales team", "deals"], "status": "preview-only", "route": "#crm", "previewNote": "everything stays on this device, and the real app’s server will enforce who sees what." },
-    { "id": "seats", "label": "Team seats (each person signs in as themselves)", "words": ["add my staff", "team member", "seat", "my workers", "employees"], "status": "preview-only", "route": "#crm", "previewNote": "nothing is charged; billing runs in the real app." },
+    { "id": "seats", "label": "People on your team (each person signs in as themselves)", "words": ["add my staff", "team member", "seat", "my workers", "employees", "extra person", "add a person"], "status": "preview-only", "route": "#crm", "previewNote": "nothing is charged; billing runs in the real app." },
     { "id": "ai-browser", "label": "AI browser (Conroy uses websites with you)", "words": ["browser", "ai browser", "go on a website for me", "browse", "use the internet for me"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app. Not built anywhere yet." },
-    { "id": "cloud-computer", "label": "Conroy's cloud computer", "words": ["cloud computer", "conroy's computer", "your computer", "computer for me", "tax website"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app. CRM & Accounting shows only a labelled picture of it (\"The cloud computer runs in the real app.\")." },
+    { "id": "cloud-computer", "label": "Conroy's cloud computer", "words": ["cloud computer", "conroy's computer", "your computer", "computer for me", "tax website"], "status": "coming", "route": null, "realApp": true, "note": "Decided 23 December 2026 (decision 11 a): it belongs to the CRM, with 3 hours a month for the business and 5 more for each 10 client companies once it opens, and 10 more hours for US$15. The person signs in, uploads and presses Submit; Conroy never signs in, submits or pays. Provider: Browserbase first, Anchor second; nothing is opened or bought until the owner approves. Until it opens, Conroy says it isn't ready and offers no hours. CRM & Accounting shows only a labelled picture of it (\"The cloud computer runs in the real app.\")." },
+    { "id": "client-companies", "label": "Client companies (a folder, filing calendar and checklists for each company you keep books for)", "words": ["client companies", "my clients' books", "keep books for other companies", "bookkeeper", "accounting firm"], "status": "coming", "route": null, "realApp": true, "note": "Priced in the crm row (US$20 a month for each 10 active client companies). Not sold until client companies inside one firm account and filing packs are built (pricing paper 1.4)." },
     { "id": "trade-watch", "label": "Conroy watching or placing trades", "words": ["watch my trades", "trade for me", "place trades", "place a trade", "copy trades", "bot trade", "trade fi mi"], "status": "not-offered", "route": null, "note": "Not offered on any plan. Placing or managing trades for people needs a licence Meet Conroy doesn't hold; waiting for the owner's lawyer (docs/ROUND-4-PLAN.md R4.5). Conroy answers: \"That isn't available\" and shows the safe do-it-yourself path." },
     {"id": "run-my-business", "label": "Run my business (the owner's desk: this week, hand-offs, departments, results)", "words": ["run my business", "run the business", "my desk", "owner's desk"], "status": "preview-only", "route": "#run", "previewNote": "sample data only; nothing is connected.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
     {"id": "week-check", "label": "Check my week (where the hours went, and the hand-off list)", "words": ["check my week", "where did my week go", "where my time goes", "time check"], "status": "preview-only", "route": "#run?view=week", "previewNote": "the sample week, or a week you type; calendars connect in the real app.", "note": "Round 5 part D (docs/design-2026-12-22/business-os.md 5.1). Sample data in the preview, labelled Sample; nothing is connected."},
@@ -102,29 +105,86 @@
       "name": "[Owner to confirm: Java plan]",
       "price": { "amount": null, "currency": "USD", "per": null, "unit": null },
       "blurb": "[Owner to fill in: one line, what this plan is for]",
-      "includes": ["ai-browser", "cloud-computer"],
+      "includes": ["ai-browser"],
       "limits": {},
       "ownerToFill": [
         "name: the owner dictated \"Java plan\"; confirm the real name (dictation may have changed it)",
-        "whether the cloud computer is in this same plan or a separate add-on",
         "price (amount, month or year, per account or per person)",
         "blurb",
         "includes: the other features of this plan",
         "limits (for example hours of cloud computer use)"
       ],
-      "notes": "The plan with the browser option (owner, round 4). Both features it lists so far are 'coming' (not built), so Conroy names no plan or price for them until they work. It never includes trade-watch: Conroy does not watch or place trades on any plan."
+      "notes": "The plan with the browser option (owner, round 4). The feature it lists so far is 'coming' (not built), so Conroy names no plan or price for it until it works. It never includes trade-watch: Conroy does not watch or place trades on any plan. The cloud computer belongs to the CRM (decided 23 December 2026, decision 11 a): an individual plan holder who files for their own business adds the CRM."
+    },
+    {
+      "id": "crm",
+      "rank": 4,
+      "name": "CRM & Accounting",
+      "price": { "amount": 35, "currency": "USD", "per": "month", "unit": "account" },
+      "afterCloud": { "amount": 39, "currency": "USD", "per": "month", "unit": "account", "when": "From each customer's first renewal after the cloud computer opens, with 30 days' notice" },
+      "extra": { "amount": 14, "currency": "USD", "per": "month", "unit": "extra person" },
+      "clientCompanies": { "amount": 20, "currency": "USD", "per": "month", "unit": "10 client companies", "counting": "active client companies, rounded up to tens" },
+      "addOns": [
+        { "id": "questions-200", "label": "200 more Smart assistant questions", "amount": 16, "currency": "USD", "lasts": "until the next bill" },
+        { "id": "storage-10gb", "label": "10 GB more storage", "amount": 5, "currency": "USD", "per": "month" },
+        { "id": "cloud-hours-10", "label": "10 more cloud computer hours", "amount": 15, "currency": "USD", "lasts": "until the next bill", "onlyOnceCloudOpens": true }
+      ],
+      "extrasLimit": { "default": 50, "currency": "USD", "per": "month", "rule": "Nothing is bought past it; the owner can change it" },
+      "blurb": "For your whole business: you and as many departments as you need, with each extra person at US$14 a month",
+      "includes": ["crm", "seats", "invoices", "client-companies", "cloud-computer", "first-money", "trading-guide"],
+      "limits": {
+        "questions": "250 Smart assistant questions a month for the business, plus 70 for each extra person and 50 for each 10 client companies, shared",
+        "storage": "5 GB for the business, plus 1 GB for each extra person and 5 GB for each 10 client companies, shared",
+        "cloudComputer": "None until the cloud computer opens; then 3 hours a month for the business, plus 5 for each 10 client companies, shared",
+        "departments": "As many as you need. They share one pool, and the owner can give a department its own share"
+      },
+      "billing": "Monthly, in US dollars, through Whop. The owner is the first person, included in the business price. Places waiting for a name are not billed.",
+      "status": "decided",
+      "decided": "2026-12-23",
+      "ownerToFill": ["[Owner to confirm: whether a CRM-only business also gets the Storefront (this file asks for it on every plan)]"],
+      "notes": "Decided 23 December 2026 (docs/design-2026-12-23/pricing-crm-enterprise.md, Owner's decision). Matches js/crm.js and CRM_FACT in js/advice.js. The cloud computer and client company folders are 'coming'."
+    },
+    {
+      "id": "judy-team",
+      "rank": 5,
+      "name": "Judy Team",
+      "price": { "amount": 50, "currency": "USD", "per": "month", "unit": "person" },
+      "priceOptions": [
+        { "label": "Standard", "amount": 50, "currency": "USD", "per": "month", "unit": "person" },
+        { "label": "Premium", "amount": 110, "currency": "USD", "per": "month", "unit": "person" }
+      ],
+      "blurb": "Meet Conroy for 2 to 150 people who each want a full Conroy allowance. The CRM is not included",
+      "includes": ["first-money", "trading-guide"],
+      "limits": { "seats": "2 to 150" },
+      "status": "unchanged",
+      "ownerToFill": ["[Owner to confirm: the features of Judy Team, from plan v2's Team list]"],
+      "notes": "Unchanged by the 23 December 2026 decision (plan v2 prices). Add the CRM, or move to Judy Enterprise, for the CRM. A Team seat can sit on a Judy Enterprise bill at Team's monthly price in place of that person's US$25, counting toward the 10."
     },
     {
       "id": "enterprise",
-      "rank": 4,
-      "name": "Enterprise",
-      "price": { "amount": 25, "currency": "USD", "per": "month", "unit": "person" },
-      "blurb": "Teams and the CRM, as many seats as needed",
-      "includes": ["crm", "seats"],
-      "limits": { "seats": "As many as needed" },
-      "billing": "[Owner to confirm: billed monthly; the owner counts as a seat]",
-      "ownerToFill": ["includes: which other features Enterprise has", "billing (see the line above)", "limits other than seats"],
-      "notes": "Known since round 3 (ENTERPRISE_FACT in js/advice.js; crm.SEAT_PRICE_USD). Seats = the owner + every person with access."
+      "rank": 6,
+      "name": "Judy Enterprise",
+      "price": { "amount": 400, "currency": "USD", "per": "month", "unit": "account" },
+      "perPerson": { "amount": 25, "currency": "USD", "per": "month", "unit": "person" },
+      "minPeople": 10,
+      "maxSelfServe": 300,
+      "smallestBill": { "amount": 650, "currency": "USD", "per": "month", "people": 10 },
+      "sharedUsage": "US$100 a month with the organisation fee, plus US$10 for each person, spent at Enterprise rates on anything in Meet Conroy",
+      "beyondShared": "Enterprise rates, paid ahead, inside a monthly spend limit the organisation must set (the software stops at it)",
+      "yearly": "By Whop invoice at 5% off the organisation fee and the person fees, after three monthly payments; shared usage is still given month by month",
+      "teamSeats": "On a Judy Enterprise bill, a Judy Team seat (US$50 or US$110 a month, Team's monthly price) can take the place of a person's US$25 and counts toward the 10",
+      "singleSignOn": "Inside the organisation fee once an identity provider is chosen and approved; not available yet",
+      "addOns": [
+        { "id": "directory-sync", "label": "Directory sync (people added and removed from your own staff directory)", "amount": 250, "currency": "USD", "per": "month", "available": false, "rule": "Only once an identity provider is chosen and approved" }
+      ],
+      "blurb": "All of Meet Conroy and the CRM for organisations of 10 to 300 people, with shared use and spend limits",
+      "includes": ["chat", "talk", "hey-conroy", "brain", "build-mode", "studio-images", "studio-video", "studio-3d", "autopost", "invoices", "business-card", "qr", "smart-notes", "health-check", "storefront", "first-money", "website-builder", "app-builder", "trading-guide", "vault", "private-backup", "several-businesses", "crm", "seats", "ai-browser", "cloud-computer", "client-companies", "run-my-business", "week-check", "handoffs-board", "next-week-plan", "show-me-once", "give-to-conroy", "give-to-person", "business-profile", "departments", "weekly-results", "numbers-page", "month-quarter", "calendar_connect", "gmail_inbox", "video_research", "team_checkin"],
+      "limits": { "people": "10 to 300 people self-serve; above 300, talk to us first", "storage": "5 GB for each person" },
+      "billing": "Monthly in US dollars through Whop (one charge, or one invoice in the organisation's name); yearly by invoice as above",
+      "status": "decided",
+      "decided": "2026-12-23",
+      "ownerToFill": ["[Owner to confirm: client companies on a Judy Enterprise bill, US$20 for each 10 as in the CRM (pricing paper 3.2)]"],
+      "notes": "Decided 23 December 2026. Replaces the 12 December Judy Enterprise price (US$25 for each person with no organisation fee) and plan v2's Core Medium, Core Large and Per User (retired). Matches ENTERPRISE_FACT in js/advice.js."
     }
   ]
 }

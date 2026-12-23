@@ -36,14 +36,14 @@ const BANNED = {
   it: ['gratis', 'gratuito', 'gratuita', 'gratuiti', 'gratuite', 'senza costi'],
   tr: ['ucretsiz', 'bedava'],
   zh: ['免费'],
-  hi: ['मुफ़्त', 'मुफ्त', 'निःशुल्क', 'नि:शुल्क'],
+  hi: ['मुफ़्त', 'मुफ्त', 'निःशुल्क', 'नि:शुल्क', 'पैसा नहीं लगता', 'पैसे नहीं लगते'],   // "costs no money" (review W-4): say "बिल नहीं बनता" (not billed)
   ar: ['مجاني', 'مجانا', 'مجانًا', 'مجانية', 'بالمجان'],
   ja: ['無料', 'タダ', 'フリー'],
   ko: ['무료', '공짜'],
   ru: ['бесплатн', 'даром'],
   fil: ['libre', 'walang bayad'],
   sw: ['bure', 'bila malipo'],
-  yo: ['ofe', 'lofe'],
+  yo: ['ofe', 'lofe', 'kò ní owó'],   // "has no cost" (review W-4): say "A kò ní gba owó fún …" (we do not charge for …)
   vi: ['mien phi'],
 };
 const SCRIPT_NO_EDGES = new Set(['zh', 'ja', 'ko', 'hi', 'ar', 'ru']); // substring match (no Latin word edges)

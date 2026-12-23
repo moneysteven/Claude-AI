@@ -1,5 +1,18 @@
 # CRM seats: letting people in one department share the cost
 
+> **Price replaced, 23 December 2026.** The owner decided the CRM price in
+> `docs/design-2026-12-23/pricing-crm-enterprise.md` ("Owner's decision (23 December 2026)": "Yes to all with the
+> highest margin"). The **US$25 a month for each department** and the **US$10 extra person with 80 questions** below are
+> replaced by one business price for the whole business: **US$39 a month** (US$35 until the cloud computer opens) with
+> 250 Smart questions, 5 GB and 3 cloud computer hours, the owner as the first person and any number of departments;
+> **US$14 for each extra person** (70 questions, 1 GB); **US$20 for each 10 client companies**. Departments share one
+> pool, with optional department shares the owner sets. **The other rules here stay:** questions counted by cost (units,
+> ceilings, reserve then settle, the money cap as backstop), the pace limits and the half-the-pool rule, the pool keyed
+> to the Whop billing period and reset on the renewal webhook, highest-count billing and one replacement per place,
+> places waiting for a name not billed, questions joining the pool only when paid, top-ups only by people allowed to pay
+> bills, two-step sign-in for everyone once there are 2 or more people, the 200-question top-up at US$16, and the main
+> and fallback Whop billing. The figures in the rest of this paper are kept as written, for the record.
+
 Written 22 December 2026 for the owner's request of the same day:
 
 > "I don't simply just want persons to pay 25usd per seat, I want it to be structured whereby multiple persons could

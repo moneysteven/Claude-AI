@@ -313,7 +313,7 @@
 .v-crm .crm-cc__file:focus-within{outline:2px solid var(--focus);outline-offset:3px}
 :is(.v-crm,.crm-sheet) .crm-checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 
-/* ---------------------------------------------------------------- seats & plan */
+/* ---------------------------------------------------------------- plan and people (Part C, 23 December 2026) */
 .v-crm .crm-plan{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .v-crm .crm-plan[hidden]{display:none}
 .v-crm .crm-plan__head{display:flex;flex-direction:column;gap:8px}
@@ -323,16 +323,32 @@
 .v-crm .crm-plan__nums{display:flex;flex-wrap:wrap;gap:16px 40px}
 .v-crm .crm-plan__nums>div{display:flex;flex-direction:column;gap:6px}
 .v-crm .crm-plan__nums .num{font-size:clamp(2rem,6vw,2.8rem)}
+.v-crm .crm-plan__bill{display:flex;flex-direction:column;gap:8px;min-width:0}
 .v-crm .crm-plan__rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.v-crm .crm-plan__rows li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-weight:700}
+.v-crm .crm-plan__rows li{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line);font-weight:700}
 .v-crm .crm-plan__rows li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.v-crm .crm-plan__rows li>span:last-child:not(:first-child){flex:none}   /* a one-span row (the counted line) wraps instead */
+.v-crm .crm-plan__rows li[hidden]{display:none}
+.v-crm .crm-plan__cc{flex-wrap:wrap}
+.v-crm .crm-plan__cc .crm-step__ctl{direction:ltr}
+.v-crm .crm-plan__cc-usd:empty{display:none}
+.v-crm .crm-cc-n{width:7ch;min-width:64px;min-height:44px;padding:0 6px;text-align:center;font-weight:800;-moz-appearance:textfield}
+.v-crm .crm-cc-n::-webkit-outer-spin-button,.v-crm .crm-cc-n::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.v-crm .crm-plan__rows li.crm-plan__cc-line{border-top:0;padding-top:0;font-weight:600;color:var(--muted)}
+.v-crm .crm-plan__wait{font-weight:700;color:var(--gold-text);line-height:1.45}
 .v-crm .crm-plan__acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.v-crm .crm-plan__extras{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.v-crm .crm-plan__extras h3{font:800 1.0625rem/1.3 var(--font-body)}
+.v-crm .crm-plan__xlist{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:4px;font-weight:700;line-height:1.45}
+.v-crm .crm-plan__notes{display:flex;flex-direction:column;gap:6px}
 @media (min-width:1024px){
   .v-crm .crm-plan{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:40px;align-items:start}
   .v-crm .crm-plan__head,.v-crm .crm-plan__nums,.v-crm .crm-plan__acts{grid-column:1}
-  .v-crm .crm-plan__rows{grid-column:2;grid-row:1 / span 3}
-  .v-crm .crm-plan>.crm-owner,.v-crm .crm-plan>.crm-note{grid-column:1 / -1}
+  .v-crm .crm-plan__bill{grid-column:2;grid-row:1 / span 3}
+  .v-crm .crm-plan>.crm-owner,.v-crm .crm-plan>.crm-note,.v-crm .crm-plan__extras,.v-crm .crm-plan__notes{grid-column:1 / -1}
 }
+.v-crm .crm-cc__plan{font-weight:700;line-height:1.5;color:var(--text)}
+.crm-sheet .crm-person__cost{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--gold-soft);border:1px solid var(--gold-line);font-weight:700;line-height:1.45}
 
 /* ---------------------------------------------------------------- setup (a business without a CRM yet) */
 .v-crm .crm-setup{display:flex;flex-direction:column;gap:20px;max-width:760px}

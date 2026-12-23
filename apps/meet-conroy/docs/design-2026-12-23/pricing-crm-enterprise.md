@@ -31,6 +31,142 @@ All margin arithmetic was recomputed for this paper (section 4), including the k
 
 ---
 
+## Owner's decision (23 December 2026)
+
+Mr Steven was asked the 13 decisions in section 8 and answered, word for word:
+
+> "Yes to all with the highest margin. Then start on the 6 step"
+
+**How it is read:** every decision is yes, at the **top of each accepted range**. The allowances, rules and safety
+designs in this paper stay exactly as written; only the prices below change. "Then start on the 6 step" is about the
+build (step 6 of the real app), not about prices.
+
+### What each decision now says
+
+1. **CRM price:** US$39 a month for the business (top of US$27 to US$39), US$14 for each extra person (top of US$10 to
+   US$14), US$20 a month for each 10 active client companies (top of US$12 to US$20). Allowances unchanged.
+2. **Departments share** one pool, with optional department shares the owner sets. crm-seats.md's US$25 a department is
+   replaced.
+3. **Before the cloud computer opens:** US$35 a month (250 questions and 5 GB, no hours; the paper's US$4 step below
+   the business price, applied to US$39), moving to US$39 at each customer's first renewal after it opens, with 30
+   days' notice. The extra person (US$14) and client blocks (US$20, without their hours until then) do not change.
+4. **The cloud computer in every CRM:** 3 hours a month, 5 more for each 10 client companies, **10 more for US$15**
+   (top of US$11 to US$15), with the person-driven rules of section 2.3, the narrow file broker (rule 1) and the secret
+   live link (rule 12).
+5. **Portal-block rule:** as written (section 2.4).
+6. **Paying taxes:** always from the person's own bank or device, or at a tax office; bank, card and payment sites
+   blocked inside the cloud computer (rule 11).
+7. **Provider:** Browserbase first, Anchor second, never Browser Use; the tax computer on its own provider organisation,
+   project and key; **nothing opened or bought until the owner approves**; Browserbase dropped as My Employee's backup
+   if it is chosen for the tax computer.
+8. **CRM yearly:** monthly only for now.
+9. **Judy Enterprise:** US$400 a month for the organisation (top of US$300 to US$400) plus US$25 a person (top of US$18
+   to US$25), at least 10 people; shared usage US$100 + US$10 a person a month at Enterprise rates; the rest paid ahead
+   inside a monthly spend limit the organisation must set; self-serve from 10 to 300 people, above 300 they talk to us
+   first.
+10. **Retired:** Core Medium, Core Large, Per User and the 12 December US$25 a person. **Judy Team unchanged** (US$50
+    and US$110 a seat, no CRM). Team seats can sit on an Enterprise bill at Team's monthly price in place of the person
+    fee, counting toward the 10.
+11. **Option (a):** the cloud computer only with the CRM; an individual plan holder who files for their own business
+    adds the CRM. (The individual plan's real name, "Java plan" in the dictation, is still to be confirmed.)
+12. **Enterprise yearly:** by Whop invoice at 5% off after three monthly payments.
+13. **Single sign-on and directory sync:** neither at launch. Once an identity provider is chosen and approved, single
+    sign-on is inside the organisation fee (the US$125 a month budget is already counted) and directory sync is an
+    add-on at **US$250 a month** (top of US$200 to US$250).
+
+### The decided prices
+
+J$ figures are estimates at US$1 = J$159.28, to the nearest J$10.
+
+| | Price | About (J$) | What it brings |
+|---|---|---|---|
+| **CRM: the business** | **US$39 a month** | J$6,210 | The owner (the first person), any number of departments, the whole CRM, **250 Smart questions, 5 GB and 3 cloud computer hours a month**, shared |
+| CRM: the business **until the cloud computer opens** | **US$35 a month** | J$5,570 | 250 Smart questions and 5 GB, no hours. Moves to US$39 at each customer's first renewal after the cloud computer opens, with 30 days' notice |
+| **Each extra person** | **US$14 a month** | J$2,230 | Their own sign-in; +70 questions and +1 GB to the shared pool |
+| **Client companies** (accountants and bookkeepers) | **US$20 a month for each 10 active**, rounded up to tens | J$3,190 | +50 questions, +5 GB, and +5 cloud computer hours once it opens |
+| 10 more cloud computer hours | US$15, until the next bill | J$2,390 | only once the cloud computer opens |
+| 200 more Smart questions | US$16, until the next bill | J$2,550 | |
+| 10 GB more storage | US$5 a month | J$800 | |
+| Monthly limit for extras | default US$50 (the owner can change it) | J$7,960 | nothing is bought past it |
+| **Judy Enterprise: organisation fee** | **US$400 a month** | J$63,710 | Admin and security pack, US$100 of shared usage, one monthly invoice, the CRM for everyone; single sign-on inside it once an identity provider is approved (not at launch) |
+| **Judy Enterprise: each person** | **US$25 a month, at least 10 people** | J$3,980 | Own sign-in with two-step, Meet Conroy and the CRM, 5 GB, +US$10 to the shared usage |
+| Smallest Enterprise bill | US$650 a month (10 people) | J$103,530 | US$200 of shared usage |
+| Enterprise usage beyond the shared amount | Enterprise rates (at least double cost) | | paid ahead, inside a monthly spend limit the organisation must set |
+| Directory sync add-on | US$250 a month | J$39,820 | only once an identity provider is approved |
+| Enterprise yearly (after three monthly payments) | 5% off by Whop invoice: US$4,560 a year for the organisation (US$380 a month), US$285 a year a person (US$23.75 a month) | J$60,530 and J$3,780 a month | shared usage still given month by month |
+| Judy Team (unchanged) | US$50 or US$110 a seat a month | J$7,960 / J$17,520 | no CRM on its own; on an Enterprise bill a Team seat takes the place of a person's US$25 at Team's monthly price and counts toward the 10 |
+
+Self-serve Enterprise is for 10 to 300 people; above 300 the organisation talks to us first. Billing is monthly, in US
+dollars, through Whop only (Enterprise also yearly by invoice as above).
+
+### Worst-case margins at the decided prices
+
+Section 4.1's method exactly: every allowance used, US-only processing, every cloud hour at US$0.60, Whop 5.2% + US$0.30
+a charge, hosting share at 100 and at 500 paying people, and the US$215 hosting sensitivity (M-3). Recomputed in the
+scratchpad's `dec23/preview-c/decided-math.py` (a copy of `verify-math.py`, whose 301 checks of this paper still all
+reproduce, extended with every decided line; run with `python3 -I`). **Every decided line clears 32% on every hosting
+basis.**
+
+| Line | Price | Cost (no hosting) | Margin: no hosting / hosting at 100 / at 500 / at US$215 hosting | Lowest price that keeps 32% (hosting at 100) |
+|---|---|---|---|---|
+| CRM business (carries the US$0.30) | US$39 | 13.89 | **58.4% / 52.5%** / 56.8% / 52.4% | US$26.26 |
+| CRM business before the cloud computer opens | US$35 | 12.09 | **59.4% / 52.8%** / 57.6% / 52.7% (hosting still counts the browser plan fee) | US$23.39 |
+| Extra person, on the business bill | US$14 | 3.36 | **70.8% / 54.3%** / 66.4% / 54.0% | US$9.02 |
+| Extra person, its own charge (fallback billing) | US$14 | 3.36 | 68.6% / **52.2%** / 64.2% / 51.8% | US$9.50 |
+| 10 client companies, on the bill / its own charge | US$20 | 6.71 | **61.3%** / **59.8%** (no person, so no hosting share); 48.3% as its own charge with one person's hosting | US$10.68 / US$11.16 |
+| 10 client companies before the cloud computer opens, own charge | US$20 | 3.71 | 74.8% | |
+| 10 cloud computer hours, own charge / on the bill | US$15 | 6.00 | **52.8%** / 54.8% | US$10.03 |
+| 200 questions, own charge / on the bill | US$16 | 8.80 | **37.9%** (the lowest CRM line) / 39.8% | US$14.49 |
+| 10 GB storage a month, own charge / on the bill | US$5 | 2.01 | 48.5% / 54.5% | US$3.68 |
+| **Enterprise organisation fee, monthly** (carries the US$0.30; US$125 single sign-on budget counted) | US$400 | 175.00 | **51.0%** (it carries no hosting share) | US$279.14 |
+| Enterprise organisation fee, yearly invoice at 5% off | US$380 a month | 175.00 | **48.7%** | |
+| **Enterprise person, on the bill** | US$25 | 6.09 | **70.4% / 59.2%** / 67.6% / 59.0% | US$14.15 |
+| Enterprise person, yearly invoice at 5% off | US$23.75 a month | 6.09 | 69.2% / **57.4%** / 66.1% / 57.2% | |
+| Directory sync add-on, on the bill / own charge / on a yearly invoice at 5% off | US$250 / US$250 / US$237.50 | 125.00 | **44.8%** / 44.7% / 42.2% | US$199.04 / US$199.52 |
+| Judy Team Standard seat on an Enterprise bill (item 107 cost) | US$50 | 28.21 | 38.4% / **32.8%** / 36.9% / 32.7% (plan v2 6.2 cost: 34.8% with hosting at 100) | US$49.38 |
+| Judy Team Premium seat on an Enterprise bill (item 107 cost) | US$110 | 65.73 | 35.0% / **32.5%** / 34.4% / 32.45% (plan v2 6.2 cost: 34.5%) | US$109.13 |
+| Enterprise usage above the shared amount, on the bill / on a US$25 deposit | 2x cost | half the price | 44.8% / 43.6% | |
+
+- **Lowest decided line:** the Judy Team Premium seat on an Enterprise bill, 32.5% with hosting at 100 (32.45% at
+  US$215 hosting), unchanged because Judy Team's prices are unchanged. It reaches 32% if Whop's fee on it rises above
+  about 5.7%. **Lowest CRM line:** the 200-question pack as its own charge, 37.9%. **Lowest new Enterprise line:**
+  directory sync on a yearly invoice, 42.2%; the monthly organisation fee keeps 51.0%.
+- **Room against dearer costs:** the hour pack holds 32% up to a real cloud hour of about US$0.91; the business price
+  up to US$3.27 an hour; a client block up to US$1.71. The organisation fee holds 32% with single sign-on costing up to
+  about US$200.90 a month; directory sync up to about US$157 a connection.
+- **No undercut:** one Enterprise person using a whole individual plan's allowance pays more than that plan (Teeny-level
+  US$45.72 against US$25, Javell-level US$70.86 against US$50, Sanja-level US$145.90 against US$110, Steven-level
+  US$294.86 against US$230; item 107 costs). The smallest Enterprise bill (US$650) is above 10 Judy Team Standard seats
+  (US$500). 25 people on the CRM pay US$371 (US$375 once the cloud computer opens); on Enterprise US$1,025.
+- **Against Jamaica's flat-priced tools:** from 2 people (US$49 before the cloud computer opens, US$53 after) the CRM
+  costs more than YaadBooks Professional (about US$47, unlimited users), and from 5 people (US$91 / US$95) more than
+  HeadOffice's full plan (US$89, with payroll) [S] (section 6). One owner alone (US$35 / US$39) is at or below
+  HeadOffice's lowest plan.
+
+### The four example customers at the decided prices
+
+| | (i) Solo accountant, 25 client companies | (ii) 3-person accounting firm, 60 client companies | (iii) Retail business, 14 people in 4 departments | (iv) Organisation of 25 on Judy Enterprise |
+|---|---|---|---|---|
+| **Bill** | US$39 + 3 × US$20 = **US$99** | US$39 + 2 × US$14 + 6 × US$20 = **US$187** | US$39 + 13 × US$14 = **US$221** | US$400 + 25 × US$25 = **US$1,025** |
+| About (J$, estimate) | **J$15,770** | **J$29,790** | **J$35,200** | **J$163,260** |
+| Per person or client | US$3.96 a client company | US$3.12 a client company | US$15.79 a person | US$41 a person (US$14 of it shared usage) |
+| What they get | 1 person, room for 30 client companies, 400 questions, 20 GB, 18 cloud hours | 3 people, room for 60, 690 questions, 37 GB, 33 cloud hours | 14 people, 1,160 questions, 18 GB, 3 cloud hours | US$350 of shared usage, all of Meet Conroy, the CRM, admin and security |
+| Cost without hosting / Whop fee | 34.01 / 5.45 | 60.85 / 10.02 | 57.61 / 11.79 | 327.21 / 53.60 |
+| **Margin, no hosting / hosting at 100** | **60.1% / 57.8%** | **62.1% / 58.4%** | **68.6% / 54.0%** | **62.8% / 56.0%** |
+| Hosting at 500 / at US$215 hosting | 59.5% / 57.8% | 61.1% / 58.3% | 64.7% / 53.7% | 61.1% / 55.9% |
+| Fallback billing (separate Whop charges), hosting at 100 | 56.9% (4 charges) | 57.1% (9 charges) | 52.3% (14 charges) | one invoice |
+| **Before the cloud computer opens** | **US$95** (J$15,130), no cloud hours: 70.1% / 67.6% | **US$183** (J$29,150): 72.2% / 68.4% | **US$217** (J$34,560): 68.9% / 54.1% | unchanged, US$1,025 (cloud computer hours come from the shared usage once it opens) |
+| A heavy month | | March, + 2 × 10 hours (US$30): US$217, 53 hours, 57.6% with hosting | | + US$250 paid ahead: US$1,275, 53.8% with hosting |
+| Yearly | | | | 5% off after three payments: US$973.75 a month, 61.2% / 54.0% |
+| Recommended in this paper (for reference) | US$74 | US$139 | US$159 | US$800 |
+
+The smallest Enterprise organisation (10 people) pays US$650 a month (J$103,530): 58.5% / 54.2%.
+
+**The rest of this paper keeps the recommended figures (US$29, US$10, US$15, US$12, US$300, US$20, US$225) for
+reference;** where they differ, this section is the decision.
+
+---
+
 ## The short answer
 
 ### The CRM: US$29 a month for the business, US$10 for each extra person

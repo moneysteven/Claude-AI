@@ -12,8 +12,9 @@
 // Add another business → #welcome?add=1 (the Welcome builder's 3-choice setup).
 // Round 3 (CHANGES-2026-12-12 §R3.1, R3.4, R3.5; the CRM builder): Accounts (js/accounts.js: every account on this device,
 // switch, Open another account → #welcome?account=new; Your businesses lists the current account's own), Language &
-// region (Language + Country, js/country.js openCountrySheet), and Plan: Enterprise (US$25 per person a month, unlimited
-// seats) when the active business is CRM only (profile.kind 'crm'); other plan names stay [Owner to fill in].
+// region (Language + Country, js/country.js openCountrySheet), and Plan: CRM & Accounting (Part C, decided 23 December
+// 2026: the business price and each extra person, from js/crm.js) with its people and monthly total when the active
+// business is CRM only (profile.kind 'crm'); other plan names stay [Owner to fill in].
 // Appearance: Language (the shared sheet), Background (colour circle, ground mode: the whole app ground changes live while
 // the finger moves; only the ground, gold and white stay), Night/Day tiles whose mini previews wear the chosen ground.
 // Security: the app PIN (js/pin.js; its sheets are js/lock.js: switch it on / off, Change PIN, Lock after, Forgot PIN?)
@@ -206,8 +207,8 @@ export async function mount(root, ctx) {
       <dl class="acc-profile__kv">
         ${me.sample ? `<div><dt>Email</dt><dd translate="no">${esc(me.email)}</dd></div>` : ''}
         <div><dt>Businesses</dt><dd class="tnum">${n}</dd></div>
-        <div><dt>Plan</dt>${crmOnly ? `<dd class="acc-plan">Enterprise · US$25 per person a month, unlimited seats</dd>` : `<dd class="acc-owner">${esc(A.plan)}</dd>`}</div>
-        ${org ? `<div><dt>Seats</dt><dd><a class="acc-seats" href="#crm">${esc(t('{n} seats · {total} a month', { n: crm.seats(org), total: data.usd(crm.monthlyUSD(org)) }))}</a></dd></div>` : ''}
+        <div><dt>Plan</dt>${crmOnly ? `<dd class="acc-plan">${esc(t('CRM & Accounting · {business} a month for your business, {extra} for each extra person', { business: data.usd(crm.businessUSD()), extra: data.usd(crm.EXTRA_PERSON_USD) }))}</dd>` : `<dd class="acc-owner">${esc(A.plan)}</dd>`}</div>
+        ${org ? `<div><dt>People</dt><dd><a class="acc-seats" href="#crm">${esc(crm.peopleCount(org) === 1 ? t('1 person · {total} a month', { total: data.usd(crm.monthlyUSD(org)) }) : t('{n} people · {total} a month', { n: crm.peopleCount(org), total: data.usd(crm.monthlyUSD(org)) }))}</a></dd></div>` : ''}
         <div><dt>Left this month</dt><dd class="acc-owner">${esc(A.usage)}</dd></div>
         ${since ? `<div><dt>With Conroy since</dt><dd>${esc(since)}${me.sample ? ' <span class="muted">(sample)</span>' : ''}</dd></div>` : ''}
       </dl>`;
@@ -999,7 +1000,7 @@ export async function mount(root, ctx) {
   const renderAll = opts => { renderProfile(); renderBizs(opts); renderAccts(); renderData(); };
   renderAll();
   ctx.onCleanup(accounts.onChange(() => { if (root.isConnected) renderAll(); }));
-  ctx.onCleanup(crm.onChange(d => { if (root.isConnected && d && d.businessId === business.activeId()) renderProfile(); }));   // seats in Plan
+  ctx.onCleanup(crm.onChange(d => { if (root.isConnected && d && d.businessId === business.activeId()) renderProfile(); }));   // people and the total in Plan
   document.addEventListener('mc:business', () => { renderAll({ fresh: freshId }); freshId = null; }, { signal: ctx.signal });
   document.addEventListener('mc:made', () => renderBizs(), { signal: ctx.signal });
 

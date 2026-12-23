@@ -280,6 +280,10 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 .v-welcome .wl-step__n::-webkit-outer-spin-button,.v-welcome .wl-step__n::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .v-welcome .wl-step__n:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:10px}
 .v-welcome .wl-seats__sum{margin:2px 0 0;color:var(--gold-text);font-weight:800;line-height:1.45}
+/* Part C (23 December 2026): the live total under the people step, and the plan card's prices, bill and client companies */
+.v-welcome .wl-seats__live{display:flex;flex-direction:column;gap:4px}
+.v-welcome .wl-seats__live .wl-seats__sum{margin:2px 0 0}
+.v-welcome .wl-seats__price{margin:0;font:800 1.125rem/1.35 var(--font-body);color:var(--text);unicode-bidi:plaintext}
 .v-welcome .wl-ent{display:flex;flex-direction:column;gap:12px;padding:22px}
 .v-welcome .wl-ent__head{display:flex;flex-direction:column;gap:4px}
 .v-welcome .wl-ent__head .eyebrow{margin:0}
@@ -287,8 +291,29 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 .v-welcome .wl-ent__price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0}
 .v-welcome .wl-ent__amt{font:800 clamp(2.2rem,10vw,2.8rem)/1 var(--font-display);color:var(--text);unicode-bidi:isolate}
 .v-welcome .wl-ent__per{font:700 1rem/1.3 var(--font-body);color:var(--muted)}
-.v-welcome .wl-ent__sub{margin:-4px 0 0;font-weight:700;color:var(--text)}
-.v-welcome .wl-ent__rows{display:grid;margin:4px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.v-welcome .wl-ent__sub{margin:0;font-weight:600;color:var(--muted);line-height:1.45}
+.v-welcome .wl-ent__prices{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.v-welcome .wl-ent__prices li{display:flex;flex-direction:column;gap:4px;min-width:0}
+.v-welcome .wl-ent__amt--sm{font-size:clamp(1.55rem,6.5vw,1.9rem)}
+.v-welcome .wl-ent__team{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+.v-welcome .wl-ent__h{margin:0;font:800 1rem/1.3 var(--font-body);color:var(--text)}
+.v-welcome .wl-ent__change{min-width:44px;min-height:44px;padding:0 12px;border-radius:var(--radius-pill);color:var(--gold-text);font-weight:800;
+  text-decoration:underline;text-underline-offset:3px;transition:background-color var(--fast)}
+.v-welcome .wl-ent__change:hover{background:var(--gold-soft)}
+.v-welcome .wl-ent__change:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.v-welcome .wl-ent__cc{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--line-strong)}
+.v-welcome .wl-ent__cc-l{margin:0;color:var(--text);line-height:1.4}
+.v-welcome .wl-ent__cc-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.v-welcome .wl-step__n--wide{width:5.6ch}
+.v-welcome .wl-ent__cc-unit{font-weight:700;color:var(--muted)}
+.v-welcome .wl-ent__hint{margin:0;font-size:var(--small);color:var(--muted);line-height:1.45}
+.v-welcome .wl-ent__bill{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.v-welcome .wl-ent__bill li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.v-welcome .wl-ent__bill li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.v-welcome .wl-ent__bill li>span:last-child{flex:none;font-weight:800}
+.v-welcome .wl-ent__today{flex-basis:100%;margin:0;font-size:var(--small);font-weight:700;color:var(--muted);line-height:1.45}
+.v-welcome .wl-ent-notes{display:flex;flex-direction:column;gap:10px}
+.v-welcome .wl-ent__rows{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .v-welcome .wl-ent__rows li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.4}
 .v-welcome .wl-ent__rows li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .v-welcome .wl-ent__rows li>span:last-child{flex:none;font-weight:800}

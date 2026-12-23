@@ -24,7 +24,9 @@
 //               business" / "Open another account", not when a PIN is already on, never on the CRM path.
 //               → business.add() (becomes active) → #home
 //   CRM only (2 → 3): company · your name + email · departments (suggested chips, rename, "Name a department") · people
-//               per department (a stepper) · the Enterprise plan (US$25 per person a month, seats × 25)
+//               per department (a stepper, with the live monthly total) · YOUR PLAN. (Part C, decided 23 December 2026:
+//               US$35 a month for the business until the cloud computer opens, then US$39; US$14 for each extra person;
+//               US$20 for each 10 client companies, with a client-company stepper; all from js/crm.js, never typed here)
 //       password CREATE YOUR / PASSWORD. (docs/CHANGES-2026-12-13.md "Password for CRM accounts": the CRM is mostly used
 //               on a computer, so it's protected with a password typed on a keyboard, not the PIN). One box with Show /
 //               Hide and the live checklist (js/lock.js passwordBox, js/password.js rules), the owner's email as the
@@ -543,7 +545,7 @@ export function mount(root, ctx) {
   const s0 = saved && typeof saved === 'object' ? saved : {};
   const draft = {
     path: '', does: '', industry: '', name: '', owner: '', love: '', read: null, pick: null, plan: null, extras: [], more: '', ...s0,
-    crm: { company: '', name: '', email: '', depts: [], ...(s0.crm && typeof s0.crm === 'object' ? s0.crm : {}) },
+    crm: { company: '', name: '', email: '', depts: [], clients: 0, ...(s0.crm && typeof s0.crm === 'object' ? s0.crm : {}) },
     acct: { email: '', name: '', ...(s0.acct && typeof s0.acct === 'object' ? s0.acct : {}) },
   };
   if (!Array.isArray(draft.extras)) draft.extras = [];
@@ -761,16 +763,19 @@ export function mount(root, ctx) {
             <h2 class="display wl__title wl__title--sm" id="wl-t11" tabindex="-1"><span class="mask"><span>WHO NEEDS</span></span> <span class="mask"><span class="gold">ACCESS?</span></span></h2>
             <p class="wl__lede wl__in" style="--i:2">For each department, how many people need the CRM? Count the head of the department too.</p>
             <ul class="wl-seats wl__in" style="--i:3" role="list" data-seats></ul>
-            <p class="wl-seats__sum wl__in" style="--i:4" data-seat-sum aria-live="polite"></p>
+            <div class="wl-seats__live wl__in" style="--i:4" aria-live="polite">
+              <p class="wl-seats__sum" data-seat-sum></p>
+              <p class="wl-seats__price tnum" data-seat-price></p>
+            </div>
           </section>
 
-          <!-- 3 · CRM only: the Enterprise plan -->
+          <!-- 3 · CRM only: the plan (Part C, decided 23 December 2026; the panel keeps its internal name "enterprise") -->
           <section class="wl__panel" data-panel="enterprise" aria-labelledby="wl-t12" hidden>
             ${speaker(stepEyebrow('enterprise'))}
             <h2 class="display wl__title wl__title--sm" id="wl-t12" tabindex="-1"><span class="mask"><span>YOUR</span></span> <span class="mask"><span class="gold">PLAN.</span></span></h2>
             <div class="card card--neural wl-ent wl__in" style="--i:2" data-ent></div>
-            <p class="wl-note wl__in" style="--i:3">${icon('info', { size: 16 })}<span>Owner to confirm: billed monthly, and the owner counts as a seat.</span></p>
-            <p class="wl-note wl__in" style="--i:4">${icon('shield', { size: 16 })}<span>Nothing is charged in this preview. In the real app each person signs in with their own email and password, and the server decides what they can see.</span></p>
+            <div class="wl-ent-notes wl__in" style="--i:3" data-ent-notes></div>
+            <p class="sr-only" aria-live="polite" data-ent-live></p>
           </section>
 
           <!-- 3 · CRM only: create your password (docs/CHANGES-2026-12-13.md) -->
@@ -1485,9 +1490,14 @@ export function mount(root, ctx) {
       </li>`).join('');
     paintSum();
   }
+  const seatPrice = root.querySelector('[data-seat-price]');
+  const usd$ = n => money(n, 'USD');
   function paintSum() {
     const n = people();
     seatSum.textContent = n === 1 ? t('1 person with access, plus you.') : t('{n} people with access, plus you.', { n });
+    // the live total (Part C, C.3): you + everyone counted here, once they have all joined
+    const total = usd$(crm.priceFor({ people: 1 + n, clientCompanies: C.clients }));
+    seatPrice.textContent = n ? t('{total} a month when everyone has joined', { total }) : t('{amount} a month', { amount: total });
   }
   function setSeats(id, v, { input = null } = {}) {
     const d = C.depts.find(x => x.id === id); if (!d) return;
@@ -1519,26 +1529,102 @@ export function mount(root, ctx) {
     renderEnterprise(); show('enterprise');
   }
 
-  // the Enterprise plan: US$25 per person a month, as many seats as you need; seats = you + every person with access
-  const entHost = root.querySelector('[data-ent]');
+  // YOUR PLAN. (Part C, decided 23 December 2026): the business price, each extra person, each 10 client companies (all from
+  // js/crm.js); your team; the client-company stepper; the bill, its sum and the total change live as the number changes
+  const entHost = root.querySelector('[data-ent]'), entNotes = root.querySelector('[data-ent-notes]'), entLive = root.querySelector('[data-ent-live]');
+  const amt = n => `<bdi translate="no">${esc(usd$(n))}</bdi>`;
+  const MAX_CC = crm.MAX_CLIENT_COMPANIES;
+  const wholeCC = v => Math.max(0, Math.min(MAX_CC, Math.floor(Number(v) || 0)));
+  C.clients = wholeCC(C.clients);
+  /** the bill for this draft: you + every place counted on the people step (none named yet), and the client companies */
+  const draftBill = () => crm.billFor({ people: 1, open: people(), clientCompanies: C.clients });
   function renderEnterprise() {
-    const seats = people() + 1, price = money(crm.SEAT_PRICE_USD, 'USD'), total = money(seats * crm.SEAT_PRICE_USD, 'USD');
+    const W = crm.priceWords(), b = draftBill();
+    if (entLive) entLive.textContent = '';                  // a fresh visit to the step says nothing until something changes
     entHost.innerHTML = `
       <div class="wl-ent__head">
-        <p class="eyebrow eyebrow--neural">Enterprise</p>
+        <p class="eyebrow eyebrow--neural">${esc(t('CRM & Accounting'))}</p>
         <p class="wl-ent__co" translate="no">${esc(C.company)}</p>
       </div>
-      <p class="wl-ent__price"><span class="wl-ent__amt tnum" translate="no">${esc(price)}</span><span class="wl-ent__per">per person a month</span></p>
-      <p class="wl-ent__sub">As many seats as you need.</p>
-      <ul class="wl-ent__rows" role="list">
-        <li><span>You (owner)</span><span class="tnum">1</span></li>
-        ${C.depts.map(d => `<li><span translate="no">${esc(d.name)}</span><span class="tnum">${Number(d.seats) || 0}</span></li>`).join('')}
+      <ul class="wl-ent__prices" role="list">
+        <li><p class="wl-ent__price"><span class="wl-ent__amt tnum">${amt(b.business)}</span><span class="wl-ent__per">${esc(t('a month for your business'))}</span></p>
+          <p class="wl-ent__sub">${esc(W.allowance)}</p></li>
+        <li><p class="wl-ent__price"><span class="wl-ent__amt wl-ent__amt--sm tnum">${amt(crm.EXTRA_PERSON_USD)}</span><span class="wl-ent__per">${esc(t('a month for each extra person'))}</span></p>
+          <p class="wl-ent__sub">${esc(W.person)}</p></li>
+        <li><p class="wl-ent__price"><span class="wl-ent__amt wl-ent__amt--sm tnum">${amt(crm.CLIENT_BLOCK_USD)}</span><span class="wl-ent__per">${esc(t('a month for each 10 client companies'))}</span></p>
+          <p class="wl-ent__sub">${esc(W.clients)}</p></li>
       </ul>
-      <div class="wl-ent__total">
-        <span class="wl-ent__calc">${esc(seats === 1 ? t('1 seat × {price}', { price }) : t('{n} seats × {price}', { n: seats, price }))}</span>
-        <strong class="wl-ent__sum tnum">${esc(t('{amount} a month', { amount: total }))}</strong>
-      </div>`;
+      <div class="wl-ent__team">
+        <p class="wl-ent__h" id="wl-ent-team">${esc(t('Your team'))}</p>
+        <button class="wl-ent__change" type="button" data-back="seats">${esc(t('Change'))}</button>
+      </div>
+      <ul class="wl-ent__rows" role="list" aria-labelledby="wl-ent-team">
+        <li><span>${esc(t('You (owner)'))}</span><span>${esc(t('Included'))}</span></li>
+        ${C.depts.map(d => { const n = Number(d.seats) || 0; return `<li><span translate="no">${esc(d.name)}</span><span class="tnum">${esc(n === 1 ? t('1 person') : n ? t('{n} people', { n }) : t('No one yet'))}</span></li>`; }).join('')}
+      </ul>
+      <div class="wl-ent__cc">
+        <p class="label wl-ent__cc-l" id="wl-cc-l">${esc(t('Do you keep books or file taxes for other companies?'))}</p>
+        <div class="wl-ent__cc-row">
+          <div class="wl-step" role="group" aria-labelledby="wl-cc-l">
+            <button class="wl-step__b" type="button" data-press data-cd="-1" aria-label="${esc(t('One less client company'))}"${C.clients <= 0 ? ' disabled' : ''}>${icon('minus')}</button>
+            <input class="wl-step__n wl-step__n--wide tnum" type="number" inputmode="numeric" min="0" max="${MAX_CC}" step="1" value="${C.clients}" data-cn aria-label="${esc(t('Client companies'))}">
+            <button class="wl-step__b" type="button" data-press data-cd="1" aria-label="${esc(t('One more client company'))}"${C.clients >= MAX_CC ? ' disabled' : ''}>${icon('plus')}</button>
+          </div>
+          <span class="wl-ent__cc-unit" data-cc-unit>${esc(C.clients === 1 ? t('client company') : t('client companies'))}</span>
+        </div>
+        <p class="wl-ent__hint">${esc(W.tens)}</p>
+        <p class="wl-ent__hint">${esc(W.folders)}</p>
+      </div>
+      <div data-ent-bill></div>`;
+    paintEntBill();
+    entNotes.innerHTML = [[W.departments, 'users'], [W.cloudNote, 'cloud'], [W.billing, 'info'],
+      [t('Nothing is charged in this preview. In the real app each person signs in with their own email and password, and the server decides what they can see.'), 'shield'],
+      [t("Not sure what to choose? Ask me. I'm here for you."), 'chat']]
+      .filter(([x]) => x).map(([x, ic]) => `<p class="wl-note">${icon(ic, { size: 16 })}<span>${esc(x)}</span></p>`).join('');
   }
+  /** the bill lines, the sum and the total (and "Today that is …" while places wait for a name): live, without touching the stepper.
+   *  The bill is repainted whole, so it is not itself a live region: with { say: true } (a change on the stepper) the one
+   *  live region made with the step, [data-ent-live], gets the counted line and the totals, so a screen reader hears
+   *  them (review W-2: a region that is replaced on every change is never announced) */
+  function paintEntBill({ say = false } = {}) {
+    const host = entHost.querySelector('[data-ent-bill]'); if (!host) return;
+    const b = draftBill(), extra = b.extra + b.open, today = crm.priceFor({ people: 1, clientCompanies: C.clients });
+    // with nobody waiting to join (a business of one), the total is simply the monthly price
+    const sumLine = b.open ? t('{amount} a month when everyone has joined', { amount: usd$(b.planned) }) : t('{amount} a month', { amount: usd$(b.planned) });
+    const rows = [[t('Your business'), b.business], ...(extra ? [[crm.extraLine(extra), extra * crm.EXTRA_PERSON_USD]] : []),
+      ...(b.blocks ? [[crm.clientsLine(C.clients), b.blocks * crm.CLIENT_BLOCK_USD]] : [])];
+    host.innerHTML = `
+      <ul class="wl-ent__bill" role="list">${rows.map(([l, n]) => `<li><span>${esc(l)}</span><span class="tnum">${amt(n)}</span></li>`).join('')}</ul>
+      <div class="wl-ent__total">
+        <span class="wl-ent__calc tnum"><bdi dir="ltr" translate="no">${esc(crm.calcText(b, { planned: true }))}</bdi></span>
+        <strong class="wl-ent__sum tnum">${esc(sumLine)}</strong>
+        ${b.open ? `<p class="wl-ent__today">${esc(t('You pay only for people who have joined. Today that is {amount} a month.', { amount: usd$(today) }))}</p>` : ''}
+      </div>`;
+    const unit = entHost.querySelector('[data-cc-unit]');
+    if (unit) unit.textContent = C.clients === 1 ? t('client company') : t('client companies');
+    if (say && entLive) entLive.textContent = crm.spoken([crm.clientsLine(C.clients), sumLine,
+      b.open ? t('You pay only for people who have joined. Today that is {amount} a month.', { amount: usd$(today) }) : '']);
+  }
+  function setClients(v, { input = null } = {}) {
+    C.clients = wholeCC(v); save();
+    const box = entHost.querySelector('[data-cn]');
+    if (box && box !== input) box.value = C.clients;
+    const less = entHost.querySelector('[data-cd="-1"]'), more = entHost.querySelector('[data-cd="1"]');
+    if (less) less.disabled = C.clients <= 0;
+    if (more) more.disabled = C.clients >= MAX_CC;
+    paintEntBill({ say: true });
+  }
+  entHost.addEventListener('click', e => {
+    const b = e.target.closest('[data-cd]');
+    if (b && !b.disabled) { setClients(C.clients + Number(b.dataset.cd)); if (b.disabled) entHost.querySelector('[data-cn]')?.focus(); return; }
+    if (e.target.closest('[data-back="seats"]')) { renderSeats(); show('seats', { dir: -1 }); }
+  }, { signal: ctx.signal });
+  entHost.addEventListener('input', e => {
+    const el = e.target.closest('[data-cn]'); if (!el || el.value === '') return;      // mid-typing: settle on blur
+    setClients(el.value, { input: el });
+  }, { signal: ctx.signal });
+  entHost.addEventListener('change', e => { const el = e.target.closest('[data-cn]'); if (el) setClients(el.value); }, { signal: ctx.signal });
+  entHost.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-cn]')) { e.preventDefault(); setClients(e.target.value); } }, { signal: ctx.signal });
 
   /* ---------------------------------------------------------------- 3 · here: Face ID / fingerprint */
   const ulBtn = root.querySelector('[data-unlock]'), ulTitle = root.querySelector('#wl-ul-t'), ulSub = root.querySelector('#wl-ul-s'), ulIc = root.querySelector('[data-unlock-ic]');
@@ -1741,7 +1827,7 @@ export function mount(root, ctx) {
     const p = business.add({ kind: 'crm', name: C.company, nameFrom: 'owner', stage: 'running', owner: C.name || undefined, does: '', industry: '', about: '',
       country: code, currency: cur$, ...(acc ? { accountId: acc.id } : {}) });
     crm.create({ businessId: p.id, company: C.company, owner: { name: C.name, email: C.email }, departments: C.depts.map(d => ({ name: clean(d.name), seats: Number(d.seats) || 0 })),
-      country: code, currency: cur$ });
+      clientCompanies: wholeCC(C.clients), country: code, currency: cur$ });
     if (!acc) {
       try { const a = accounts.current(); if (a && !a.email && accounts.validEmail(C.email)) accounts.update(a.id, { email: C.email, name: a.name || C.name }); } catch (e) {}
     }

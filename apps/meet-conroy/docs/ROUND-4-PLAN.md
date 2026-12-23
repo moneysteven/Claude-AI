@@ -383,18 +383,21 @@ translation, marked "English original" (§0).
 - **`everyPlan: true`** for `first-money` and `trading-guide`: `plansIssues()` fails if any filled-in plan leaves them
   out, and neither ever gets a price line or a **See** button. First money is never sold; the trading guide is never
   upsold (R4-D8, R4-D20).
-- **Known only:** Enterprise, US$25 per person a month, as many seats as needed (`[Owner to confirm: billed monthly; the
-  owner counts as a seat]`), with `crm` and `seats`; the Storefront's 3% and US$9. Every other plan is
-  `[Owner to fill in]`. The plan with the browser option is `[Owner to confirm: Java plan]` and lists `ai-browser` and
-  `cloud-computer` (owner to confirm the cloud computer is in the same plan), both `coming`.
+- **Known (decided by the owner on 23 December 2026, `docs/design-2026-12-23/pricing-crm-enterprise.md`):** the CRM
+  (`crm`: US$35 a month for the business until the cloud computer opens, then US$39; US$14 an extra person; US$20 for
+  each 10 client companies; the add-ons and the US$50 limit for extras), Judy Team (`judy-team`: US$50 or US$110 a seat,
+  unchanged, no CRM) and Judy Enterprise (`enterprise`: US$400 a month + US$25 a person, 10 to 300 people, smallest bill
+  US$650); the Storefront's 3% and US$9. Every other plan is `[Owner to fill in]`. The plan with the browser option is
+  `[Owner to confirm: Java plan]` and lists `ai-browser` (`coming`); the cloud computer belongs to the CRM (decision 11 a).
 - `tools/build_plans.js` turns it into a generated block in **`js/plans.js`** (like `js/house-style.js`); labels and
   blurbs go into `content/strings.en.json` for translation, the matching words never do; `--check` fails QA when the
-  JSON changed without a rebuild. `ENTERPRISE_FACT` and `ENTERPRISE_SEAT_USD` in `js/advice.js` and
-  `crm.SEAT_PRICE_USD` read from it, so there is one source.
+  JSON changed without a rebuild. Today the one source is the constants: `js/crm.js` (the CRM) and `js/advice.js`
+  (`ENTERPRISE_*`, `TEAM_SEAT_USD`, `CRM_FACT`, `ENTERPRISE_FACT` built from them); `tools/qa-pricing.js` checks that the
+  plans.json rows equal them.
 - `js/plans.js` helpers: `PLANS`, `PLAN_FEATURES`, `planById`, `currentPlanId(account)`, `hasFeature`,
   `isFilled(plan)` (a real name, not a placeholder), `lowestPlanWith(featureId, { above })` (filled-in plans only;
   null for `coming` and `not-offered` features), `featureFromText(text)`, `isAvailabilityQuestion(text)`,
-  `featureAnswer(featureId, currentId)` (the local answer below), `priceText(plan)` ("US$25 per person a month", or ''
+  `featureAnswer(featureId, currentId)` (the local answer below), `priceText(plan)` ("US$35 a month", or ''
   when unknown; never "US$0", never a guess), `plansPrompt(currentId)`, `plansIssues()`.
 - `featureFromText` matches the **longest phrase first** ("private notes" before "notes", "voice note" before "voice",
   "sell online" before "online") and is used for a plan answer only when (a) the message asks about availability
@@ -465,8 +468,9 @@ seller fee is 3% plus Whop's processing fee (2.7% + US$0.30, set by Whop), and t
 
 and the full PLANS rule goes with `plansPrompt(currentId)` (one line per **filled-in** plan, the person's plan, each
 feature's status) only when the message is about plans or a feature's availability, or on `#plans` (§0, "Keep every
-prompt small"). Plans whose name or price is still a placeholder are left out; while no plan except Enterprise is filled
-in, `plansPrompt` adds "Plan names and prices are not set yet; don't name a plan other than Enterprise." Every other
+prompt small"). Plans whose name or price is still a placeholder are left out; while no plan except the CRM, Judy Team
+and Judy Enterprise is filled in, `plansPrompt` adds "Plan names and prices are not set yet; don't name a plan other than
+the CRM, Judy Team and Judy Enterprise." Every other
 prompt gets one line: "PLANS: never make up a plan, price or feature; never present a paid plan as the way to first
 money."
 
@@ -478,8 +482,8 @@ Later: the server knows each person's plan and enforces it; buying and changing 
 ### Files
 
 New: `tools/build_plans.js`, `js/plans.js`, `js/views/plans.js`, `css/views/plans.css`. Changed: `js/advice.js`
-(PLANS rule, Enterprise from plans), `js/views/conroy.js` (the `feature` intent), `js/views/account.js` (See plans; the
-Plan row reads `plans.js`), `js/crm.js` (seat price from plans). Shared: route, `tools/qa.js`, strings.
+(PLANS rule, the CRM and Judy Enterprise from plans), `js/views/conroy.js` (the `feature` intent), `js/views/account.js` (See plans; the
+Plan row reads `plans.js`), `js/crm.js` (the CRM price from plans). Shared: route, `tools/qa.js`, strings.
 
 ### Data
 
@@ -491,8 +495,8 @@ until }), `'mc-plans-asked'` (features asked for that no plan has; included in "
 
 `plansIssues()` is empty (every plan has a name and a numeric or null price; every included id exists; ranks unique;
 no plan includes a `not-offered` feature; every `status` is one of the four; a `coming` or `not-offered` feature can
-never get a **See** button or a price line; every filled-in plan includes the `everyPlan` features; Enterprise is
-US$25 per person a month; the 3% and US$9 equal `WHOP.feePct` and `WHOP.minPriceUSD`); `build_plans.js
+never get a **See** button or a price line; every filled-in plan includes the `everyPlan` features; the
+crm, judy-team and enterprise rows equal the constants in js/crm.js and js/advice.js; the 3% and US$9 equal `WHOP.feePct` and `WHOP.minPriceUSD`); `build_plans.js
 --check`; `lowestPlanWith` and `featureFromText` unit tests in English and Patwa ("mek a website", "watch mi trades");
 `plans.statusAnswers` (one test per status); `plans.readyNeverDenied` (every `ready` and `preview-only` feature, asked
 in English and Patwa, never gets "doesn’t do that"); `plans.jobsNotHijacked` (15 job requests such as "make an invoice
@@ -1650,7 +1654,8 @@ the real app's "Hey Conroy" engine and speech server, and the catalogue details'
 
 1. **Your plans.** What are the plans called, what does each cost, and what does each include? Please fill in
    `content/plans.json` or tell us. Is "Java plan" the real name of the plan with the AI browser (dictation may have
-   changed it)? Is Conroy's cloud computer in that same plan? Until you answer, Conroy names no plan except Enterprise,
+   changed it)? Is Conroy's cloud computer in that same plan? (Answered: no, it belongs to the CRM, decided 23 December
+   2026.) Until you answer the rest, Conroy names no plan except the CRM, Judy Team and Judy Enterprise,
    and says "You can use it here" for features the app already has. First money and the trading guide stay on every
    plan. Should the Storefront be on every plan too?
 2. **Trading and your lawyer.** You asked Conroy to advise people to open IC Markets accounts. The plan doesn't: Conroy

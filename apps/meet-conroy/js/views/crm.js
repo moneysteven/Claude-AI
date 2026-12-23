@@ -3,16 +3,18 @@
 //
 // Top: the company's name, large, with "CRM & Accounting" under it, then the organisation chart: the owner → each
 // department (its manager) → that department's people (line staff). Add / rename / remove departments; add, change or
-// remove people (name, email, Manager or Staff, access areas with department defaults). Open seats (from Welcome's
-// "People per department") show as "Open seat" until the owner names them.
+// remove people (name, email, Manager or Staff, access areas with department defaults). Places (from Welcome's
+// "People per department") show as "Waiting for a name" until the owner names them; they are not billed until then.
 // "View as" (owner only) re-renders the whole screen with only the areas that person may use (tabs, accounting cards,
-// the cloud computer, the team, seats) and says plainly that the real app enforces it on the server.
+// the cloud computer, the team, the plan) and says plainly that the real app enforces it on the server.
 // The same CRM for everyone (tabs): Customers (search, add, notes, CSV) · Deals (New → Talking → Quote sent → Won / Lost)
 // · Tasks (who, due, done) · Accounting (Invoices → #invoice, Money in, Expenses & bills, Accounts, Reports as PDFs,
 // Sales tax named for the country with the rate they enter) · Cloud computer (a labelled preview: the country's tax
 // website in the address bar, an upload tray from the CRM or the phone, a filing checklist; Meet Conroy never stores the
-// tax login). Seats & plan: Enterprise · US$25 per person a month · as many seats as you need; seats used and the monthly
-// total. The menu: View as, Seats & plan, Rename company, Quotes & Invoices, Open another account (#welcome?account=new).
+// tax login). Plan and people (Part C, decided 23 December 2026; every price from js/crm.js): the business price
+// (US$35 until the cloud computer opens, then US$39), US$14 for each extra person, US$20 for each 10 client companies
+// (a stepper), the bill, places waiting for a name (not billed), the extras and their monthly limit.
+// The menu: View as, Plan and people, Rename company, Quotes & Invoices, Open another account (#welcome?account=new).
 // No CRM yet for this business: a short setup (company, you, departments with people per department, the plan) right here.
 // Country facts come from js/country.js (loaded softly: Jamaica's pack is the fallback until it is there).
 import * as crm from '../crm.js';
@@ -109,9 +111,10 @@ function mountSetup(root, ctx, done) {
       </section>
       <section class="crm-setup__plan" aria-labelledby="crm-s-plan-h">
         <h2 class="crm-setup__plan-h" id="crm-s-plan-h">Your plan</h2>
-        <p class="crm-setup__line">Enterprise · US$25 per person a month · as many seats as you need</p>
+        <p class="crm-setup__line">${esc(t('{business} a month for your business · {extra} for each extra person', { business: data.usd(crm.businessUSD()), extra: data.usd(crm.EXTRA_PERSON_USD) }))}</p>
         <p class="crm-setup__sum tnum" aria-live="polite" data-sum></p>
-        <p class="crm-owner">[Owner to confirm: billed monthly; the owner counts as a seat]</p>
+        <p class="crm-sub">${esc(crm.priceWords().billing)}</p>
+        ${crm.priceWords().cloudNote ? `<p class="crm-sub">${esc(crm.priceWords().cloudNote)}</p>` : ''}
       </section>
       <button class="btn btn--gold btn--block" type="submit">${icon('check')}<span>Set up my CRM</span></button>
     </form>
@@ -138,8 +141,9 @@ function mountSetup(root, ctx, done) {
           <button class="btn btn--icon btn--sm" type="button" data-step="1" data-i="${i}" aria-label="${esc(t('More people in {dept}', { dept: l ?? d.name }))}">${icon('plus')}</button>
         </span></li>`;
     }).join('') : `<li class="crm-sub">Pick a department above, or name your own.</li>`;
-    const seats = 1 + S.depts.reduce((n, d) => n + d.seats, 0);
-    sumEl.textContent = `${seats === 1 ? t('1 seat (you)') : t('{n} seats, you included', { n: seats })} · ${t('{total} a month', { total: data.usd(seats * crm.SEAT_PRICE_USD) })}`;
+    // you + every place counted here (none has a name yet, so this is the total once everyone has joined)
+    const n = 1 + S.depts.reduce((k, d) => k + d.seats, 0), total = data.usd(crm.priceFor({ people: n }));
+    sumEl.textContent = n === 1 ? t('1 person (you) · {total} a month', { total }) : t('{n} people, you included · {total} a month when everyone has joined', { n, total });
   }
   paint();
   wrap.addEventListener('click', e => {
@@ -243,8 +247,8 @@ function mountMain(root, ctx) {
   const catText = n => CAT_LABEL(t, n) ?? n;
   const catHTML = n => { const l = CAT_LABEL(t, n); return l != null ? esc(l) : `<span translate="no"><bdi>${esc(n)}</bdi></span>`; };
   const roleText = r => (r === 'owner' ? t('Owner') : r === 'manager' ? t('Manager') : t('Staff'));
-  const nameHTML = p => (p.name ? `<span translate="no"><bdi>${esc(p.name)}</bdi></span>` : `<span class="crm-open">${esc(t('Open seat'))}</span>`);
-  const nameText = p => p.name || t('Open seat');
+  const nameHTML = p => (p.name ? `<span translate="no"><bdi>${esc(p.name)}</bdi></span>` : `<span class="crm-open">${esc(t('Waiting for a name'))}</span>`);
+  const nameText = p => p.name || t('Waiting for a name');
   const money = n => fmtMoney(n, org.currency);
   const sampleTag = () => (org.sample ? `<span class="pill pill--caps crm-sample">Sample</span>` : '');
   const dueText = iso => {
@@ -297,16 +301,16 @@ function mountMain(root, ctx) {
 
   /* ================================================================ hero */
   function renderHero() {
-    const company = org.company || biz.name, n = crm.seats(org);
+    const company = org.company || biz.name, n = crm.peopleCount(org);
     heroEl.innerHTML = `
       <div class="crm-hero__glow" aria-hidden="true"><div class="ambient ambient--gold"></div></div>
       <div class="crm-hero__eyes">
-        <p class="eyebrow eyebrow--gold eyebrow--diamond"><span>Enterprise</span></p>${sampleTag()}
+        <p class="eyebrow eyebrow--gold eyebrow--diamond"><span>Your CRM</span></p>${sampleTag()}
       </div>
       <h1 class="display crm-hero__co" translate="no" tabindex="-1"><bdi>${esc(company)}</bdi></h1>
       <p class="crm-hero__sub">CRM &amp; Accounting</p>
       <ul class="crm-hero__facts" role="list">
-        <li>${icon('users')}<span class="tnum">${esc(n === 1 ? t('1 seat') : t('{n} seats', { n }))}</span></li>
+        <li>${icon('users')}<span class="tnum">${esc(n === 1 ? t('1 person') : t('{n} people', { n }))}</span></li>
         <li>${icon('layers')}<span class="tnum">${esc(org.departments.length === 1 ? t('1 department') : t('{n} departments', { n: org.departments.length }))}</span></li>
         <li>${icon('user')}<span class="tnum">${esc(org.customers.length === 1 ? t('1 customer') : t('{n} customers', { n: org.customers.length }))}</span></li>
       </ul>
@@ -357,12 +361,13 @@ function mountMain(root, ctx) {
   }
   /**
    * One department in the chart (CHANGES-2026-12-12 §R3.4, an organisation chart that scales): its head, the manager, then
-   * the people under the manager (indented, with a connector line). Unnamed seats are ONE row ("{n} open seats", with
-   * "Name a person", which opens the next open seat). A department with more than two rows under the manager starts
-   * folded behind "{n} people · {m} open seats"; the choice is kept for this session.
+   * the people under the manager (indented, with a connector line). Places waiting for a name are ONE row ("{n} places
+   * waiting for a name", "Not billed until it has a name.", with "Name a person", which opens the next one). A department
+   * with more than two rows under the manager starts folded behind "{n} people · {m} waiting for a name"; the choice is
+   * kept for this session.
    */
   function deptHTMLFull(d) {
-    const named = d.people.filter(p => p.name), open = d.people.filter(p => !p.name);
+    const named = d.people.filter(p => p.name), open = d.people.filter(p => !p.name), namedN = named.length;   // named people only: places waiting show on their own row
     let lead = named.filter(p => p.role === 'manager');
     if (!lead.length) { const om = open.find(p => p.role === 'manager'); if (om) lead = [om]; }
     // "Who leads this department?" → "Me for now": the owner heads it until someone else does (B46, review R-3)
@@ -376,15 +381,15 @@ function mountMain(root, ctx) {
       : `<li><div class="crm-node crm-node--open crm-node--seats">
           <span class="crm-av crm-av--open" aria-hidden="true">${icon('users')}</span>
           <span class="crm-node__body">
-            <span class="crm-node__top"><span class="crm-node__name tnum">${esc(t('{n} open seats', { n: seats.length }))}</span></span>
-            <span class="crm-node__areas">${esc(t('Seats paid for, waiting for a name.'))}</span>
+            <span class="crm-node__top"><span class="crm-node__name tnum">${esc(t('{n} places waiting for a name', { n: seats.length }))}</span></span>
+            <span class="crm-node__areas">${esc(t('Not billed until it has a name.'))}</span>
           </span>
           ${edit ? `<button class="btn btn--ghost btn--sm crm-node__name-btn" type="button" data-act="person" data-id="${esc(seats[0].id)}" data-fk="seat-${esc(d.id)}" aria-describedby="crm-d-${esc(d.id)}">${icon('plus')}<span>Name a person</span></button>` : ''}</div></li>`;
     const rows = staff.length + (seats.length ? 1 : 0);
     const key = `crm-fold-${bizId}`, folds = ui.session.get(key, {}) || {};
     const shut = rows > 2 ? folds[d.id] !== false : folds[d.id] === true;
     const parts = [staff.length ? (staff.length === 1 ? t('1 person') : t('{n} people', { n: staff.length })) : '',
-      seats.length ? (seats.length === 1 ? t('1 open seat') : t('{n} open seats', { n: seats.length })) : ''].filter(Boolean).join(' · ');
+      seats.length ? t('{n} waiting for a name', { n: seats.length }) : ''].filter(Boolean).join(' · ');
     const under = rows ? `
             ${rows > 2 || folds[d.id] != null ? `<button class="crm-dept__fold" type="button" data-act="fold" data-id="${esc(d.id)}" data-fk="fold-${esc(d.id)}" aria-expanded="${!shut}" aria-controls="crm-ds-${esc(d.id)}">
               <span class="crm-dept__chev" aria-hidden="true">${icon('chevron-down', { size: 18 })}</span><span class="tnum">${esc(parts)}</span><span class="sr-only"> · ${deptHTML(d.name)}</span></button>` : ''}
@@ -393,7 +398,7 @@ function mountMain(root, ctx) {
           <li class="crm-dept${shut ? ' is-shut' : ''}" data-dept="${esc(d.id)}">
             <div class="crm-dept__head">
               <h3 class="crm-dept__name" id="crm-d-${esc(d.id)}">${deptHTML(d.name)}</h3>
-              <span class="crm-dept__n tnum">${esc(d.people.length === 1 ? t('1 seat') : t('{n} seats', { n: d.people.length }))}</span>
+              <span class="crm-dept__n tnum">${esc(namedN === 1 ? t('1 person') : namedN ? t('{n} people', { n: namedN }) : t('No one yet'))}</span>
               <button class="btn btn--icon btn--quiet crm-dept__more" type="button" data-act="dept" data-id="${esc(d.id)}" data-fk="dept-${esc(d.id)}" aria-label="${esc(t('{dept}: department options', { dept: deptText(d.name) }))}">${icon('more')}</button>
             </div>
             ${lead.length ? `<ul class="crm-dept__people crm-dept__lead" role="list">${lead.map(p => `<li>${nodeHTML(p, d)}</li>`).join('')}</ul>` : ownerLead}
@@ -746,8 +751,9 @@ function mountMain(root, ctx) {
             <li>${icon('refresh')}<span>The cloud computer is wiped when you close it.</span></li>
             <li>${icon('download')}<span>Save the receipt back to the CRM when you're done.</span></li>
           </ul>
+          ${crm.cloudOpen() ? '' : `<p class="crm-cc__plan">${esc(t('When the cloud computer opens, your plan includes 3 hours a month, shared by your team, and each 10 client companies add 5 more. 10 more hours: {price}.', { price: data.usd(crm.HOURS_PACK_USD) }))}</p>`}
           <button class="btn btn--solid btn--block" type="button" data-act="cc-open" data-fk="cc-open">${icon('cloud')}<span>Open the cloud computer</span></button>
-          <p class="crm-owner">[Owner to confirm the provider]</p>
+          <p class="crm-owner">[Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second]</p>
 
           <section class="crm-cc__tray" aria-labelledby="crm-cc-tray-h">
             <h3 id="crm-cc-tray-h">Upload tray</h3>
@@ -772,31 +778,81 @@ function mountMain(root, ctx) {
       </div>`;
   }
 
-  /* ================================================================ Seats & plan */
+  /* ================================================================ Plan and people (Part C, decided 23 December 2026) */
   function renderPlan() {
     if (!can('team')) { planEl.hidden = true; planEl.innerHTML = ''; return; }
     planEl.hidden = false;
-    const n = crm.seats(org);
+    const b = crm.bill(org), W = crm.priceWords(), usd = data.usd, amt = n => `<bdi translate="no">${esc(usd(n))}</bdi>`;
+    const named = d => d.people.filter(p => p.name).length;
     planEl.innerHTML = `
       <div class="crm-plan__head">
         <p class="eyebrow eyebrow--gold">Your plan</p>
-        <h2 id="crm-plan-h">Seats &amp; plan</h2>
-        <p class="crm-plan__line">Enterprise · US$25 per person a month · as many seats as you need</p>
+        <h2 id="crm-plan-h">${esc(t('Plan and people'))}</h2>
+        <p class="crm-plan__line">${esc(t('CRM & Accounting · {business} a month for your business · {extra} for each extra person · {block} for each 10 client companies', { business: usd(b.business), extra: usd(crm.EXTRA_PERSON_USD), block: usd(crm.CLIENT_BLOCK_USD) }))}</p>
       </div>
       <div class="crm-plan__nums">
-        <div><span class="num tnum">${n}</span><span class="crm-sub">${esc(n === 1 ? t('seat used') : t('seats used'))}</span></div>
-        <div><span class="num tnum">${esc(data.usd(crm.monthlyUSD(org)))}</span><span class="crm-sub">a month</span></div>
+        <div><span class="num tnum">${b.people}</span><span class="crm-sub">${esc(b.people === 1 ? t('person') : t('people'))}</span></div>
+        <div><span class="num tnum" data-plan-total>${amt(b.total)}</span><span class="crm-sub">a month</span></div>
       </div>
-      <ul class="crm-plan__rows" role="list">
-        <li><span>${org.owner.name ? keepAsWritten(t('{name} (owner)', { name: org.owner.name }), [org.owner.name]) : esc(t('You (owner)'))}</span><span class="tnum">1</span></li>
-        ${org.departments.map(d => `<li><span>${deptHTML(d.name)}</span><span class="tnum">${d.people.length}</span></li>`).join('')}
-      </ul>
+      <div class="crm-plan__bill">
+        <ul class="crm-plan__rows" role="list">
+          <li><span>${org.owner.name ? keepAsWritten(t('{name} (owner)', { name: org.owner.name }), [org.owner.name]) : esc(t('You (owner)'))}</span><span>${esc(t('Included'))}</span></li>
+          ${org.departments.map(d => { const n = named(d); return `<li><span>${deptHTML(d.name)}</span><span class="tnum">${esc(n === 1 ? t('1 person') : n ? t('{n} people', { n }) : t('No one yet'))}</span></li>`; }).join('')}
+          ${b.extra ? `<li><span>${esc(crm.extraLine(b.extra))}</span><span class="tnum">${amt(b.extra * crm.EXTRA_PERSON_USD)}</span></li>` : ''}
+          <li class="crm-plan__cc"><span class="crm-plan__cc-l" id="crm-cc-l">${esc(t('Client companies'))}</span>
+            <span class="crm-step__ctl" role="group" aria-labelledby="crm-cc-l">
+              <button class="btn btn--icon btn--sm" type="button" data-act="cc-step" data-step="-1" data-fk="cc-less" aria-label="${esc(t('One less client company'))}"${b.clientCompanies <= 0 ? ' disabled' : ''}>${icon('minus')}</button>
+              <input class="input crm-cc-n tnum" type="number" inputmode="numeric" min="0" max="${crm.MAX_CLIENT_COMPANIES}" step="1" value="${b.clientCompanies}" data-act="cc-n" data-fk="cc-n" aria-label="${esc(t('Client companies'))}">
+              <button class="btn btn--icon btn--sm" type="button" data-act="cc-step" data-step="1" data-fk="cc-more" aria-label="${esc(t('One more client company'))}"${b.clientCompanies >= crm.MAX_CLIENT_COMPANIES ? ' disabled' : ''}>${icon('plus')}</button>
+            </span>
+            <span class="tnum crm-plan__cc-usd" data-cc-usd>${b.blocks ? amt(b.blocks * crm.CLIENT_BLOCK_USD) : ''}</span></li>
+          <li class="crm-plan__cc-line" data-cc-line${b.blocks ? '' : ' hidden'}><span>${esc(crm.clientsLine(b.clientCompanies))}</span></li>
+        </ul>
+        <p class="crm-sub">${esc(W.tens)}</p>
+        <p class="crm-sub">${esc(W.folders)}</p>
+        ${b.open ? `<p class="crm-plan__wait">${esc(b.open === 1 ? t('1 place waiting for a name is not billed. When everyone has joined: {total} a month.', { total: usd(b.planned) }) : t('{n} places waiting for a name are not billed. When everyone has joined: {total} a month.', { n: b.open, total: usd(b.planned) }))}</p>` : ''}
+      </div>
       <div class="crm-plan__acts">
-        <button class="btn btn--solid btn--sm" type="button" data-act="add-person" data-fk="add-person-plan">${icon('plus')}<span>Add seats</span></button>
-        <p class="crm-sub">Adding a seat is adding a person to your team.</p>
+        <button class="btn btn--solid btn--sm" type="button" data-act="add-person" data-fk="add-person-plan">${icon('plus')}<span>${esc(t('Add a person'))}</span></button>
+        <p class="crm-sub">${esc(t('Each extra person is {extra} a month. Places waiting for a name are not billed.', { extra: usd(crm.EXTRA_PERSON_USD) }))}</p>
       </div>
-      <p class="crm-owner">[Owner to confirm: billed monthly; the owner counts as a seat]</p>
+      <section class="crm-plan__extras" aria-labelledby="crm-plan-x">
+        <h3 id="crm-plan-x">${esc(t('Need more before your next bill?'))}</h3>
+        <ul class="crm-plan__xlist" role="list">
+          <li>${esc(t('200 more Smart assistant questions: {price}', { price: usd(crm.QUESTIONS_PACK_USD) }))}</li>
+          <li>${esc(t('10 GB more storage: {price} a month', { price: usd(crm.STORAGE_PACK_USD) }))}</li>
+          <li>${esc(crm.cloudOpen() ? t('10 more cloud computer hours: {price}', { price: usd(crm.HOURS_PACK_USD) }) : t('10 more cloud computer hours: {price}, once the cloud computer opens', { price: usd(crm.HOURS_PACK_USD) }))}</li>
+        </ul>
+        <p class="crm-sub">${esc(t('Your monthly limit for extras is {amount}. Nothing is added past it. You can change it in the real app.', { amount: usd(crm.EXTRAS_LIMIT_USD) }))}</p>
+      </section>
+      <div class="crm-plan__notes">
+        <p class="crm-sub">${esc(W.billing)}</p>
+        <p class="crm-sub">${esc(W.departments)}</p>
+        ${W.cloudNote ? `<p class="crm-sub">${esc(W.cloudNote)}</p>` : ''}
+      </div>
       <p class="crm-note">${icon('info')}<span>Prototype: nothing is charged here. Billing runs in the real app.</span></p>`;
+  }
+  /** the client companies typed in the Plan and people card: the amount, the counted line, the monthly total and the
+   *  steppers change as you type (the 'input' listener below); saved, announced and repainted whole on change */
+  function paintClients(v) {
+    const n = Math.max(0, Math.min(crm.MAX_CLIENT_COMPANIES, Math.floor(Number(v) || 0))), tens = crm.clientBlocks(n);
+    const usdEl = planEl.querySelector('[data-cc-usd]'), line = planEl.querySelector('[data-cc-line]'), total = planEl.querySelector('[data-plan-total]');
+    if (usdEl) usdEl.innerHTML = tens ? `<bdi translate="no">${esc(data.usd(tens * crm.CLIENT_BLOCK_USD))}</bdi>` : '';
+    if (line) { line.hidden = !tens; line.firstElementChild.textContent = crm.clientsLine(n); }
+    if (total) total.innerHTML = `<bdi translate="no">${esc(data.usd(crm.priceFor({ people: crm.peopleCount(org), clientCompanies: n })))}</bdi>`;
+    const less = planEl.querySelector('[data-act="cc-step"][data-step="-1"]'), more = planEl.querySelector('[data-act="cc-step"][data-step="1"]');
+    if (less) less.disabled = n <= 0;
+    if (more) more.disabled = n >= crm.MAX_CLIENT_COMPANIES;
+  }
+  function setClients(v) {
+    const n = Math.max(0, Math.min(crm.MAX_CLIENT_COMPANIES, Math.floor(Number(v) || 0)));
+    if (n === crm.clientCompanies(org)) { const box = planEl.querySelector('[data-act="cc-n"]'); if (box) box.value = n; return; }
+    crm.update(bizId, { clientCompanies: n });
+    // said in the order the card shows it: the counted line, today's total (the big number), then the planned total
+    // only while places wait for a name (review W-7)
+    const o = crm.get(bizId), now = crm.monthlyUSD(o), planned = crm.plannedUSD(o);
+    ui.announce(crm.spoken([crm.clientsLine(n), t('{amount} a month', { amount: data.usd(now) }),
+      planned !== now ? t('{amount} a month when everyone has joined', { amount: data.usd(planned) }) : '']));
   }
 
   /* ================================================================ render (keeps focus where it was) */
@@ -831,6 +887,7 @@ function mountMain(root, ctx) {
       case 'dept': return openDept(id);
       case 'add-dept': return openAddDept();
       case 'add-person': return openPerson(null, a.dataset.dept);
+      case 'cc-step': return setClients(crm.clientCompanies(org) + Number(a.dataset.step));
       case 'jump': {
         const tab = root.querySelector(`#crm-t-${CSS.escape(a.dataset.to)}`); if (!tab) return;
         tab.click();                                                // ui.wireTabs: selects it and shows its panel
@@ -883,6 +940,10 @@ function mountMain(root, ctx) {
       default:
     }
   }, { signal: ctx.signal });
+  // the Plan and people card's client companies: the sums follow each key press; the change event saves them
+  root.addEventListener('input', e => {
+    const a = e.target.closest?.('[data-act="cc-n"]'); if (a) paintClients(a.value);
+  }, { signal: ctx.signal });
   root.addEventListener('change', e => {
     const a = e.target.closest('[data-act]'); if (!a) return;
     const id = a.dataset.id;
@@ -892,6 +953,8 @@ function mountMain(root, ctx) {
     } else if (a.dataset.act === 'task-done') {
       crm.updateRow(bizId, 'tasks', id, { done: a.checked });
       ui.announce(a.checked ? t('Task done') : t('Task open again'));
+    } else if (a.dataset.act === 'cc-n') {
+      setClients(a.value);
     } else if (a.dataset.act === 'filing') {
       crm.update(bizId, { filing: { ...org.filing, [id]: a.checked } });
     } else if (a.dataset.act === 'tray-phone') {
@@ -920,7 +983,7 @@ function mountMain(root, ctx) {
     const body = document.createElement('div');
     body.innerHTML = `<ul class="list list--plain crm-menu" role="list">
       <li><button class="list-row" type="button" data-m="viewas"><span class="icon-tile">${icon('eye')}</span><span class="list-row__body"><span class="list-row__title">View as</span><span class="list-row__sub">See the CRM as one of your people sees it</span></span></button></li>
-      <li><button class="list-row" type="button" data-m="plan"><span class="icon-tile">${icon('users')}</span><span class="list-row__body"><span class="list-row__title">Seats &amp; plan</span><span class="list-row__sub">Enterprise · US$25 per person a month</span></span></button></li>
+      <li><button class="list-row" type="button" data-m="plan"><span class="icon-tile">${icon('users')}</span><span class="list-row__body"><span class="list-row__title">${esc(t('Plan and people'))}</span><span class="list-row__sub">${esc(t('{business} for your business, {extra} for each extra person', { business: data.usd(crm.businessUSD()), extra: data.usd(crm.EXTRA_PERSON_USD) }))}</span></span></button></li>
       <li><button class="list-row" type="button" data-m="rename"><span class="icon-tile">${icon('edit')}</span><span class="list-row__body"><span class="list-row__title">Rename company</span><span class="list-row__sub">The name at the top of your CRM</span></span></button></li>
       <li><a class="list-row" href="#invoice" data-m="nav"><span class="icon-tile">${icon('receipt')}</span><span class="list-row__body"><span class="list-row__title">Quotes &amp; Invoices</span><span class="list-row__sub">Make a quote or an invoice</span></span></a></li>
       <li><a class="list-row" href="#welcome?account=new" data-m="nav"><span class="icon-tile">${icon('user')}</span><span class="list-row__body"><span class="list-row__title">Open another account</span><span class="list-row__sub">For a new or existing business, under another email</span></span></a></li>
@@ -941,8 +1004,8 @@ function mountMain(root, ctx) {
   }
 
   function openViewAs() {
-    // open seats that would show the same thing (same department, role and areas) are one row with a count, so a team
-    // with 40 open seats is still a short list
+    // places waiting for a name that would show the same thing (same department, role and areas) are one row with a
+    // count, so a team with 40 of them is still a short list
     const ppl = [], same = new Map();
     for (const p of crm.people(org)) {
       if (p.id === 'owner') continue;
@@ -954,7 +1017,7 @@ function mountMain(root, ctx) {
     body.innerHTML = `<p class="crm-sub">Pick a person. The CRM shows only the areas they can use.</p>
       ${ppl.length ? `<ul class="list list--plain crm-pick" role="list">${ppl.map(({ p, n }) => `<li><button class="list-row" type="button" data-pick="${esc(p.id)}">
         <span class="crm-av${p.name ? '' : ' crm-av--open'}" aria-hidden="true" translate="no">${p.name ? esc(initials(p.name)) : icon('user')}</span>
-        <span class="list-row__body"><span class="list-row__title">${nameHTML(p)}${n > 1 ? ` <span class="pill pill--quiet">${esc(t('{n} open seats', { n }))}</span>` : ''}</span><span class="list-row__sub">${esc(roleText(p.role))} · ${deptHTML(p.departmentName)}</span>
+        <span class="list-row__body"><span class="list-row__title">${nameHTML(p)}${n > 1 ? ` <span class="pill pill--quiet">${esc(t('{n} places waiting for a name', { n }))}</span>` : ''}</span><span class="list-row__sub">${esc(roleText(p.role))} · ${deptHTML(p.departmentName)}</span>
           <span class="list-row__sub">${esc(p.areas.map(a => crm.areaLabel(a)).join(' · ') || t('No areas yet'))}</span></span></button></li>`).join('')}</ul>`
       : `<p class="crm-none">Add a person to your team first.</p>`}
       <p class="crm-note">${icon('info')}<span>In the real app each person signs in with their own email and password, and the server enforces what they can see.</span></p>`;
@@ -978,7 +1041,7 @@ function mountMain(root, ctx) {
     const body = document.createElement('div');
     body.innerHTML = `${field('crm-o-name', esc(t('Your name')), '<input class="input" id="crm-o-name" maxlength="80" autocomplete="name" translate="no">')}
       ${field('crm-o-email', esc(t('Your email')), '<input class="input" id="crm-o-email" type="email" maxlength="160" autocomplete="email" translate="no">', `<span class="hint crm-err" hidden>Type an email like name@example.com.</span>`)}
-      <p class="crm-sub">The owner sees everything and counts as a seat.</p>`;
+      <p class="crm-sub">${esc(t('The owner sees everything. You are included in your business price.'))}</p>`;
     const s = sheet({ title: t('Owner'), eyebrow: t('Organisation chart'), body,
       foot: `<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--gold" type="button" data-save>${icon('check')}<span>Save</span></button>` });
     const n = body.querySelector('#crm-o-name'), em = body.querySelector('#crm-o-email'), err = body.querySelector('.crm-err');
@@ -1002,8 +1065,8 @@ function mountMain(root, ctx) {
     const body = document.createElement('div');
     body.className = 'crm-person';
     body.innerHTML = `
-      ${field('crm-p-name', esc(t('Name')), '<input class="input" id="crm-p-name" maxlength="80" autocomplete="off" translate="no">', `<span class="hint">${esc(t('Leave it empty to keep an open seat for someone you\'ll add later.'))}</span>`)}
-      ${field('crm-p-email', esc(t('Email')), '<input class="input" id="crm-p-email" type="email" maxlength="160" autocomplete="off" translate="no">', `<span class="hint crm-err" hidden>${esc(t('Type an email like name@example.com.'))}</span><span class="hint">${esc(t('In the real app they sign in with this email and their own password.'))}</span>`)}
+      ${field('crm-p-name', esc(t('Name')), '<input class="input" id="crm-p-name" maxlength="80" autocomplete="off" translate="no">', `<span class="hint crm-err" id="crm-p-own" data-own-err hidden>${esc(t("That's you. You are already included in your business price."))}</span><span class="hint">${esc(t('Leave it empty to keep a place for someone you\'ll add later. It is not billed until it has a name.'))}</span>`)}
+      ${field('crm-p-email', esc(t('Email')), '<input class="input" id="crm-p-email" type="email" maxlength="160" autocomplete="off" translate="no">', `<span class="hint crm-err" data-mail-err hidden>${esc(t('Type an email like name@example.com.'))}</span><span class="hint crm-err" id="crm-p-own-mail" data-own-err hidden>${esc(t("That's you. You are already included in your business price."))}</span><span class="hint">${esc(t('In the real app they sign in with this email and their own password.'))}</span>`)}
       ${field('crm-p-dept', esc(t('Department')), `<select class="select" id="crm-p-dept">${org.departments.map(d => `<option value="${esc(d.id)}"${d.id === d0 ? ' selected' : ''}>${esc(deptText(d.name))}</option>`).join('')}</select>`)}
       <div class="field"><span class="label" id="crm-p-role-l">${esc(t('What should they be able to do?'))}</span>
         <div class="seg" role="radiogroup" aria-labelledby="crm-p-role-l">
@@ -1013,12 +1076,16 @@ function mountMain(root, ctx) {
         <div class="crm-areas__grid">${crm.AREAS.map(a => `<label class="crm-check crm-area"><input type="checkbox" value="${a}"><span>${esc(crm.areaLabel(a))}</span></label>`).join('')}</div>
         <button class="btn btn--quiet btn--sm" type="button" data-defaults>${icon('refresh')}<span>Use the department's defaults</span></button>
       </fieldset>
-      ${p ? `<button class="btn btn--quiet btn--sm crm-person__rm" type="button" data-remove>${icon('trash')}<span>Remove from the team</span></button>` : ''}`;
-    const s = sheet({ title: p ? (p.name || t('Open seat')) : t('Add a person'), eyebrow: p ? t('Your team') : t('Adds a seat · US$25 a month'), body, size: 'md',
+      ${p ? `<button class="btn btn--quiet btn--sm crm-person__rm" type="button" data-remove>${icon('trash')}<span>Remove from the team</span></button>` : ''}
+      ${!p || !p.name ? `<div class="crm-person__cost">
+        <p>${esc(t('This adds {extra} a month once they have a name. Your new total would be {total} a month.', { extra: data.usd(crm.EXTRA_PERSON_USD), total: data.usd(crm.priceFor({ people: crm.peopleCount(org) + 1, clientCompanies: crm.clientCompanies(org) })) }))}</p>
+        <p class="crm-sub">${esc(t('In the real app this needs your two-step code.'))}</p></div>` : ''}`;
+    const s = sheet({ title: p ? (p.name || t('Waiting for a name')) : t('Add a person'), eyebrow: p ? t('Your team') : t('Adds {extra} a month once they have a name', { extra: data.usd(crm.EXTRA_PERSON_USD) }), body, size: 'md',
       foot: `<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--gold" type="button" data-save>${icon('check')}<span>${esc(p ? t('Save') : t('Add person'))}</span></button>` });
     if (p?.name) s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
     const $b = q => body.querySelector(q);
-    const nameI = $b('#crm-p-name'), emailI = $b('#crm-p-email'), deptS = $b('#crm-p-dept'), err = $b('.crm-err');
+    const nameI = $b('#crm-p-name'), emailI = $b('#crm-p-email'), deptS = $b('#crm-p-dept'), err = $b('[data-mail-err]');
+    const ownName = $b('#crm-p-own'), ownMail = $b('#crm-p-own-mail');
     if (p) { nameI.value = p.name; emailI.value = p.email; }
     const roles = [...body.querySelectorAll('[data-role]')], boxes = [...body.querySelectorAll('.crm-areas input')];
     const paint = () => {
@@ -1033,29 +1100,43 @@ function mountMain(root, ctx) {
     boxes.forEach(b => b.addEventListener('change', () => { if (b.checked) st.areas.add(b.value); else st.areas.delete(b.value); }));
     deptS.addEventListener('change', () => { st.dept = deptS.value; if (!p) { st.areas = new Set(crm.defaultAreas(org.departments.find(d => d.id === st.dept)?.name)); paint(); } });
     $b('[data-defaults]').addEventListener('click', () => { st.areas = new Set(crm.defaultAreas(org.departments.find(d => d.id === deptS.value)?.name)); paint(); ui.announce(t('Department defaults on')); });
-    emailI.addEventListener('input', () => { err.hidden = true; });
+    // "That's you": shown (and tied to its box for screen readers) only while it applies
+    const ownSay = (hint, box, on) => { hint.hidden = !on; if (on) { box.setAttribute('aria-describedby', hint.id); box.setAttribute('aria-invalid', 'true'); } else { box.removeAttribute('aria-describedby'); box.removeAttribute('aria-invalid'); } };
+    emailI.addEventListener('input', () => { err.hidden = true; ownSay(ownMail, emailI, false); });
+    nameI.addEventListener('input', () => { ownSay(ownName, nameI, false); });
     s.foot.querySelector('[data-save]').addEventListener('click', () => {
       const email = emailI.value.trim();
+      // the owner is the first person, already in the business price: never added again (that would bill them twice)
+      if (crm.isOwnerName(org, nameI.value, { full: true })) { ownSay(ownName, nameI, true); nameI.focus(); ui.announce(ownName.textContent); return; }
+      if (email && org.owner.email && email.toLowerCase() === org.owner.email.toLowerCase()) { ownSay(ownMail, emailI, true); emailI.focus(); ui.announce(ownMail.textContent); return; }
       if (!okEmail(email)) { err.hidden = false; emailI.focus(); return; }
       const patch = { name: nameI.value, email, role: st.role, areas: crm.AREAS.filter(a => st.areas.has(a)) };
       if (p) crm.updatePerson(bizId, p.id, { ...patch, departmentId: deptS.value });
       else crm.addPerson(bizId, deptS.value, patch);
       s.close('saved');
       const nm = nameI.value.trim();
-      ui.toast(p ? t('Saved') : nm ? t('Added {name}. One more seat.', { name: nm }) : t('Added an open seat'), { tone: 'success', icon: 'check', keep: nm ? [nm] : [] });
+      ui.toast(p ? t('Saved') : nm ? t('Added {name}. Your plan is now {total} a month.', { name: nm, total: data.usd(crm.monthlyUSD(crm.get(bizId))) }) : t('Added a place waiting for a name'), { tone: 'success', icon: 'check', keep: nm ? [nm] : [] });
     });
     $b('[data-remove]')?.addEventListener('click', () => {
       const before = clone(org.departments);
       crm.removePerson(bizId, p.id);
       if (S.viewAs === p.id) setViewAs('owner');
       s.close('removed');
-      ui.toast(p.name ? t('Removed {name} from the team', { name: p.name }) : t('Removed an open seat'), { icon: 'trash', keep: p.name ? [p.name] : [],
+      ui.toast(p.name ? t('Removed {name} from the team', { name: p.name }) : t('Removed a place waiting for a name'), { icon: 'trash', keep: p.name ? [p.name] : [],
         action: { label: t('Undo'), onClick: () => crm.update(bizId, { departments: before }) } });
     });
   }
 
   function openDept(deptId) {
     const d = org.departments.find(x => x.id === deptId); if (!d) return;
+    // the remove question counts as the department's header does: named people lose access; places waiting for a name
+    // have nobody in them, so they only "go too" and are not billed (review W-3)
+    const namedN = d.people.filter(p => p.name).length, waitN = d.people.length - namedN, dn = deptText(d.name);
+    const removeAsk = waitN === 0
+      ? (namedN === 1 ? t('Remove {dept} and its 1 person? That person loses access.', { dept: dn }) : namedN ? t('Remove {dept} and its {n} people? They lose access.', { dept: dn, n: namedN }) : t('Remove {dept}?', { dept: dn }))
+      : [t('Remove {dept}?', { dept: dn }),
+        namedN === 1 ? t('Its 1 person loses access.') : namedN ? t('Its {n} people lose access.', { n: namedN }) : '',
+        waitN === 1 ? t('Its 1 place waiting for a name goes too. Nothing is billed for it.') : t('Its {n} places waiting for a name go too. Nothing is billed for them.', { n: waitN })].filter(Boolean).join(' ');
     const body = document.createElement('div');
     body.innerHTML = `
       ${field('crm-dn', esc(t('Department name')), '<input class="input" id="crm-dn" maxlength="60" autocomplete="off">')}
@@ -1065,7 +1146,7 @@ function mountMain(root, ctx) {
       <div class="crm-dept-rm">
         <button class="btn btn--quiet btn--sm crm-person__rm" type="button" data-rm>${icon('trash')}<span>Remove department</span></button>
         <div class="crm-dept-rm__ask" hidden>
-          <p>${keepAsWritten(d.people.length === 1 ? t('Remove {dept} and its 1 seat? That person loses access.', { dept: deptText(d.name) }) : d.people.length ? t('Remove {dept} and its {n} seats? Its people lose access.', { dept: deptText(d.name), n: d.people.length }) : t('Remove {dept}?', { dept: deptText(d.name) }), deptLabel(d.name) == null ? [d.name] : [])}</p>
+          <p>${keepAsWritten(removeAsk, deptLabel(d.name) == null ? [d.name] : [])}</p>
           <div class="crm-row2"><button class="btn btn--ghost btn--sm" type="button" data-keep>Keep it</button><button class="btn btn--danger btn--sm" type="button" data-yes>${icon('trash')}<span>Remove</span></button></div>
         </div>
       </div>`;

@@ -41,8 +41,13 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
 // shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing]   only the static + round 2 (+ round 3) checks
 //   (website: the owner's 17 December rules in the local Conroy: "a modern website" only, never the method; the fee answers)
+//   (pricing: Part C, the CRM price and Judy Enterprise decided by the owner on 23 December 2026, tools/qa-pricing.js: the
+//    totals for 1, 3 and 14 people and 25 and 60 client companies, one source for every price, the pre-cloud note, Judy
+//    Enterprise from 10 people and 10 to 300 self-serve, no "US$25 a person" or "US$25 a department" or seat words on any
+//    route or in any dictionary, the Part C strings in 19 languages, the sign-up step, Conroy's answers, the CRM card;
+//    also runs on its own: node tools/qa-pricing.js)
 //   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
 //    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
 //    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
@@ -71,7 +76,7 @@
 // limits (a 3,000-word paste kept intact through the saved draft to profile.about and Conroy's context; the word count
 // never warns); exactly five actions + "Anything else" → Conroy's plan on Home (To do → Doing → Done, one more extra,
 // kept); "I only want the CRM" end to end at 375 and 1440 (country → company → you → departments, renamed and their own →
-// people → Enterprise = seats × US$25 → "Create your password" → #crm with the company's name; the next session opens on #crm; the shell
+// people → the plan (US$35 + 3 × US$14, then 25 client companies: + 3 × US$20; Part C, 23 December 2026) → "Create your password" → #crm with the company's name; the next session opens on #crm; the shell
 // stays usable; the cloud computer opens that country's tax site); the register card (sample: Later → back after 14
 // days, Already registered → never, Show me how → Conroy asks at once; a starter business sees it once it says it made
 // money); CRM "View as" shows only that person's areas; the cloud computer preview is labelled; the vivid ground on a
@@ -695,7 +700,9 @@ async function round2Flows(browser, base, url) {
       await pinInWelcome(page, '582039', 'qa-owner@example.com'); await viewReady(page, 'home');
       const kept = await page.evaluate(async () => { const b = await import('/js/business.js'); const a = b.active(); return { about: a.about, plan: a.plan?.actions?.length }; });
       check(kept.about === LONG && kept.plan === 5, where, `nothing cut: all ${LONG.length} characters kept, and the five-action plan saved`);
-      // the CRM path: company → you → departments → people → Enterprise (seats × US$25) → "Create your password" → #crm
+      // the CRM path: company → you → departments → people → the plan (US$35 for the business + US$14 for each extra person +
+      // US$20 for each 10 client companies; Part C, decided 23 December 2026) → "Create your password" → #crm. Replaces the
+      // old '4 seats × US$25' = 'US$100 a month' check with a stronger one (both totals, the client-company count in tens)
       await page.goto(url('welcome?add=1'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
       await page.click('.wl-path[data-path="crm"]');
       await page.fill('#wl-co', 'QA Supplies Ltd'); await page.click('.wl__next');
@@ -704,16 +711,29 @@ async function round2Flows(browser, base, url) {
       await page.waitForSelector('[data-panel="seats"]:not([hidden]) [data-sd="1"]');
       await page.click('.wl-seat:first-child [data-sd="1"]'); await page.click('.wl__next');
       await page.waitForSelector('[data-panel="enterprise"]:not([hidden]) .wl-ent__sum');
-      const ent = await page.evaluate(() => ({ calc: document.querySelector('.wl-ent__calc')?.textContent.trim(), sum: document.querySelector('.wl-ent__sum')?.textContent.trim() }));
-      check(ent.calc === '4 seats × US$25' && ent.sum === 'US$100 a month', where, `Enterprise: "${ent.calc}" = "${ent.sum}"`);
+      const entRead = () => page.evaluate(() => ({ calc: document.querySelector('.wl-ent__calc')?.textContent.trim(), sum: document.querySelector('.wl-ent__sum')?.textContent.trim(),
+        today: (document.querySelector('.wl-ent__today')?.textContent || '').trim(),
+        bill: [...document.querySelectorAll('.wl-ent__bill li')].map(li => [...li.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' ')).join(' | ') }));
+      const ent = await entRead();
+      check(ent.calc === 'US$35 + 3 × US$14' && ent.sum === 'US$77 a month when everyone has joined', where, `the plan: "${ent.calc}" = "${ent.sum}"`);
+      await page.fill('[data-panel="enterprise"] [data-cn]', '25'); await page.waitForTimeout(250);
+      const ent25 = await entRead();
+      check(ent25.calc === 'US$35 + 3 × US$14 + 3 × US$20' && ent25.sum === 'US$137 a month when everyone has joined' && /25 client companies, counted as 30: 3 × US\$20 US\$60/.test(ent25.bill)
+        && ent25.today.includes('Today that is US$95 a month.'), where, `25 client companies: "${ent25.calc}" = "${ent25.sum}"; "${ent25.today}"`);
+      await page.click('[data-panel="enterprise"] [data-cd="-1"]'); await page.waitForTimeout(250);
+      const ent24 = await entRead();
+      check(ent24.calc === 'US$35 + 3 × US$14 + 3 × US$20' && /24 client companies, counted as 30/.test(ent24.bill), where, `"One less client company": 24 still counts as 30 ("${ent24.calc}")`);
+      await page.fill('[data-panel="enterprise"] [data-cn]', '25'); await page.waitForTimeout(250);
       await page.click('.wl__next');
       // "Add a business" → CRM into an account that used the PIN: it gets its password now (docs/CHANGES-2026-12-13.md)
       const pwStep = await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 6000 }).then(() => true, () => false);
       check(pwStep && !await page.$('[data-panel="password"] .pin'), where, '"Add a business" → CRM ends on "Create your password" (no PIN pad)');
       await page.click('[data-panel="password"] .pw__input'); await page.keyboard.type('juice and ledgers every day'); await page.keyboard.press('Enter');
       const toCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 }).then(() => true, () => false);
-      const org = await page.evaluate(async () => { const b = await import('/js/business.js'), c = await import('/js/crm.js'); const p = b.active(); const o = c.get(p.id); return { kind: p.kind, name: p.name, seats: o ? c.seats(o) : 0, usd: o ? c.monthlyUSD(o) : 0 }; });
-      check(toCrm && org.kind === 'crm' && org.name === 'QA Supplies Ltd' && org.seats === 4 && org.usd === 100, where, `"I only want the CRM" makes a CRM business + org and opens #crm (${JSON.stringify(org)})`);
+      const org = await page.evaluate(async () => { const b = await import('/js/business.js'), c = await import('/js/crm.js'); const p = b.active(); const o = c.get(p.id);
+        return { kind: p.kind, name: p.name, peopleCount: o ? c.peopleCount(o) : 0, openPlaces: o ? c.openPlaces(o) : 0, clientCompanies: o ? c.clientCompanies(o) : -1, monthlyUSD: o ? c.monthlyUSD(o) : 0, plannedUSD: o ? c.plannedUSD(o) : 0 }; });
+      check(toCrm && org.kind === 'crm' && org.name === 'QA Supplies Ltd' && org.peopleCount === 1 && org.openPlaces === 3 && org.clientCompanies === 25 && org.monthlyUSD === 95 && org.plannedUSD === 137,
+        where, `"I only want the CRM" makes a CRM business + org and opens #crm (${JSON.stringify(org)})`);
       // #welcome?account=new: the new account's email first, then the paths
       await page.mouse.move(1, 1);                                       // a hovered toast stays up; let "Your CRM … is ready." go
       await page.waitForFunction(() => !document.querySelector('#toasts .toast'), null, { timeout: 8000 }).catch(() => {});
@@ -876,7 +896,7 @@ async function round2Flows(browser, base, url) {
     }
 
     /* C · "I only want the CRM", first run, end to end: country → company → you → departments (a renamed one and one of
-       their own) → people per department → Enterprise (seats × US$25) → "Create your password" (docs/CHANGES-2026-12-13.md,
+       their own) → people per department → the plan (US$35 + 6 × US$14; Part C, 23 December 2026) → "Create your password" (docs/CHANGES-2026-12-13.md,
        not the app PIN) → #crm with the company's name; the app opens on #crm next time, after the password; the shell
        stays usable; the cloud computer opens that country's tax site */
     for (const w of [375, 1440]) {
@@ -903,8 +923,11 @@ async function round2Flows(browser, base, url) {
         await page.waitForSelector('[data-panel="enterprise"]:not([hidden]) .wl-ent__sum');
         const ent = await page.evaluate(() => ({ calc: document.querySelector('.wl-ent__calc')?.textContent.trim(), sum: document.querySelector('.wl-ent__sum')?.textContent.trim(),
           rows: document.querySelectorAll('.wl-ent__rows li').length, txt: document.querySelector('[data-panel="enterprise"]').textContent.replace(/\s+/g, ' ') }));
-        check(ent.calc === '7 seats × US$25' && ent.sum === 'US$175 a month' && ent.rows >= 3, where, `Enterprise: "${ent.calc}" = "${ent.sum}" (you + 6 people, ${ent.rows} rows)`);
-        check(/per person a month/.test(ent.txt) && /As many seats as you need/.test(ent.txt) && /Owner to confirm/.test(ent.txt), where, 'the plan says US$25 per person a month, as many seats as you need, and [Owner to confirm …]');
+        // replaced (Part C, 23 December 2026): was '7 seats × US$25' = 'US$175 a month' and "per person a month / As many seats / Owner to confirm"
+        check(ent.calc === 'US$35 + 6 × US$14' && ent.sum === 'US$119 a month when everyone has joined' && ent.rows >= 4, where, `the plan: "${ent.calc}" = "${ent.sum}" (you + 6 places, ${ent.rows} rows)`);
+        check(/a month for your business/.test(ent.txt) && /a month for each extra person/.test(ent.txt) && /a month for each 10 client companies/.test(ent.txt)
+          && /your business price becomes US\$39 a month/.test(ent.txt) && /I'm here for you/.test(ent.txt)
+          && !/per person a month|as many seats|Owner to confirm: billed monthly|Enterprise/.test(ent.txt), where, 'the plan names the business price, each extra person, each 10 client companies, US$39 once the cloud computer opens and "I\'m here for you"; no "per person a month", "as many seats" or "Enterprise"');
         await page.click('.wl__next');
         await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 5000 });
         const pre = await page.evaluate(() => ({ user: document.querySelector('[data-panel="password"] input[autocomplete="username"]')?.value, pad: !!document.querySelector('.wl .pin') }));
@@ -917,13 +940,13 @@ async function round2Flows(browser, base, url) {
           const b = await import('/js/business.js'), c = await import('/js/crm.js'), k = await import('/js/country.js');
           const p = b.active(), o = c.get(p.id);
           return { h1: (document.querySelector('#view > [data-view="crm"] h1')?.textContent || '').replace(/\s+/g, ' ').trim(), kind: p.kind, name: p.name, country: p.country, currency: p.currency,
-            ttCur: k.countryInfo('TT').currency, seats: o ? c.seats(o) : 0, usd: o ? c.monthlyUSD(o) : 0, depts: o ? o.departments.map(d => `${d.name}:${d.people.length}`) : [],
+            ttCur: k.countryInfo('TT').currency, people: o ? c.peopleCount(o) : 0, open: o ? c.openPlaces(o) : 0, usd: o ? c.monthlyUSD(o) : 0, planned: o ? c.plannedUSD(o) : 0, depts: o ? o.departments.map(d => `${d.name}:${d.people.length}`) : [],
             chip: (document.querySelector('[data-biz-name]')?.textContent || '').trim(), sub: (document.querySelector('[data-biz-sub]')?.textContent || '').trim(),
             pwRec: !!JSON.parse(localStorage.getItem('mc-pw') || '{}').accounts?.['a-main'], pinRec: !!localStorage.getItem('mc-pin') };
         });
         check(onCrm && v.h1.includes(CO), where, `"Open my CRM" opens #crm with the company's name at the top ("${v.h1}")`);
         check(v.kind === 'crm' && v.name === CO && v.country === 'TT' && v.currency === v.ttCur && v.pwRec && !v.pinRec, where, `a CRM-only business (kind "crm", country ${v.country}, ${v.currency}) with its password on, and no app PIN`);
-        check(v.seats === 7 && v.usd === 175 && v.depts.join() === 'Sales:3,Accounts and Tax:1,Deliveries:2', where, `the org: ${v.depts.join(', ')} + the owner = ${v.seats} seats, US$${v.usd} a month`);
+        check(v.people === 1 && v.open === 6 && v.usd === 35 && v.planned === 119 && v.depts.join() === 'Sales:3,Accounts and Tax:1,Deliveries:2', where, `the org: ${v.depts.join(', ')} + the owner (${v.people} with a name, ${v.open} places waiting): US$${v.usd} a month today, US$${v.planned} when everyone has joined`);
         check(v.chip === CO && v.sub === 'CRM & Accounting', where, `the shell names it: "${v.chip}" · "${v.sub}"`);
         const nav = await page.evaluate(w => {
           const lit = w < 1024 ? document.querySelector('.tabbar__item[aria-current="page"]')?.dataset.tab : document.querySelector('.sidebar__link[aria-current="page"]')?.dataset.nav;
@@ -938,11 +961,16 @@ async function round2Flows(browser, base, url) {
           const el = document.querySelector('.crm-cc'); const txt = el ? el.textContent.replace(/\s+/g, ' ') : '';
           return { url: (document.querySelector('.crm-cc__url')?.textContent || '').trim(), want: tax && tax.url ? new URL(tax.url).host.replace(/^www\./, '') : null,
             pv: (document.querySelector('.crm-cc__pv')?.textContent || '').trim(), real: /The cloud computer runs in the real app\./.test(txt), login: /Meet Conroy never stores your tax login\./.test(txt),
-            wiped: /wiped when you close it/.test(txt), provider: /Owner to confirm the provider/.test(document.querySelector('#view').textContent) };
+            wiped: /wiped when you close it/.test(txt),
+            provider: (document.querySelector('#view').textContent || '').replace(/\s+/g, ' ').includes('[Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second]'),
+            hours: /When the cloud computer opens, your plan includes 3 hours a month, shared by your team, and each 10 client companies add 5 more\. 10 more hours: US\$15\./.test((document.querySelector('#view').textContent || '').replace(/\s+/g, ' ')),
+            usable: /(?:3|three) hours (?:a month )?(?:are |is )?(?:ready|available) (?:now|today)|use (?:it|the cloud computer) (?:now|today)/i.test((document.querySelector('#view').textContent || '').replace(/\s+/g, ' ')) };
         });
         check(cc.pv === 'Preview' && cc.real && cc.login && cc.wiped, where, 'the cloud computer is a labelled preview: "Preview", "The cloud computer runs in the real app.", never stores the tax login, wiped on close');
         check(cc.want ? cc.url === cc.want : cc.url.length > 0, where, `its address bar opens Trinidad and Tobago's tax site ("${cc.url}")`);
-        check(cc.provider, where, 'it carries [Owner to confirm the provider]');
+        // replaced (Part C, 23 December 2026; decision 11): was "[Owner to confirm the provider]". Now the decided note word for
+        // word, the hours it will include while it is not open (with the 10-hour price), and nothing that offers it as usable today
+        check(cc.provider && cc.hours && !cc.usable, where, 'it carries [Owner to approve the provider before anything is opened or bought: Browserbase first, Anchor second] and "When the cloud computer opens, your plan includes 3 hours a month … 10 more hours: US$15.", never offered as usable today');
         const a = await page.evaluate(auditSrc());
         check(!a.words.length && !a.noName.length && !a.small.length && a.sw <= w, where, a.words.length || a.noName.length || a.small.length || a.sw > w ? `#crm: ${[...a.words.map(x => x.text), ...a.noName, ...a.small, a.sw > w ? `scrollWidth ${a.sw}` : ''].filter(Boolean).join(' | ')}` : '#crm: no banned words, controls named, 44 px targets, no sideways scroll');
         await page.screenshot({ path: path.join(OUT, `r3-crm-only-${w}.png`), fullPage: true });
@@ -1038,8 +1066,12 @@ async function round2Flows(browser, base, url) {
         await page.goto(url('crm'), { waitUntil: 'networkidle' }); await viewReady(page, 'crm'); await page.waitForTimeout(400);
         const t0 = await tabs();
         check(t0.join() === 'customers,deals,tasks,accounting,cloud', where, `the owner sees every area: ${t0.join(', ')}`);
-        const team0 = await page.evaluate(() => ({ chart: document.querySelectorAll('#view [data-team] .crm-dept, #view [data-team] [data-dept]').length, plan: (document.querySelector('#view [data-plan]')?.textContent || '').replace(/\s+/g, ' ') }));
-        check(/US\$25 per person a month/.test(team0.plan) && /as many seats as you need/i.test(team0.plan), where, 'Seats & plan: "Enterprise · US$25 per person a month · as many seats as you need"');
+        const team0 = await page.evaluate(() => ({ chart: document.querySelectorAll('#view [data-team] .crm-dept, #view [data-team] [data-dept]').length, plan: (document.querySelector('#view [data-plan]')?.textContent || '').replace(/\s+/g, ' '),
+          nums: [...document.querySelectorAll('#view [data-plan] .crm-plan__nums > div')].map(d => d.textContent.replace(/\s+/g, ' ').trim()) }));
+        // replaced (Part C, 23 December 2026): was "Enterprise · US$25 per person a month · as many seats as you need"
+        check(/US\$35 a month for your business/.test(team0.plan) && /US\$14 for each extra person/.test(team0.plan) && /US\$20 for each 10 client companies/.test(team0.plan)
+          && /^5\s*people$/.test(team0.nums[0] || '') && /US\$91(?!\d)/.test(team0.nums.join(' ')) && !/per person a month|as many seats|Seats & plan/.test(team0.plan),
+          where, `Plan and people: "US$35 a month for your business · US$14 for each extra person · US$20 for each 10 client companies", ${team0.nums.join(' · ')}`);
         await page.click('#view [data-act="viewas"]'); await openSheet(page);
         const note = await page.$eval('.sheet-layer.is-open', e => /each person signs in with their own email and password, and the server enforces what they can see/.test(e.textContent)).catch(() => false);
         check(note, where, 'the View as sheet carries the prototype note (the server enforces it in the real app)');
@@ -1051,10 +1083,10 @@ async function round2Flows(browser, base, url) {
           const v = document.querySelector('#view [data-view="crm"]');
           return { want, got: [...v.querySelectorAll('[role="tab"]')].map(x => x.dataset.tab), banner: (v.querySelector('.crm-viewing')?.textContent || '').replace(/\s+/g, ' ').trim(),
             back: !!v.querySelector('[data-act="viewas-off"]'), noViewAs: !v.querySelector('[data-act="viewas"]'), cust: !!v.querySelector('#crm-p-customers'),
-            seatsBtn: [...v.querySelectorAll('button, a')].some(b => /Add seats|Add a department|Rename company/.test(b.textContent)) };
+            seatsBtn: [...v.querySelectorAll('button, a')].some(b => /Add a person|Add seats|Add a department|Rename company/.test(b.textContent)) || !!v.querySelector('[data-act="cc-step"], [data-act="cc-n"]') };
         }, pickId);
         check(as.got.join() === as.want.join() && !as.cust, where, `viewing as Marlon D. (Accounting): only ${as.got.join(', ')} (expected ${as.want.join(', ')}); Customers is not there at all`);
-        check(/Viewing as/.test(as.banner) && as.back && as.noViewAs && !as.seatsBtn, where, `a "Viewing as …" banner, "Back to my view", and no owner controls (seats, departments, rename)`);
+        check(/Viewing as/.test(as.banner) && as.back && as.noViewAs && !as.seatsBtn, where, `a "Viewing as …" banner, "Back to my view", and no owner controls (add a person, departments, rename, the client-company stepper)`);
         await page.click('#view [data-act="viewas-off"]'); await page.waitForTimeout(400);
         check((await tabs()).join() === 'customers,deals,tasks,accounting,cloud', where, '"Back to my view" brings every area back');
         await page.click('#view [data-tab="cloud"]'); await page.waitForTimeout(300);
@@ -1175,7 +1207,9 @@ async function round2Flows(browser, base, url) {
           return page.evaluate(() => ([...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking) .cx-msg__body')].pop()?.textContent || '').replace(/\s+/g, ' '));
         };
         const aPlan = await ask('How much does the Enterprise plan cost for my team?');
-        check(/US\$25 per person a month/.test(aPlan) && !/I don.t know your prices yet/.test(aPlan), where, `"How much does the Enterprise plan cost?" → the Enterprise fact ("${aPlan.slice(0, 70)}…")`);
+        // replaced (Part C, 23 December 2026): was /US\$25 per person a month/
+        check(/US\$400 a month for your organisation/.test(aPlan) && /US\$25 a month for each person/.test(aPlan) && /US\$650/.test(aPlan) && !/per person a month|as many seats/.test(aPlan)
+          && !/I don.t know your prices yet/.test(aPlan), where, `"How much does the Enterprise plan cost?" → the Judy Enterprise fact ("${aPlan.slice(0, 70)}…")`);
         const aTax = await ask('How do I file my GCT return?');
         check(/file and pay tax|tax office|won.t guess/i.test(aTax) && !/^Good thinking\. Registering/.test(aTax), where, `"How do I file my GCT return?" → filing, not registering ("${aTax.slice(0, 70)}…")`);
         const aCap = await ask('Should I take a loan to buy a machine and rent a shop?');
@@ -3231,6 +3265,12 @@ async function moneyFlows(browser, base, url) {
     if (want('round5-d')) {
       if (fs.existsSync(r5dQA)) await require(r5dQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
       else problem('round5-d', 'tools/qa-round5-d.js is missing');
+    }
+    // Part C (23 December): the CRM price and Judy Enterprise, everywhere the price shows, tools/qa-pricing.js
+    const pricingQA = path.join(__dirname, 'qa-pricing.js');
+    if (want('pricing')) {
+      if (fs.existsSync(pricingQA)) await require(pricingQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
+      else problem('pricing', 'tools/qa-pricing.js is missing');
     }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */

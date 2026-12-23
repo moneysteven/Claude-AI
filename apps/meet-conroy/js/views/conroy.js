@@ -36,7 +36,7 @@ import * as brain from '../brain.js';
 import { t } from '../i18n.js';
 import { hasOwnName, get as getBusiness } from '../business.js';
 import { BLOCKS } from '../house-style.js';
-import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, ENTERPRISE_FACT, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, productOf, takeArmedAsk } from '../advice.js';
+import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, planWhich, planQuoteFrom, planTopic, portalAnswer, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, productOf, takeArmedAsk } from '../advice.js';
 import * as crm from '../crm.js';
 import * as AQ from '../ask.js';
 import { STEPS as TB_STEPS, WORDS } from '../thinking.js';
@@ -289,18 +289,47 @@ function suggestionsFor(biz) {
 
 /* ------------------------------------------------------------------ selling (CHANGES 2026-12-12 §R3.3): what the person wants to sell */
 /**
- * Advice that is not selling (CHANGES-2026-12-12 §R3.3, §R3.5), checked first: 'plan' (Meet Conroy's own price, the
- * Enterprise plan, seats) · 'tax' (filing or paying tax, a return, a deadline) · 'capital' (a loan, a machine, renting a
+ * Advice that is not selling (CHANGES-2026-12-12 §R3.3, §R3.5), checked first: 'plan' (Meet Conroy's own price: the CRM,
+ * an extra person, client companies, Judy Enterprise, and the price of the cloud computer, its hours, more questions or
+ * storage, single sign-on or directory sync, yearly, or a plan with no price yet; Part C, 23 December 2026) · 'tax' (filing or paying tax, a return, a deadline) · 'capital' (a loan, a machine, renting a
  * shop) · null. From a message in lower case, padded with spaces.
  */
 function adviceIntent(tx) {
   const costWord = /\b(how much|price|prices|cost|costs|pay|paying|per month|a month|monthly|charge|charged|bill|billed|subscription)\b/.test(tx);
-  if (costWord && /\b(meet conroy|enterprise|team plan|my plan|our plan|the plan|this app|the app|subscription|seats?|per person|(does|is|will) conroy cost)\b/.test(tx)
-    && !/\b(price|sell) (a|my|the) (monthly |yearly )?plan\b/.test(tx)) return 'plan';
-  if (/\b(file|filing|filed|pay|paying|return|returns|due|deadline|submit|submitting|owe|owing)\b/.test(tx) && /\b(tax|taxes|gct|vat|gst|hst|itbis|sales tax|income tax|tax return|returns?)\b/.test(tx)
-    && !/\b(register|registration|official|incorporate)\b/.test(tx)) return 'tax';
+  // the CRM's own price words (Part C, C.5); never a bare "crm", which would take "How do I pay my GCT with the CRM?" away
+  // from the tax answer: "how much is the CRM (for 5 people)" and "the CRM for 5 people" name the price; "with the CRM",
+  // "does the CRM …" and "is the CRM …" do not
+  if (costWord && /\b(meet conroy|enterprise|team plan|my plan|our plan|the plan|this app|the app|subscription|seats?|per person|(does|is|will) conroy cost|crm (?:plan|price|cost)|(?:price|cost)s? (?:of|for) (?:the |a )?crm|the crm cost|crm (?:a|per) month|how much (?:is|for|would|will) (?:it be for )?(?:the |a |my |your )?crm|crm for \d+|extra person|client compan(?:y|ies)|judy|organi[sz]ation plan)\b/.test(tx)
+    && !/\b(price|sell) (a|my|the) (monthly |yearly )?plan\b/.test(tx) && !/\b(?:invoice|bill|charge|send) (?:my|our|the|a|each) client/.test(tx)) return 'plan';
+  const taxAsk = /\b(file|filing|filed|pay|paying|return|returns|due|deadline|submit|submitting|owe|owing)\b/.test(tx) && /\b(tax|taxes|gct|vat|gst|hst|itbis|sales tax|income tax|tax return|returns?)\b/.test(tx)
+    && !/\b(register|registration|official|incorporate)\b/.test(tx);
+  // the price of the cloud computer, single sign-on or directory sync (not open / not available yet: planPriceAnswer says
+  // so); "pay" alone is not a price word here, so "How do I pay my tax with the cloud computer?" keeps the tax answer
+  if (!taxAsk && /\b(how much|price|prices|cost|costs|charge|charged|per month|a month|monthly|subscription)\b/.test(tx) && /\b(cloud computers?|single sign-?on|sso|directory sync)\b/.test(tx)) return 'plan';
+  // review F4: the price of cloud computer hours, more questions or storage, a year, or a plan with no price yet
+  // ("How much are 200 more questions?", "Can I pay the CRM yearly?", "How much is the Java plan?"); single sign-on or
+  // directory sync with no price word ("Do you have single sign-on?"); "Is the cloud computer ready?"; Judy Team or
+  // Enterprise compared. Yearly only with a plan's name, so "How much should I charge a year?" stays a pricing question.
+  const topic = planTopic(tx);
+  if (!taxAsk && topic && (topic === 'sso' || (costWord && (topic !== 'yearly' || /\b(crm|enterprise|judy|meet conroy|plan|plans|subscription|the app|this app)\b/.test(tx))))) return 'plan';
+  if (!taxAsk && /\bcloud computers?\b/.test(tx) && /\b(ready|open|opened|opening|working|available|launch|launched|live|when)\b/.test(tx)) return 'plan';
+  if (/\bjudy\b/.test(tx) && /\b(difference|differ|compare|comparison|which|better|vs|versus)\b/.test(tx)) return 'plan';
+  if (taxAsk) return 'tax';
   if (/\b(loan|loans|borrow|borrowing|machine|machines|machinery|equipment|rent (a|the|my)? ?(shop|store|space|place|kitchen|unit)|shop space|investor|invest|investment|start-?up money|capital|how much money (do i|would i|will i) need)\b/.test(tx)) return 'capital';
   return null;
+}
+/** Signing in, filing or submitting on a tax or government website, or with the cloud computer (review F2: "Can you log
+ *  in to TAJ for me and file my GCT?", "Can I log in to TAJ with the cloud computer?"): the person signs in and presses
+ *  Submit, never Conroy (pricing paper 2.3). Registering ("file with the Companies Office to register") stays the
+ *  register answer unless they sign in or submit. From a message in lower case, padded with spaces. */
+function portalAsk(tx) {
+  const site = /\b(taj|jamaicatax|jamaica ?tax|tax (website|portal|site|online)|government (website|site|portal)|companies office|cloud computers?)\b/.test(tx);
+  const signIn = /\b(log ?in|log on|logon|sign ?in|signin|submit|submitting|password|passwords)\b/.test(tx);
+  // paying tax through the cloud computer is the same rule: the person does it from their own bank or device
+  const payCloud = /\bcloud computers?\b/.test(tx) && /\b(pay|paying)\b/.test(tx) && /\b(tax|taxes|gct|taj|paye|nis|nht)\b/.test(tx);
+  if (payCloud) return true;
+  if (!site || !(signIn || /\b(file|filing)\b/.test(tx))) return false;
+  return signIn || !/\b(register|registration|registered|incorporate)\b/.test(tx);
 }
 /** 'register' | 'objection' | 'preorder' | 'online' | 'bulk' | 'sales' | null, from a message (lower case, padded). */
 function salesIntent(tx) {
@@ -425,10 +454,11 @@ const websiteReply = () => ({ text: t('I’ll build you a modern website. The we
   based: basedList(based1('ws.goal', ''), based1('ws.look', ''), based1('ws.address', '')) });
 /* "What's the fee when I sell?" (docs/CHANGES-2026-12-17.md items 3-5): the local Conroy answers with Meet Conroy's 3%,
    Whop's processing fee and, when they name a US$ price, about what they receive (only the Meet Conroy fee taken off,
-   "before Whop's processing fee"). A Meet Conroy plan question ("per month", "seats") is not a fee question. */
+   "before Whop's processing fee"). A Meet Conroy plan question ("per month", "seats", the CRM, an extra person, client
+   companies, Judy) is not a fee question. */
 const SELL_CTX = /\b(?:store|storefront|sell|selling|sold|sale|sales|whop|payment links?|checkout|online)\b/;
 const feeAsk = tx => {
-  if (/\b(?:month|monthly|plan|plans|seat|seats|subscription|enterprise|per person)\b/.test(tx)) return false;
+  if (/\b(?:month|monthly|plan|plans|seat|seats|subscription|enterprise|per person|crm|extra person|client compan(?:y|ies)|judy)\b/.test(tx)) return false;
   if (/\b(?:fee|fees|commission|commissions)\b/.test(tx) && (SELL_CTX.test(tx) || /\bconroy\b/.test(tx))) return true;
   if (/\b(?:cut|charge|charges|take|takes|keep|keeps)\b/.test(tx) && SELL_CTX.test(tx) && /\b(?:how much|what|what's|wah|percent|percentage)\b|%/.test(tx)
     && /\b(?:whop|conroy|you|they)\b/.test(tx) && !/\bhow long\b|\bwhen\s+(?:do|does|will|would)\b/.test(tx)) return true;
@@ -516,8 +546,11 @@ function sampleReply(raw, S) {
   }
 
   // advice first: Meet Conroy's own plan price, filing tax, loans and equipment (CHANGES 2026-12-12 §R3.3, §R3.5)
+  // signing in or submitting on a tax website: the person does it, never Conroy (review F2), before the tax answer
+  if (portalAsk(tx)) { const r = portalAnswer(SAMPLE_PROFILE(), tx); return { text: r.text, links: [...r.links, { label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }], chips: ['Who owe mi money?'], plain: true, noLearn: true }; }
   const adv = adviceIntent(tx);
-  if (adv === 'plan') { const org = crm.get('sample'); const r = planPriceAnswer(SAMPLE_PROFILE(), org ? { seats: crm.seats(org) } : null); return { text: `${r.text}\n\n${t('(Sample salon: the team and its seats are sample.)')}`, links: r.links, chips: ['Write a sales message that fills my chairs'] }; }
+  // a price question, not a fact to keep: no memory line in front, nothing saved to Conroy's Brain (review F7)
+  if (adv === 'plan') { const org = crm.get('sample'); const r = planPriceAnswer(SAMPLE_PROFILE(), org ? crm.bill(org) : null, planWhich(tx, !!org), planQuoteFrom(tx), planTopic(tx)); return { text: `${r.text}\n\n${t('(Sample salon: the team is sample.)')}`, links: r.links, chips: ['Write a sales message that fills my chairs'], plain: true, noLearn: true }; }
   if (adv === 'tax') { const r = taxAnswer(SAMPLE_PROFILE()); return { text: `${r.text}\n\n${t('(Sample salon: the offices are real for Jamaica, the business is sample.)')}`, links: [...r.links, { label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }], chips: ['Who owe mi money?'] }; }
   if (adv === 'capital') return { text: capitalAnswer().text, chips: ['Write a sales message that fills my chairs', OBJECTION] };
   // selling: the words that close, the price objection, new clients online, registering (CHANGES 2026-12-12 §R3.3)
@@ -1304,7 +1337,8 @@ export function mount(root, ctx) {
       'LANGUAGE: they may write in Jamaican Patois or any language. Understand it fully. Never correct their words and never translate them back to them. Answer in the language set below.',
       S.build ? 'MODE: Build mode is ON. They want a bigger job done: you may use up to 200 words, lay out steps, and give up to 3 caption drafts.'
         : 'MODE: Lowest usage mode. Keep answers under 70 words. One caption draft at most.',
-      `FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers, except this one: ${ENTERPRISE_FACT}. The Meet Conroy seller fee is ${data.WHOP.feePct}% of each sale and the smallest product price on a storefront is US$${data.WHOP.minPriceUSD}. Whop's own processing fee (${data.WHOP.processingFee} per payment) comes off as well: Whop sets it and can change it, so say "before Whop's processing fee" for what a seller receives. Money looks like ${moneyIn(4500, bizCurrency())} (${bizCurrency()}), or US$9 on the storefront. Conroy prepares money actions as cards the person confirms. He never says a card number.`,
+      // the plan facts (CRM_FACT, ENTERPRISE_FACT) are written once, in PLANS (rulesFor below), not here too (review F9)
+      `FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers except those in PLANS below. The cloud computer, client company folders and single sign-on are not open yet. On tax and government websites the person signs in and presses Submit, never you (PORTALS below). The Meet Conroy seller fee is ${data.WHOP.feePct}% of each sale and the smallest product price on a storefront is US$${data.WHOP.minPriceUSD}. Whop's own processing fee (${data.WHOP.processingFee} per payment) comes off as well: Whop sets it and can change it, so say "before Whop's processing fee" for what a seller receives. Money looks like ${moneyIn(4500, bizCurrency())} (${bizCurrency()}), or US$9 on the storefront. Conroy prepares money actions as cards the person confirms. He never says a card number.`,
       // how Conroy advises (CHANGES 2026-12-12 §R3.3): digital first, a real salesperson, honest, register when the money
       // comes, country-aware; then this business's country and what Conroy knows about its income
       rulesFor(biz),
@@ -1376,7 +1410,8 @@ export function mount(root, ctx) {
   /** A line from memory for local replies: the past message that matters, or one thing Conroy remembers. */
   function memoryLines(g) {
     const out = { before: '', after: '', memo: [] };
-    const p = g.past.find(x => x.role === 'owner');
+    // a past question is not something the owner told Conroy (review F7): only statements come back as "you told me"
+    const p = g.past.find(x => x.role === 'owner' && !(/\?\s*$/.test(x.text) && !/\b(?:J\$|US\$|\$)\d/.test(x.text)));
     if (p) out.before = `On ${shortDay(p.at)} you told me: “${clip(p.text, 170)}”`;
     const used = new Set(S.thread.slice(-10).flatMap(m => m.memo || []));
     const r = g.relevant.find(x => !used.has(x.id) && !(p && p.text.includes(x.text)));
@@ -1721,6 +1756,7 @@ export function mount(root, ctx) {
     const need = (job, c = {}) => { const pl = AQ.needed(job, { profile: prof(), text: raw, ctx: { limit, ...c, known: { ...knownIn(tx, raw), ...(c.known || {}) } } }); if (pl) pl.q = raw; return pl; };
     if (websiteAsk(tx)) return need('build.website');
     if (feeAsk(tx)) return null;
+    if (portalAsk(tx)) return null;                                         // review F2: the portal answer, at once
     if (smallJob(tx)) return null;                                          // a caption: done at once, with "Based on" (B-08)
     const rj = researchJob(tx);
     if (rj) return need(rj, { keys: researchKeys(rj, tx) });
@@ -2139,11 +2175,17 @@ export function mount(root, ctx) {
     if (feeAsk(tx)) return feeReply(tx);
 
     // advice first: Meet Conroy's own plan price, filing tax, loans and equipment (CHANGES 2026-12-12 §R3.3, §R3.5)
+    // signing in or submitting on a tax website: the person does it, never Conroy (review F2), before the tax answer
+    if (portalAsk(tx)) {
+      const r = portalAnswer(biz, tx), org = crm.get(biz.id);
+      return { text: r.text, links: [...r.links, ...(org ? [{ label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }] : [])], chips: biz.kind === 'crm' ? ['Set my sales tax rate'] : ['Write a sales message that closes'], plain: true, noLearn: true };
+    }
     const adv = adviceIntent(tx);
     if (adv === 'plan') {
+      // a price question, not a fact to keep: no memory line in front, nothing saved to Conroy's Brain (review F7)
       const org = crm.get(biz.id);
-      const r = planPriceAnswer(biz, org ? { seats: crm.seats(org) } : null);
-      return { text: r.text, links: r.links, chips: biz.kind === 'crm' ? ['Add my first customer', 'Invite my accountant'] : ['Write a sales message that closes'] };
+      const r = planPriceAnswer(biz, org ? crm.bill(org) : null, planWhich(tx, !!org), planQuoteFrom(tx), planTopic(tx));
+      return { text: r.text, links: r.links, chips: biz.kind === 'crm' ? ['Add my first customer', 'Invite my accountant'] : ['Write a sales message that closes'], plain: true, noLearn: true };
     }
     if (adv === 'tax') {
       const r = taxAnswer(biz), org = crm.get(biz.id);

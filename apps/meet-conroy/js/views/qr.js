@@ -263,10 +263,15 @@ export async function mount(root, ctx) {
   const label = () => style.frame.text.trim() || art.cta(st.kind);
   const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 
+  // a QR code holds only so much: say so at the limit, not before. Painted on every keystroke as well as on each render,
+  // so the line follows the box at once and never waits behind the debounced render or a slow scan of a dense code
+  function paintFull() {
+    const full = $('[data-full]'), atMax = String(st.text || '').length >= MAX;
+    if (full && full.hidden === atMax) { full.hidden = !atMax; full.textContent = atMax ? t("That's as much as a QR code can hold.") : ''; }
+  }
   async function render({ scan = true, swap = true } = {}) {
     const my = ++seq, o = qrValue(st);
-    const full = $('[data-full]'), atMax = st.text.length >= MAX;       // a QR code holds only so much: say so at the limit, not before
-    if (full && full.hidden === atMax) { full.hidden = !atMax; full.textContent = atMax ? t("That's as much as a QR code can hold.") : ''; }
+    paintFull();
     $('[data-frame-text]').placeholder = art.cta(st.kind);
     if (o.error) return showErr(o.error);
     const snapStyle = art.normalizeStyle(style), lab = label();
@@ -366,7 +371,7 @@ export async function mount(root, ctx) {
   });
   on(root, 'input', e => {
     const k = e.target.dataset?.k; if (!k) return;
-    st[k] = e.target.value; persist(); soon(); presetThumbsSoon();
+    st[k] = e.target.value; if (k === 'text') paintFull(); persist(); soon(); presetThumbsSoon();
   });
   radios($('.qr-sec'), r => { st.sec = r.dataset.sec; check($('.qr-sec'), st.sec, 'data-sec'); $('[data-pass]').hidden = st.sec === 'nopass'; persist(); render(); });
   $('[data-pass]').hidden = st.sec === 'nopass';
