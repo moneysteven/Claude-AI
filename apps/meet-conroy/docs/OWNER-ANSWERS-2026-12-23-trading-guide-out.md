@@ -21,3 +21,17 @@ How the lead reads it:
   app builder.
 - Reversible: if the owner asks for it again, the round 4 design (docs/ROUND-4-PLAN.md R4.5)
   is kept as history, marked removed, not deleted.
+
+## Reversed the same day (23 December 2026)
+
+Minutes later, while the removal had only just started, the owner wrote, word for word:
+
+```text
+Stop the trading guide out
+```
+
+How the lead reads it: stop taking the trading guide out. The removal was stopped before any file was changed, so
+nothing in the preview or the real app changed. **The trading guide stays** in round 4 as planned (R4.5: an opt-in
+guide with learning, practice first, a journal, a calculator and risk warnings; the connection steps stay hidden until
+a lawyer clears them), on every plan, with the same safety rule: Conroy never tells anyone to buy or sell, and never
+trades for anyone.
