@@ -17,7 +17,8 @@ function data() {
     individual: pick(P.individual || {}, ['yearlyOffPerMonthUSD', 'undecided']),
     features: P.features.map(f => pick(f, ['id', 'label', 'words', 'status', 'route', 'everyPlan', 'realApp', 'previewNote'])),
     plans: P.plans.map(p => pick(p, ['id', 'rank', 'name', 'family', 'price', 'priceOptions', 'yearly', 'x', 'blurb', 'includes', 'allowances',
-      'afterCloud', 'extra', 'clientCompanies', 'perPerson', 'minPeople', 'maxSelfServe', 'smallestBill', 'storefront', 'biggest'])),
+      'afterCloud', 'extra', 'clientCompanies', 'perPerson', 'minPeople', 'maxSelfServe', 'smallestBill', 'storefront', 'biggest',
+      'seats', 'storageGBPerSeat', 'storageAddOns', 'signIn'])),                 // Judy Team's seats (build plan 5.2)
   };
 }
 function render() {

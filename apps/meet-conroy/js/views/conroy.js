@@ -515,9 +515,10 @@ function sampleReply(raw, S) {
     if (a === 'tuesday') return { text: `Here's one for Tuesday.`, drafts: [capDraft('tue')], chips: ['Make it shorter'] };
   }
   if (NO.test(tx) && lastC?.ask) return { text: `No problem. I'm right here when you need me.`, chips: ['Write a Sunday post', 'How mi a do today?'], plain: true };
-  // which plan has a feature, and the biggest plan (the owner's answers of 23 December 2026; content/plans.json)
+  // which plan has a feature, and the biggest plan (the owner's answers of 23 December 2026; content/plans.json); Judy
+  // Team and a team where each person has their own Conroy (build plan 5.2, filled in on 23 December 2026)
   const pf = planFeatureAsk(raw);
-  if (pf) { const r = planFeatureAnswer(SAMPLE_PROFILE(), pf); return { text: r.text, links: r.links, plain: true, noLearn: true }; }
+  if (pf) { const r = planFeatureAnswer(SAMPLE_PROFILE(), pf); return { text: r.text, links: r.links, chips: r.chips || [], plain: true, noLearn: true }; }
   // a website: only ever "a modern website", never how it is made
   if (websiteAsk(tx)) return websiteReply();
   // Meet Conroy's fee and Whop's processing fee (before the price list and the hours, which "fee" and "when" would reach)
@@ -2183,9 +2184,10 @@ export function mount(root, ctx) {
     }
 
     // which plan has a feature, and the biggest plan (the owner's answers of 23 December 2026; content/plans.json): on a
-    // CRM-only business the Storefront answer says the CRM plan doesn't include it and names the plans that do
+    // CRM-only business the Storefront answer says the CRM plan doesn't include it and names the plans that do; Judy Team
+    // and a team where each person has their own Conroy offer "What does Judy Team include?" (build plan 5.2)
     const pf = planFeatureAsk(raw);
-    if (pf) { const r = planFeatureAnswer(biz, pf); return { text: r.text, links: r.links, chips: biz.kind === 'crm' ? ['Add my first customer', 'Invite my accountant'] : [], plain: true, noLearn: true }; }
+    if (pf) { const r = planFeatureAnswer(biz, pf); return { text: r.text, links: r.links, chips: r.chips?.length ? r.chips : biz.kind === 'crm' ? ['Add my first customer', 'Invite my accountant'] : [], plain: true, noLearn: true }; }
     // the Storefront named on a CRM-only business ("Can I sell online with the Storefront?", "Open my Storefront", or its
     // name in the app's language: review W-01): the CRM plan doesn't include it, and the plans that do
     if (!hasStorefront(biz) && namesStorefront(raw)) {

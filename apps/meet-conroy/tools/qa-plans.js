@@ -12,8 +12,8 @@
 //   N2  Judy Enterprise includes every feature any other plan has (and every feature that is offered at all), keeps its
 //       decided prices, and its one-line description says it is the biggest plan, for organisations that want every
 //       feature of the other plans
-//   N3  the CRM row has no Storefront (and says why); the Storefront is on the four individual plans and Judy Enterprise;
-//       the features on every plan (the first money, the trading guide) are on every plan
+//   N3  the CRM row has no Storefront (and says why); the Storefront is on the four individual plans, Judy Team and Judy
+//       Enterprise; the features on every plan (the first money, the trading guide) are on every plan
 //   N4  no "[Owner to fill in: plan name]", "[Owner to confirm: Java plan]" or "Java plan" anywhere a customer can see
 //       (content/strings.en.json, the 19 dictionaries, content/app.json, plan names in content/plans.json, the text of
 //       every route for the sample salon, a business without a CRM and a CRM-only business); no provider name
@@ -34,6 +34,17 @@
 //       the biggest plan; a CRM-only business's prompt says it has no Storefront and its APP list leaves the Storefront out
 //   N9  the words: every new string is in content/strings.en.json and all 19 dictionaries, keeps its placeholders and the
 //       plan names, has no "free", "no cost", "AI", emoji or "Want me to"; Arabic is in Arabic letters
+//   N10 Judy Team, filled in from the owner's build plan (section 5.2) on 23 December 2026: it includes exactly Javell
+//       Plan's features plus seats (none of the undecided features, never the CRM, client companies or the cloud computer
+//       for tax websites; the cloud computer browser still coming); its seat prices, yearly prices, X labels and plans
+//       (Standard = Javell Plan, Premium = Sanja Plan) match those plans; its limits name Javell Plan and Sanja Plan; 2 to
+//       150 seats, 5 GB a seat, single sign-on from 5 seats (not available yet), the individual storage add-ons; no
+//       "[Owner to confirm: the features of Judy Team" anywhere a customer can see; no feature's smallest plan is Judy
+//       Team; the Storefront list, the #store kind screen (390, 1440, Arabic) and the Smart prompt name Judy Team;
+//       Conroy answers "Which plan is for my team?", "Can my staff each have Conroy?", "What does Judy Team include?",
+//       "How much is Judy Team for 12 people?", "Does Judy Team have the Storefront / the Vault / the CRM?" from the file
+//       (and a CRM-only business first hears its CRM already has room for its team); price questions about the CRM, the
+//       team plan or Judy Enterprise stay the price answers
 //   The review fixes (P1-P12, W-01-W-13): plurals ("Which plan has invoices?"), Teeny's add-ons equal the catalogue (Images
 //   Plus +100), the undecided features never sold as Judy Enterprise only, the CRM's whole price and its price once the
 //   cloud computer opens, "Your plan, CRM & Accounting, has it.", the preview notes, the Judy Enterprise line with its
@@ -52,7 +63,7 @@ const loadDict = code => { const s = fs.readFileSync(path.join(ROOT, 'js/i18n', 
 const TOKEN = /#[0-9a-fA-F]{6}\b|(?:[A-Z]{1,3}\$|[$€£¥])?\d(?:[\d,.:/-]*\d)?%?/g;
 const norm = s => { let i = 0; return String(s).replace(/\s+/g, ' ').trim().replace(TOKEN, () => `{${i++}}`); };
 const ROUTES = ['home', 'conroy', 'create', 'library', 'tools', 'invoice', 'money', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'run', 'account', 'my-data'];
-const PLACEHOLDER = /\[Owner to fill in: plan name\]|\[Owner to confirm: Java plan\]|\bJava plan\b/i;
+const PLACEHOLDER = /\[Owner to fill in: plan name\]|\[Owner to confirm: Java plan\]|\bJava plan\b|Owner to confirm: the features of Judy Team/i;
 const PROVIDER = /Browserbase|\bAnchor (?:Browser|second)\b|Browser Use|Steel\.dev/;
 const PLAN_NAMES = ['Teeny Plan', 'Javell Plan', 'Sanja Plan', 'Steven Plan', 'Judy Team', 'Judy Enterprise'];
 
@@ -93,7 +104,26 @@ const NEW = [
   'In this preview, the results are a sample.', 'In this preview, the numbers are a sample.', 'In this preview, the PDFs are samples.',
   // the release check: every plan, smallest first ("What plans are there?")
   'Judy Team is {standard} or {premium} a seat a month, for {min} to {max} people, without the CRM.',
+  // Judy Team filled in from the build plan (section 5.2, 23 December 2026)
+  ...TEAM_NEW_EN(),
 ];
+// Judy Team's answers, word for word (each in content/strings.en.json and all 19 dictionaries)
+function TEAM_NEW_EN() {
+  return ["{plan} doesn't include it.", '{standard} or {premium} a seat a month',
+    'A Premium seat is {price} a month and has the same features with the amounts of {plan}, including {messages} messages a month ({x}).',
+    'A Standard seat is {price} a month and has everything {plan} has, including {messages} messages a month ({x}).',
+    'Company sign-in (single sign-on) is planned from {min} seats. It is not available yet, so for now everyone signs in with their email.',
+    "Each seat has {gb} GB of storage. You can add more to a seat on the team's bill, from {price} a month for {more} GB.",
+    "Every seat includes the cloud computer browser for My Employee. It isn't ready yet: it's planned for the real app.",
+    'For a team where each person has their own Conroy, the plan is Judy Team, for {min} to {max} people.',
+    "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.",
+    "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise, from {min} people, which gives each person Meet Conroy and the CRM.",
+    'Judy Team is for {min} to {max} people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.',
+    'Paid yearly, a Standard seat is {standardMonth} a month ({standardYear} a year), and a Premium seat is {premiumMonth} a month ({premiumYear} a year).',
+    'The whole team is on one bill. An admin invites and removes people and assigns the seats, and everyone works in one shared workspace.',
+    'What does Judy Team include?', 'Yes, {plan} has it.', "Yes, {plan} has it. It isn't ready yet: it's planned for the real app.", "Yes, {plan} has it. It isn't ready yet.",
+    'Your plan, {plan}, already has room for your team: each person signs in as themselves.'];
+}
 // strings the review fixes retired: gone from content/strings.en.json and every dictionary
 const RETIRED = ['It comes with {plan}.', '{org} a month, plus {person} for each person', 'Your CRM keeps your customers, invoices and accounts. The Storefront, for selling online, comes with these plans:',
   'The biggest plan is {plan}. It is for organisations that want every feature of the other plans inside the organisation, with Meet Conroy and the CRM for each person.',
@@ -179,7 +209,7 @@ module.exports = async function plans(h) {
     const sf = P.plans.filter(p => (p.includes || []).includes('storefront')).map(p => p.id);
     const every = P.features.filter(f => f.everyPlan).map(f => f.id), missEvery = P.plans.flatMap(p => every.filter(id => !(p.includes || []).includes(id)).map(id => `${p.id}:${id}`));
     check(!(row('crm').includes || []).includes('storefront') && row('crm').storefront === false && /No Storefront/.test(row('crm').notes || '') && !(row('crm').ownerToFill || []).some(x => /Storefront/.test(x))
-      && JSON.stringify(sf) === JSON.stringify(['teeny', 'javell', 'sanja', 'steven', 'enterprise']) && !missEvery.length, where,
+      && JSON.stringify(sf) === JSON.stringify(['teeny', 'javell', 'sanja', 'steven', 'judy-team', 'enterprise']) && !missEvery.length, where,
       `the CRM row has no Storefront (and says so); the Storefront is on ${sf.join(', ')}; the first money and the trading guide are on every plan${missEvery.length ? ` (missing: ${missEvery.join(', ')})` : ''}`);
     const browser1 = P.plans.filter(p => (p.includes || []).includes('ai-browser')).sort((a, b) => a.rank - b.rank)[0];
     check(browser1 && browser1.id === 'javell' && !(row('teeny').includes || []).includes('ai-browser'), where, `the smallest plan with the cloud computer browser for My Employee is ${browser1 && browser1.name} (the "Java plan" of the dictation), not Teeny Plan`);
@@ -191,10 +221,38 @@ module.exports = async function plans(h) {
     check(!words.length, where, words.length ? `word rules in content/plans.json: ${words.slice(0, 4).join(' | ')}` : 'content/plans.json: no "AI" in a label, blurb or name, and no "free", "no cost" or "complimentary"');
     const how = (P.howToFill || []).join(' ');
     const sfRule = P.fixed?.storefront?.rule || '', jt = row('judy-team');
-    check(!/plan-1 and plan-2|ids plan-1/.test(how) && !/every plan except the CRM/.test(how) && /on the four individual plans and Judy Enterprise, never on the CRM/.test(how) && /Judy Team's features are still \[Owner to confirm\]/.test(how)
-      && /the four individual plans and Judy Enterprise, never on the CRM/.test(sfRule) && !/^The same on every plan;/.test(sfRule) && !(jt.includes || []).includes('storefront') && (jt.ownerToFill || []).some(x => /Owner to confirm: the features of Judy Team/.test(x))
+    check(!/plan-1 and plan-2|ids plan-1/.test(how) && !/every plan except the CRM/.test(how) && /on the four individual plans, Judy Team \(every seat\) and Judy Enterprise, never on the CRM/.test(how) && !/Judy Team's features are still/.test(how)
+      && /the four individual plans, Judy Team and Judy Enterprise, never on the CRM/.test(sfRule) && !/Judy Team's features are still/.test(sfRule) && !/^The same on every plan;/.test(sfRule) && (jt.includes || []).includes('storefront')
+      && !/Owner to confirm: the features of Judy Team|Judy Team's feature list/.test(JSON.stringify(P)) && /Judy Team's fields: priceOptions/.test(how) && /signIn\.ssoFromSeats/.test(how)
       && /Judy Enterprise is the biggest plan/.test(how) && !/never names a plan or price for it/.test(how) && /individual\.undecided/.test(how) && /never gives the Judy Enterprise price as the way to get it/i.test(how)
-      && /Teeny Plan, Javell Plan, Sanja Plan and Steven Plan/.test(P.about || ''), where, 'about, howToFill and the fixed Storefront rule agree: the Storefront on the four individual plans and Judy Enterprise, never on the CRM, Judy Team\'s features still [Owner to confirm] (review P7); Judy Enterprise the biggest; the undecided features never sold as Judy Enterprise only; no placeholder ids');
+      && /Teeny Plan, Javell Plan, Sanja Plan and Steven Plan/.test(P.about || '') && /section 5\.2/.test(P.about || ''), where, 'about, howToFill and the fixed Storefront rule agree: the Storefront on the four individual plans, Judy Team (every seat) and Judy Enterprise, never on the CRM; Judy Team\'s fields described and its features from the build plan\'s section 5.2, with no "[Owner to confirm: the features of Judy Team" left in the file; Judy Enterprise the biggest; the undecided features never sold as Judy Enterprise only; no placeholder ids');
+    // N10 Judy Team from the build plan (section 5.2): exactly Javell Plan's features plus seats, the two seats' prices
+    // and plans, the per-seat limits, sign-in, storage and add-ons
+    {
+      const jv = row('javell'), sj = row('sanja'), und = (P.individual || {}).undecided || [];
+      const wantInc = [...(jv.includes || []), 'seats'].sort(), gotInc = [...(jt.includes || [])].sort();
+      const banned = (jt.includes || []).filter(id => und.includes(id) || ['crm', 'client-companies', 'cloud-computer'].includes(id));
+      const browserComing = (P.features.find(f => f.id === 'ai-browser') || {}).status === 'coming';
+      check(JSON.stringify(gotInc) === JSON.stringify(wantInc) && !banned.length && browserComing && jt.family === 'team' && jt.rank === 6, where,
+        JSON.stringify(gotInc) !== JSON.stringify(wantInc) ? `Judy Team's includes are not Javell Plan's plus seats: extra ${gotInc.filter(x => !wantInc.includes(x)).join(', ') || 'none'}, missing ${wantInc.filter(x => !gotInc.includes(x)).join(', ') || 'none'}` : banned.length ? `Judy Team includes ${banned.join(', ')} (undecided, or the CRM's)` : `Judy Team includes exactly Javell Plan's ${(jv.includes || []).length} features plus seats (${gotInc.length}): the Storefront and the cloud computer browser for My Employee (still coming) among them; none of the ${und.length} undecided features, never the CRM, client companies or the cloud computer for tax websites`);
+      const opt = id => (jt.priceOptions || []).find(o => o.id === id) || {};
+      const st = opt('standard'), pr = opt('premium');
+      const seatOk = (o, plan, amount) => o.amount === amount && o.sameAs === plan.id && o.x === plan.x && o.amount === plan.price?.amount && o.yearly?.perMonth === plan.yearly?.perMonth && o.yearly?.perYear === plan.yearly?.perYear;
+      check(seatOk(st, jv, 50) && seatOk(pr, sj, 110) && st.yearly?.perYear === 540 && pr.yearly?.perYear === 1260 && jt.price?.amount === 50 && jt.yearly?.offered === true, where,
+        `Judy Team's seats: Standard US$${st.amount} (yearly US$${st.yearly?.perMonth} / US$${st.yearly?.perYear}, ${st.x}, the amounts of ${st.sameAs}) and Premium US$${pr.amount} (US$${pr.yearly?.perMonth} / US$${pr.yearly?.perYear}, ${pr.x}, ${pr.sameAs}) match Javell Plan and Sanja Plan (build plan 5.2)`);
+      const L = jt.limits || {}, addOk = JSON.stringify(jt.storageAddOns) === JSON.stringify((P.individual || {}).storageAddOns);
+      check(/Javell Plan/.test(L.standard || '') && /Sanja Plan/.test(L.premium || '') && /pooled across the team's seats/.test(L.leads || '') && /2 to 150/.test(L.seats || '') && /Standard and Premium/.test(L.seats || '')
+        && jt.seats?.min === 2 && jt.seats?.max === 150 && jt.seats?.mix === true && jt.storageGBPerSeat === 5 && jt.signIn?.ssoFromSeats === 5 && jt.signIn?.available === false && /not available yet/.test(L.signIn || '') && /Judy Enterprise only/.test(L.signIn || '')
+        && addOk && /Central billing/.test(L.billing || '') && /invite, remove and assign seats/.test(L.admin || '') && /shared workspace/i.test(L.workspace || '') && /5 minutes/.test(L.voiceNotes || ''), where,
+        `Judy Team's limits: a Standard seat "${(L.standard || '').slice(0, 40)}…" (Javell Plan), a Premium seat "${(L.premium || '').slice(0, 40)}…" (Sanja Plan), leads pooled across seats, 2 to 150 seats (Standard and Premium mixed), 5 GB a seat, single sign-on from 5 seats (not available yet), the individual storage add-ons${addOk ? '' : ' (DIFFERENT add-ons)'}, one bill, admin, a shared workspace, 5-minute voice notes`);
+      const notes = jt.notes || '';
+      check(/section 5\.2/.test(jt.featuresFrom || '') && /section 5\.2/.test(notes) && /Add the CRM, or move to Judy Enterprise, for the CRM|add the CRM, or move to Judy Enterprise, for the CRM/.test(notes) && /in place of that person's US\$25, counting toward the 10/.test(notes)
+        && /gmail_inbox and give-to-person/.test(notes) && /never names it as the smallest plan/.test(notes) && !(jt.ownerToFill || []).some(x => /features of Judy Team/.test(x)) && jt.status === 'unchanged', where,
+        'Judy Team\'s notes record the source (build plan section 5.2, 8.19, 8.30), the CRM note (add the CRM, or Judy Enterprise), the Enterprise-bill note (in place of that person\'s US$25, counting toward the 10), why the inbox and task assignment are left out (undecided), and no "[Owner to confirm: the features of Judy Team]"');
+      // no feature's smallest plan is Judy Team (it ranks above the individual plans and the CRM)
+      const lowest = P.features.map(f => ({ id: f.id, p: P.plans.filter(p => (p.includes || []).includes(f.id)).sort((a, b) => a.rank - b.rank)[0] })).filter(x => x.p && x.p.id === 'judy-team').map(x => x.id);
+      check(!lowest.length, where, lowest.length ? `Judy Team would be the smallest plan for ${lowest.join(', ')}` : 'no feature\'s smallest plan is Judy Team: every feature it has is on an individual plan or the CRM first');
+    }
     // N5 js/plans.js
     const bp = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools/build_plans.js'), '--check'], { encoding: 'utf8' });
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
@@ -288,7 +346,7 @@ module.exports = async function plans(h) {
           links: [...(box?.querySelectorAll('a') || [])].map(a => a.getAttribute('href')), shop: !!v.querySelector('.st-hero, [data-add]'), sw: document.documentElement.scrollWidth,
           title: document.title };
       });
-      const wantLines = ['Teeny Plan · US$25 a month', 'Javell Plan · US$50 a month', 'Sanja Plan · US$110 a month', 'Steven Plan · US$230 a month', 'Judy Enterprise · US$400 a month, plus US$25 a month for each person, from 10 people'];
+      const wantLines = ['Teeny Plan · US$25 a month', 'Javell Plan · US$50 a month', 'Sanja Plan · US$110 a month', 'Steven Plan · US$230 a month', 'Judy Team · US$50 or US$110 a seat a month', 'Judy Enterprise · US$400 a month, plus US$25 a month for each person, from 10 people'];
       check(s.box && s.h === "The CRM plan doesn't include the Storefront" && JSON.stringify(s.lines) === JSON.stringify(wantLines) && !s.shop && s.links[0] === '#crm'
         && s.lede === 'Your CRM keeps your customers, invoices and books. The Storefront, for selling online, comes with these plans:'
         && /^#conroy\?ask=Which%20plan%20has%20the%20Storefront%3F&send=1$/.test(s.links[1] || '') && s.sw <= w, where,
@@ -309,9 +367,9 @@ module.exports = async function plans(h) {
           order: [...document.querySelectorAll('#view .st-none__plans li')].map(li => { const n = li.querySelector('.st-none__name').getBoundingClientRect(), p = li.querySelector('.st-none__price').getClientRects()[0];
             // the price's first line (a long Judy Enterprise line wraps): on the name's line, to its left
             return { nameRight: !!p && Math.abs(p.top - n.top) < n.height && n.left >= p.right - 1, iso: getComputedStyle(li.querySelector('.st-none__name')).unicodeBidi === 'isolate' && getComputedStyle(li.querySelector('.st-none__price')).unicodeBidi === 'isolate' }; }) }));
-        check(ar.dir === 'rtl' && /[\u0600-\u06FF]/.test(ar.h) && ['Teeny Plan', 'Javell Plan', 'Sanja Plan', 'Steven Plan', 'Judy Enterprise'].every((n, i) => (ar.lines[i] || '').includes(n)) && ar.sw <= w, where,
+        check(ar.dir === 'rtl' && /[\u0600-\u06FF]/.test(ar.h) && ['Teeny Plan', 'Javell Plan', 'Sanja Plan', 'Steven Plan', 'Judy Team', 'Judy Enterprise'].every((n, i) => (ar.lines[i] || '').includes(n)) && ar.sw <= w, where,
           `in Arabic the kind screen reads right to left ("${ar.h.slice(0, 40)}") and keeps the plan names as written`);
-        check(ar.order.length === 5 && ar.order.every(o => o.nameRight && o.iso), where, `in Arabic each plan line shows the name first (right) and its price after it, each part isolated (review W-02): ${JSON.stringify(ar.order.map(o => o.nameRight))}`);
+        check(ar.order.length === 6 && ar.order.every(o => o.nameRight && o.iso) && /للمقعد في الشهر/.test(ar.lines[4] || ''), where, `in Arabic each plan line shows the name first (right) and its price after it, each part isolated (review W-02): ${JSON.stringify(ar.order.map(o => o.nameRight))}`);
         // the screenshot while the screen is still in Arabic (review W-06)
         await page.screenshot({ path: path.join(ROOT, 'qa', 'plans-no-store-ar-390.png'), fullPage: true }).catch(() => {});
         // "Ask Conroy" in Spanish and Arabic: the app's own question, in the person's language, gets the CRM answer (review W-01)
@@ -362,7 +420,19 @@ module.exports = async function plans(h) {
     await ctx.close();
   }
 
-  /* ---------- N7: Conroy, offline */
+  /* ---------- N7: Conroy, offline (N10: Judy Team's answers, word for word) */
+  const TEAM = {
+    opener: 'For a team where each person has their own Conroy, the plan is Judy Team, for 2 to 150 people.',
+    intro: 'Judy Team is for 2 to 150 people, and each person gets their own seat and their own Conroy. You can mix Standard and Premium seats.',
+    standard: 'A Standard seat is US$50 a month and has everything Javell Plan has, including 800 messages a month (8X).',
+    premium: 'A Premium seat is US$110 a month and has the same features with the amounts of Sanja Plan, including 2,000 messages a month (20X).',
+    yearly: 'Paid yearly, a Standard seat is US$45 a month (US$540 a year), and a Premium seat is US$105 a month (US$1,260 a year).',
+    browser: "Every seat includes the cloud computer browser for My Employee. It isn't ready yet: it's planned for the real app.",
+    storage: "Each seat has 5 GB of storage. You can add more to a seat on the team's bill, from US$2 a month for 50 GB.",
+    admin: 'The whole team is on one bill. An admin invites and removes people and assigns the seats, and everyone works in one shared workspace.',
+    sso: 'Company sign-in (single sign-on) is planned from 5 seats. It is not available yet, so for now everyone signs in with their email.',
+    noCrm: "Judy Team doesn't include the CRM. To have it too, add the CRM, or choose Judy Enterprise, from 10 people, which gives each person Meet Conroy and the CRM.",
+  };
   const ask = async (page, q) => {
     const n0 = await page.$$eval('.v-conroy .cx-msg--conroy:not(.is-thinking)', e => e.length);
     await page.fill('#cx-input', q); await page.keyboard.press('Enter');
@@ -370,7 +440,8 @@ module.exports = async function plans(h) {
     await page.waitForTimeout(400);
     return page.evaluate(() => {
       const m = [...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)')].pop();
-      return { text: m?.querySelector('.cx-msg__body')?.innerText || '', links: [...(m?.querySelectorAll('a[href]') || [])].map(a => a.getAttribute('href')), card: !!m?.querySelector('.ask-card, [data-ask-card], .aq') };
+      return { text: m?.querySelector('.cx-msg__body')?.innerText || '', links: [...(m?.querySelectorAll('a[href]') || [])].map(a => a.getAttribute('href')), card: !!m?.querySelector('.ask-card, [data-ask-card], .aq'),
+        chips: [...(m?.querySelectorAll('.cx-quick .chip') || [])].map(c => c.textContent.trim()) };
     });
   };
   {
@@ -379,7 +450,7 @@ module.exports = async function plans(h) {
     const ctx = await newContext(browser, 390); const page = await ctx.newPage(); const drain = watch(page, base);
     try {
       await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(300);
-      const STORE = 'The Storefront comes with Teeny Plan, Javell Plan, Sanja Plan, Steven Plan, and Judy Enterprise.';
+      const STORE = 'The Storefront comes with Teeny Plan, Javell Plan, Sanja Plan, Steven Plan, Judy Team, and Judy Enterprise.';
       // the release check: every plan, smallest first (the four individual plans, the CRM, Judy Team, Judy Enterprise)
       const PLAN_LIST = ['The plans for one business owner, a month each: Teeny\u00A0Plan\u00A0US$25, Javell\u00A0Plan\u00A0US$50, Sanja\u00A0Plan\u00A0US$110, and Steven\u00A0Plan\u00A0US$230.',
         'The CRM is US$35 a month for your business, and that includes you. Each extra person is US$14 a month. Accountants and bookkeepers add US$20 a month for each 10 client companies.',
@@ -417,13 +488,25 @@ module.exports = async function plans(h) {
         // a feature named with "all the plans" stays the feature question; someone's own plans for the day are not this
         ...['What plans are there?', 'How much are the plans?', 'Show me all the plans'].map(q => [q, PLAN_LIST, { link: '#account', order: true, not: /Silk Press|\[PLAN NAME\]|I won't guess/ }]),
         ['Is the trading guide on all the plans?', ['That comes with every plan.'], { not: /Teeny Plan|Judy Team/ }],
+        // N10 Judy Team, from the build plan's section 5.2: a team where each person has their own Conroy, and the plan itself
+        ...['Which plan is for my team?', 'Can my staff each have Conroy?', 'Is there a plan for teams?', 'What plan should my employees get?'].map(q => [q, [TEAM.opener, TEAM.standard, TEAM.premium, TEAM.noCrm],
+          { link: '#account', chip: 'What does Judy Team include?', order: true, not: /smallest plan|Judy Enterprise is US\$400|Your plan, |I won't guess/ }]),
+        ['Which plan is for my team of 8?', [TEAM.opener, TEAM.standard, TEAM.premium, 'For 8 people, Judy Team is 8 × US$50 = US$400 a month, or 8 × US$110 = US$880 a month, without the CRM.', TEAM.noCrm], { order: true }],
+        ['What does Judy Team include?', [TEAM.intro, TEAM.standard, TEAM.premium, TEAM.yearly, TEAM.browser, TEAM.storage, TEAM.admin, TEAM.sso, TEAM.noCrm], { link: '#account', order: true, not: /smallest plan|isn't available yet|is available|free/ }],
+        ['How much is Judy Team for 12 people?', [TEAM.intro, TEAM.standard, TEAM.premium, 'For 12 people, Judy Team is 12 × US$50 = US$600 a month, or 12 × US$110 = US$1,320 a month, without the CRM.', TEAM.yearly, TEAM.noCrm],
+          { order: true, chip: 'What does Judy Team include?', not: /Judy Enterprise is US\$400|single sign-on|I won't guess/ }],
+        ['Does Judy Team have the Storefront?', ['Yes, Judy Team has it.', "In this preview, you can set up products, but it can't take payments yet.", TEAM.standard], { not: /smallest plan|doesn't include/ }],
+        ['Does Judy Team have the cloud computer browser?', ["Yes, Judy Team has it. It isn't ready yet: it's planned for the real app.", TEAM.standard], { not: /smallest plan/ }],
+        ['Does Judy Team include the CRM?', [TEAM.noCrm], { not: /Yes, Judy Team has it/ }],
+        ['Does Judy Team have the Vault?', ["That isn't ready yet. Which plans include it isn't set yet."], { not: /Judy Enterprise|US\$650|US\$400|doesn't include it/ }],
+        ['Does Judy Team have client companies?', ["Judy Team doesn't include it.", 'The smallest plan that has it is CRM & Accounting, at US$35 a month.'], { order: true }],
       ];
       for (const [q, want, o = {}] of cases) {
         const a = await ask(page, q);
         const tx = a.text.replace(/[’]/g, "'"), miss = want.filter(x => !tx.includes(x));
         // order: the wanted lines appear in this order (every plan, smallest first)
         const outOfOrder = o.order && !want.every((x, i) => i === 0 || tx.indexOf(x) > tx.indexOf(want[i - 1]));
-        const extra = (o.link && !a.links.includes(o.link)) || (o.not && o.not.test(tx)) || outOfOrder;
+        const extra = (o.link && !a.links.includes(o.link)) || (o.not && o.not.test(tx)) || outOfOrder || (o.chip && !a.chips.includes(o.chip));
         check(!miss.length && !extra && !a.card && !/Silk Press|price list|demo, so I only know|\[Owner to|Java plan/.test(a.text), where, miss.length || extra ? `"${q}" → ${miss.length ? `missing ${miss.map(x => `"${x.slice(0, 60)}"`).join(', ')}` : `link ${o.link} or a word it must not say`} (got "${a.text.slice(0, 160)}", links ${a.links.join(' ')})` : `"${q}" → "${tx.split('\n').filter(Boolean)[0].slice(0, 110)}"`);
       }
       // the release check: which questions are the plans list (and which are not: someone's own plans, a sales or 7-day
@@ -435,6 +518,27 @@ module.exports = async function plans(h) {
         return Object.fromEntries(Object.entries(Q).map(([w, qs]) => [w, qs.filter(q => k(q) !== (w === 'none' ? null : w)).map(q => `${q} → ${k(q)}`)])); }, LIST_Q);
       const kbad = [...kinds.list, ...kinds.none, ...kinds.feature];
       check(!kbad.length, where, kbad.length ? `the plans list question: ${kbad.join(' | ')}` : `${LIST_Q.list.length} ways of asking for the plans get every plan; ${LIST_Q.none.length} questions about someone's own plans do not; ${LIST_Q.feature.length} feature questions stay feature questions`);
+      // N10 which questions are the team (Judy Team), which name Judy Team, and which stay what they were: adding staff
+      // to the CRM is the seats feature; the CRM, the "team plan" and Judy Enterprise prices stay the price answers;
+      // someone's plan for their team this week is not a plan question; Judy Team compared with Judy Enterprise stays
+      // the price comparison
+      const TEAM_Q = { team: ['Which plan is for my team?', 'Can my staff each have Conroy?', 'Is there a plan for teams?', 'What plan should my employees get?', 'Which plan is best for 12 people?', 'I want Conroy for my whole team', 'Do you have a team plan?', 'Can all my staff use Conroy?'],
+        'judy-team': ['What does Judy Team include?', 'Tell me about Judy Team', 'Judy Team?', 'How much is Judy Team?', 'Does Judy Team have the Storefront?', 'What does Judy Team cost?'],
+        none: ['How much will my team plan cost a month?', 'How much does the Enterprise plan cost for my team?', 'Make a plan for my team this week', 'Write a sales plan for my team', "What's the difference between Judy Team and Judy Enterprise?", "I'm on Judy Team, write me a post", 'How much would the CRM cost for my team of 14?'],
+        feature: ['Which plan lets me add my employees?', 'Which plan has seats?'] };
+      const tk = await page.evaluate(async Q => { const A = await import('/js/advice.js'); const k = q => { const r = A.planFeatureAsk(q); return r ? r.kind : null; };
+        return Object.fromEntries(Object.entries(Q).map(([w, qs]) => [w, qs.filter(q => k(q) !== (w === 'none' ? null : w)).map(q => `${q} → ${k(q)}`)])); }, TEAM_Q);
+      const tbad = Object.values(tk).flat();
+      check(!tbad.length, where, tbad.length ? `the team questions: ${tbad.join(' | ')}` : `${TEAM_Q.team.length} ways of asking for a team plan get Judy Team; ${TEAM_Q['judy-team'].length} questions that name Judy Team get its answer; ${TEAM_Q.none.length} price, compare or own-plan questions stay what they were; adding staff stays the seats feature`);
+      // N10 Judy Team is never "the smallest" plan in any feature answer (it ranks above the individual plans and the CRM)
+      const smallestJT = await page.evaluate(async () => { const A = await import('/js/advice.js'), P = await import('/js/plans.js');
+        return P.FEATURES.filter(f => (P.lowestPlanWith(f.id) || {}).id === 'judy-team' || /smallest[^.]*Judy Team/.test(A.planFeatureAnswer(undefined, { kind: 'feature', id: f.id }).text || '')).map(f => f.id); });
+      check(!smallestJT.length, where, smallestJT.length ? `Judy Team is named the smallest plan for ${smallestJT.join(', ')}` : 'no feature answer names Judy Team as the smallest plan (every feature it has is on an individual plan or the CRM first)');
+      // N10 js/plans.js carries Judy Team's seats from the file (build_plans picks seats, storageGBPerSeat, storageAddOns, signIn)
+      const tm = await page.evaluate(async () => { const P = await import('/js/plans.js'); const s = P.teamSeat('standard'), p = P.teamSeat('premium');
+        return { seats: P.TEAM && P.TEAM.seats, gb: P.TEAM && P.TEAM.storageGBPerSeat, sso: P.TEAM && P.TEAM.signIn, add: P.TEAM && (P.TEAM.storageAddOns || []).length, st: s && s.plan.name, pr: p && p.plan.name, fact: P.TEAM_FACT }; });
+      check(tm.seats?.min === 2 && tm.seats?.max === 150 && tm.gb === 5 && tm.sso?.ssoFromSeats === 5 && tm.add === 4 && tm.st === 'Javell Plan' && tm.pr === 'Sanja Plan' && /not available yet/.test(tm.fact || '') && !/Owner to/.test(tm.fact || ''), where,
+        `js/plans.js: TEAM has 2 to 150 seats, 5 GB a seat, single sign-on from 5 seats and 4 storage add-ons; a Standard seat is ${tm.st}'s, a Premium seat ${tm.pr}'s; TEAM_FACT says single sign-on is not available yet`);
       // every preview note in advice.js is the plans file's previewNote after "In this preview, " (review P12)
       const notes = await page.evaluate(async () => { const A = await import('/js/advice.js'), P = await import('/js/plans.js');
         return P.FEATURES.filter(f => f.previewNote).map(f => ({ id: f.id, want: `In this preview, ${f.previewNote}`, got: A.previewNoteFor(f.id) })).concat(P.FEATURES.filter(f => f.status === 'preview-only' && !f.previewNote && A.previewNoteFor(f.id)).map(f => ({ id: f.id, want: '', got: A.previewNoteFor(f.id) }))); });
@@ -453,6 +557,12 @@ module.exports = async function plans(h) {
         const r = await ask(page, q), tx = r.text.replace(/[’]/g, "'");
         check(tx.includes(want) && !/smallest plan|US\$\d/.test(tx) && !/owes you|Nobody owes/i.test(tx) && (!link || r.links.includes(link)) && !r.card, where, `CRM-only "${q}" → "${tx.split('\n')[0].slice(0, 90)}" (no price, no upsell${link ? `, ${link}` : ''})`);
       }
+      // N10 a CRM-only business asks for a team plan: its CRM already has room for its team, then Judy Team, and the CRM line for a CRM business
+      const ct = await ask(page, 'Which plan is for my team?'), ctx2 = ct.text.replace(/[’]/g, "'");
+      const wantT = ['Your plan, CRM & Accounting, already has room for your team: each person signs in as themselves.', TEAM.opener, TEAM.standard, TEAM.premium,
+        "Judy Team doesn't include the CRM. You would keep your CRM plan as well, or choose Judy Enterprise, from 10 people, which gives each person Meet Conroy and the CRM."];
+      const missT = wantT.filter(x => !ctx2.includes(x));
+      check(!missT.length && !ct.card && ct.chips.includes('What does Judy Team include?'), where, missT.length ? `CRM-only "Which plan is for my team?" → missing ${missT.map(x => `"${x.slice(0, 50)}"`).join(', ')} (got "${ctx2.slice(0, 160)}")` : `CRM-only "Which plan is for my team?" → "${ctx2.split('\n')[0]}", then Judy Team and the CRM line for a CRM business`);
       const c2 = await ask(page, 'Can I sell my services online with the Storefront?');
       check(!c2.card && c2.text.includes("The CRM plan doesn't include the Storefront.") && !c2.links.some(h => /^#store/.test(h)) && !/your Storefront/i.test(c2.text), where,
         `CRM-only "Can I sell my services online with the Storefront?" → "${c2.text.split('\n')[0].slice(0, 90)}", no "your Storefront", no link to #store`);
@@ -497,6 +607,11 @@ module.exports = async function plans(h) {
         p1 ? 'the sample salon\'s prompt: PLANS names Teeny Plan US$25, Javell Plan US$50 (8X), Sanja Plan US$110 (20X), Steven Plan US$230 (60X), the CRM plan without the Storefront and Judy Enterprise as the biggest plan; My Employee\'s browser "not open yet"; the Storefront in APP' : 'no prompt reached the stubbed Smart model');
       // the Smart path follows the same rules as the offline answers (reviews P3, P10): the business's own plan first, and
       // the features no individual plan has been given are "not set yet", never sold with Judy Enterprise's price
+      // N10 Judy Team in the Smart prompt, from the file: the seats, Javell Plan and Sanja Plan, no CRM, never the smallest
+      check(/Judy Team is for teams of 2 to 150 people, each with their own seat and their own Conroy/.test(p1) && /A Standard seat is US\$50 a month \(or US\$45 a month paid yearly: US\$540 a seat for the year\) and has everything Javell Plan has/.test(p1)
+        && /A Premium seat is US\$110 a month[^.]*Sanja Plan's amounts \(20X: 2,000 messages a month\)/.test(p1) && /Single sign-on is planned from 5 seats and is not available yet/.test(p1) && /Judy Team does not include the CRM/.test(p1)
+        && /never Judy Team/.test(p1) && /name the plans that do \(Teeny Plan, Javell Plan, Sanja Plan, Steven Plan, Judy Team and Judy Enterprise\)/.test(p1) && !/Owner to confirm: the features of Judy Team/.test(p1), where,
+        'the Smart prompt carries Judy Team from the file: 2 to 150 seats, a Standard seat with everything Javell Plan has (US$50, yearly US$45 / US$540), a Premium seat with Sanja Plan\'s amounts (US$110), single sign-on not available yet, no CRM, never the smallest plan; the Storefront plans include Judy Team');
       check(/first check the business's own plan: if it has it, say so, with no price/.test(p1) && /Which plans include these is not set yet: Vault[^.]*Run my business/.test(p1)
         && /never give Judy Enterprise's price as the way to get them/.test(p1), where, 'the Smart prompt: the business\'s own plan first (no price), and the Vault, Run my business and the other undecided features "not set yet", never Judy Enterprise\'s price (reviews P3, P10)');
       await addCrm(page);

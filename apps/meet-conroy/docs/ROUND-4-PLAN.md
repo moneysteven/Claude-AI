@@ -386,7 +386,9 @@ translation, marked "English original" (§0).
 - **Known (decided by the owner on 23 December 2026, `docs/design-2026-12-23/pricing-crm-enterprise.md`):** the CRM
   (`crm`: US$35 a month for the business until the cloud computer opens, then US$39; US$14 an extra person; US$20 for
   each 10 client companies; the add-ons and the US$50 limit for extras), Judy Team (`judy-team`: US$50 or US$110 a seat,
-  unchanged, no CRM) and Judy Enterprise (`enterprise`: US$400 a month + US$25 a person, 10 to 300 people, smallest bill
+  unchanged, no CRM; its features and per-seat amounts filled in from the build plan's section 5.2 on 23 December 2026:
+  a Standard seat has everything Javell Plan has, a Premium seat the same features with Sanja Plan's amounts, 2 to 150
+  seats, 5 GB a seat, one bill, admin and a shared workspace, single sign-on from 5 seats once it opens) and Judy Enterprise (`enterprise`: US$400 a month + US$25 a person, 10 to 300 people, smallest bill
   US$650); the Storefront's 3% and US$9. The cloud computer belongs to the CRM (decision 11 a).
 - **Known (the owner's answers of 23 December 2026, `docs/OWNER-ANSWERS-2026-12-23-plans-storefront-browserbase.md`;
   `docs/CHANGES-2026-12-23.md` "Owner's answers (23 December 2026)"):** the plan names stay as in the build plan
@@ -479,6 +481,14 @@ Judy Enterprise's price; the business's own plan is checked first. What the prev
   want every feature of the other plans inside their organisation, with Meet Conroy and the CRM for each person." with
   its price, then "You can see your own plan in Account › Plan." Someone's own plans for the day, a sales or 7-day plan,
   and a feature asked about "all the plans" are not this question.
+- A team (filled in from the build plan's section 5.2 on 23 December 2026): "Which plan is for my team?", "Can my staff
+  each have Conroy?" → "For a team where each person has their own Conroy, the plan is Judy Team, for 2 to 150 people.",
+  the Standard seat (US$50, everything Javell Plan has) and the Premium seat (US$110, the same features with Sanja Plan's
+  amounts), the total when a number of people is said, and that Judy Team doesn't include the CRM (add the CRM, or Judy
+  Enterprise); a CRM-only business first hears that its CRM already has room for its team. "What does Judy Team
+  include?" adds yearly prices, the cloud computer browser (not ready yet), 5 GB a seat, one bill, the admin and the
+  shared workspace, and company sign-in from 5 seats (not available yet). Judy Team is never the smallest plan for one
+  person's feature.
 - `everyPlan` features (first money, the trading guide): always the "You can use … here" answer; never a plan or price.
 - Talk to Conroy where the preview can't offer voice to this person (dictation is null): "Talking to Conroy isn’t
   available for you in this preview. Type, or tap something to say." (R4.3).

@@ -1,7 +1,7 @@
 // Meet Conroy · service worker. Caches the app shell for offline use.
 // HTML: network first (fresh app when online, cached shell when not). Everything else: cache first, refreshed in the background.
 // Registered by js/app.js only on https, not framed (claude.ai Artifact previews block it) and not on localhost.
-const VERSION = 'mc-v12';                       // 23 December 2026: js/plans.js (the plans, from content/plans.json); round 5 D: js/views/run.js (Run my business); round 5 B: js/ask.js (asking before guessing); round 5 A: js/thinking.js (the Thinking Brain) and emblem-96.webp; fix batch 1: js/amount.js; release check: js/theme-tiles.js, js/conroy-money.js
+const VERSION = 'mc-v13';                       // 23 December 2026: Judy Team from the build plan (js/plans.js TEAM, teamSeat; js/advice.js uses them, so the two load together); js/plans.js (the plans, from content/plans.json); round 5 D: js/views/run.js (Run my business); round 5 B: js/ask.js (asking before guessing); round 5 A: js/thinking.js (the Thinking Brain) and emblem-96.webp; fix batch 1: js/amount.js; release check: js/theme-tiles.js, js/conroy-money.js
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/tokens.css', 'css/base.css', 'css/components.css',
