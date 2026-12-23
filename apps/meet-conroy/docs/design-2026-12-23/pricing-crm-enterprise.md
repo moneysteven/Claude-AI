@@ -53,8 +53,7 @@ All margin arithmetic was recomputed for this paper (section 4), including the k
   filing computer in one, so for one owner it belongs between YaadBooks (about US$22) and HeadOffice (US$39 to US$89).
   US$29 carries 250 questions and 3 cloud computer hours at 37.9% in the worst case with a hosting share counted (the
   floor is US$26.26), which leaves room for a dearer provider or a slow start. US$25 works only with 200 questions and
-  2 hours. US$39 is
-  the top: above it a Jamaican sole trader compares us with two separate local tools.
+  2 hours. US$39 is the top: above it a Jamaican sole trader compares us with two separate local tools.
 - **What growing costs:** a team of 5 is US$69 a month (US$13.80 a person); the 14-person example business is US$159
   (US$11.36 a person), against US$200 under crm-seats.md and US$350 at US$25 a head.
 - **Where a local flat-priced tool is cheaper.** From 3 people (US$49) the bill is above YaadBooks Professional (J$7,499,
@@ -1159,3 +1158,57 @@ cost". Conroy speaks as "I", as on the other pricing screens.
 > estimates at the Bank of Jamaica selling rate of 6 November 2026 (US$1 = J$159.28); your bank may use its own rate.
 >
 > Not sure which fits? Ask me. I'm here for you.
+
+---
+
+## Review changes (23 December 2026)
+
+Two verifiers checked this paper the same day (findings M-1 to M-11 on the arithmetic, P-1 to P-21 on the product,
+safety and sources). Each finding was checked again before it was applied: the real app's files were read
+(`apps/server/lib/ai/guard.ts` line 672; migrations 20261216000600 lines 282 to 318 and 1891 onwards, and 20261222000100
+lines 164 to 215; pgTAP `employee.test.sql` line 1031; plan v2 items 79 and 107 and line 439; CONFLICTS K-72;
+ROUND-4-PLAN R4.5; `content/plans.json`; ARCHITECTURE.md 15.3), and outside figures were looked up again by search on
+23 Dec 2026 (WorkOS, Browserbase uploads, downloads and recording settings, Anchor live view, Whop fees and variant
+changes, HeadOffice, YaadBooks). Every figure was re-run in the scratchpad's `verify-math.py` (301 checks, 0
+differences). **No headline price changed** (CRM US$29 + US$10 + US$15 for each 10; Enterprise US$300 + US$20). One price
+was added (directory sync, US$225) and one rule was added (Judy Team seats on an Enterprise bill).
+
+| Finding | Result | What was done |
+|---|---|---|
+| M-1 (lowest margin stated too high) | **Applied differently** | The short answer and K-01 now give the lowest line first. With P-13's new line, the lowest is **32.5%** (a Judy Team Premium seat on an Enterprise bill, hosting counted, item 107 cost), then the yearly organisation fee 33.4%, every CRM price and Enterprise person at least 35.2% with hosting, the monthly organisation fee 36.4%. 4.3 now says "lowest monthly Enterprise line; 33.4% on the yearly invoice". |
+| M-2 (example (ii) not below one client's fee or TaxDome) | Applied | Section 5 note rewritten: (i) below; (ii) about one client's fee and US$14 above TaxDome's US$125. |
+| M-3 (hosting total US$5 to US$15 short) | Applied (the finding's second option) | Kept US$2.30 and added the note in 4.1 and the margins paragraph: items add up to US$175 to US$215 after the credit; at US$215 the lowest CRM line is 34.7% (33.7% at US$225); the Team Premium line is 32.5% / 32.4%. All still hold 32%. Changing every table to US$2.35 would move no line below 32%. |
+| M-4 (US$25 in the range fails with these allowances) | Applied | Range now "US$27 to US$39 with these allowances (US$25 only with 200 questions and 2 cloud hours: 40.0%)" in the short answer, 1.7 and decision 1. |
+| M-5 (loss range) | Applied | "about 29% to 40% on every bill above (29.4% to 30.6% without hosting, 38.6% to 39.8% with; 31% to 39% for one seat)". |
+| M-6 (rounding) | Applied | 235.89; 8.65; 17.95; crm-seats (i) 36.8%. The same cause also changed (ii)'s hosting at 500 from 1.86 to 1.85. |
+| M-7 (market wording) | Applied | "just below the US$70 to US$200 band ... level with Bitrix24 Basic (US$69 for 5)"; suites "US$38.90 to US$45 monthly; US$31.10 to US$37 paid yearly". |
+| M-8 (grace cost per session, not per business) | Applied | 2.2 item 4 reworded. |
+| M-9 (filings alone 14.0 to 18.7 hours) | Applied | 1.4 reworded; the capacity and value figures reproduce. |
+| M-10 (hosting labels) | Applied | 1.7 floor cells and the 4.2 floor column say client blocks and packs carry no hosting share; 4.3 100- and 300-person rows marked "for comparison only"; 4.5 row B relabelled. |
+| M-11 (hour pack: two lengths) | Applied | "Until your next bill" in the short answer and 1.3, matching plan v2 6.2 and the question top-up. |
+| P-1 (files need a control connection) | Applied | Confirmed in Browserbase's docs (uploads by Playwright or a file-chooser handler; downloads need a CDP call; Downloads API for select customers). 2.3 rule 1 is now a narrow, audited file broker (only `Browser.setDownloadBehavior` and `DOM.setFileInputFiles` after a person's click; everything else refused, with a test); idle comes from provider activity; screenshots only from the person's own device; Downloads API access added to the provider checks. |
+| P-2 (Companies Office not blocked for My Employee) | Applied | Confirmed: orcjamaica.com has no government label and is not seeded. Short answer, 2.3 rule 4, 2.5 and the 7.2 migration now add it and every listed portal to `employee_blocked_sites`, with a test that the two lists match. |
+| P-3 (schema allows unsafe tax sessions) | Applied | Confirmed (no tax CHECK beyond profiles; test line 1031 opens a tax session on `browser_use`; `stop_cloud_session` settles against `employee_minutes`). 2.3 rule 2 and 7.2 add the CHECK, the vendor list, the meter routing and pgTAP proofs. |
+| P-4 (live view link is a control handle) | Applied | 2.3 rule 12 and the provider checks. Anchor's scoped one-time links and tokens that cannot connect over CDP are noted [S]. |
+| P-5 (US$125 covers single sign-on only) | **Applied differently** | Confirmed by search: WorkOS charges US$125 a month for SSO and US$125 for Directory Sync per organisation (first 15). Option (a) taken: SSO stays in the US$300 fee; directory sync is an add-on at **US$225** (39.2%), not the finding's "about US$200" (32.3%), to leave room for a dearer provider. Both inside the fee would need US$478.18. The Judy Team "single sign-on from 5 seats" gap (−11.2%) is noted as an existing problem, not changed. |
+| P-6 (TAJ claim unconfirmed; two roles) | Applied | Reworded as unconfirmed in the short answer, 1.4 and 2.3; checklist asks for Permitted Login and Signing Agent; "no client password is ever needed" removed; cross-reference fixed to 1.4; the question added to the TAJ letter in section 10. |
+| P-7 (Browserbase is My Employee's backup) | Applied | Confirmed in plan v2 item 79. Browserbase stays first (its plan fee is the one in the hosting share; Anchor's plan fees conflict), on its own organisation, project and key with a test; decision 7 also asks to drop Browserbase as My Employee's backup. Anchor stays second, with its live-view advantages noted. |
+| P-8 (servers against "pay per use only") | Applied | Jamaica server and Kasm/Neko now need the owner's explicit approval; "File from your own device" is the default for a Jamaica-only portal (2.2 item 7, 2.4 item 2, 2.6, decision 5). |
+| P-9 (paying inside the cloud computer) | Applied | 2.3 rule 11 (bank, card, broker and trading sites blocked; payment pages blocked where the address allows); table, 2.4 item 5, decision 6, short answer and appendix. The finding's "the TAJ app" was not used, because no TAJ app is confirmed in the notes. |
+| P-10 (Data Protection Act roles and basis) | Applied | 2.3 rule 10 and section 10: controller, processor, sub-processor; section 31 basis; registration regulations; sub-processor contract; "not legal advice" kept. |
+| P-11 (decision 11 reverses the owner's idea) | **Applied differently** | Two options now. Option (b) has **no included hours**: 2 included hours would put Javell yearly at 30.0% and Sanja yearly at 31.3% on item 107 costs (Javell monthly 35.9%; 32.2% and 33.4% on plan v2 6.2's costs), so (b) gives Javell and above access with the 10-hour pack (42.3%). Noted that the owner's "Java plan" sentence (R4.5) was about trading on Conroy's computer. |
+| P-12 (owner quote and the 300 cap) | Applied | K-01 text quotes the recorded R3.5 sentence and says the heading was the build's wording; the 300-person self-serve cap is listed as a change in 3.1, decision 9 and K-01. |
+| P-13 (who buys what) | Applied, with a margin check | Judy Team does not include the CRM (3.5, short answer). A Team seat on an Enterprise bill takes the place of the US$20 person fee and counts toward the 10, at Team's monthly price, with the CRM and **1 GB** (with the person's 5 GB, Premium would be 31.8%; at the yearly Team rate Standard would be 25.9%, so neither is offered). Margins with hosting at 100: Standard 32.8%, Premium 32.5%. Client-company hours on Enterprise are outside the wallet (2.1, 3.2). |
+| P-14 (Whop details) | Applied | Main way rewritten as a hidden variant per business switched at renewal, with Whop's advance-notice rule; `[Confirm with Whop]` added for several memberships of one plan, invoice legal name and TRN, and yearly recurring invoices; the documented off-session payment call and requires-action event added to K-70's note (1.5, 3.1, 3.4, 10). |
+| P-15 (Jamaican flat tools left out) | **Applied differently** | YaadBooks Professional and HeadOffice's full plan added to section 6 and the short answer, with the crossing points (3 and 8 people) and the reason to pay more. A cap on billed people was not used: at 30 people a cap at 15 leaves 17.0% with hosting (−11.2% at 50). HeadOffice's "up to 20 team members" is stated in the snippet for its US$39 payroll plan only. |
+| P-16 (Companies Office under client companies) | Applied | No Companies Office sessions under a client company until a presenter or agent route is confirmed; the same "never your client's password" line; one clause in the customer text. |
+| P-17 (recording and logs) | Applied | Rule 6 requires `recordSession: false` and `logSession: false` on every tax session with a test (documented [S], confirm in the contract); rule 3 says why logs matter; 100 MB marked not re-confirmed. |
+| P-18 (source notes) | Applied | Whop note now "search snippet re-read 23 Dec 2026" (confirmed again in this review); Anchor live-view cell updated; the two re-read URLs added to the 2.6 sources. The other re-checked figures match and needed no change. |
+| P-19 (Enterprise looks like the CRM) | Applied | One sentence at the top of the Enterprise short answer. |
+| P-20 (Financial Cents yearly only) | Applied | "US$19 a month, yearly only (12-month agreement)". |
+| P-21 (client must add the accountant on TAJ) | Applied | Customer text: "For a client company, ask them to add you on the TAJ portal first; I'll put it on their checklist." |
+
+**Still open after the review:** TAJ's Permitted Login and Signing Agent route; the Companies Office presenter route;
+every Whop item marked `[Confirm with Whop]`; the provider's file, idle and live-link behaviour; the identity provider's
+live price; the attorney's answers in section 10; and the thinnest line (a Judy Team Premium seat on an Enterprise bill,
+32.5%), which reaches 32% if Whop's fee on it rises above about 5.7%.
