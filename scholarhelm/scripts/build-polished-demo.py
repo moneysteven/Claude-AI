@@ -825,6 +825,8 @@ if "</script" in _js.lower() or "</style" in _css.lower():
 # Owner comment, 17 December 2026: the Settings button on the welcome screen opened nothing
 # (with no role the screen was forced back to "Who are you?"). Settings now opens before a role is picked.
 rep("v19 settings before a role", '    if (!S.role) S.tab = "role";', '    if (!S.role && S.tab !== "settings") S.tab = "role";')
+# The artifact host asks every page for a short description of itself after the <title>.
+rep("v20 search meta", "<title>ScholarHelm JA</title>", "<title>ScholarHelm JA</title>\n<meta name=\"claude:search\" content=\"An interactive demo of ScholarHelm JA, a school app for Jamaican parents, students, teachers and school admins. Pick who you are, sign in with a demo account, and try the timetable, grades, attendance, messages, calendar and a bus map. Frosted-glass cards over soft drifting colour, with Day and Night modes, in the style of an iPhone app. All names and records are invented demo data.\">")
 rep("r5 parts JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
 rep("r5 parts CSS", "\n</style>\n\n<header", "\n" + _css + "</style>\n\n<header")
 
