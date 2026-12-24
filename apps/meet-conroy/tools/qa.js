@@ -52,6 +52,10 @@
 //    Plan with their prices and ranks, Judy Enterprise with every feature of the other plans, a CRM-only business with no
 //    Storefront door and the kind #store screen, Conroy's plan answers, no plan placeholder or provider name on screen;
 //    also runs on its own: node tools/qa-plans.js)
+//   (advice: the owner's request of 24 December 2026, tools/qa-advice.js: no shipped file names the source of the advice
+//    knowledge or holds a famous line from docs/knowledge-originality-2026-12-24.md, js/wisdom.js in step, the matcher,
+//    the 13 local advice answers in 20 languages, the knowledge in the prompt only on advice asks; also runs on its own:
+//    node tools/qa-advice.js)
 //   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
 //    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
 //    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
@@ -2677,8 +2681,12 @@ async function moneyFlows(browser, base, url) {
       check(/'js\/money\.js'/.test(sw) && /'money'/.test(swViews) && /css\/views\/\$\{v\}\.css/.test(sw), where, 'sw.js caches js/money.js, js/views/money.js and css/views/money.css');
       // release check: every shared module is in the offline shell (Welcome imports js/theme-tiles.js, Conroy js/conroy-money.js;
       // one missing and that screen can't open offline)
-      const notShell = fs.readdirSync(path.join(ROOT, 'js')).filter(f => /\.js$/.test(f) && !sw.includes(`'js/${f}'`));
-      check(!notShell.length, where, notShell.length ? `sw.js does not cache ${notShell.map(f => 'js/' + f).join(', ')}: offline, the screens that import them can't open` : 'sw.js caches every shared module in js/ (js/theme-tiles.js and js/conroy-money.js among them)');
+      // js/wisdom.js is the one exception (24 December 2026, review P6): the advice knowledge, imported only when a message
+      // asks for advice and the Smart model is here (which needs a connection); the cache-first handler stores it then, and
+      // no screen imports it at start, so it stays out of the install download (tools/qa-advice.js checks both)
+      const ON_DEMAND = new Set(['wisdom.js']);
+      const notShell = fs.readdirSync(path.join(ROOT, 'js')).filter(f => /\.js$/.test(f) && !ON_DEMAND.has(f) && !sw.includes(`'js/${f}'`));
+      check(!notShell.length, where, notShell.length ? `sw.js does not cache ${notShell.map(f => 'js/' + f).join(', ')}: offline, the screens that import them can't open` : 'sw.js caches every shared module in js/ (js/theme-tiles.js and js/conroy-money.js among them; js/wisdom.js is loaded on demand)');
     } catch (e) { problem(where, `could not finish: ${why(e)}`); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();
@@ -3285,6 +3293,13 @@ async function moneyFlows(browser, base, url) {
     if (want('plans')) {
       if (fs.existsSync(plansQA)) await require(plansQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
       else problem('plans', 'tools/qa-plans.js is missing');
+    }
+    // Conroy's advice (24 December): the local answers, the knowledge only on advice asks, nothing shipped names its
+    // source, tools/qa-advice.js
+    const adviceQA = path.join(__dirname, 'qa-advice.js');
+    if (want('advice')) {
+      if (fs.existsSync(adviceQA)) await require(adviceQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
+      else problem('advice', 'tools/qa-advice.js is missing');
     }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */
