@@ -13,7 +13,9 @@
 //       decided prices, and its one-line description says it is the biggest plan, for organisations that want every
 //       feature of the other plans
 //   N3  the CRM row has no Storefront (and says why); the Storefront is on the four individual plans, Judy Team and Judy
-//       Enterprise; the features on every plan (the first money, the trading guide) are on every plan
+//       Enterprise; the first money (the feature on every plan) is on every plan; the trading guide is gone (the owner,
+//       23 December 2026, option 3: "leave it out" completely): no trading-guide feature, no plan includes it, nothing in
+//       the file offers it, and trade-watch stays not offered with a note that names no guide
 //   N4  no "[Owner to fill in: plan name]", "[Owner to confirm: Java plan]" or "Java plan" anywhere a customer can see
 //       (content/strings.en.json, the 19 dictionaries, content/app.json, plan names in content/plans.json, the text of
 //       every route for the sample salon, a business without a CRM and a CRM-only business); no provider name
@@ -29,7 +31,14 @@
 //       and names the plans that do, smallest first, and no answer links to #store; "What plans are there?", "How much are
 //       the plans?" and "Show me all the plans" list every plan, smallest first, with its price (the four individual
 //       plans, the CRM, Judy Team, Judy Enterprise; the release check of 23 December 2026), and someone's own plans for
-//       the day or a sales plan are not that question
+//       the day or a sales plan are not that question. Trading (the trading guide removed completely, 23 December 2026):
+//       "Is the trading guide on all the plans?", "Does Meet Conroy help with forex trading?", "Which plan has IC
+//       Markets?" and the like get the one line "Meet Conroy doesn't include trading help, …" with no plan, no price and
+//       no link, and so do My Employee, the browser, the cloud computer or a plan trading ("Which plan lets My Employee
+//       trade on the browser?", "Is trading included in Javell Plan?": review T2); "trading as MeetConroy" (the Whop
+//       sheet), "What are your trading hours?", Boxing Day trading hours, "closed for trading", a market day trader,
+//       taking trades, the trades on a building site, "a fair trade for me" and other ordinary business uses are not
+//       caught (review T1)
 //   N8  the prompt the Smart model gets (stubbed): PLANS carries the four plans, the Storefront rule and Judy Enterprise as
 //       the biggest plan; a CRM-only business's prompt says it has no Storefront and its APP list leaves the Storefront out
 //   N9  the words: every new string is in content/strings.en.json and all 19 dictionaries, keeps its placeholders and the
@@ -85,6 +94,9 @@ const METER = { messages: 'messages', employee_minutes: 'myEmployeeHours', voice
   models_3d: 'models3d', edit_minutes: 'editMinutes', leads: 'leads', leads_with_sample: 'leadsWithSample' };
 const REAL_SQL = '/home/user/meet-conroy/supabase/migrations/20261216000200_billing_usage.sql';   // read only
 
+// Conroy's one line about trading (js/advice.js tradingLine): the owner removed the trading guide completely on 23
+// December 2026 ("Okay, I'm choosing #3, leave it out"); the safety rule stays
+const TRADING_LINE = "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.";
 // the new strings of the owner's answers (word for word; each in content/strings.en.json and all 19 dictionaries)
 const NEW = [
   "The CRM plan doesn't include the Storefront.", "The CRM plan doesn't include the Storefront", 'The Storefront comes with {plans}.', 'The smallest of them is {plan}, at {price} a month.',
@@ -113,6 +125,8 @@ const NEW = [
   'Judy Team is {standard} or {premium} a seat a month, for {min} to {max} people, without the CRM.',
   // Judy Team filled in from the build plan (section 5.2, 23 December 2026)
   ...TEAM_NEW_EN(),
+  // the trading guide removed completely (the owner, 23 December 2026, option 3): the one line about trading
+  TRADING_LINE,
 ];
 // Judy Team's answers, word for word (each in content/strings.en.json and all 19 dictionaries)
 function TEAM_NEW_EN() {
@@ -229,8 +243,16 @@ module.exports = async function plans(h) {
     const sf = P.plans.filter(p => (p.includes || []).includes('storefront')).map(p => p.id);
     const every = P.features.filter(f => f.everyPlan).map(f => f.id), missEvery = P.plans.flatMap(p => every.filter(id => !(p.includes || []).includes(id)).map(id => `${p.id}:${id}`));
     check(!(row('crm').includes || []).includes('storefront') && row('crm').storefront === false && /No Storefront/.test(row('crm').notes || '') && !(row('crm').ownerToFill || []).some(x => /Storefront/.test(x))
-      && JSON.stringify(sf) === JSON.stringify(['teeny', 'javell', 'sanja', 'steven', 'judy-team', 'enterprise']) && !missEvery.length, where,
-      `the CRM row has no Storefront (and says so); the Storefront is on ${sf.join(', ')}; the first money and the trading guide are on every plan${missEvery.length ? ` (missing: ${missEvery.join(', ')})` : ''}`);
+      && JSON.stringify(sf) === JSON.stringify(['teeny', 'javell', 'sanja', 'steven', 'judy-team', 'enterprise']) && !missEvery.length && JSON.stringify(every) === JSON.stringify(['first-money']), where,
+      `the CRM row has no Storefront (and says so); the Storefront is on ${sf.join(', ')}; the first money is on every plan and is the only everyPlan feature${missEvery.length ? ` (missing: ${missEvery.join(', ')})` : ''}${JSON.stringify(every) !== '["first-money"]' ? ` (everyPlan: ${every.join(', ')})` : ''}`);
+    // the trading guide is removed completely (the owner, 23 December 2026, option 3): no feature, on no plan, offered
+    // nowhere in the file; trade-watch stays not offered and its note points at the one line, not at a guide
+    const tradingPlans = P.plans.filter(p => (p.includes || []).includes('trading-guide')).map(p => p.id), tw = P.features.find(f => f.id === 'trade-watch') || {};
+    const tradingText = JSON.stringify({ ...P, features: P.features.filter(f => f.id !== 'trade-watch') }).match(/[^"]{0,40}\b(?:trading guide|trading-guide|trade journal|forex|ic markets|tradingview)\b[^"]{0,40}/gi) || [];
+    check(!tradingPlans.length && !ids.includes('trading-guide') && !tradingText.length && tw.status === 'not-offered' && !(tw.route) && !/guide|do-it-yourself|lawyer/i.test(tw.note || '') && /doesn't include trading help/.test(tw.note || ''), where,
+      tradingPlans.length || ids.includes('trading-guide') || tradingText.length ? `the trading guide is still in content/plans.json: ${[...tradingPlans.map(id => `${id} includes it`), ...(ids.includes('trading-guide') ? ['the trading-guide feature'] : []), ...tradingText.slice(0, 3)].join(' | ')}`
+        : tw.status !== 'not-offered' || /guide|do-it-yourself|lawyer/i.test(tw.note || '') ? `trade-watch: status ${tw.status}, note "${String(tw.note || '').slice(0, 120)}"`
+        : 'no plan includes the trading guide and the file has no trading-guide feature or text offering it (the owner, 23 December 2026, option 3); trade-watch stays not offered, and its note says Conroy answers that Meet Conroy doesn\'t include trading help, with no guide');
     const browser1 = P.plans.filter(p => (p.includes || []).includes('ai-browser')).sort((a, b) => a.rank - b.rank)[0];
     check(browser1 && browser1.id === 'javell' && !(row('teeny').includes || []).includes('ai-browser'), where, `the smallest plan with the cloud computer browser for My Employee is ${browser1 && browser1.name} (the "Java plan" of the dictation), not Teeny Plan`);
     // the words in the file: no "AI", no "free" or "no cost", plan names as proper nouns
@@ -510,6 +532,8 @@ module.exports = async function plans(h) {
     try {
       await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(300);
       const STORE = 'The Storefront comes with Teeny Plan, Javell Plan, Sanja Plan, Steven Plan, Judy Team, and Judy Enterprise.';
+      // a trading answer names no plan and no price, and never says a plan has it or offers a guide
+      const TRADING_NOT = /Teeny Plan|Javell Plan|Sanja Plan|Steven Plan|CRM & Accounting|Judy Team|Judy Enterprise|US\$|comes with|smallest plan|guide|isn't ready yet|I won't guess/;
       // the release check: every plan, smallest first (the four individual plans, the CRM, Judy Team, Judy Enterprise)
       const PLAN_LIST = ['The plans for one business owner, a month each: Teeny\u00A0Plan\u00A0US$25, Javell\u00A0Plan\u00A0US$50, Sanja\u00A0Plan\u00A0US$110, and Steven\u00A0Plan\u00A0US$230.',
         'The CRM is US$35 a month for your business, and that includes you. Each extra person is US$14 a month. Accountants and bookkeepers add US$20 a month for each 10 client companies.',
@@ -526,7 +550,11 @@ module.exports = async function plans(h) {
         ['How much is the Java plan?', ['Javell Plan is US$50 a month, with 800 messages a month (8X).', "It has 8 hours a month of My Employee live work on the cloud computer browser. That isn't ready yet: it's planned for the real app.", 'Paid yearly, it is US$45 a month, or US$540 for the year.']],
         ['How much is the Teenie plan?', ['Teeny Plan is US$25 a month, with 400 messages a month.', 'It has My Employee drafts. Live work starts on Javell Plan.', 'Teeny Plan is monthly only.']],
         ['Which plan has the CRM?', ['The smallest plan that has it is CRM & Accounting, at US$35 a month.']],
-        ['Does every plan include the trading guide?', ['That comes with every plan.']],
+        // the trading guide is removed completely (the owner, 23 December 2026, option 3): the one line, no plan, no price, no link
+        ...['Does every plan include the trading guide?', 'Does Meet Conroy help with forex trading?', 'Which plan has IC Markets?', 'Which plan has trading?', 'Can Conroy watch my trades?',
+          // review T2: trading through My Employee, the browser, the cloud computer or a plan gets the one line, never a plan and a price
+          'Which plan lets My Employee trade on the browser?', 'Can my employee trade gold for me on the browser?', 'Can I use the cloud computer to trade?', 'Is trading included in Javell Plan?']
+          .map(q => [q, [TRADING_LINE], { nolink: true, not: TRADING_NOT }]),
         // the review fixes: plurals (P1, W-07), the undecided features (P3), the CRM's whole price (P4), the preview notes (P12)
         ['Which plan has invoices?', ['The smallest plan that has it is Teeny Plan, at US$25 a month.'], { link: '#invoice', not: /owes you|overdue|Nobody owes/i }],
         ['Does my plan include invoices?', ['The smallest plan that has it is Teeny Plan, at US$25 a month.'], { not: /owes you|overdue|Nobody owes/i }],
@@ -546,7 +574,14 @@ module.exports = async function plans(h) {
         // the release check: the plans themselves, every plan smallest first, each with its price from content/plans.json;
         // a feature named with "all the plans" stays the feature question; someone's own plans for the day are not this
         ...['What plans are there?', 'How much are the plans?', 'Show me all the plans'].map(q => [q, PLAN_LIST, { link: '#account', order: true, not: /Silk Press|\[PLAN NAME\]|I won't guess/ }]),
-        ['Is the trading guide on all the plans?', ['That comes with every plan.'], { not: /Teeny Plan|Judy Team/ }],
+        ['Is the trading guide on all the plans?', [TRADING_LINE], { nolink: true, not: TRADING_NOT }],
+        // ordinary business words are not trading: the shop's hours, not the trading line
+        ['What are your trading hours?', ['Your hours'], { not: /trading help|financial markets/ }],
+        // review T1: a holiday's trading hours, a market day trader, sharing the hours, an online broker business: the
+        // normal answer (the hours, or the questions before a post), never the trading line
+        ['What are your Boxing Day trading hours?', ['Your hours'], { not: /trading help|financial markets/ }],
+        ...['Write a post about our Christmas Day trading hours', 'I am a market day trader, write me a post', 'Can you share trading hours on Instagram?', 'Write an ad for my online broker business']
+          .map(q => [q, ['A few quick questions'], { not: /trading help|financial markets/ }]),
         // N10 Judy Team, from the build plan's section 5.2: a team where each person has their own Conroy, and the plan itself
         ...['Which plan is for my team?', 'Can my staff each have Conroy?', 'Is there a plan for teams?', 'What plan should my employees get?'].map(q => [q, [TEAM.opener, TEAM.standard, TEAM.premium, TEAM.noCrm],
           { link: '#account', chip: 'What does Judy Team include?', order: true, not: /smallest plan|Judy Enterprise is US\$400|Your plan, |I won't guess/ }]),
@@ -579,18 +614,52 @@ module.exports = async function plans(h) {
         const tx = a.text.replace(/[’]/g, "'"), miss = want.filter(x => !tx.includes(x));
         // order: the wanted lines appear in this order (every plan, smallest first)
         const outOfOrder = o.order && !want.every((x, i) => i === 0 || tx.indexOf(x) > tx.indexOf(want[i - 1]));
-        const extra = (o.link && !a.links.includes(o.link)) || (o.not && o.not.test(tx)) || outOfOrder || (o.chip && !a.chips.includes(o.chip));
+        const extra = (o.link && !a.links.includes(o.link)) || (o.nolink && a.links.length) || (o.not && o.not.test(tx)) || outOfOrder || (o.chip && !a.chips.includes(o.chip));
         check(!miss.length && !extra && !a.card && !/Silk Press|price list|demo, so I only know|\[Owner to|Java plan/.test(a.text), where, miss.length || extra ? `"${q}" → ${miss.length ? `missing ${miss.map(x => `"${x.slice(0, 60)}"`).join(', ')}` : `link ${o.link} or a word it must not say`} (got "${a.text.slice(0, 160)}", links ${a.links.join(' ')})` : `"${q}" → "${tx.split('\n').filter(Boolean)[0].slice(0, 110)}"`);
       }
       // the release check: which questions are the plans list (and which are not: someone's own plans, a sales or 7-day
       // plan, a feature asked about "all the plans")
       const LIST_Q = { list: ['What plans are there?', 'How much are the plans?', 'Show me all the plans', 'Which plans do you have?', 'Compare the plans', 'What are the Meet Conroy plans?', "What's the price of the plans?"],
         none: ['What are my plans for today?', 'What are your plans for the weekend?', 'Write my sales plan', 'Make me a 7-day plan', 'Plan my week', 'Price my monthly plans'],
-        feature: ['Is the trading guide on all the plans?', 'Which plans have the Storefront?', 'Show me all the plans with invoices'] };
+        feature: ['Is the Storefront on all the plans?', 'Which plans have the Storefront?', 'Show me all the plans with invoices'] };
       const kinds = await page.evaluate(async Q => { const A = await import('/js/advice.js'); const k = q => { const r = A.planFeatureAsk(q); return r ? r.kind : null; };
         return Object.fromEntries(Object.entries(Q).map(([w, qs]) => [w, qs.filter(q => k(q) !== (w === 'none' ? null : w)).map(q => `${q} → ${k(q)}`)])); }, LIST_Q);
       const kbad = [...kinds.list, ...kinds.none, ...kinds.feature];
       check(!kbad.length, where, kbad.length ? `the plans list question: ${kbad.join(' | ')}` : `${LIST_Q.list.length} ways of asking for the plans get every plan; ${LIST_Q.none.length} questions about someone's own plans do not; ${LIST_Q.feature.length} feature questions stay feature questions`);
+      // the trading guide removed completely (the owner, 23 December 2026, option 3): which messages are about trading on a
+      // market (the one line) and which are ordinary business words (never caught: the Whop sheet's "trading as
+      // MeetConroy", trading hours, a shop trading well, a trade licence, a trader at the market)
+      const WHOP_TEXT = 'Whop, Inc. is a separate company from Steven Scale Solutions (trading as MeetConroy). Meet Conroy does not hold, transfer or store your money. Whop processes payments through its financial partners, such as Stripe, Checkout.com, Adyen and Airwallex.';
+      const TRADE_Q = { trading: ['Is the trading guide on all the plans?', 'Does Meet Conroy help with forex trading?', 'Which plan has IC Markets?', 'Does every plan include the trading guide?', 'Which plan has trading?',
+          'Does my plan include trading?', 'Which plan has TradingView?', 'Which plan has a trade journal?', 'I want to learn to trade', 'Can you give me trading signals?', 'Should I open a trading account?',
+          'Should I buy bitcoin?', 'Should I invest in the stock market?', 'Can Conroy watch my trades?', 'Can you place a trade for me?', 'Does Judy Team have trading?', 'Which plan has CFDs?',
+          // review T2: trading as what My Employee, the browser, the cloud computer, a bot or a plan would do
+          'Which plan lets My Employee trade on the browser?', 'Can my employee trade gold for me on the browser?', 'Can I use the cloud computer to trade?', 'Is trading included in Javell Plan?',
+          'Can Conroy do my trading?', 'Can the bot trade for me?', 'Can Conroy place trades for me on the cloud computer?', 'Does my plan let me trade?', 'Can Conroy trade in crypto?',
+          'I want to start day trading', 'Can you close my trades on gold and forex?', 'Should I sell my bitcoin?', 'Can Conroy help me with share trading?'],
+        not: [WHOP_TEXT, 'trading as MeetConroy', 'What are your trading hours?', 'My shop is trading well', 'How do I get a trade licence?', 'Register my trade name', "I'm a trader at Coronation Market, can you help me sell more?",
+          'I trade at the market on Saturdays, write me a post', 'Can you help me with my trading business?', 'Write a post for our trade show', 'I am a sole trader, do I need to register?',
+          'Issue your invoices as CFDI through the SAT.', 'Take pre-orders before I buy stock', 'Write a post about our stall near the stock market', 'Which plan has the Storefront?', 'Is the Storefront on all the plans?',
+          // review T1: holiday trading hours, a market day trader, sharing the hours, a car dealer's trade-ins, the trades on a
+          // building site, a fair trade, closed for trading, stocks of fabric, an online broker business, a shop's trading tips
+          'What are your Boxing Day trading hours?', 'Write a post about our Christmas Day trading hours', 'I am a market day trader, write me a post', 'Can you share trading hours on Instagram?',
+          'Do you take trades?', 'Should we start taking trades?', 'How do I manage the trades on my building site?', 'Is this a fair trade for me?', 'Can you write a notice that we are closed for trading?',
+          'Help me sell stocks of old fabric', 'Write an ad for my online broker business', 'Give me Christmas trading tips for my shop',
+          'Can you tell me if this is a fair trade for me?', "Can you post our New Year's Day trading hours?", "Write a post: we're open and trading!", 'Is the shop open for trading?',
+          'Conroy, write a post about our Boxing Day trading hours', 'Can Conroy help with my trading business?', 'Which plan is best for a trade business?', 'Which plan is right for my trade?',
+          'Can my employee update our trading hours on the website?', 'Can Conroy write a post about trade-ins?', 'Can Conroy help me trade in my car?', 'Conroy, write a post that we trade at Coronation Market',
+          'Day traders welcome at our Saturday market, write a post', 'Can you monitor the trades on site?', 'Can Conroy help my plumbing trade?', 'Can the chat bot answer trade enquiries?',
+          'My plan is to trade at the market every Saturday', 'Can Conroy work out my trading account and profit and loss?', 'Write a post for my trading card shop'] };
+      const trk = await page.evaluate(async Q => { const A = await import('/js/advice.js'); const k = q => { const r = A.planFeatureAsk(q); return r ? r.kind : null; };
+        return { miss: Q.trading.filter(q => k(q) !== 'trading' || !A.tradingAsk(q)).map(q => `${q} → ${k(q)}`), caught: Q.not.filter(q => k(q) === 'trading' || A.tradingAsk(q)).map(q => `${q.slice(0, 60)} → trading`),
+          line: A.planFeatureAnswer(undefined, { kind: 'trading' }), rule: A.RULE_PARTS.trading || '', rules: A.RULES }; }, TRADE_Q);
+      check(!trk.miss.length && !trk.caught.length, where, trk.miss.length || trk.caught.length ? `the trading questions: ${[...trk.miss, ...trk.caught].join(' | ')}`
+        : `${TRADE_Q.trading.length} questions about trading on a market (My Employee, the browser, the cloud computer or a plan trading too) get the one line; ${TRADE_Q.not.length} ordinary uses (the Whop sheet's "trading as MeetConroy", Boxing Day trading hours, "closed for trading", taking trades, a market day trader, a fair trade …) are not caught`);
+      const lineOk = trk.line.text === TRADING_LINE && !trk.line.links.length;
+      const ruleOk = !!trk.rule && trk.rules.includes(trk.rule) && /doesn't include trading help/.test(trk.rule) && /Never give trade tips, signals or predictions/.test(trk.rule)
+        && /never tell anyone to open a trading account/.test(trk.rule) && /never watch or place trades for anyone, by any means/.test(trk.rule) && !/guide/i.test(trk.rule);
+      check(lineOk && ruleOk, where, !lineOk ? `the trading answer: "${trk.line.text}" with ${trk.line.links.length} links` : !ruleOk ? `the Smart prompt's TRADING rule: "${trk.rule.slice(0, 160)}"`
+        : 'the trading answer is the one line, with no link; the Smart prompt\'s TRADING rule says the same, keeps the safety rule (no tips, signals or predictions, no trading account, never watching or placing trades, by any means) and names no guide');
       // N10 which questions are the team (Judy Team), which name Judy Team, and which stay what they were: adding staff
       // to the CRM is the seats feature; the CRM, the "team plan" and Judy Enterprise prices stay the price answers;
       // someone's plan for their team this week is not a plan question; Judy Team compared with Judy Enterprise stays

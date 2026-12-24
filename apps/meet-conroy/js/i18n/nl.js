@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (prototype)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy heeft geen abonnement met die naam, dus ik ga geen prijs gokken.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy biedt geen hulp bij traden, en ik zeg nooit tegen iemand dat die moet kopen of verkopen op de financiële markten.",
  "Meet Conroy fee": "Meet Conroy-vergoeding",
  "Meet Conroy fee ({0})": "Meet Conroy-vergoeding ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy ziet en bewaart nooit je ID, kaart of bankgegevens. Whop en zijn partners houden ze beschermd en versleuteld.",

@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (prototype)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Walang plan ang Meet Conroy na may ganyang pangalan, kaya hindi ako manghuhula ng presyo.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Walang kasamang tulong sa trading ang Meet Conroy, at hindi ko kailanman sinasabihan ang sinuman na bumili o magbenta sa mga financial market.",
  "Meet Conroy fee": "Singil ng Meet Conroy",
  "Meet Conroy fee ({0})": "Singil ng Meet Conroy ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Hindi kailanman nakikita o itinatabi ng Meet Conroy ang ID, card o detalye ng bangko mo. Pinoprotektahan at naka-encrypt ang mga ito sa Whop at sa mga partner nito.",

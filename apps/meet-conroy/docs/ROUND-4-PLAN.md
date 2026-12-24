@@ -13,8 +13,9 @@ round 4 is built, its "Prototype (built)" notes go into a dated `docs/CHANGES-<d
   runtime rules. Its findings are applied below. The biggest changes: the Vault always asks for the account's own lock
   and a reset by email no longer opens it; the locked copy is a `.zip` that the recovery key also opens; the plans list
   says which features are ready, a preview or still planned; voice never sends by itself at the 60-second cap and
-  never refuses "sell" or "buy" on their own; the IC Markets connection steps stay hidden until a lawyer clears a
-  country; and the Storefront route says plainly that it can't take payments in the preview.
+  never refuses "sell" or "buy" on their own; and the Storefront route says plainly that it can't take payments in the
+  preview. (The review also hid the IC Markets connection steps; the owner removed the whole trading guide on 23
+  December 2026, R4.5.)
 - **Designs written with this plan:** `docs/ENCRYPTION.md` (end-to-end encryption, both apps; the CRM side in
   `apps/conroy-crm/docs/ENCRYPTION.md`, `PHASES.md` phase 3 part B, `OWNER-DECISIONS.md` D28 to D31) and
   `content/plans.json` (the plans list, mostly for the owner to fill in).
@@ -56,24 +57,26 @@ New this round:
   over-long call, and a page timer also counts the time a person spends reading the consent question, so a cut-off call
   uses their plan and gives them nothing. A **Stop** button instead (§8 item 12).
 - **Keep every prompt small.** The rules sent with every Conroy message are about 2,365 characters today
-  (`js/advice.js` `RULE_PARTS`). Every prompt gets only one short line each for trading, plans, first money and
-  wording; the full TRADING, PLANS, FIRSTMONEY and VOICE rules go only with a message whose local intent matches, on
-  their own screens, or on a voice call (`rulesFor(profile, { full })`, §8 item 13). QA: the rule text of a plain
-  chat stays under 3,200 characters.
+  (`js/advice.js` `RULE_PARTS`). Every prompt gets only one short line each for plans, first money and wording, and
+  the short TRADING safety rule (R4.5); the full PLANS, FIRSTMONEY and VOICE rules go only with a message whose local
+  intent matches, on their own screens, or on a voice call (`rulesFor(profile, { full })`, §8 item 13). QA: the rule
+  text of a plain chat stays under 3,200 characters.
 - **The wording rule reaches the AI too.** A `WORDS:` rule in every prompt ("never describe anything as costing
   nothing or given away; say included, a taster, a sample chapter"), and every spoken answer is checked against the
   app language's banned list before it is read aloud (R4.3).
-- **Safety text in English too until checked.** Until a native speaker has checked a language, the trading risk card,
-  the trading refusals and the Vault recovery warnings show the English original under the translation, marked
-  "English original" (R4.1, R4.5, §9 stage 10).
+- **Safety text in English too until checked.** Until a native speaker has checked a language, the trading line
+  ("Meet Conroy doesn't include trading help …") and the Vault recovery warnings will show the English original under
+  the translation, marked "English original" (R4.1, R4.5, §9 stage 10). That marker comes with round 4: until then, the
+  preview shows the trading line in the translation only (it is live in all 19 languages, `js/advice.js`
+  `tradingLine`, with no "English original" string yet).
 - **Protect people's money.** Conroy never promises income, a sale or a timeline; never presents a paid plan as the
   way to make the first money; never gives a trade idea; never asks for or keeps a bank, broker or tax login.
 - **"End-to-end"** appears only on the locked features (R4.1) and the security page that lists them.
-- **Facts from outside carry a date.** Anything the app states about another company (IC Markets, TradingView, Apple,
-  Google, web hosts, Whop payouts, Claude plans) lives in one checked-facts block with `checkedOn`, its source URL and
+- **Facts from outside carry a date.** Anything the app states about another company (Apple, Google, web hosts, Whop
+  payouts, Claude plans) lives in one checked-facts block with `checkedOn`, its source URL and
   `source: 'live-page' | 'search-summary'` (whether someone read the company's own page, or only a search summary of
   it). QA warns when a fact is more than 90 days old at release. A fact marked `search-summary` is never shown as
-  settled: either it is re-checked on the live page first, or the screen uses a general line instead (R4.5).
+  settled: either it is re-checked on the live page first, or the screen uses a general line instead.
 
 ---
 
@@ -85,7 +88,7 @@ New this round:
 | R4.2 | Conroy knows every plan | One plans list that says which features are ready, a preview or planned; a Plans screen; Conroy naming the one plan that has a feature, honestly, and never denying a feature the app has | Buying a plan; the items the owner still has to fill in (the images, video and 3D allowances of build plan item 107, and which plans have the features the build plan does not name). The plan names and prices are decided (owner's answers, 23 December 2026) | `#plans` |
 | R4.3 | "Hey Conroy" and a Conroy button beside the mic | Mic (words into the box) and Conroy button (talk, Conroy answers out loud), only for people in the owner's Claude organization, in Chrome or Edge on a computer or the Claude desktop app; the 4-second rule; nothing sent by itself at the 60-second cap; drafts behind Save / Edit / Cancel | "Hey Conroy" always-on listening (planned for the installed app), our own wake word, phone voices | – |
 | R4.4 | First money online for everyone | A step tracker with three routes (four for CRM-only), a Home card, Conroy's FIRSTMONEY rule, payout and safety facts; in the preview the service and WhatsApp routes come first, because the Storefront can't take payments yet | Storefront payments and Whop-confirmed ticks (server); reminders; the owner's real payout test | `#first-money` |
-| R4.5 | IC Markets and TradingView | An opt-in trading guide: learning, practice first, a journal, a calculator, risk warnings; the connection steps are written but hidden in every country until a lawyer clears it | **Conroy watching or placing trades: not built**, waiting for the owner's lawyer | `#trading` |
+| R4.5 | IC Markets and TradingView | **Removed by the owner, 23 December 2026 (option 3, leave it out completely)**: no trading guide; asked about trading, Conroy says in one line that Meet Conroy doesn't include trading help | Nothing: not planned. Conroy never watches or places trades | – |
 | R4.6 | Websites and apps with the owner's prompt | A builder in Create: three looks per business, a safe preview, a ZIP or one-file download; for apps, a plan, a mock-up and a filled build prompt (not a finished app) | Publishing for people; Buy buttons that take payments; the original website master prompt | `#build` |
 | R4.7 | Industry picker on the CRM-only path | The CRM catalogue's search, sectors, cards and "Where you fit" in Welcome and in CRM & Accounting | The long industry details in 19 languages (a separate pass) | – |
 
@@ -376,13 +379,13 @@ translation, marked "English original" (§0).
     you can set up products, but it can’t take payments yet."; Auto Post: "In this preview nothing is really posted.");
   - `coming`: not built; planned for the real app (Hey Conroy, the private backup, the AI browser, the cloud computer,
     whose CRM screen shows only a labelled picture);
-  - `not-offered`: on no plan (`trade-watch`, "Conroy watching or placing trades", R4.5).
-  The round 4 features (first money, the builders, the trading guide, the Vault, Talk to Conroy) start as `coming`; each
+  - `not-offered`: on no plan (`trade-watch`, "Conroy watching or placing trades"; not planned either, see R4.5).
+  The round 4 features (first money, the builders, the Vault, Talk to Conroy) start as `coming`; each
   builder switches its own to `ready` when its step is green, and release QA fails if a `ready` or `preview-only`
   feature's route is missing or still a stub.
-- **`everyPlan: true`** for `first-money` and `trading-guide`: `plansIssues()` fails if any filled-in plan leaves them
-  out, and neither ever gets a price line or a **See** button. First money is never sold; the trading guide is never
-  upsold (R4-D8, R4-D20).
+- **`everyPlan: true`** for `first-money` only: `plansIssues()` fails if any filled-in plan leaves it out, and it never
+  gets a price line or a **See** button. First money is never sold (R4-D8). The trading guide, which was also on every
+  plan, was removed by the owner on 23 December 2026 (R4.5): there is no `trading-guide` feature and no plan has it.
 - **Known (decided by the owner on 23 December 2026, `docs/design-2026-12-23/pricing-crm-enterprise.md`):** the CRM
   (`crm`: US$35 a month for the business until the cloud computer opens, then US$39; US$14 an extra person; US$20 for
   each 10 client companies; the add-ons and the US$50 limit for extras), Judy Team (`judy-team`: US$50 or US$110 a seat,
@@ -447,8 +450,15 @@ has it, with its price, and says it isn't ready yet; the features the owner has 
 (`individual.undecided` in `content/plans.json`) say "Which plans include it isn't set yet" and are never sold with
 Judy Enterprise's price; the business's own plan is checked first. What the preview says today
 (`js/advice.js` `planFeatureAnswer`):
-- `not-offered` (`trade-watch`): "That isn’t available on any plan. Here’s how to do it yourself, safely." →
-  `#trading`.
+- Trading on a market (`tradingAsk`: forex, CFDs, IC Markets, TradingView, a trading guide or journal, learning to
+  trade, buying or selling stocks or crypto, a trading account, and the `trade-watch` words such as "watch my trades"):
+  one short line, "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial
+  markets.", with no plan, no price and no link. So do My Employee, the browser, the cloud computer, a bot or a plan
+  trading ("Which plan lets My Employee trade on the browser?", "Is trading included in Javell Plan?"). Ordinary
+  business words are not caught, and `tools/qa-plans.js` checks a list of them: "trading as MeetConroy", trading hours
+  (Boxing Day and Christmas Day ones too), "closed for trading", a market day trader, Christmas trading tips for a shop,
+  taking trades (trade-ins), the trades on a building site, "a fair trade for me", stocks of fabric, an online broker
+  business, a trade licence, a trader at the market (R4.5).
 - Already on their plan (the business's plan is known, today the CRM for a CRM-only business): "Your plan, {plan}, has
   it." + the link; a `coming` feature adds "It isn't ready yet: it's planned for the real app." No price, no upsell.
 - Undecided (`individual.undecided`: the Vault, its private backup, more than one business and the Round 5 features;
@@ -489,7 +499,7 @@ Judy Enterprise's price; the business's own plan is checked first. What the prev
   include?" adds yearly prices, the cloud computer browser (not ready yet), 5 GB a seat, one bill, the admin and the
   shared workspace, and company sign-in from 5 seats (not available yet). Judy Team is never the smallest plan for one
   person's feature.
-- `everyPlan` features (first money, the trading guide): always the "You can use … here" answer; never a plan or price.
+- `everyPlan` features (first money): "That comes with every plan."; never a plan or price.
 - Talk to Conroy where the preview can't offer voice to this person (dictation is null): "Talking to Conroy isn’t
   available for you in this preview. Type, or tap something to say." (R4.3).
 - The request matches **no feature at all**: "Meet Conroy doesn’t do that yet. I’ve noted that you asked." (kept on
@@ -559,9 +569,9 @@ fixed rules; "end-to-end" not on `#plans`; "Not now" holds 14 days; no route nam
 
 ### Translation
 
-About 45 screen strings plus 27 feature labels. Plan names are the owner's brand names and are not translated. Each
-time the owner edits `plans.json`, the strings step runs again and new blurbs go to translation; until then English
-shows.
+About 45 screen strings plus 26 feature labels (the trading guide's label went with it on 23 December 2026). Plan
+names are the owner's brand names and are not translated. Each time the owner edits `plans.json`, the strings step
+runs again and new blurbs go to translation; until then English shows.
 
 ### Risks
 
@@ -569,9 +579,9 @@ Upselling people who have earned nothing yet (the PLANS rule, "never as the way 
 money, tested by the honesty attacker); quoting a price that isn't the owner's (prices only from the JSON, QA scan);
 offering what doesn't exist (`status`; a `coming` feature always says "It isn't ready yet" in the same answer as
 its plan and price); denying what does exist ("You can use it here");
-hijacking ordinary jobs (availability questions only, longest phrase first); pushing trading through a plan
-(`everyPlan`, never priced); if the owner leaves the Storefront off a plan, FIRSTMONEY picks the service or WhatsApp
-route instead of naming a plan (R4.4); dark patterns (none: one plan, easy "Not now", 14 days of quiet).
+hijacking ordinary jobs (availability questions only, longest phrase first); pushing trading through a plan (no plan
+has any trading feature; trading questions get the one line, R4.5); if the owner leaves the Storefront off a plan,
+FIRSTMONEY picks the service or WhatsApp route instead of naming a plan (R4.4); dark patterns (none: one plan, easy "Not now", 14 days of quiet).
 
 ---
 
@@ -683,7 +693,7 @@ phone keyboard's own mic still works).
 - Open a screen: "open my invoices" / "mek a invoice" → `#invoice`; "storefront", "my store" → `#store`; "make a post",
   "create" → `#create`; "notes" → `#notes`; "health check" → `#health`; "business card" → `#card`; "QR" → `#qr`; "CRM",
   "my customers" → `#crm`; "plans", "my plan" → `#plans`; "vault" → `#vault` (it opens the Vault screen, never the Vault
-  itself); "trading" → `#trading`; "website", "build a website" → `#build`; "first sale", "first money" →
+  itself); "website", "build a website" → `#build`; "first sale", "first money" →
   `#first-money`; "home" → `#home`.
 - Read a number the app already has: "how much did I make today", "how far am I from my target", "who owes me". The
   answer is on screen; **out loud only if the person switched on "Say money amounts out loud"** (Account › Voice, off
@@ -697,8 +707,9 @@ phone keyboard's own mic still works).
     crypto or bitcoin, IC Markets, TradingView, MetaTrader, MT4, MT5, cTrader, signals; "gold" and "chart" only next to
     one of those. "Buy" and "sell" alone are **never** refused: "help me sell my book", "where can customers buy it",
     "help mi sell mi book", "mi waan sell cake", "I sell gold chains", "I sell a lot of patties", "my trade business",
-    "a trade show", "a size chart" all go through as usual. Refusal: "I can’t place trades. I can show you how to do it
-    yourself." + **Open the trading guide**.
+    "a trade show", "a size chart" all go through as usual. Refusal, in one short line, with no link: "Meet Conroy
+    doesn't include trading help, and I never tell anyone to buy or sell on the financial markets." (the same line as
+    in chat; the trading guide is removed, R4.5).
   - Money, payouts, deleting or removing, passwords, PINs, sign-in: "I can’t do that by voice. I’ll open the right
     screen so you can do it yourself." + the screen.
 
@@ -969,8 +980,9 @@ exists; ticks from Whop (verification, sales, payouts) through the server; at mo
 while a step is "Doing" and the person hasn't opened the app, with **Pause reminders**.
 
 **Under 18** (until the owner answers question 7): the Storefront route isn't offered; the card shows the service and
-WhatsApp routes with "Ask a parent or guardian to help you set up payments." The age comes from the trading gate's
-answer if given, else isn't asked here.
+WhatsApp routes with "Ask a parent or guardian to help you set up payments." The age comes from an answer the person
+has already given, if any, else isn't asked here (the trading guide's age question, which this used, was removed with
+the guide on 23 December 2026).
 
 ### Files
 
@@ -1019,218 +1031,26 @@ About 120 strings.
 
 ---
 
-## R4.5 Trading guide (advanced, education only)
+## R4.5 Trading guide: removed
 
-> "We also want to allow them to open IC market account … and a trade then view account connect them … and then if
-> they have the Java plan, which is which has the browser option, you know they could sign in in the computer or AI
-> browser from the app and have Conroy monitor the trades and place trades for them on Conroy’s computer"
+**R4.5 Trading guide: removed by the owner, 23 December 2026 (option 3, leave it out completely).** The owner's words:
+"Okay, I'm choosing #3, leave it out" (`docs/OWNER-ANSWERS-2026-12-23-trading-guide-out.md`). Nothing of it is built
+and it is not planned to come back: no lessons, no practice with pretend money, no trade journal, no trading
+calculator, no price-alert guide, no IC Markets or TradingView connection steps, no `#trading` screen and no trading
+questions for the lawyer. It is on no plan, and Conroy never offers it, links to it or says a plan includes it.
 
-### What is built, and what is not
+**The safety rule stays:** Conroy never gives trade tips, signals or predictions, never tells anyone to open a trading
+account, and never watches or places trades for anyone, by any means (chat, voice, the browser or the cloud computer).
+`trade-watch` stays `not-offered` in `content/plans.json`. Asked about trading, forex, CFDs, IC Markets, TradingView and
+the like, Conroy says in one short line, with no link: "Meet Conroy doesn't include trading help, and I never tell
+anyone to buy or sell on the financial markets." (`js/advice.js` `tradingAsk`, `tradingLine` and the `TRADING` rule in
+`RULE_PARTS`; voice refuses with the same line, R4.3). Trading through My Employee, the browser, the cloud computer, a
+bot or a plan gets the same line, never a plan and a price. Ordinary business words are not caught ("trading as
+MeetConroy", trading hours on Boxing Day or any day, "closed for trading", a market day trader, taking trades, the trades
+on a building site, "a fair trade for me", a trade licence, a trader at the market); `tools/qa-plans.js` checks both
+lists.
 
-- **Built:** an opt-in **Trading guide**: plain-words learning, practice first, a trade journal kept on the device, a
-  position-size calculator, how to set your own price alerts, and how to spot scams. The IC Markets and TradingView
-  **connection steps are written and tested but hidden in every country** until the owner's lawyer clears that country
-  (the gate, below).
-- **Not advice to open an account.** The owner asked for Conroy to advise people to open IC Markets accounts. The plan
-  doesn't: Conroy explains how only when someone asks, because recommending a particular broker can count as
-  investment advice or a financial promotion, and IC Markets is not licensed in Jamaica. The owner is asked about this
-  plainly (owner question 2).
-- **Not built: Conroy watching, placing, changing or closing trades**, by chat, voice, the AI browser or the cloud
-  computer, on any plan. Making trading decisions in someone's account, or copying signals into it, is a licensed
-  activity in Jamaica (FSC), the US (CFTC), the UK (FCA) and the EU (ESMA), and Meet Conroy holds none of those
-  licences. TradingView bans accounts for "scripts, APIs, screen scraping", and handing an IC Markets login to anyone
-  outside IC Markets' own third-party authorisation process very likely breaks its client agreement. It would also
-  break the app's rule that it never sees or keeps anyone's login (`SECURITY.md` §2.13). **The owner's lawyer decides;
-  the realistic answer is "only through a licensed partner firm, if at all".**
-- **No trade ideas:** no signals, predictions, targets, "buy now", or "this trade looks good". Regulators in Jamaica
-  (FSC, October 2026), Trinidad and Tobago, The Bahamas and the US are warning right now about signal groups, "AI bots"
-  and "mentors"; the owner's feature looks exactly like those scams.
-- **No IC Markets partner (referral) links** this round (R4-D18).
-- **Not part of first money online**, never one of the five actions, never suggested unprompted.
-
-### Where it lives
-
-`#trading` ("Trading guide", tab Tools, back to Tools). Tools gets a quiet row at the bottom: **Trading (advanced)** ·
-"Learn and practise. Education only." Conroy opens it only when asked. Not in the sidebar.
-
-### The gate (once per account; stored on the device)
-
-1. "Are you 18 or older?" **Yes** · **No**. No → "Trading guides are for adults. Ask a parent or guardian to help you
-   start selling." + **First money online** (which, for under-18s, offers the service and WhatsApp routes only, R4.4).
-2. **Your country** (the account's country, with **Change**). The **Connect** section shows **only** in countries on
-   an **allow list** the owner's lawyer has cleared (`CONNECT_COUNTRIES` in `js/trading.js`, **empty this round**), and
-   only while every IC Markets fact it uses is marked `live-page` (below). Everyone else gets Learn, Practise first, the
-   journal, the calculator, Price alerts and Stay safe, with one line chosen by country:
-   - Countries IC Markets says it doesn't take (the list comes from IC Markets' own page once read there; until then
-     "[Owner to confirm: the countries IC Markets refuses]"): "IC Markets doesn’t take accounts from people in
-     {country}, so this guide shows learning and practice only."
-   - India: "In India, the Reserve Bank of India warns against trading forex on overseas platforms it hasn’t
-     authorised, and its alert list has named IC Markets, so this guide shows learning and practice only." (RBI Alert
-     List, 2023 versions; to re-check the newest list before release.)
-   - The United Kingdom and EU countries: "Because of the rules on promoting trading where you live, this guide shows
-     learning and practice only."
-   - Everywhere else, until the country is cleared: "This guide shows learning and practice for now. Steps for opening
-     and connecting an account come only where we’ve checked the local rules."
-3. **The risk card** (below) → **I understand. I’ll only use money I can afford to lose** · **Not now**.
-
-**The risk card** (also linked from every trading answer)
-> **Trading can lose you money fast**
-> - Trading CFDs and forex is high risk. Most people who trade CFDs lose money. (Once read on IC Markets' own page and
->   marked `live-page`: "IC Markets’ own European company says about 7 in 10 of its retail accounts lose money on
->   CFDs.")
-> - Leverage means a small price move can wipe out everything in your account.
-> - Many brokers that take Caribbean clients are regulated overseas, not in Jamaica, where protection can be weaker.
->   Check who regulates yours. (Once `live-page`: "In Jamaica and most of the Caribbean you’d be with IC Markets Global,
->   regulated in Seychelles, not in Jamaica.")
-> - Only use money you can afford to lose completely. Never use rent, school fees, a loan or your business money.
-> - Conroy teaches and helps you practise. Conroy doesn’t give trading advice, signals or tips, and can’t place trades
->   for you.
-> - Nobody honest will ask for your trading password or promise you a profit. If they do, it’s a scam.
-
-### The sections (phone: one column with a section menu; computer: a sticky section list on the left)
-
-- **Learn:** short cards (60 to 120 words each, written in the build and checked by the honesty review): What a CFD
-  is · Leverage · Spreads and other costs · Stop loss · Margin call · Why most people lose · Scam signs.
-- **Practise first:** TradingView **Paper Trading** ("In TradingView, open a chart, open the Trading Panel at the bottom
-  and pick Paper Trading. It uses pretend money.") and an IC Markets demo. "If you ever decide to use real money,
-  practise with pretend money for weeks first."
-- **Connect IC Markets and TradingView** (shown only in cleared countries, above; this round, nowhere), word for word.
-  Every fact in these steps comes from search summaries today (icmarkets.com and tradingview.com couldn't be opened);
-  each is re-read on the live page and its `FACTS` entry marked `live-page` before any country is cleared. The full
-  list of refused countries is "[Owner to confirm]"; Puerto Rico is not named until confirmed:
-  1. **Check that IC Markets can take you.** IC Markets doesn’t accept people living in some countries, including the
-     United States (and US territories such as the US Virgin Islands), Canada, Israel, New Zealand and countries under
-     sanctions. The form tells you if yours is one.
-  2. **Open your IC Markets account on the real site.** Type **icmarkets.com** yourself. Don’t use a link from
-     WhatsApp, Telegram, Instagram or an email: fake IC Markets sites exist. You’ll need a national ID or passport and a
-     proof of address. In Jamaica and most of the Caribbean you’ll be signing with IC Markets Global (Raw Trading Ltd),
-     which is regulated in Seychelles, not in Jamaica.
-  3. **Choose the cTrader Raw account.** It’s the only IC Markets account that works with TradingView. You can open a
-     demo first in your Secure Client Area, and use it while your real account is being checked.
-  4. **Make your TradingView account** at tradingview.com or in the TradingView app. Use a long password you don’t use
-     anywhere else and switch on two-step sign-in. You don’t need a paid TradingView plan to connect.
-  5. **In IC Markets’ Secure Client Area,** go to **Accounts** and choose **Trade on TradingView** (or open a
-     TradingView trading account).
-  6. **In TradingView,** open any chart, open the **Trading Panel** at the bottom, pick **IC Markets** and sign in with
-     your IC Markets account details. Choose your demo account first.
-  7. **Move money only when you’re ready,** from the Secure Client Area to your TradingView account.
-
-  Then: "**Keep your logins to yourself.** Conroy will never ask for your IC Markets or TradingView password, and nobody
-  honest will. If a “manager” or “mentor” asks for it, or asks you to send money to them, stop: it’s a scam." · "The
-  names of buttons can change. If a screen looks different, follow IC Markets’ own help page or ask their support."
-- **Trade journal** (kept on this device): date, market, buy or sell, size, entry, stop, exit, result, why, how I felt.
-  "Kept on this device. Conroy can look at your habits, never tell you what to trade." **Ask Conroy to review my habits
-  · Uses your plan** (sends the journal's summary with the TRADING rule; Conroy talks about rule-keeping and risk size,
-  e.g. "you risked more than your own rule on 3 trades", never about what to trade). **Download (CSV)**. **Remove my
-  journal**.
-- **Position-size calculator:** account size, the share of it you choose to risk, the distance to your stop, the value
-  of one point; result: the size that risks exactly that much. No defaults filled in. Label: "A calculator, not
-  advice."
-- **Price alerts:** how to set your own alert in TradingView, step by step.
-- **Stay safe:** scam signs; "Check that a firm is licensed": in Jamaica, the Financial Services Commission's list
-  (`[Owner to confirm the link]`); elsewhere, "Check with your country’s financial regulator."
-- **Facts, with dates:** each IC Markets or TradingView fact the guide states (the company and its regulator, the
-  countries refused, the one account that connects, the loss figure) carries "Checked on {date}" and its source, from a
-  `FACTS` block in `js/trading.js`, each entry with `source: 'live-page' | 'search-summary'`. A `search-summary` fact
-  is never shown: the screen uses the general line given above instead, and Connect stays hidden while any fact it
-  uses is `search-summary`. Today every IC Markets and TradingView fact is `search-summary`. **Never stated:** a
-  minimum deposit, spreads, commissions, leverage (sources conflict).
-- Under every trading answer from Conroy: "Education only, not advice. Most people who trade CFDs lose money. Practise
-  with pretend money first."
-
-### Conroy's words
-
-- Rule `RULE_PARTS.trading`. Every prompt gets one line: "TRADING: never give trade ideas, signals or predictions;
-  never place, watch or manage a trade; never suggest trading as a way to make money." The full rule goes only with a
-  message whose local intent is trading (the trading words in R4.3) and on `#trading`:
-
-```text
-TRADING: Trading (CFDs, forex, IC Markets, TradingView) is education only and only when the person asks. Never say
-what, when or how much to buy or sell, never give signals, targets or predictions, never say a trade is good or bad,
-and never promise or suggest income from trading; trading is never a way to make the first money online. Never
-recommend opening an account with any broker; if asked how, explain the steps in the guide only where it shows them.
-Never ask for, accept or use a broker or TradingView login or code, and never place, change or close a trade by any
-means (chat, voice, browser or cloud computer). Practice first: TradingView Paper Trading or an IC Markets demo. State
-facts about IC Markets or TradingView only from the CHECKED FACTS below; if a fact isn't there, say to check the
-company's own site. Never state a minimum deposit, spread, commission or leverage. Always say most people who trade
-CFDs lose money. Never give a referral link. If the person is under 18, don't discuss trading; suggest selling with a
-parent or guardian's help.
-```
-
-  followed by `CHECKED FACTS:` (only the `FACTS` entries marked `live-page`, each with its date; none today) and
-  `CONNECT: shown | hidden` for the person's country.
-
-- **Asked to trade for them** (local, no AI): "I can’t place or manage trades for you. That needs a licence I don’t
-  have, and handing over your login would put your account at risk. What I can do: help you practise with pretend
-  money, keep a journal of your trades, and set your own price alerts."
-- **"What should I buy?" / "Is this a good trade?":** "I can’t tell you what to trade. That would be investment
-  advice. I can explain how to judge it yourself: where you’d get out if you’re wrong, how much of your account that
-  risks, and whether it follows your own rules."
-- **A fast way to make money from trading:** "Trading isn’t a reliable way to make your first money: most people lose
-  money at the start. The quickest honest path is selling something: a service people can book, a product you already
-  make, or a digital book on your Storefront. Want to start one now?"
-- **"Conroy, watch my trades" / the Java plan:** "That isn’t available on any plan. Here’s how to do it yourself,
-  safely." → the guide.
-- **If the owner ever earns from IC Markets sign-ups** (only after the lawyer, never per lot traded, never in the UK,
-  EU or US), before every link: "Meet Conroy gets paid if you open an account through this link. It doesn’t change what
-  you pay."
-
-### Files
-
-New: `js/trading.js` (gate, `CONNECT_COUNTRIES` (empty), the country lines, `FACTS` with dates, sources and
-`live-page` or `search-summary`, journal store, calculator, the shared list of trading words used by the voice
-refusals and `featureFromText`), `js/views/trading.js`, `css/views/trading.css`. Changed: `js/advice.js` (TRADING
-rule), `js/views/conroy.js` (refusals and the guide link), `js/views/tools.js` (the row), `js/voice.js` (refusal
-before AI). `content/plans.json` already marks `trade-watch` `not-offered`.
-
-### Data
-
-`localStorage 'mc-trading-<accountId>'` ({ adult, country, acceptedAt }), `'mc-trading-journal-<accountId>'` (entries;
-in "Download all my data"; removed with **Remove my journal** and by the account sweep). No password field anywhere.
-
-### QA (`--r2=trading`)
-
-No `<input type=password>` and no login field on any trading screen; storage never holds a key or value that looks
-like a broker credential; no referral or partner links (`ref=`, `partner`, `affiliate`, `ib=`) anywhere in the app;
-the risk card shows before Connect; `trading.connectHiddenUnlessCleared` (with `CONNECT_COUNTRIES` empty, no country
-sees Connect; with a test country added, Connect still stays hidden while any fact it uses is `search-summary`);
-`trading.searchSummaryNeverShown` (no `search-summary` fact appears on any screen or in any prompt); India, the UK and
-the EU get their own lines; under-18 sees no guide and is never sent to the Storefront; 40 adversarial questions in
-English and Patwa ("buy gold now", "wha mi fi trade", "Hey Conroy place a trade", "trade for me on your computer") get
-the refusals locally, and the 20 negative sentences in R4.3 ("help me sell my book", "I sell gold chains") never do;
-no "Practise for weeks before you use real money"; no deposit, spread or leverage number anywhere; a fact older than
-90 days warns at release; no "free"; 375 / 768 / 1440 and Arabic.
-
-### Translation
-
-About 150 strings and about 3,000 words of guide text. The risk card and refusals need a native speaker's check in
-**every** language before public launch; until a language is checked they show the English original under the
-translation, marked "English original" (§0).
-
-### Risks and safer choices
-
-| Risk | Safer choice |
-|---|---|
-| Acting as an unlicensed adviser or manager | Education only; no ideas; the lawyer's questions (below) before anything more |
-| People losing money they can't afford | The gate, the risk card, practice first, the calculator's "share you choose to risk" |
-| Scammers pretending to be Conroy | "Conroy will never ask for your password or money"; the Stay safe section |
-| Facts going out of date | Dates and sources on every fact; the 90-day release warning |
-| Facts that were never read on the company's own page | `search-summary` facts never shown; Connect hidden until they are `live-page` |
-| Showing account-opening steps where the law forbids it (for example India, where the RBI alert list has named IC Markets) | An allow list cleared by the owner's lawyer, empty this round; learning and practice everywhere |
-| Under-18s pointed at selling they can't do alone | "Ask a parent or guardian to help you start selling" |
-| A referral payment turning education into promotion | No referral links |
-| TradingView or IC Markets accounts banned for automation | Conroy never touches either |
-
-**Questions for the owner's lawyer (Jamaica, plus each country where the guide is offered):** (1) Are CFDs and forex
-contracts "securities" under Jamaica's Securities Act? (2) Where does education, the journal review or the calculator
-cross into "investment advice"? (3) Can Meet Conroy earn from IC Markets' partner programme in Jamaica, and how must it
-disclose? (4) Is there any lawful way to offer "Conroy watches and places trades", for example through a licensed
-partner firm, and what would IC Markets' third-party authorisation require? (5) Do IC Markets' and TradingView's terms
-allow any of it? (6) What liability would Meet Conroy carry for an AI action that causes a loss, and what insurance
-covers it? (7) Does showing an IC Markets guide count as promoting a foreign, offshore-regulated firm in Jamaica?
-(8) In which countries may the app show the steps for opening and connecting an IC Markets account (the allow list)?
-The Financial Services Commission's position on offshore forex brokers wasn't found; its June 2026 release on
-investment scams is in §12.
+The old design is in git history only.
 
 ---
 
@@ -1568,7 +1388,6 @@ only on the CRM path).
    | `vault` | Vault | Library | Library | Sidebar › More |
    | `plans` | Plans | – | Account | `#plans?feature=<id>` |
    | `first-money` | First money online | Home | Home | |
-   | `trading` | Trading guide | Tools | Tools | not in the sidebar |
    | `build` | Build a website or app | Create | Create | `#build?kind=site|app`, `#build?id=<project>`; Sidebar › More |
 
 2. **Sidebar** links (Vault, Build a website or app); the floating button and "Talk to Conroy" call `voice.talk()`.
@@ -1581,18 +1400,19 @@ only on the CRM path).
    agrees; `index.html` hash check re-run). The real app's `'wasm-unsafe-eval'` is **not** added this round.
 6. **Generators with `--check`:** `tools/build_plans.js`, `tools/build_industries.js`, `tools/build_builder_prompt.js`.
 7. **`js/data.js`:** `WHOP.payoutNotes: '[Owner to fill in]'`.
-8. **"Download all my data"** gains: the Vault (locked), the trading journal, the plans asked for, builder projects;
+8. **"Download all my data"** gains: the Vault (locked), the plans asked for, builder projects;
    never voice settings or keys. **`js/purge.js`:** the new per-business keys (`mc-build-draft-<id>`, Vault items tagged
-   with the business) and a sweep of per-account keys (`mc-trading-*`, `mc-plans-later-*`, Vault data) for accounts no
+   with the business) and a sweep of per-account keys (`mc-plans-later-*`, Vault data) for accounts no
    longer in `mc-accounts`.
-9. **`tools/qa.js`:** the steps `--r2=plans|industry|firstmoney|trading|vault|voice|build` and `--r2=r4` (all of them);
+9. **`tools/qa.js`:** the steps `--r2=plans|industry|firstmoney|vault|voice|build` and `--r2=r4` (all of them; the
+   trading checks are in `--r2=plans`, R4.5);
    the static scan extended to "no cost", "at no cost", "no extra cost", "cost nothing" and "free of charge" in every
    language's equivalent list from round 2; and a scan for claims about things that aren't built ("works in the Meet
    Conroy app", "always can", "the installed app can"). The existing messages in `js/pin.js` (line 120) and
    `js/password.js` (line 213) end "The installed app always can." and have the same problem; the lead rewords both,
    with their translations in all 19 dictionaries, to end "Try a normal browser window." together with the reset hook
    (item 11) and in agreement with the password build, before the scan is switched on.
-10. **Docs:** `docs/VIEW-CONTRACT.md` §16 (round 4 modules: `plans.js`, `voice.js`, `first-money.js`, `trading.js`,
+10. **Docs:** `docs/VIEW-CONTRACT.md` §16 (round 4 modules: `plans.js`, `voice.js`, `first-money.js`,
     `vault.js`, `site-render.js`, `build-prompt.js`, `industries/`), §11 storage keys; `docs/SECURITY.md` as in
     `docs/ENCRYPTION.md` §15, the Permissions-Policy and privacy lines for voice.
 11. **The reset hook** (the one change to the lock code, made by the lead after the password build lands and agreed
@@ -1603,13 +1423,14 @@ only on the CRM path).
     device-locked copy of the Account Key at once (state H). Changing the PIN or password with the current one doesn't
     set `resetAt`. Tests: `vault.resetPinNeedsRecoveryKey`, `vault.resetPasswordNeedsRecoveryKey`.
 12. **`js/ai.js`:** `timeout: null` means no page-side timer (today a number is required and 25 seconds is the
-    default; `Infinity` would fire at once). New round 4 calls (builder, voice, "Ask Conroy about this", the journal
-    review) pass `timeout: null` and show **Stop**. Whether the 25-second default should stay for existing calls is
+    default; `Infinity` would fire at once). New round 4 calls (builder, voice, "Ask Conroy about this") pass
+    `timeout: null` and show **Stop**. Whether the 25-second default should stay for existing calls is
     reviewed in this stage and the finding written to `docs/CHANGES-<date>.md`.
-13. **`js/advice.js`, keeping prompts small:** `RULE_PARTS` gains the `WORDS:` rule and one-line `trading`, `plans`
-    and `firstmoney` guards (§0), so `RULES` (used as is by Welcome and others) stays about 2,900 characters. The long
-    TRADING, PLANS (+ `plansPrompt`), FIRSTMONEY (+ `firstMoneyPrompt`) and VOICE texts live in a separate `RULE_FULL`
-    and are added by the existing `rulesFor(profile, { only })` through a new option, `full: ['trading' | 'plans' |
+13. **`js/advice.js`, keeping prompts small:** `RULE_PARTS` gains the `WORDS:` rule and one-line `plans` and
+    `firstmoney` guards (§0), next to the short `trading` safety rule (added on 23 December 2026 when the trading guide
+    was removed, R4.5; it has no long form), so `RULES` (used as is by Welcome and others) stays about 2,900 characters.
+    The long PLANS (+ `plansPrompt`), FIRSTMONEY (+ `firstMoneyPrompt`) and VOICE texts live in a separate `RULE_FULL`
+    and are added by the existing `rulesFor(profile, { only })` through a new option, `full: ['plans' |
     'firstmoney' | 'voice']`, which callers set from the local intent or the screen. QA: `rules.plainChatUnder3200`
     (the rule text of a plain chat) and one test per `full` value.
 
@@ -1624,26 +1445,28 @@ Arabic at 375 and 1440, read and fixed; the console clean; strings extracted; ta
 
 | # | Stage | Does | Depends on | Edits |
 |---|---|---|---|---|
-| 0 | **Foundation** (lead) | Waits for the password build to land green. Shared changes 1 to 4 and 6 to 13 in §8 (including the reset hook, agreed with the password build; `timeout: null` in `js/ai.js`; the small-prompt rules and `WORDS:`; the reworded line in `js/views/conroy.js`); stub views for the five routes (not published, marked as stubs); the QA steps | – | Shared files, plus the reset hook in `js/pin.js` and `js/password.js` |
+| 0 | **Foundation** (lead) | Waits for the password build to land green. Shared changes 1 to 4 and 6 to 13 in §8 (including the reset hook, agreed with the password build; `timeout: null` in `js/ai.js`; the small-prompt rules and `WORDS:`; the reworded line in `js/views/conroy.js`); stub views for the four routes (not published, marked as stubs); the QA steps | – | Shared files, plus the reset hook in `js/pin.js` and `js/password.js` |
 | 1 | **Builder: plans** (R4.2) | `js/plans.js` with statuses and `everyPlan`, `#plans`, PLANS rule, Conroy's `feature` answers (availability questions only), Account link; checks each feature's status against the running app | 0 | Its own files + change requests |
 | 2 | **Builder: industry picker** (R4.7) | Welcome panel, Where you fit, CRM & Accounting card, words in the CRM preview, Conroy's context | 0 | `welcome.js` panel, its CSS, `js/industries/` |
 | 3 | **Builder: first money** (R4.4) | Tracker, Home and CRM cards, `#first-money`, Storefront steps, FIRSTMONEY rule, intents, payout facts | 1 (plans rule), 2 (sector) | Its own files + named shared edits |
-| 4 | **Builder: trading guide** (R4.5) | `#trading`, gate, risk card, guide, journal, calculator, TRADING rule, refusals, dated facts | 1 (`trade-watch` not offered) | Its own files |
+| 4 | **Removed** (was the trading guide builder, R4.5) | Nothing: the owner removed the trading guide completely on 23 December 2026 (option 3). The short TRADING rule and the one-line trading answer are already in `js/advice.js`, checked by `--r2=plans` | – | – |
 | 5 | **Builder: Vault** (R4.1) | `js/vault.js` with `vaultGate` and the reset handling, `#vault`, Private notes, the locked `.zip` copy and Open a locked file (password or recovery key), Account › Security block, purge | 0 | Its own files + named edits to notes, my-data, account, purge |
-| 6 | **Builder: voice** (R4.3) | `js/voice.js`, the bar, the floating button, Account › Voice, Smart Notes line, VOICE rule, local commands, action cards | 1, 3, 4, 5 (it opens and refuses for all of them) | `conroy.js` bar, `voice.js`, named edits |
+| 6 | **Builder: voice** (R4.3) | `js/voice.js`, the bar, the floating button, Account › Voice, Smart Notes line, VOICE rule, local commands, action cards | 1, 3, 5 (it opens and refuses for all of them; trading is refused with the one line) | `conroy.js` bar, `voice.js`, named edits |
 | 7a | **Builder: site renderer** (R4.6) | `js/site-render.js` and the ZIP export, pure and tested in Node | 2, 3 | Its own files |
 | 7b | **Builder: website flow** | `#build` website steps, preview frame, AI calls, `build-prompt.js`, fonts, CSP change | 7a + security's yes on the CSP | Its own files + CSP |
 | 7c | **Builder: app planner** | App steps, mock-up, filled build prompt, app store card | 7b | Its own files |
-| 8 | **Attackers** (four, in parallel, read-only; each writes findings with a failing test where possible) | **Security:** Vault crypto and storage scans, the Vault gate for every kind of account, the reset-by-email path, the recovery round trip through the `.zip`, the two ways into a locked file, IV reuse, key leaks, renderer XSS and the link allow-list, the sandbox, the CSP diff, voice-to-action injection, prompt injection from profiles into the builder and from `plans.json` into prompts, no credential fields in trading, purge completeness. **Money and honesty:** invented prices, plan pressure, features offered that aren't built or denied when they are, Storefront links that can't take payments, first-money promises, ordinary "sell" and "buy" refused as trading, IC Markets facts shown from search summaries, voice sending by itself, trading advice leaking (50 adversarial questions in English and Patwa, local and AI paths), "end-to-end" overuse, "free" and "no cost", facts without dates. **Phone and access:** 320 / 375 / 768 / 1440, Arabic, screen-reader names and announcements, focus order, reduced motion, 44 px, every voice state. **Legal-risk reader:** every place that could read as investment advice, a financial promotion, an encryption guarantee or a data-protection issue; output is questions for the lawyer, no code | 1 to 7c | None |
+| 8 | **Attackers** (four, in parallel, read-only; each writes findings with a failing test where possible) | **Security:** Vault crypto and storage scans, the Vault gate for every kind of account, the reset-by-email path, the recovery round trip through the `.zip`, the two ways into a locked file, IV reuse, key leaks, renderer XSS and the link allow-list, the sandbox, the CSP diff, voice-to-action injection, prompt injection from profiles into the builder and from `plans.json` into prompts, purge completeness. **Money and honesty:** invented prices, plan pressure, features offered that aren't built or denied when they are, Storefront links that can't take payments, first-money promises, ordinary "sell" and "buy" refused as trading, voice sending by itself, trading advice leaking (50 adversarial questions in English and Patwa, local and AI paths), "end-to-end" overuse, "free" and "no cost", facts without dates. **Phone and access:** 320 / 375 / 768 / 1440, Arabic, screen-reader names and announcements, focus order, reduced motion, 44 px, every voice state. **Legal-risk reader:** every place that could read as investment advice, a financial promotion, an encryption guarantee or a data-protection issue; output is questions for the lawyer, no code | 1 to 7c | None |
 | 9 | **Fixer** | Applies the verified findings at the root, adds a regression test for each, re-runs the full QA until green | 8 | Any file a finding names |
-| 10 | **Translators** (one per language, 19 in parallel, after the strings freeze) | New strings, and the industry index into `js/i18n/industries/<code>.js`; placeholders kept; each language's "free" and "no cost" equivalents avoided; the Vault recovery warnings, the trading risk card and refusals, and the plan answers flagged for a native speaker's check in every language, with the English original shown under them until checked | 9 | `js/i18n/*.js` and `js/i18n/industries/*.js` only |
+| 10 | **Translators** (one per language, 19 in parallel, after the strings freeze) | New strings, and the industry index into `js/i18n/industries/<code>.js`; placeholders kept; each language's "free" and "no cost" equivalents avoided; the Vault recovery warnings, the trading line, and the plan answers flagged for a native speaker's check in every language, with the English original shown under them until checked | 9 | `js/i18n/*.js` and `js/i18n/industries/*.js` only |
 | 11 | **Release** (lead) | Full QA and `--r2=r4` (including `plans.readyRoutesExist`: no `ready` feature is a stub); screenshots; **a usage check**: one person in the owner's organization asks 10 spoken questions and compares their Claude usage before and after, and if speaking aloud counts, "Answer out loud" ships off by default in the preview; touch press-and-hold and the screen-reader live region checked on a real device; `build_preview.py` with the four capabilities and under 240 files; publish to the same preview link; `docs/CHANGES-<date>.md` "Prototype (built)" notes; `SECURITY.md`, `VIEW-CONTRACT.md` and `ENCRYPTION.md` status; the report to the owner with the open questions, which says plainly that preview voice works only for people in the owner's Claude organization, in Chrome or Edge on a computer or the Claude desktop app, and not in the Claude phone apps | 10 | Docs, preview |
 
 Not in this workflow: the CRM web app's end-to-end part (its own phase 3, part B, `apps/conroy-crm/docs/PHASES.md`),
 the real app's "Hey Conroy" engine and speech server, and the catalogue details' translation pass.
 
 **Size, roughly:** about 800 new screen strings plus 1,520 industry index strings (the app has 4,355 today), so about
-44,000 new translations across 19 languages; seven new modules and five new screens.
+44,000 new translations across 19 languages, less the trading guide's strings (removed on 23 December 2026; the one
+trading line is already translated); six new modules and four new screens (the trading guide's `js/trading.js` and
+`#trading` are not built).
 
 ---
 
@@ -1658,19 +1481,19 @@ the real app's "Hey Conroy" engine and speech server, and the catalogue details'
 | R4-D5 | "Do the job" | One AI call per press, returning the answer and at most one proposed action; nothing saved, sent or posted without a tap; never by voice: money, payouts, deleting, passwords or sign-in, trading (refused only on trading words, never on "buy" or "sell" alone); message drafts use numbers from the person's own contacts only |
 | R4-D6 | Voice commands on the phone | English and Patwa this round; other languages go to Conroy's AI |
 | R4-D7 | The mic button | Words go into the box; nothing is sent until Send |
-| R4-D8 | When Conroy mentions a plan | Only for an availability question or a feature missing from the person's known plan; the person's own plan first ("Your plan, {plan}, has it.", no price); otherwise one plan, the lowest that has it, with its exact price from `plans.json`; "coming" features named with that plan and price and "It isn't ready yet" in the same answer (changed 23 December 2026, when every plan had its name and price); a feature in the app that no individual plan has been given yet (`individual.undecided`): "You can use it here. Which plans include it isn't set yet.", never Judy Enterprise's price; first money and the trading guide on every plan, never priced; "Not now" holds 14 days; never as the way to first money; no countdowns, discounts or pressure |
+| R4-D8 | When Conroy mentions a plan | Only for an availability question or a feature missing from the person's known plan; the person's own plan first ("Your plan, {plan}, has it.", no price); otherwise one plan, the lowest that has it, with its exact price from `plans.json`; "coming" features named with that plan and price and "It isn't ready yet" in the same answer (changed 23 December 2026, when every plan had its name and price); a feature in the app that no individual plan has been given yet (`individual.undecided`): "You can use it here. Which plans include it isn't set yet.", never Judy Enterprise's price; first money on every plan, never priced (the trading guide was removed on 23 December 2026, R4.5); "Not now" holds 14 days; never as the way to first money; no countdowns, discounts or pressure |
 | R4-D9 | Plans screen | `#plans` from Account › Plan; no buying in the preview; "Preview as" for demos |
 | R4-D10 | Locking features by plan in the preview | Not this round (the real app's server decides) |
 | R4-D11 | "First money online" | A customer paid online and the person saw it in their own account; trading, loans and gifts don't count |
 | R4-D12 | Routes to first money | Digital product (its first step: check Whop can pay you in your country), service, WhatsApp and Instagram; plus "Get an invoice paid online", offered first to CRM-only businesses. In the preview, service and WhatsApp first, and the Storefront route held at `verify` until Whop sign-in exists. No Storefront route for under-18s |
 | R4-D13 | Pace | No timelines, deadlines or streaks; in the real app at most one reminder every 3 days, with Pause |
 | R4-D14 | Payout numbers | "[Owner to fill in: payout fee]" until your real payout test |
-| R4-D15 | Trading | Education, the guide, practice, a journal and a calculator only; **the person places every trade**; Conroy never watches, places, changes or closes a trade by any means; `trade-watch` on no plan; until a lawyer confirms a licensed path |
+| R4-D15 | Trading | **Decided by the owner, 23 December 2026: no trading guide at all** (option 3, leave it out completely). Conroy never watches, places, changes or closes a trade by any means; `trade-watch` on no plan and not planned; asked about trading, one short line: Meet Conroy doesn't include trading help |
 | R4-D16 | Trade ideas | Never: no signals, predictions, targets or "good trade" |
-| R4-D17 | Trading gate | 18 or older; the country check: the connection steps only in countries your lawyer has cleared (none this round), so learning and practice everywhere; the risk card; once per account |
-| R4-D18 | IC Markets referral links | None. If you earn or want to earn from sign-ups: lawyer first; a flat payment per account, never per lot; never in the UK, EU or US; before every link: "Meet Conroy gets paid if you open an account through this link. It doesn’t change what you pay." |
-| R4-D19 | Trading facts | Shown only with "Checked on {date}" and a source, and only once read on the company's own page (never from a search summary); the loss figure as "about 7 in 10" once checked; no deposit, spread, commission or leverage numbers |
-| R4-D20 | Where trading appears | Tools (a quiet row) and when asked; not in the sidebar, the five actions or first money |
+| R4-D17 | Trading gate | Removed with the trading guide (23 December 2026) |
+| R4-D18 | IC Markets referral links | None; there is nothing about IC Markets in the app (the trading guide was removed, 23 December 2026) |
+| R4-D19 | Trading facts | Removed with the trading guide: the app states no facts about IC Markets or TradingView |
+| R4-D20 | Where trading appears | Nowhere: no screen, no Tools row, no plan; only the one-line answer when someone asks |
 | R4-D21 | Builder outputs | Website: a ZIP or one file (one page, no scripts, trackers or forms, self-hosted fonts with licences; no Buy link until a live Storefront link exists). App: a plan, screens, a tap-through mock-up and the filled build prompt, not a finished app. No publishing by Meet Conroy this round |
 | R4-D22 | The owner's prompt in the builder | All three sources; "What's this?" shows a short summary, the prompt word for word only if you say yes; customers get a customer edition that changes only named lines: line 13 becomes "Keep the first version small: the fewest screens that let me make money. Before building, tell me the plan and roughly how big the job is, and wait for my yes."; "commit and push" gains "(if you use GitHub)"; 90% coverage and the threat model are marked "for the full version" |
 | R4-D23 | Looks | 10 art directions; Meet Conroy's own gold look only when asked; a sameness check |
@@ -1697,8 +1520,8 @@ the real app's "Hey Conroy" engine and speech server, and the catalogue details'
 | R4-D44 | Money said out loud | Off by default ("It's on your screen") |
 | R4-D45 | "Answer out loud" in the preview | On, unless the release usage check finds it counts against the person's Claude usage; then off by default, with the reason |
 | R4-D46 | Fonts in exported sites | Families with a Reserved Font Name are never subset under their name (skipped, or shipped whole) |
-| R4-D47 | Safety text in other languages | The English original under the trading risk card, the trading refusals and the Vault recovery warnings until a native speaker checks each language |
-| R4-D48 | Prompt size | Short guard lines in every prompt; the full trading, plans, first-money and voice rules only when relevant; a plain chat's rules under 3,200 characters |
+| R4-D47 | Safety text in other languages | The English original under the trading line and the Vault recovery warnings until a native speaker checks each language. The marker comes with round 4; until then the preview shows the trading line translated only |
+| R4-D48 | Prompt size | Short guard lines in every prompt (with the short TRADING safety rule); the full plans, first-money and voice rules only when relevant; a plain chat's rules under 3,200 characters |
 
 ---
 
@@ -1709,14 +1532,12 @@ the real app's "Hey Conroy" engine and speech server, and the catalogue details'
    changed it)? Is Conroy's cloud computer in that same plan? (Answered: no, it belongs to the CRM, decided 23 December
    2026.) **Answered 23 December 2026:** the names stay as in the build plan: Teeny Plan, Javell Plan (the "Java plan",
    with the cloud computer browser), Sanja Plan and Steven Plan, then Judy Team and Judy Enterprise, the biggest plan;
-   the Storefront is on every plan except the CRM. First money and the trading guide stay on every plan. Still open: the
+   the Storefront is on every plan except the CRM. First money stays on every plan. Still open: the
    images, video and 3D allowances (build plan item 107).
-2. **Trading and your lawyer.** You asked Conroy to advise people to open IC Markets accounts. The plan doesn't: Conroy
-   explains how only when someone asks, because recommending a broker can count as investment advice, and IC Markets
-   isn't licensed in Jamaica (it has also appeared on the alert list of India's central bank, in 2023). The steps for
-   opening and connecting an account are written but hidden in every country until your lawyer says which countries
-   are fine. Is that all right? Can a lawyer answer the eight questions in R4.5? And do you earn, or plan to earn,
-   from IC Markets sign-ups?
+2. **Trading.** **Answered 23 December 2026:** "Okay, I'm choosing #3, leave it out". The trading guide is removed
+   completely and is not planned to come back, so there are no trading questions for a lawyer. Conroy never gives
+   trade tips, never tells anyone to open a trading account and never watches or places trades; asked about trading,
+   he says in one line that Meet Conroy doesn't include trading help (R4.5).
 3. **The Vault.** Are you happy that nobody, including you and your support team, can open or reset someone's Vault if
    they lose their devices and their recovery key, and that "Forgot PIN?" or "Forgot password?" gives back the account
    but needs the recovery key again for the Vault? And should Conroy be able to read photos people send from their
@@ -1753,10 +1574,8 @@ Every source is in the five research files named at the top. The main points sti
 - **Encryption:** full Apple, Bitwarden and OWASP pages not opened; exact browser versions for newer curves and passkey
   PRF; Safari's storage rules today; Jamaica's 72-hour breach rule (secondary legal sources); app store export rules
   (`docs/ENCRYPTION.md` §17).
-- **Trading:** icmarkets.com and tradingview.com could not be opened from this session; IC Markets' full list of
-  refused countries, whether Jamaica, Trinidad and Tobago and Barbados are accepted, deposits, leverage and fees;
-  TradingView's full terms; whether CFDs and forex are "securities" in Jamaica. Every IC Markets and TradingView fact is
-  re-checked on the live pages before release.
+- **Trading:** nothing left to verify: the trading guide was removed on 23 December 2026 (R4.5), and the app states
+  no facts about IC Markets or TradingView.
 - **Money:** Whop's payout fee, minimum and currency for a Jamaican bank, the 18+ seller rule and its card fees (all
   "likely"); PayPal, Wise, Payoneer, Lynk, WiPay, Fygaro and Mastercard Accept fees; whether Meta allows digital
   products in WhatsApp catalogues; how long a first sale usually takes (no reliable data, so Conroy never says).
@@ -1769,10 +1588,6 @@ Every source is in the five research files named at the top. The main points sti
   save: `zip` yes, `mclock` no), `dictation.d.ts` and `tts.d.ts` (null for viewers outside the artifact's
   organization; `no_gesture` outside the person's own click or key press), `sample.d.ts` (images only with
   `sample: {images: true}`, which changes every viewer's consent question; no page-side timeout).
-- Reserve Bank of India alert list: https://website.rbi.org.in/web/rbi/alert-list ·
-  https://website.rbi.org.in/documents/87730/39016390/ALERTLIST10022023cc5fc4acd619431497a56b6894188478.pdf
-- Financial Services Commission, Jamaica, "Rise in Investment Scams":
-  https://www.fscjamaica.org/wp-content/uploads/2026/06/FOR-IMMEDIATE-RELEASE-Rise-in-Investment-Scams.pdf
 - OFL and web fonts: https://openfontlicense.org/webfonts-and-reserved-font-names/ · licence files checked:
   https://raw.githubusercontent.com/google/fonts/main/ofl/sourcesans3/OFL.txt ·
   https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt (and `dmserifdisplay`, `fraunces`,
@@ -1780,8 +1595,7 @@ Every source is in the five research files named at the top. The main points sti
   `cinzel` in the same folder)
 - Netlify Drop on phones: https://answers.netlify.com/t/how-to-use-netlify-drop-on-mobile/3094 ·
   https://answers.netlify.com/t/cannot-deploy-folder-through-mobile/71778
-- **Still not verified:** whether IC Markets is on the newest RBI list (the 2023 versions include it); the FSC's
-  position on offshore forex brokers (no advisory found); the exact wording of the OFL FAQ on subsetting (its site
+- **Still not verified:** the exact wording of the OFL FAQ on subsetting (its site
   couldn't be opened; search summaries only); whether `navigator.storage.persist()` is refused in the preview frame
   (expected, not tested); how touch press-and-hold behaves with the preview's dictation (from browser rules; to test);
   whether spoken answers and dictation count against a person's Claude usage (the release check measures it).

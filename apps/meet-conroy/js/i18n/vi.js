@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (bản thử nghiệm)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy không có gói nào tên như vậy, nên mình sẽ không đoán giá.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy không hỗ trợ giao dịch tài chính, và mình không bao giờ bảo ai mua hay bán trên thị trường tài chính.",
  "Meet Conroy fee": "Phí Meet Conroy",
  "Meet Conroy fee ({0})": "Phí Meet Conroy ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy không bao giờ thấy hay giữ giấy tờ tùy thân, thẻ hay thông tin ngân hàng của bạn. Whop và các đối tác bảo vệ và mã hóa chúng.",

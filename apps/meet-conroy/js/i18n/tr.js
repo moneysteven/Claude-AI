@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (prototip)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy’da bu adda bir plan yok, bu yüzden fiyat tahmin etmeyeceğim.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy’da trading yardımı yok ve kimseye finans piyasalarında alım satım yapmasını asla söylemem.",
  "Meet Conroy fee": "Meet Conroy ücreti",
  "Meet Conroy fee ({0})": "Meet Conroy ücreti ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy kimliğini, kartını ya da banka bilgilerini asla görmez ve saklamaz. Whop ve iş ortakları bunları korur ve şifreler.",

@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (ẹ̀yà ìdánwò)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy kò ní ètò kankan tí ó ń jẹ́ orúkọ yẹn, nítorí náà mi ò ní fojú díwọ̀n iye owó.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy kò ní ìrànlọ́wọ́ fún trading, mi ò sì ní sọ fún ẹnikẹ́ni láé pé kí ó rà tàbí tà ní ọjà ìṣúná.",
  "Meet Conroy fee": "Owó iṣẹ́ Meet Conroy",
  "Meet Conroy fee ({0})": "Owó iṣẹ́ Meet Conroy ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy kì í rí tàbí tọ́jú ìdánimọ̀, káàdì tàbí àlàyé báńkì yín láé. Whop àti àwọn alábàáṣiṣẹ́pọ̀ rẹ̀ ń dáàbò bò wọ́n, wọ́n sì ti fi ọ̀rọ̀ àṣírí pa wọ́n mọ́.",

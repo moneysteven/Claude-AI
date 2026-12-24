@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy(프로토타입)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy에는 그런 이름의 요금제가 없어서 가격을 짐작하지 않을게요.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy에는 트레이딩 도움이 포함되어 있지 않고, 저는 누구에게도 금융 시장에서 사거나 팔라고 하지 않아요.",
  "Meet Conroy fee": "Meet Conroy 수수료",
  "Meet Conroy fee ({0})": "Meet Conroy 수수료({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy는 신분증, 카드, 은행 정보를 보거나 보관하지 않아요. Whop과 그 파트너가 암호화해서 보호해요.",

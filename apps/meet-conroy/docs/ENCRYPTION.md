@@ -100,7 +100,6 @@ words **"end-to-end" appear only on the locked features** and on the security pa
 | Account email, plan, sign-in records | Needed to sign in, bill and send reset codes |
 | Two-step secrets, recovery codes, QuickBooks tokens (CRM) | The server must use them, so they stay sealed with server keys (T9, T11, T36): the right tool for that job |
 | QR contents, including a guest Wi-Fi password | Already kept on the phone only and never synced (`SECURITY.md` 1.3) |
-| The trading journal (round 4) | Kept on the device only in the prototype; if it is ever synced, it is a candidate for the Vault |
 
 ---
 
@@ -481,7 +480,7 @@ item's name or a message's text.
 |---|---|---|
 | **Permanent loss**: phone and recovery key both lost, and with them the business papers | Small owners with no IT help | Recovery key compulsory; a second way in encouraged; "Test your recovery key" every 90 days; a locked download offered after set-up; said before set-up that we can't recover it. Never lock records the business relies on every day |
 | **A false sense of safety** from "end-to-end" on things that aren't | Everyone | The phrase appears only on the four locked features; the security page lists what is not locked |
-| **Logins kept for someone else to use** | Owner and staff | Vault logins are for the person's own reference. **Bank, broker (IC Markets, TradingView) and tax logins are never kept for Conroy, the AI browser or the cloud computer to use**, locked or not (round 4 R4.5) |
+| **Logins kept for someone else to use** | Owner and staff | Vault logins are for the person's own reference. **Bank, broker (for example IC Markets or TradingView) and tax logins are never kept for Conroy, the AI browser or the cloud computer to use**, locked or not: Conroy never watches or places trades for anyone (the safety rule kept when the owner removed the trading guide on 23 December 2026, round 4 R4.5) |
 | **Staff turnover**: a removed member saw shared logins | Businesses | Key rotation plus the "change these passwords" list (9.3) |
 | **Customers' ID copies** in a Business Vault | The business's customers; the business's legal duties | Keep only what's needed, with keep-until dates; delete on request. Jamaica's Data Protection Act asks for appropriate security and, per secondary legal sources, breach reports to the Information Commissioner within 72 hours (owner to confirm with a lawyer) |
 | **Laws that limit end-to-end encryption** | The business and the owner's company | Apple withdrew Advanced Data Protection for UK users in 2025 after a government order, and the case is still in court. Get legal advice in each country before advertising it. Design so new Vault set-ups can be switched off in one country without destroying existing locked data |

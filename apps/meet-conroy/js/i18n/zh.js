@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy（原型）",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy 没有叫这个名字的套餐，所以我不会乱猜价格。",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy 不提供交易方面的帮助，我也从不叫任何人在金融市场上买入或卖出。",
  "Meet Conroy fee": "Meet Conroy 费用",
  "Meet Conroy fee ({0})": "Meet Conroy 费用（{0}）",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy 从不查看或保存你的证件、卡片或银行信息。Whop 及其合作伙伴会加密保护它们。",

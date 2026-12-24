@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (نموذج أولي)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "ليس لدى Meet Conroy خطة بهذا الاسم، لذلك لن أخمّن سعرًا.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "لا يتضمن Meet Conroy مساعدة في التداول، ولا أطلب من أحد أبدًا أن يشتري أو يبيع في الأسواق المالية.",
  "Meet Conroy fee": "رسوم Meet Conroy",
  "Meet Conroy fee ({0})": "رسوم Meet Conroy ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy لا يرى ولا يحتفظ أبدًا بهويتك أو بطاقتك أو بياناتك المصرفية. Whop وشركاؤه يحمونها ويشفّرونها.",

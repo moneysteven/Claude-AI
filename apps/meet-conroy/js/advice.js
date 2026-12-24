@@ -6,8 +6,9 @@
 //                                    register when the money comes, country-aware (not a lawyer), plans and prices, and a
 //                                    website only ever as "a modern website" (docs/CHANGES-2026-12-17.md item 6)
 //   RULE_PARTS                     → the same, one entry per rule { capital, sales, ask, honesty, register, country, portals,
-//                                    plans, website } (portals: on tax and government websites the person signs in and presses
-//                                    Submit, never Conroy; pricing paper 2.3)
+//                                    plans, trading, website } (portals: on tax and government websites the person signs in and
+//                                    presses Submit, never Conroy; pricing paper 2.3; trading: Meet Conroy doesn't include
+//                                    trading help, and Conroy never gives trade tips or trades for anyone: the owner, 23 December 2026)
 //   countryContext(code?)          → one short paragraph for a prompt: the person's country, its registry, tax office and
 //                                    sales-tax name (from js/country.js countryInfo), or "the app doesn't know, ask …"
 //   rulesFor(profile?, { only })   → RULES (or only some parts) + countryContext for that business + what Conroy knows
@@ -107,6 +108,9 @@ export const RULE_PARTS = Object.freeze({
   // content/plans.json (js/plans.js INDIVIDUAL_FACT; the owner's answers of 23 December 2026); Judy Team's seats from the
   // build plan's section 5.2 (js/plans.js TEAM_FACT, filled in on 23 December 2026)
   plans: `PLANS: ${CRM_FACT}. ${ENTERPRISE_FACT}. ${plans.INDIVIDUAL_FACT}. ${plans.TEAM_FACT ? `${plans.TEAM_FACT}. ` : ''}Never make up any other Meet Conroy plan price or usage number. Never say or suggest that the cloud computer, its hours, client company folders or single sign-on can be used today. On a Storefront and with payment links the Meet Conroy seller fee is ${WHOP.feePct}% of each sale and the smallest product price is US$${WHOP.minPriceUSD}. Whop's own processing fee comes off each payment as well: ${WHOP.processingFee}. Whop sets that fee and can change it. When you work out what a seller receives, take off only the Meet Conroy fee and say it is before Whop's processing fee.`,
+  // the owner, 23 December 2026 ("Okay, I'm choosing #3, leave it out"): the trading guide is removed completely and is
+  // on no plan; the safety rule stays, on every route (planFeatureAsk / tradingAsk answer the same offline)
+  trading: 'TRADING: Meet Conroy doesn\'t include trading help. When someone asks about trading on a market (forex, CFDs, stocks, crypto, IC Markets, TradingView and the like), say in one short line that Meet Conroy doesn\'t include trading help, with no link and no plan. Never give trade tips, signals or predictions, never tell anyone to open a trading account or to buy or sell on the financial markets, and never watch or place trades for anyone, by any means (chat, voice, the browser or the cloud computer). Ordinary business words are not this: a business trading under a name, trading hours, a trade licence, a trader at the market.',
   // the owner, 17 December 2026: the website method stays on the server, renamed and never shown
   website: 'WEBSITE: When they want a website, say you\'ll build them a modern website. Never name, describe or show the method, a skill, a template, a tool or a prompt behind it, and never say how it is made.',
 });
@@ -688,7 +692,9 @@ export function planPriceAnswer(profile = business.active(), bill = null, which 
  * (as said), people the same with the owner counted (for the CRM), price true for a price question, topic 'storage'
  * for "How much storage does Judy Team have?": an amount, not a price) | { kind: 'team', n, people } ("Which plan is
  * for my team?", "Can my staff each have Conroy?") | { kind: 'team-vs-enterprise', n } ("Judy Team or Judy
- * Enterprise?", "Compare Judy Team and Judy Enterprise", "Can a Judy Team seat be on a Judy Enterprise bill?") | null.
+ * Enterprise?", "Compare Judy Team and Judy Enterprise", "Can a Judy Team seat be on a Judy Enterprise bill?") |
+ * { kind: 'trading' } (tradingAsk below: a clear question about trading on a market, a plan question or not: "Is the
+ * trading guide on all the plans?", "Does Meet Conroy help with forex trading?", "Which plan has IC Markets?") | null.
  * Only a question about which plan has something: "How much is the CRM?" stays a price question (adviceIntent) and
  * "Open my Storefront" is not a plan question. A plain price question naming both Judy Team and Judy Enterprise stays
  * the price answer. text: the message, any case.
@@ -697,6 +703,9 @@ export function planFeatureAsk(text = '') {
   // the app's own question, in the person's language ("Ask Conroy" on a CRM-only business's #store screen sends
   // t('Which plan has the Storefront?'): review W-01), before the English and Patois words below
   if (sameWords(text, t('Which plan has the Storefront?'))) return { kind: 'feature', id: 'storefront' };
+  // trading on a market, first: the trading guide is removed completely (the owner, 23 December 2026, option 3), so no
+  // plan has it and no feature word ("guide" is Show me once's) may answer for it
+  if (tradingAsk(text)) return { kind: 'trading' };
   const tx = ` ${String(text).toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ')} `;
   if (/\b(?:biggest|largest|highest|top|most complete)\s+(?:meet conroy\s+)?plan\b|\bplan\s+(?:with|that has)\s+(?:everything|every feature|all (?:the )?features)\b/.test(tx)) return { kind: 'biggest' };
   // Judy Team by name (filled in from the build plan's section 5.2 on 23 December 2026), with the feature it names and
@@ -723,7 +732,7 @@ export function planFeatureAsk(text = '') {
   // the plans themselves ("What plans are there?", "How much are the plans?", "Show me all the plans"): every plan,
   // smallest first (release check of the owner's answers, 23 December 2026). Someone's own plans for the day or the
   // week, a business, sales or 7-day plan, and plans "for my business" are not this question. A feature named with it
-  // ("Is the trading guide on all the plans?") stays the feature question.
+  // ("Is the Storefront on all the plans?") stays the feature question.
   const list = PLAN_LIST_ASK.test(tx) && !NOT_PLAN_LIST.test(tx);
   const id = asks.test(tx) || list ? plans.featureFromText(tx) : null;
   if (id) return { kind: 'feature', id };
@@ -761,6 +770,107 @@ const TEAM_ASK = new RegExp([
 const NOT_TEAM = /\b(?:crm|enterprise)\b|\b(?:this|next) (?:week|weekend|month)\b|\b(?:today|tomorrow|tonight)\b|\b(?:sales|marketing|business|content|posting|7-day|seven-day|training|work|shift|meal) plans?\b|\bmeeting\b/;
 const NOT_PLAN_LIST = /\b(?:my|our|business|sales|marketing|7-day|seven-day|weekly|daily|content|posting|payment)\s+plans\b|\bplans\s+(?:for|to)\s+(?:today|tonight|tomorrow|this|next|my|our|the (?:week|weekend|day|month))\b/;
 
+/**
+ * Is the message a clear question about trading on a market? (The owner, 23 December 2026: "Okay, I'm choosing #3,
+ * leave it out": the trading guide is removed completely and is on no plan; the safety rule stays.) True for the
+ * market words (forex, CFDs, IC Markets, TradingView, MetaTrader), a trading guide, journal, course, signals or bot,
+ * learning to trade, day, stock or crypto trading, trading stocks or crypto, buying or selling stocks or crypto, opening
+ * a trading account, watching or placing my or the trades, taking or closing trades with a market word (forex, stocks,
+ * a broker …), Conroy, My Employee, the browser, the cloud computer, a bot or a plan trading ("Which plan lets My
+ * Employee trade on the browser?", "Can I use the cloud computer to trade?", "Is trading included in Javell Plan?"),
+ * the trade-watch words (content/plans.json) with Conroy, the app or a plan in the question, and "trading" alone as what
+ * a plan, Conroy or Meet Conroy has, does or helps with ("Which plan has trading?"). Never an ordinary business use
+ * (review T1, 23 December 2026): "trading as MeetConroy", trading hours (Boxing Day or Christmas Day ones too), "closed
+ * for trading", "my shop is trading well", a market day trader, Christmas trading tips for a shop, taking trades (trade-
+ * ins), the trades on a building site, "a fair trade for me", stocks of fabric, an online broker business, a trade
+ * licence or name, Trades and repairs. text: the message, any case. planFeatureAsk returns { kind: 'trading' } for it,
+ * and planFeatureAnswer says tradingLine(): one short line, no plan, no price, no link.
+ */
+export function tradingAsk(text = '') {
+  const tx = ` ${String(text).toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ')} `;
+  if (TRADING_ASK.test(tx) || TRADING_DOER.test(tx)) return true;
+  // taking, making or closing trades: a market word in the message, or Conroy, the app or "you" doing it for them
+  // ("Can you close my trades on gold and forex?"), never a car dealer's trade-ins or the trades on a building site
+  if (TRADE_HANDLE.test(tx) && (MARKET_WORD.test(tx) || (/\b(?:for|fi)\s+(?:me|mi|us)\b/.test(tx) && (DOER.test(tx) || /\b(?:you|unu|yuh)\b/.test(tx))))) return true;
+  if (TRADING_NOUN.test(tx) && OFFER_ASK.test(tx)) return true;
+  // the trade-watch words (content/plans.json) only with Conroy, My Employee, the browser or computer, a bot, a plan or
+  // the app in the question, as before; "a fair trade for me" is a deal, not a trade on a market
+  const rest = tx.replace(TRADE_DEAL, ' ');
+  return TRADE_WATCH.test(rest) && (DOER.test(rest) || OFFER_ASK.test(rest));
+}
+// the trade-watch words from content/plans.json ("watch my trades", "place trades", "trade fi mi"), plurals too, found
+// even when a longer feature word is in the same message ("place trades for me on the cloud computer")
+const TRADE_WATCH = new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${((plans.featureById('trade-watch') || {}).words || ['watch my trades']).map(w => String(w).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?:e?s)?(?=$|[^\\p{L}\\p{N}])`, 'u');
+// what follows "trade" or "trading" in an ordinary business message: the hours, a show, a licence, the business itself,
+// a time, a place ("trading as …", "trading hours", "trading on Boxing Day", "trade at the market", "trade show")
+const BIZ_AFTER = String.raw`(?:as|at|well|badly|slowly|strongly|again|normally|online|locally|internationally|overseas|abroad|from|since|until|till|through|during|over|today|tomorrow|tonight|this|next|daily|hours?|times?|days?|weeks?|weekends?|seasons?|periods?|shows?|fairs?|expos?|events?|licen[cs]es?|permits?|names?|standards?|business(?:es)?|compan(?:y|ies)|estates?|posts?|cards?|accounts?|customers?|clients?|buyers?|suppliers?|prices?|pricing|discounts?|counters?|terms|credit|enquir(?:y|ies)|inquir(?:y|ies)|orders?|unions?|schools?|colleges?|qualifications?|skills?|marks?|secrets?|deals?|partners?|agreements?|routes?|stalls?|pitch(?:es)?|stands?|booths?|sites?|websites?|portals?|magazines?|press|associations?|bod(?:y|ies)|directory|directories|publications?|people|persons?|workers?|apprentic\w*|premises|floors?|history|figures|results|reports?|updates?|news|notices?|announcements?|statements?|conditions|performance|outlook|losses|loss|margins?|summar(?:y|ies)|stock|goods|items|products|questions?|year|month|and profit|profit|with\s+(?:customers?|clients?|suppliers?|businesses|other|local|overseas|china|europe|the (?:us|uk|eu|caribbean))|on (?:boxing|christmas|new year|good friday|easter|sundays?|saturdays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|public|bank|the (?:day|weekend|holiday))|\d)\b`;
+// …and after "trade" only: a trade-in, trade up or off, trade places, ideas, stories or shifts, "trade in" (a car, old
+// phones; not "trade in gold" or "trade in crypto")
+const TRADE_ONLY_AFTER = String.raw`(?:ins?\b(?!\s+(?:the\s+)?(?:gold|silver|oil|commodit\w*|metals|stocks|shares|crypto\w*|bitcoin|forex|fx|currenc\w*|futures|options|indices|(?:stock|financial|forex|crypto) markets?)\b)|up|off|offs|places|stories|favou?rs?|blows|insults|shifts|notes|recipes|tips|ideas)\b`;
+// "trade" as a noun (a trade, my trade, fair trade, the building trade) or what a business does (we trade, still
+// trading, open and trading, Christmas trading): never the asked-for action
+const TRADE_NOUN_BEFORE = String.raw`(?<!\b(?:a|an|the|my|our|your|his|her|their|its|this|that|each|every|any|which|what|fair|good|bad|great|decent|even|skilled|own|new|old|same|whole|retail|wholesale|global|international|world|foreign|export|import|building|construction|tourist|tourism|holiday|christmas|xmas|festive|seasonal|summer|winter|passing|evening|lunchtime|weekend|local|street|market|for|in|we|we're|we are|we'll be|we will be|they|they're|they are|still|now|back|currently|open|opened|reopen|reopened|closed|shut|start|started|starting|stop|stopped|ceased|resume|resumed|keep|kept|continue|continued|been)\s)`;
+// …or after a or my and one more word (my plumbing trade, the building trade, a good trade), unless that word is the one
+// doing it (my employee, the bot, the browser)
+const TRADE_NOUN_BEFORE2 = String.raw`(?<!\b(?:a|an|the|my|our|your|his|her|their|this|that)\s+(?!(?:employee|bot|browser|computer|conroy|plan|app|team)\s)[a-z'-]+\s)`;
+const TRADING_BIZ_BEFORE = String.raw`(?<!\b(?:our|their|its|retail|wholesale|street|market|local|weekend|evening|christmas|xmas|holiday|festive|seasonal|summer|winter|easter|sunday|saturday|good|strong|busy|quiet|slow|normal|late|early|we|we're|we are|we'll be|we will be|we've been|they|they're|they are|still|now|back|currently|ceased|stopped|start|started|starting|resume|resumed|keep|kept|continue|continued|been|(?:open|opened|reopen|reopened|reopening|closed|shut)(?:\s+(?:and|for))?)\s)`;
+const TRADE_V = String.raw`${TRADE_NOUN_BEFORE}${TRADE_NOUN_BEFORE2}\btrade\b(?![-'])(?!\s+(?:${BIZ_AFTER}|${TRADE_ONLY_AFTER}))`;
+const TRADING_V = String.raw`${TRADING_BIZ_BEFORE}\btrading\b(?!-)(?!\s+${BIZ_AFTER})`;
+// Conroy, My Employee, the browser, the (cloud) computer, a bot, the app or a plan in the message (the trade-watch
+// fallback and taking trades "for me")
+const DOER = /\b(?:conroy|meet conroy|my employee|employee|browser|cloud computer|(?:the|your|conroy's|a) computer|bots?|the app|this app|(?:which|what|wich|wah|any|every|each|your|javell|java|teeny|teenie|sanja|saundra|steven|cheapest|smallest|biggest|best)\s+plans?|(?:my|the|this)\s+plan\s+(?:let|lets|allow|allows|include|includes|has|have|get|gets|come with|comes with|cover|covers|offer|offers|do|does)|judy team|judy enterprise)\b/;
+// trading as what Conroy, My Employee, the browser, the cloud computer, a bot or a plan would do (review T2: "Which plan
+// lets My Employee trade on the browser?", "Can my employee trade gold for me on the browser?", "Can I use the cloud
+// computer to trade?"), or trading on, with or in them ("Is trading included in Javell Plan?")
+const TRADING_DOER = new RegExp([
+  String.raw`${DOER.source}[^.?!]{0,40}(?:${TRADE_V}|${TRADING_V})`,
+  String.raw`(?:${TRADE_V}|${TRADING_V})[^.?!]{0,30}\b(?:on|with|in|into|for|by|through|using|from|via)\s+(?:the\s+|my\s+|your\s+|any\s+|every\s+|each\s+|a\s+|which\s+|conroy's\s+|meet\s+)?(?:browser|cloud computer|computer|(?:javell|java|teeny|teenie|sanja|saundra|steven)\s+plan|plans?|judy team|judy enterprise|my employee|conroy|bots?)\b`,
+  String.raw`\bdo\s+(?:my|the|all my|all the)\s+trading\b(?!\s+${BIZ_AFTER})`,
+].join('|'));
+// a holiday, a market or a time before "day trading" (Boxing Day trading hours, a market day trader): not day trading
+const DAY_BEFORE = String.raw`(?<!\b(?:boxing|christmas|xmas|year's|years|market|independence|emancipation|labour|labor|easter|heroes|national|public|bank holiday|holiday|mother's|mothers|father's|fathers|valentine's|valentines|patrick's|thanksgiving|memorial|veterans|presidents'?|juneteenth|discovery|heritage|victoria|australia|canada|anzac|polling|election|race|sports|fair|show|open|opening|closing|trading|last|first|one|every|each|full|half|that|this|which|what|same|next|whole|busy|quiet|slow|big|biggest|black friday|cyber|workers'?|may|family|youth|world)\s)`;
+// …and after it: the hours, a pitch or stall, or at the market (market day traders pay for a pitch by the day)
+const DAY_AFTER = String.raw`(?!\s+(?:hours?|times?|shows?|fairs?|licen[cs]es?|permits?|pitch(?:es)?|stalls?|spots?|places?|spaces?|fees?|rates?|tables?|areas?|starts?|begins?|ends?|welcome|wanted|is\s+(?:slow|busy|quiet|good|great|strong|over|done))\b|\s+(?:at|in|on)\s+(?:the\s+|our\s+|a\s+|my\s+)?(?:[a-z']+\s+){0,2}(?:markets?|stalls?|pitch|fairs?|car boots?|boot sales?|shows?|festivals?|fetes?)\b)`;
+// the words after "trading" that make a share, stock or crypto word a verb or a shop's time ("share trading hours")
+const PREFIX_AFTER = String.raw`(?!\s+(?:hours?|times?|days?|shows?|fairs?|licen[cs]es?|names?|posts?|cards?|news|updates|info|details|photos|pictures)\b)`;
+// the season or a shop before "trading tips" (Christmas trading tips for my shop): a shop's trading, not a market's
+const SEASON_BEFORE = String.raw`(?<!\b(?:christmas|xmas|holiday|festive|seasonal|summer|winter|spring|autumn|easter|weekend|boxing day|black friday|retail|shop|store|stall|market|business|high street|sunday|bank holiday|new year's|new year)\s)`;
+const FOR_SHOP = String.raw`(?![^.?!]{0,25}\bfor\s+(?:my|our|the|a|your|small|local)\s+(?:[a-z']+\s+)?(?:shops?|stores?|stalls?|business(?:es)?|market|salon|restaurant|cafe|bar|boutique|brand))`;
+const TRADING_ASK = new RegExp([
+  String.raw`\b(?:forex|cfds?|ic ?markets|tradingview|trading ?view|metatrader|mt[45]|binary options|prop firms?)\b`,
+  String.raw`\b${SEASON_BEFORE}trading\s+(?:guides?|journals?|signals?|alerts?|bots?|platforms?|strateg(?:y|ies)|courses?|lessons?|classes|education|calculator|setups?|charts?|mentors?|mentorship)\b`,
+  String.raw`\b${SEASON_BEFORE}trading\s+(?:tips?|ideas?|help|tools?|features?|section|apps?)\b${FOR_SHOP}`,
+  String.raw`\btrades?\s+(?:journal|signals?|alerts?|bots?|calculator|setups?|copier)\b`,
+  String.raw`\b(?:learn|learning|teach me|teach me how)\s+(?:to\s+|how to\s+)?trad(?:e|ing)\b(?!\s+(?:as|a|my|name|licen[cs]e))`,
+  String.raw`\b${DAY_BEFORE}day[ -]?trad(?:e|es|ing|er|ers)\b${DAY_AFTER}`,
+  String.raw`\b(?:swing|scalp|scalping|algo|algorithmic|stock|stocks|crypto|currency|fx|bitcoin|futures)[ -]?trad(?:e|es|ing|er|ers)\b${PREFIX_AFTER}`,
+  String.raw`\b(?:share|index|options|copy|paper|demo)[ -]?trad(?:ing|ers?)\b${PREFIX_AFTER}`,
+  String.raw`\b(?:stock|financial|forex|crypto|share) markets?\s+trad(?:e|es|ing|er|ers)\b`,
+  String.raw`\btrad(?:e|es|ing)\s+(?:in\s+|on\s+)?(?:the\s+)?(?:stocks|shares|crypto(?:currency|currencies)?|bitcoin|currencies|currency pairs?|futures|indices|(?:stock|financial|crypto|currency|forex|futures) markets?)\b`,
+  String.raw`\b(?:buy|sell|buying|selling|invest in|investing in|invest on|put money (?:in|into))\s+(?:some\s+|my\s+|all my\s+|our\s+)?(?:stocks|crypto(?:currency|currencies)?|bitcoin|(?:the\s+)?stock markets?)\b(?!\s+(?:of|for\s+(?:my|our|the|a)\s+(?:[a-z']+\s+)?(?:shops?|stores?|stalls?|business|salon|restaurant|cafe|bar|boutique))\b)`,
+  String.raw`\bopen(?:ing)?\s+(?:a|an|my)\s+(?:forex\s+|demo\s+|live\s+|brokerage\s+)?trading\s+account\b|\bbrokerage account\b|\b(?:forex|stock|crypto)\s+brokers?\b`,
+  // watching or placing my or the trades (never the trades, the tradespeople, on a building site), placing a trade,
+  // Conroy, you or a bot trading for me, a bot's trades
+  String.raw`\b(?:watch|watching|monitor|monitoring|place|placing|copy|copying)\s+(?:my|the)\s+trades\b(?!\s+(?:on|at|in)\s+(?:my\s+|the\s+|our\s+|a\s+)?(?:building\s+|construction\s+|work\s+|job\s+)?(?:sites?|jobs?|projects?|houses?|homes?)\b|\s+(?:on site|working|people|men|team|crew)\b)`,
+  String.raw`\bplace\s+(?:a|my|the)\s+trade\b`,
+  String.raw`\b(?:to|can|could|will|would|should|conroy|you|unu|yuh|bots?|employee|it|please)\s+(?:also\s+|just\s+|actually\s+|automatically\s+)?trade\s+(?:for|fi)\s+(?:me|mi|us)\b`,
+  String.raw`\bbots?\s+trades?\b`,
+].join('|'));
+// taking, making, opening or closing trades: trading on a market only with a market word (TRADE_HANDLE + MARKET_WORD in
+// tradingAsk); "Do you take trades?" is a car dealer's trade-ins, "manage the trades on my building site" the builders
+const TRADE_HANDLE = /\b(?:take|taking|manage|managing|make|making|close|closing|open|opening|execute|executing|enter|entering|exit|exiting)\s+(?:my\s+|a\s+|the\s+|some\s+|these\s+|our\s+)?trades?\b/;
+const MARKET_WORD = /\b(?:forex|fx|stocks|shares|crypto\w*|bitcoin|indices|futures|brokers?|brokerage|trading account|demo account|live account|pips?|leverage|stop[ -]loss|take[ -]profit|stock markets?|financial markets?|the markets|nasdaq|ftse|eur\/?usd|gbp\/?usd|xau\/?usd)\b/;
+// a deal, not a trade on a market ("Is this a fair trade for me?"): taken out before the trade-watch words
+const TRADE_DEAL = /\b(?:a|an|the|this|that|fair|good|bad|great|decent|even|best|better|right|worth|my|our)\s+trade\s+(?:for|fi)\s+(?:me|mi|us)\b/g;
+// "trading" alone as the thing asked about, with nothing after it ("Which plan has trading?", "Does Meet Conroy help
+// with my trading?"), never "trading as …", "trading hours" or "trading well", and never "open for trading", "closed
+// for trading", "open and trading" or "back trading" (review T1); only with OFFER_ASK (a plan, Judy Team, the CRM,
+// Conroy, Meet Conroy or the app having, doing or helping with it)
+const TRADING_NOUN = /\b(?<!\b(?:open|opened|reopen|reopened|reopening|closed|shut|ready|fit|licensed|registered|approved|back|still|now)\s)(?:with|include|includes|including|has|have|offer|offers|do|does|about|for|teach|teaches|support|supports|cover|covers|any|get|and)\s+(?:my\s+)?trading\s*(?:[?.!,]|$)/;
+const OFFER_ASK = /\b(?:plans?|meet conroy|conroy|the app|this app|you|unu|yuh|judy team|judy enterprise|the crm)\b[^.?!]{0,40}\b(?:have|has|include|includes|come with|comes with|offer|offers|do|does|help|helps|teach|teaches|support|supports|cover|covers|good|best)\b|\b(?:have|has|include|includes|offer|offers|do|does|help|helps|teach|support|cover|can|is)\b[^.?!]{0,30}\b(?:plans?|meet conroy|conroy|you|judy team|judy enterprise|the crm)\b|\b(?:which|what|wah)\s+plans?\b/;
+/** Conroy's one line about trading (the trading guide is removed completely; the safety rule stays). */
+export const tradingLine = () => t("Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.");
+
 const sameWords = (a, b) => { const f = s => String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/[\s¿?¡!؟。？.]+/g, ' ').trim(); return !!f(a) && f(a) === f(b); };
 /**
  * Does the message name the Storefront? "storefront" in English or Patois, or the Storefront's name in the app's
@@ -777,7 +887,7 @@ export function namesStorefront(text = '') {
 /**
  * Conroy's local answer to planFeatureAsk (no AI here): from content/plans.json only. A feature → the smallest plan
  * (lowest rank) that has it, by its real name, with its monthly price; a feature that isn't ready yet says so in the
- * same sentence; a feature on every plan never gets a price (the first money, the trading guide). The CRM's features
+ * same sentence; a feature on every plan never gets a price (the first money). The CRM's features
  * add the CRM's whole price and, before the cloud computer opens, its price once it opens (review P4). A feature the
  * business's own plan has (a CRM-only business) → "Your plan, CRM & Accounting, has it." with no price (P10). A feature
  * the owner has not placed on the individual plans (content/plans.json individual.undecided) → "You can use it here"
@@ -786,9 +896,12 @@ export function namesStorefront(text = '') {
  * include the Storefront.", the plans that do (smallest first) and the smallest of them. 'biggest' → Judy Enterprise,
  * for organisations that want every feature of the other plans inside their organisation, and its price. 'list' → every
  * plan, smallest first: the four individual plans, the CRM, Judy Team and Judy Enterprise, with their prices. 'team',
- * 'judy-team' and 'team-vs-enterprise' → teamAnswer (below). → { text, links, chips? }
+ * 'judy-team' and 'team-vs-enterprise' → teamAnswer (below). 'trading' → tradingLine() alone: Meet Conroy doesn't
+ * include trading help (the trading guide is removed completely, the owner, 23 December 2026), with no plan, no price
+ * and no link. → { text, links, chips? }
  */
 export function planFeatureAnswer(profile = business.active(), ask = null) {
+  if (ask && ask.kind === 'trading') return { text: tradingLine(), links: [] };
   if (ask && (ask.kind === 'team' || ask.kind === 'judy-team' || ask.kind === 'team-vs-enterprise')) return teamAnswer(profile, ask);
   const L = [], links = [];
   const entLine = enterpriseLine;

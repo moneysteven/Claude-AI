@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (prototype)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy haina kifurushi chenye jina hilo, kwa hiyo sitakisia bei.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy haitoi msaada wa trading, na kamwe simwambii mtu yeyote anunue au auze kwenye masoko ya fedha.",
  "Meet Conroy fee": "Ada ya Meet Conroy",
  "Meet Conroy fee ({0})": "Ada ya Meet Conroy ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy haioni wala haihifadhi kamwe kitambulisho chako, kadi au maelezo ya benki. Whop na washirika wake huyalinda na kuyasimba.",

@@ -2650,6 +2650,7 @@ export default {
  "Meet Conroy": "Meet Conroy",
  "Meet Conroy (prototype)": "Meet Conroy (prototype)",
  "Meet Conroy doesn't have a plan by that name, so I won't guess a price.": "Meet Conroy nuh have no plan wid dat name, so mi nah guess a price.",
+ "Meet Conroy doesn't include trading help, and I never tell anyone to buy or sell on the financial markets.": "Meet Conroy nuh include trading help, an mi neva tell nobody fi buy or sell pon di financial market dem.",
  "Meet Conroy fee": "Meet Conroy fee",
  "Meet Conroy fee ({0})": "Meet Conroy fee ({0})",
  "Meet Conroy never sees or keeps your ID, card or bank details. Whop and its partners keep them protected and encrypted.": "Meet Conroy never see or keep yuh ID, card or bank detail. Whop an it partner dem keep dem protect an encrypt.",
