@@ -25,7 +25,8 @@ test.describe.serial('marks, homework and notices', () => {
     await expect(page.getByText('1 mark saved.')).toBeVisible();
     await expect(page.getByText('Students and parents cannot see these marks yet.')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Back' }).click();
+    // V20: the round back button in the bar (the subtitle's own Back link is hidden behind it and does the same).
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.getByRole('button', { name: 'Set homework' }).click();
     await page.getByLabel('Title').fill('Fractions practice (DEMO)');
     await page.getByRole('button', { name: 'Set homework' }).last().click();

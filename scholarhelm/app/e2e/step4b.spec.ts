@@ -92,7 +92,8 @@ test.describe.serial('step 4b permission slips', () => {
     await page.getByRole('button', { name: 'Send one reminder' }).click();
     await expect(page.getByText(`Reminder sent to the families of ${pupils - 1} children.`)).toBeVisible();
     // A new slip to the class.
-    await page.getByRole('button', { name: 'Back to slips' }).click();
+    // V20: the round back button in the bar does what "Back to slips" does (that button is hidden behind it).
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.getByLabel('Trip or activity', { exact: true }).fill('Museum visit (e2e)');
     const d = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
     await page.getByLabel('Day of the trip or activity').fill(d);

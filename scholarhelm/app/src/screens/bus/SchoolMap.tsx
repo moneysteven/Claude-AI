@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LocateFixed, Minus, Plus, School } from 'lucide-react';
 import { t } from '../../lib/i18n';
+import { prefersReducedMotion } from '../../lib/prefs';
 import { fitView, project, TILE, type LatLng, type View } from '../../lib/tiles';
 import './map.css';
 
@@ -21,7 +22,7 @@ const MIN_Z = 9;
 const MAX_Z = 16;
 const NICE = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
 
-const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = prefersReducedMotion;
 
 /** Metres per screen point at the middle of the view (Web Mercator). */
 export function metresPerPoint(v: View): number {

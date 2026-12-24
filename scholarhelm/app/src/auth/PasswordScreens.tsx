@@ -19,6 +19,7 @@ import { useAuth } from './AuthProvider';
 const SAME_ANSWER_MS = 1500;
 
 export function ForgotPassword() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -56,7 +57,7 @@ export function ForgotPassword() {
   }
 
   return (
-    <AuthLayout title={t('reset.title')} intro={t('reset.intro')}>
+    <AuthLayout title={t('reset.title')} intro={t('reset.intro')} onBack={() => navigate('/sign-in')}>
       {sent ? (
         <div className="space-y-4" data-reset-sent="">
           <Alert tone="success" title={t('reset.sentTitle')}>

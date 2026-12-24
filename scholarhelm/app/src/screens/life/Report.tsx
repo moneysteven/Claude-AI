@@ -227,7 +227,7 @@ function EditReport({ pupil, term, onBack }: { pupil: Pupil; term: string; onBac
   }
   return (
     <div className="space-y-4">
-      <Button variant="ghost" icon={ChevronLeft} onClick={onBack}>{t('rep.back')}</Button>
+      <Button variant="ghost" icon={ChevronLeft} onClick={onBack} data-page-back="">{t('rep.back')}</Button>
       <Card title={t('rep.writeFor', { name: pupil.name })}>
         <div className="space-y-3">
           <label htmlFor="rep-comment" className="block px-1 text-caption font-semibold text-ink-600">{t('rep.formComment')}</label>

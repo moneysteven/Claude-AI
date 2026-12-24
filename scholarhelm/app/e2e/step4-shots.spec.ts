@@ -131,7 +131,7 @@ for (const scheme of SCHEMES) {
 
     await page.goto('/slips');
     await page.getByRole('button', { name: /Trip to Hope Gardens \(DEMO\) · 7A/ }).click();
-    await expect(page.getByRole('button', { name: 'Back to slips' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
     await shot(page, 'slips-teacher-status', scheme);
 
     await page.goto('/meetings');

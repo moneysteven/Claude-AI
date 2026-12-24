@@ -2,6 +2,8 @@
 // the confirm dialog.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { BackButton } from '../shell/BackButton';
+import { prefersReducedMotion } from '../lib/prefs';
 import {
   Check, ChevronRight, CircleAlert, CircleCheck, Clock, Info, TriangleAlert, X, type LucideIcon,
 } from 'lucide-react';
@@ -130,8 +132,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 export const sheetClass = 'sh-card rounded-sheet border border-transparent bg-white p-6 text-ink shadow-dialog';
 
 /** A confirm dialog using the browser's own <dialog> (traps focus, Esc closes). */
-export function Dialog({ open, title, children, onClose, actions }:
-  { open: boolean; title: string; children: ReactNode; onClose: () => void; actions: ReactNode }) {
+export function Dialog({ open, title, children, onClose, actions, back = false }:
+  { open: boolean; title: string; children: ReactNode; onClose: () => void; actions: ReactNode; back?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -143,7 +145,7 @@ export function Dialog({ open, title, children, onClose, actions }:
     }
     if (!open && d.open) {
       // Let it slide away before it goes (instant with reduce motion).
-      const quick = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const quick = prefersReducedMotion();
       d.setAttribute('data-closing', '');
       const t = window.setTimeout(() => {
         d.removeAttribute('data-closing');
@@ -159,9 +161,17 @@ export function Dialog({ open, title, children, onClose, actions }:
       onClose={onClose}
       className={`${sheetClass} m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-black/40`}
     >
-      <h2 id={id} className="sh-sheet-bar sh-frost">
-        {title}
-      </h2>
+      {back ? (
+        // V20: a sheet that only has "Done" also gets the round back button (it does what Done does).
+        <div className="sh-sheet-bar sh-frost sh-sheet-bar-back">
+          <BackButton onBack={onClose} className="sh-z-back-sheet" />
+          <h2 id={id}>{title}</h2>
+        </div>
+      ) : (
+        <h2 id={id} className="sh-sheet-bar sh-frost">
+          {title}
+        </h2>
+      )}
       <div className="mb-6">{children}</div>
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{actions}</div>
     </dialog>

@@ -193,7 +193,7 @@ function SlipStatus({ slip, onBack }: { slip: StaffSlip; onBack: () => void }) {
   }
   return (
     <div className="space-y-4">
-      <Button variant="ghost" icon={ChevronLeft} onClick={onBack}>{t('slips.back')}</Button>
+      <Button variant="ghost" icon={ChevronLeft} onClick={onBack} data-page-back="">{t('slips.back')}</Button>
       <Card title={`${slip.title} · ${slip.class}`}>
         <p className="mb-3 text-ink-600">{t('slips.when', { date: formatDay(slip.event_on), class: slip.class })}</p>
         <Loadable state={state} lines={4}>

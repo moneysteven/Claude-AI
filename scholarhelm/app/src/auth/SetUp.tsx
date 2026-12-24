@@ -5,7 +5,7 @@
 // wrong tries) and sets the password. The code alone, or the link alone,
 // is not enough.
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { KeyRound, MapPin } from 'lucide-react';
 import { Alert, Button, ButtonLink, PasswordField, TextField } from '../design';
 import { t } from '../lib/i18n';
@@ -25,6 +25,7 @@ function waitText(seconds: number): string {
 }
 
 export default function SetUp() {
+  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('email');
   const [email, setEmail] = useState('');
   const [schoolCode, setSchoolCode] = useState('');
@@ -82,7 +83,7 @@ export default function SetUp() {
   }
 
   return (
-    <AuthLayout title={t('setup.title')} intro={t('setup.intro')}>
+    <AuthLayout title={t('setup.title')} intro={t('setup.intro')} onBack={() => navigate('/sign-in')}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <div role="group" aria-label={t('setup.which')} className="grid grid-cols-2 gap-2">
           {(['email', 'student'] as Mode[]).map((m) => (

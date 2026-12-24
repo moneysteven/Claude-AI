@@ -240,7 +240,7 @@ export default function Timetable() {
           )}
         </div>
       )}
-      <Dialog open={!!open} title={open ? subject(open) : ''} onClose={() => setOpen(null)}
+      <Dialog back open={!!open} title={open ? subject(open) : ''} onClose={() => setOpen(null)}
         actions={<Button onClick={() => setOpen(null)}>{t('common.done')}</Button>}>
         {open && (
           <dl className="space-y-2">

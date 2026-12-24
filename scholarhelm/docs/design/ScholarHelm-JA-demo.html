@@ -5399,12 +5399,15 @@ body.auth-screen :is(#navbar .nav-school, .auth-hero p) { color: var(--v16-text-
    over 70 seconds, with a fine film grain. Cards turn to frosted glass
    so the light shows through, and their text sits on a near-solid
    panel, so contrast holds. Reduced motion: the light holds still.
+   23 December 2026: the green and teal light (and the gold by Night) a
+   fifth softer, after the real app's pixel check found secondary text on
+   the bare page just under 4.5:1 where they are strongest.
    =================================================================== */
 :root {
   --v19-canvas: #ece6db;
-  --v19-glow-green: rgba(38, 140, 92, .62);
+  --v19-glow-green: rgba(38, 140, 92, .49);
   --v19-glow-gold: rgba(232, 172, 60, .58);
-  --v19-glow-teal: rgba(40, 136, 150, .50);
+  --v19-glow-teal: rgba(40, 136, 150, .40);
   --v19-glow-clay: rgba(204, 112, 72, .34);
   --v19-glass: rgba(255, 253, 249, .72);
   --v19-glass-edge: rgba(255, 255, 255, .75);
@@ -5414,9 +5417,9 @@ body.auth-screen :is(#navbar .nav-school, .auth-hero p) { color: var(--v16-text-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --v19-canvas: #0b0f0d;
-    --v19-glow-green: rgba(30, 160, 104, .52);
-    --v19-glow-gold: rgba(214, 160, 62, .38);
-    --v19-glow-teal: rgba(30, 120, 150, .48);
+    --v19-glow-green: rgba(30, 160, 104, .40);
+    --v19-glow-gold: rgba(214, 160, 62, .30);
+    --v19-glow-teal: rgba(30, 120, 150, .38);
     --v19-glow-clay: rgba(180, 96, 64, .22);
     --v19-glass: rgba(26, 30, 28, .78);
     --v19-glass-edge: rgba(255, 255, 255, .08);
@@ -5426,9 +5429,9 @@ body.auth-screen :is(#navbar .nav-school, .auth-hero p) { color: var(--v16-text-
 }
 :root[data-theme="dark"] {
   --v19-canvas: #0b0f0d;
-  --v19-glow-green: rgba(30, 160, 104, .52);
-  --v19-glow-gold: rgba(214, 160, 62, .38);
-  --v19-glow-teal: rgba(30, 120, 150, .48);
+  --v19-glow-green: rgba(30, 160, 104, .40);
+  --v19-glow-gold: rgba(214, 160, 62, .30);
+  --v19-glow-teal: rgba(30, 120, 150, .38);
   --v19-glow-clay: rgba(180, 96, 64, .22);
   --v19-glass: rgba(26, 30, 28, .78);
   --v19-glass-edge: rgba(255, 255, 255, .08);

@@ -262,7 +262,10 @@ begin
       values (reg, s, class_ids[cls], d, 'day', teacher[cls], (d + time '08:05') at time zone 'America/Jamaica');
       for i in (cls - 1) * 10 + 1 .. cls * 10 loop
         r := pg_temp.r(i || ':' || d);
-        status := case when r < case when i = 21 then 0.16 else 0.05 end then 'absent'
+        -- Jaheim (pupil 21) is also absent every fifth day of the year, so he stays under the 90%
+        -- early-warning line whatever the date (at least 2 of the last 15 school days).
+        status := case when r < case when i = 21 then 0.16 else 0.05 end
+                         or (i = 21 and extract(doy from d)::int % 5 = 0) then 'absent'
                        when r < 0.11 then 'late' else 'present' end;
         insert into public.attendance_marks (school_id, register_id, student_id, status, minutes_late, updated_by)
         values (s, reg, pg_temp.u('student' || i), status,

@@ -133,7 +133,7 @@ export function NewConversation() {
   const select = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
   return (
     <>
-      <PageHeader title={t('messages.new')} subtitle={<Link to="/messages" className="inline-flex min-h-11 items-center">{t('messages.back')}</Link>} />
+      <PageHeader title={t('messages.new')} subtitle={<Link to="/messages" className="inline-flex min-h-11 items-center" data-page-back="">{t('messages.back')}</Link>} />
       <div className="space-y-4">
         <HoursNote />
         <Card>

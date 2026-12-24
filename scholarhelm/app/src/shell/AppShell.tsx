@@ -3,15 +3,15 @@
 // left, the school name or a child switcher in the middle and the bell on
 // the right; the demo label under it; a side bar on computers and a flat
 // tab bar on phones (at most 5 tabs). No glass.
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
 import { BrandMark } from '../design';
 import { Crest, Initials } from '../design/bold';
 import { t, tn } from '../lib/i18n';
 import { useAuth } from '../auth/AuthProvider';
 import { areaOf } from '../lib/area';
-import { isActive, navFor } from '../lib/nav';
+import { allowedPaths, isActive, navFor } from '../lib/nav';
 import { whenScreenReady } from '../lib/ready';
 import { useSchoolKind } from '../lib/schoolKind';
 import { ROLE_LABEL } from '../lib/types';
@@ -20,6 +20,8 @@ import { AppStatusContext, DemoBanner } from './DemoBanner';
 import { OfflineStrip } from './OfflineStrip';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TabBar } from './TabBar';
+import { BackButton } from './BackButton';
+import { createZoomNav, isTabRoot, parentOf, type ZoomNav } from './zoomNav';
 
 // Which way the new screen comes in: deeper slides from the right, back from
 // the left, another tab rises in place.
@@ -71,12 +73,53 @@ export function AppShell() {
   const unread = useUnreadCount(session?.user.id, location.pathname);
   const dir = useDirection(location.pathname);
   const kind = useSchoolKind(active?.school?.id);
+  const navigate = useNavigate();
+  const navType = useNavigationType();
+  const tabPaths = active ? navFor(active.role, kind).map((tab) => tab.to) : [];
+  const inner = !!active && !isTabRoot(location.pathname, tabPaths);
+
+  // V20: screens open out of the card you tapped and close back into it (zoomNav.ts).
+  const zoom = useRef<ZoomNav | null>(null);
+  const depth = useRef(0);
+  useLayoutEffect(() => {
+    const z = createZoomNav({
+      page: () => document.querySelector<HTMLElement>('#main .sh-page'),
+      layerParent: () => document.getElementById('main'),
+    }, location.pathname, { popstate: true });
+    zoom.current = z;
+    const onTap = (e: Event) => z.onTap(e);
+    document.addEventListener('click', onTap, true);
+    return () => {
+      document.removeEventListener('click', onTap, true);
+      z.dispose();
+      zoom.current = null;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }
+    // How many screens deep this visit is, so "back" never leaves the app.
+    if (navType === 'PUSH') depth.current += 1;
+    else if (navType === 'POP') depth.current = Math.max(0, depth.current - 1);
+    zoom.current?.changed(location.pathname, isTabRoot(location.pathname, tabPaths));
+  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** The round back button: the screen's own back if it has one, else the last screen, else the page above. */
+  function goBack() {
+    zoom.current?.leaving();
+    const own = document.querySelector<HTMLElement>('#main .sh-page [data-page-back]');
+    if (own) { own.click(); return; }
+    if (depth.current > 0) { navigate(-1); return; }
+    if (!active) return;
+    const account = active.role === 'student' ? '/me' : '/more';
+    navigate(parentOf(location.pathname, tabPaths, allowedPaths(active.role), account), { replace: true });
+  }
 
   // Move focus to the new screen's title so screen-reader users hear where they are.
   // A screen that is still loading has no title yet: wait for it (up to 5 s),
   // so the move happens however fast the phone is.
+  // (The move to the top of a new screen, or back to where you were, is in zoomNav.ts.)
   useEffect(() => {
-    window.scrollTo(0, 0);
     const focusTitle = () => {
       const h = document.getElementById('page-title');
       if (!h) return false;
@@ -104,21 +147,22 @@ export function AppShell() {
   const schoolName = active.school?.name ?? t('shell.ministryView');
 
   return (
-    <div className="isolate min-h-dvh pb-28 lg:pb-0" data-shell="">
+    <div className={`isolate min-h-dvh pb-28 lg:pb-0 ${inner ? 'sh-has-back' : ''}`} data-shell="">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
         {t('shell.skip')}
       </a>
       <OfflineStrip />
       <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>
         <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
-          <Link to={account} className="inline-flex min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden">
+          {inner && <BackButton onBack={goBack} />}
+          <Link to={account} className={`${inner ? 'hidden' : 'inline-flex'} min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden`}>
             <Initials name={fullName} />
             <span className="sr-only">{t('shell.account', { name: fullName })}</span>
           </Link>
           <Link to="/today" className="hidden min-h-11 items-center no-underline hover:no-underline lg:inline-flex" aria-label={t('shell.brandHome')}>
             <BrandMark />
           </Link>
-          <span className="lg:hidden"><Crest school={active.school} size={24} /></span>
+          {!inner && <span className="lg:hidden"><Crest school={active.school} size={24} /></span>}
           <div id="sh-topbar-centre" className="sh-centre flex min-w-0 flex-1 items-center gap-2">
             <span className="sh-centre-default flex min-w-0 items-center gap-2 lg:ml-auto">
               <span className="hidden lg:inline"><Crest school={active.school} size={24} /></span>

@@ -4,15 +4,23 @@
 import type { ReactNode } from 'react';
 import { DemoBanner } from '../shell/DemoBanner';
 import { t } from '../lib/i18n';
+import { BackButton } from '../shell/BackButton';
 
-export function AuthLayout({ title, intro, children, wide = false, bare = false, top }:
-  { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; bare?: boolean; top?: ReactNode }) {
+export function AuthLayout({ title, intro, children, wide = false, bare = false, top, onBack }:
+  { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; bare?: boolean; top?: ReactNode; onBack?: () => void }) {
   return (
-    <div className="relative min-h-dvh bg-page">
+    <div className="relative min-h-dvh">
       <main id="main" className={`mx-auto px-5 pb-12 pt-3 ${wide ? 'max-w-2xl' : 'max-w-[420px]'}`}>
         {/* V17: a soft sea-green wash behind the logo and title (flat behind the text, fading below). */}
         <div className="sh-auth-wash -mt-3 pt-3">
-        <DemoBanner />
+        {/* V20: the steps after "Who are you?" get the round back button, top left. */}
+        {onBack ? (
+          <div className="sh-auth-top flex items-center gap-2">
+            <BackButton onBack={onBack} />
+            <div className="min-w-0 flex-1"><DemoBanner /></div>
+            <span aria-hidden="true" className="w-11 shrink-0" />
+          </div>
+        ) : <DemoBanner />}
         {top}
         <div className="flex flex-col items-center pb-2 pt-4 text-center">
           <img src="/brand/logo-192.webp" fetchPriority="high" alt={t('auth.logoAlt')} width={88} height={88}

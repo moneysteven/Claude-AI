@@ -195,6 +195,8 @@ export const SCREENS_EN = {
   'sSettings.largerText': 'Larger text',
   'sSettings.highContrast': 'High contrast',
   'sSettings.dataSaver': 'Data saver',
+  'sSettings.reduceMotion': 'Reduce motion',
+  'sSettings.reduceMotionHelp': 'Screens change without moving or zooming, and the background light holds still.',
   'sSwitchRole.current': 'Current',
   'sAlerts.sosFrom': ': SOS from',
   'sAlerts.openTheLocationIn': 'Open the location in a map',

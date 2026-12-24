@@ -18,6 +18,8 @@ test.describe('ui', () => {
     await page.getByRole('link', { name: /Homework question \(DEMO check\)/ }).click();
     const report = page.getByRole('button', { name: 'Report' }).first();
     await expect(report).toBeVisible();
+    // V20: the screen grows out of the row it was opened from; measure once it has settled.
+    await expect(page.locator('.sh-z-layer')).toHaveCount(0);
     const box = await report.boundingBox();
     expect(box, 'Report button has no size').not.toBeNull();
     expect(box!.height, `Report button is ${box!.height}px tall`).toBeGreaterThanOrEqual(44);

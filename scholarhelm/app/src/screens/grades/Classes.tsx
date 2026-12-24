@@ -284,7 +284,7 @@ export function EnterMarks() {
 
   return (
     <>
-      <PageHeader title={a.title} subtitle={<><Link to={`/classes/${csId}`}>{t('sClasses.back')}</Link> · {kindLabel(a.kind)} {t('sClasses.outOf2')} {max}</>} />
+      <PageHeader title={a.title} subtitle={<><span data-page-back-wrap=""><Link to={`/classes/${csId}`} data-page-back="">{t('sClasses.back')}</Link> · </span>{kindLabel(a.kind)} {t('sClasses.outOf2')} {max}</>} />
       {wide ? (
         <Card>
           <table className="sh-table w-full border-collapse text-left" data-wide-table="">

@@ -5,7 +5,7 @@
 // code and student number. Accounts are created by the school only.
 // The remembered role only changes the wording on this screen: what a
 // person can see is decided by the server from their account, never by this.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, MapPin, ScanFace, School, Users } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
@@ -19,6 +19,7 @@ import { SchoolPicker } from './SchoolPicker';
 import { biometricName, canUseBiometric, capital, wasCancelled } from './biometric';
 import { SIGNOUT_REASON_KEY, useAuth } from './AuthProvider';
 import { useAppStatus } from '../shell/DemoBanner';
+import { createZoomNav, type ZoomNav } from '../shell/zoomNav';
 import { t, type StringKey } from '../lib/i18n';
 import { isComputer } from '../lib/device';
 import { recordRight, recordWrong, waitLeft, waitWords } from '../lib/tries';
@@ -132,6 +133,20 @@ export function SignIn() {
     }
   }, []);
 
+  // V20: the role card you tap grows into the sign-in step; "Change role" shrinks it back into the card.
+  const zoom = useRef<ZoomNav | null>(null);
+  useLayoutEffect(() => {
+    const z = createZoomNav({
+      page: () => document.getElementById('main'),
+      layerParent: () => document.getElementById('main')?.parentElement ?? null,
+    }, `role:${role ?? ''}`);
+    zoom.current = z;
+    const onTap = (e: Event) => z.onTap(e);
+    document.addEventListener('click', onTap, true);
+    return () => { document.removeEventListener('click', onTap, true); z.dispose(); zoom.current = null; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { zoom.current?.changed(`role:${role ?? ''}`, !role); }, [role]);
+
   // Once signed in, go where the person was heading (only to a page inside this app).
   if (ready && session) {
     const from = (location.state as { from?: string } | null)?.from;
@@ -153,6 +168,7 @@ export function SignIn() {
 
   /** "Change role": back to "Who are you?". */
   function changeRole() {
+    zoom.current?.leaving();
     setRole(null);
     setError(null);
     setFieldError({});
@@ -358,7 +374,7 @@ export function SignIn() {
           <ul className="space-y-3">
             {ROLES.map((r) => (
               <li key={r.key}>
-                <button type="button" onClick={() => chooseRole(r.key)}
+                <button type="button" onClick={() => chooseRole(r.key)} data-role-card={r.key}
                   className="sh-chunky flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
                   <span data-area={r.area} className="sh-solid-chip grid size-11 shrink-0 place-items-center rounded-[14px]" aria-hidden="true">
                     <r.icon className="size-[22px]" />
@@ -380,7 +396,7 @@ export function SignIn() {
 
   const roleName = t(`auth.role.${roleInfo.key}` as StringKey);
   return (
-    <AuthLayout bare title={t('auth.signIn')} intro={t('auth.signInFor', { who: t(`auth.plural.${roleInfo.key}` as StringKey) })}>
+    <AuthLayout bare title={t('auth.signIn')} intro={t('auth.signInFor', { who: t(`auth.plural.${roleInfo.key}` as StringKey) })} onBack={changeRole}>
       {notice && (
         <div className="mb-4 text-left">
           <Alert tone="info" title={t('auth.signedOut')}>
@@ -391,7 +407,7 @@ export function SignIn() {
 
       <div className="flex items-center justify-center gap-2 text-center text-caption text-ink-600">
         <span>{t('auth.signingInAs')} <strong className="text-ink">{roleName}</strong></span>
-        <button type="button" className="inline-flex min-h-11 items-center rounded-full px-2 font-semibold text-ink underline underline-offset-2" onClick={changeRole}>
+        <button type="button" className="inline-flex min-h-11 items-center rounded-full px-2 font-semibold text-ink underline underline-offset-2" onClick={changeRole} data-page-back="">
           {t('auth.changeRole')}
         </button>
       </div>

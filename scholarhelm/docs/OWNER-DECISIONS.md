@@ -186,6 +186,20 @@ After V16 the owner said: "and the app is still white and blank" (word for word)
 | 101 | Selected tab and chosen calendar day | The selected tab's icon is the green accent on a solid pale-green pill. The chosen day in the calendar is sand with white text (it was black); the green event dots stay. | Claude default, 16 Dec | Tell Claude. |
 | 102 | The page itself | Unchanged: warm ivory by Day, deep hill-tinted off-black by Night. A tinted page as well would have put colour everywhere. | Claude default, 16 Dec | Tell Claude. |
 
+## M. The light, and moving between screens, in the real app (V19 and V20, Wednesday 23 December 2026)
+
+The owner approved V20 in the demo and said "Add to real app", then "EVERYTHING IM DOING YOU ADD TO THE APP" (word for word). Details: `CHANGES-2026-12-23.md`; pictures: `design/v20-app/`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 103 | The V19 light in the real app | The same four hues as the demo, but softer (about half to two thirds of the demo's strength; the demo's green and teal are also a fifth softer now), and the secondary text, the area shades and the status text (green, orange, red) a step deeper by Day, so every line of text stays at 4.5:1 or better where the light is strongest, by Day and by Night. | Claude default, 23 Dec | Tell Claude. |
+| 104 | Glass cards are not blurred | Cards are translucent with a light edge and a soft shadow, but nothing behind them is blurred: the light is soft enough that a blur would not show, and scrolling stays smooth on low-cost phones. The bars and the back button are blurred. | Claude default, 23 Dec | Tell Claude. |
+| 105 | Open from the card, close back into it | Every screen change that starts from a tap on a card, row, tile or round action opens out of it (640 ms); going back by any route shrinks into it (560 ms) with a short accent glow. Tabs, sign-out and typed addresses change without zooming. The full-screen bus map does not zoom. | Owner asked, Claude chose the details, 23 Dec | Tell Claude. |
+| 106 | Where the back button is and what it does | Top left of the bar on every screen that is not a tab, on the sign-in steps after "Who are you?" and in sheets with only "Done". It does the screen's own back first, then the last screen of this visit, then the page above; it never leaves the app. Top back links that it repeats are hidden. | Owner asked, Claude chose the details, 23 Dec | Tell Claude. |
+| 107 | A Reduce motion switch in Settings | Added to Display and data saver, as in the demo. With it on (or the phone's Reduce Motion), nothing zooms or slides and the light holds still; the back button stays. | Claude default, 23 Dec | Tell Claude. |
+| 108 | The route line and bus on the real map | Not added. The real Bus tab is "map only for now" (owner, 14 December) and decision 48 keeps the live bus off until the buses have GPS trackers, so there is no route or bus position to draw. The demo keeps them as a picture of what is coming. | Claude default, 23 Dec | Say "show the routes on the real map" (needs the route stops opened to families) or "trackers are in". |
+| 109 | **Standing rule: the real app and the demo together** | Every change the owner asks for goes into the real app as well as the demo, in the same round, unless the owner says it is for the demo only. Anything that cannot go into the real app yet is written down with the reason. | Owner, 23 Dec ("EVERYTHING IM DOING YOU ADD TO THE APP") | Tell Claude. |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.

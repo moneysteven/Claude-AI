@@ -30,6 +30,7 @@ export const EN = {
 
   // Frame: top bar, side bar, tab bar
   'shell.skip': 'Skip to main content',
+  'shell.back': 'Back',
   'shell.account': 'Your account, {name}',
   'shell.brandHome': 'ScholarHelm JA, go to Today',
   'shell.ministryView': 'Ministry view',

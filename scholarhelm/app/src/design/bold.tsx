@@ -10,9 +10,10 @@ import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { setSelectedChild } from '../lib/child';
 import { areaOf } from '../lib/area';
+import { prefersReducedMotion } from '../lib/prefs';
 import type { SchoolRef } from '../lib/types';
 
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduceMotion = prefersReducedMotion;
 
 /* ------------------------------------------------------------ school crest */
 const CRESTS = new Set(['DHS', 'DPS']);
