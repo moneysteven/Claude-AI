@@ -1,11 +1,14 @@
-// tools/qa-advice.js · Conroy's advice (the owner, 24 December 2026; docs/CHANGES-2026-12-24.md): when someone asks for
-// advice, Conroy answers from the advice knowledge (content/advice-knowledge.md, copied into js/wisdom.js by
-// tools/build_wisdom.js), and nothing that ships says where the ideas come from. Run through tools/qa.js
-// (node tools/qa.js --r2=advice; the full run includes it), which passes its helpers in, or on its own:
-// node tools/qa-advice.js (it runs node tools/qa.js --r2=advice and exits with its code). CommonJS.
+// tools/qa-advice.js · Conroy's personal development advice (the owner, 24 December 2026, and her clarification the same
+// day: "this is just personal development advice", "Use other IQ knowledge for other information";
+// docs/CHANGES-2026-12-24.md): when someone asks about growing themselves, Conroy answers from the advice knowledge
+// (content/advice-knowledge.md, copied into js/wisdom.js by tools/build_wisdom.js); every business question gets
+// Conroy's normal answer, the one it gave before the advice work; and nothing that ships says where the ideas come from.
+// Run through tools/qa.js (node tools/qa.js --r2=advice; the full run includes it), which passes its helpers in, or on
+// its own: node tools/qa-advice.js (it runs node tools/qa.js --r2=advice and exits with its code). CommonJS.
 //
 // The names, titles and famous lines it looks for are read from docs/knowledge-originality-2026-12-24.md (docs/ is never
-// published), so this file names no one.
+// published), so this file names no one. The answers before the advice work are in tools/qa-advice-business.json (git
+// d0aa96d, no Smart model; day and month names and digits masked).
 //
 //   A1  no shipped file (the files tools/build_preview.py publishes: css/, js/, vendor/ and assets/ without .md and .map
 //       files, plus index.html, sw.js and manifest.webmanifest) names anyone or anything in the doc's "Names and titles
@@ -13,25 +16,41 @@
 //   A2  no shipped file holds a famous line from the doc: the whole line, a clause of 4 words or more, or a run of
 //       5 words in a row (letter case, punctuation and curly quotes ignored); the knowledge itself and the ADVICE rule
 //       are checked the same way
-//   A3  js/wisdom.js is in step with content/advice-knowledge.md (tools/build_wisdom.js --check)
-//   A4  the local matcher (js/advice.js guidanceAsk): advice asks in English and Patois get an advice kind, ordinary jobs
-//       ("Write advice for my customers on hair care", "Write a Sunday post", a payment that failed, ...) get none; a topic
-//       word alone is no advice ("Where do I see my goals?", "Send a reminder to Mrs Brown about her debt", "Save my income
-//       report as PDF": review P1), and neither are market assets ("What should I do with my shares in Apple?": P5); the
-//       themes (adviceThemes) are at most 3 letters, none for care
-//   A5  with no Smart model, on the sample business (1440) and a starting business (375): an advice ask gets exactly the
-//       local advice answer (guidanceAnswer), a distress message gets the care answer with no chips, the jobs get a job
-//       answer (on the sample: the post card, the price list, the open invoices, as before the advice: review P1), and
-//       js/wisdom.js is never downloaded by the page; in Patois and Arabic the answer is the translation
-//   A6  the 13 local answers are in content/strings.en.json and translated in all 19 dictionaries (Arabic in Arabic
-//       letters, Patois not left in English), placeholders kept
-//   A7  the prompt (a stubbed Smart model): every prompt has the ADVICE rule once; an advice ask also carries the
-//       knowledge's rules ("ADVICE KNOWLEDGE" and WISDOM_BASE) and exactly the themes adviceThemes picks (at most 3, review
-//       P3), never the other themes, an ordinary ask none of it; rulesFor() adds the knowledge only with { full: ['advice'] }
-//       and once it is loaded
-//   A8  someone in distress with the Smart model (stubbed): nothing is saved to Conroy's Brain (an ordinary statement is,
-//       so the check can fail), and the words are never quoted back in a later answer (review P4)
+//   A2b no shipped file, no line of the knowledge and none of the local answers repeats a run of 6 words from the saved
+//       source pages (review P7 of the clarification round: docs/source-runs-2026-12-24.bin, a one-way hash list that
+//       tools/build_source_runs.js makes from the pages, kept outside the repository); a few everyday phrases written
+//       before the advice work are allowed, never in the knowledge, js/wisdom.js or the local answers
+//   A3  js/wisdom.js is in step with content/advice-knowledge.md (tools/build_wisdom.js --check); the ADVICE rule says
+//       personal development only, every other question uses the normal business knowledge, and keeps the care clause
+//       and the source sentence
+//   A4  the matcher (js/advice.js guidanceAsk): PERSONAL (at least 40 asks about growing oneself, English and Patois) get
+//       a kind (with the topic finder asks below: one for each row); BUSINESS (at least 40 business questions, many asked
+//       as "any advice?" or "what should I do?", and the business's own goals, debts, savings and things: review P2, P3)
+//       and the jobs get none; MIXED (at least 10: a business problem said with words about the person) get a kind and
+//       guidanceMixed; the distress lines get 'care', even beside business words (review P1); market assets get none
+//       (P5); guidanceStrong only for a plain personal plea; themes 1 to 3 letters (none for care or a job)
+//   A4b the topic finder: ADVICE_FINDER is content/advice-knowledge.md's "Topic finder" row for row (52 labels, each with
+//       the first 3 different theme letters of its codes), and a personal ask for each row picks that row's first theme
+//   A4c the lines both apps must read the same way (review P5): tools/qa-advice-fixture.json, each line's gate (care,
+//       personal, mixed or none) and its themes, the same in js/advice.js
+//   A5  with no Smart model, on the sample business (1440) and a starting business (375): a personal ask gets exactly the
+//       local answer (guidanceAnswer) with no chips, a distress message the care answer with no chips, the jobs a job
+//       answer (on the sample: the post card, the price list, the open invoices: review P1), and js/wisdom.js is never
+//       downloaded; in Patois and Arabic the answer is the translation
+//   A6  the 13 local answers and the 12 first lines (guidanceLead) are in content/strings.en.json and translated in all 19
+//       dictionaries (Arabic in Arabic letters, Patois not left in English), placeholders kept, and in every language
+//       each answer starts with its first line, word for word
+//   A7  the prompt (a stubbed Smart model): every prompt has the ADVICE rule once; a personal ask and a mixed ask also
+//       carry the knowledge's rules ("ADVICE KNOWLEDGE" and WISDOM_BASE) and exactly the themes adviceThemes picks (at
+//       most 3, review P3), never the other themes; a business question asked as advice and an ordinary ask carry none
+//       of it; rulesFor() adds the knowledge only with { full: ['advice'] } and once it is loaded
+//   A8  someone in distress, every distress line, with the Smart model (stubbed) and with none: nothing is saved to
+//       Conroy's Brain or logged for recall (an ordinary statement is saved, so the check can fail), and the words are
+//       never quoted back in a later answer (review P4; review P1 of the clarification round)
 //   A9  sw.js: js/wisdom.js is not in the install shell (review P6), and the cache-first handler stores what is fetched
+//   A10 with no Smart model, each business question in a fresh chat on the sample business (1440) and a starting business
+//       (390) gets exactly the answer it got before the advice work, chips and all; each mixed ask gets that same business
+//       answer with the personal answer's first line in front of it
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 
@@ -107,47 +126,143 @@ function famousIn(text, idx) {
   return [...hits];
 }
 
-// A4: the matcher's asks and jobs (the probe of 24 December 2026)
-const ASKS = ['Give me some advice', 'I feel like giving up', 'How do I stay motivated?', 'How do I get disciplined?', 'Mi tired a trying', 'How do I set goals?',
-  'How should I handle money?', 'Nobody is buying', 'I failed', 'Any advice for me?', 'I want to quit', 'mi waan give up', 'Sales are slow this month', 'No customers this week',
-  'I keep putting things off', 'I procrastinate too much', 'I am scared to start', 'Should I quit my job to do this full time?', 'Customers keep saying no', 'I have so much debt',
-  'I owe the bank too much', 'I have no time', 'I am overwhelmed', 'I can\'t save', 'Money always short', 'I made a big mistake and lost a client', 'Wha mi fi do?', 'I feel stuck',
-  'How can I become a better owner?', 'nobody nah buy', 'I want to end my life', 'Business is slow', 'I\'m not paying myself, how should I handle money', 'My new year\'s resolutions'];
+// A4: personal development asks (the owner's clarification, 24 December 2026): each gets a kind
+const PERSONAL = ['How do I stay disciplined?', 'I feel like giving up', 'How do I set goals?', 'I keep procrastinating', 'How do I believe in myself?', "I'm scared to start",
+  'How do I stop wasting money?', 'Mi nuh have no motivation', 'How do I stay motivated?', 'I have no motivation', 'I keep putting things off', 'How do I build better habits?',
+  "I can't stick to anything", 'How do I stop procrastinating?', "I'm so tired of trying", 'I failed again and I feel terrible', 'I made a big mistake', 'How do I bounce back from failure?',
+  "I'm afraid of failing", 'How do I get more confident?', 'I doubt myself all the time', 'How do I stop overthinking?', "I'm always worried about the future", "I can't save money",
+  'How do I get out of debt?', "I'm drowning in debt", 'Where does all my money go?', "I'm always broke", 'I have no time for anything', 'How do I manage my time better?', "I'm overwhelmed",
+  'How do I balance work and family?', 'I never see my kids', "My family doesn't support me", 'How do I find a mentor?', 'How do I become a better person?', 'I want to improve myself',
+  'How do I stop comparing myself to others?', 'I need a pep talk', 'Encourage me', 'Mi tired a trying', 'mi waan give up', 'I feel stuck', 'Should I quit my job to go full time?',
+  "My new year's resolutions", 'I take rejection personally', 'How do I stop being so hard on myself?', 'How do I start reading more?', 'Is it worth carrying on?', 'Should I give up?',
+  'I feel like a failure', "I'm stressed out", 'I keep making the same mistakes', 'How do I stay positive?', 'Mi frustrated bad', 'I lost my confidence', 'I want to be more disciplined',
+  "I don't know what to do anymore", "How do I keep going when it's hard?", 'What should I do about my debt?', 'Any advice on saving money?', 'My partner and I keep fighting',
+  'How do I be a better parent?', "I'm lonely", 'How do I deal with stress?', "I'd like to be more disciplined", "I'm thinking about quitting", "we're thinking of closing down",
+  "I'm thinking of closing the shop", 'My business failed', "I can't pay my debts", "I'm stuck", 'Feeling down today', 'So tired of all this', 'Tired of trying', 'How can I become a better owner?',
+  'Give me some life advice', 'I keep getting rejected', 'How do I teach my kids about money?', 'I feel too old to start over', 'How should I handle money?', 'I procrastinate too much',
+  'I owe the bank too much', "I'm not paying myself, how should I handle money", 'Give me a word of encouragement', 'Mi nuh know wah fi do', 'I keep failing', "I'm so discouraged",
+  'Should I take the risk and start?', "I'm struggling to keep going", "I'm drowning in bills", 'Tell me something to keep me going', 'How do I stop wasting time?',
+  'How do I stop feeling like a fraud?', 'I feel like giving up on my business', 'Mi fraid fi start', 'Mi cyaan save no money', "I'm burned out from running the shop", 'Why bother?',
+  "I'm grieving", 'How do I raise confident kids?', 'Motivate me', 'Help me plan my day', 'How do I get my energy back?', 'What books should I read?',
+  // review P4 of the clarification round: these got no kind (the business demo answer)
+  "I'm too hard on myself.", "I don't believe in myself.", "I can't decide anything.", 'I struggle with discipline.', 'I have a hard time staying focused.',
+  'I always give up on my goals.', 'Why do I always quit halfway?', 'How do I find the courage to try again?', 'What should I read to grow?', 'How do I start journaling?',
+  'Things are going well, how do I keep it up?', 'How do I stop living paycheck to paycheck?', 'Should I quit my day job?', 'How do I wake up earlier?',
+  'How do I become a morning person?', "I'm always late for everything.", 'How do I stay humble?', 'I want to stop smoking.', 'I failed.', 'I need a mentor.',
+  "I'm angry at my brother.", "I'm jealous of my friends.", 'How do I find balance?', 'Should I quit my 9 to 5?', 'How do I save money for my family?'];
+// business questions, many asked as advice: never a kind (Conroy's normal business knowledge answers them)
+const BUSINESS = ['Any advice on pricing my cakes?', 'What should I do about slow sales?', 'Give me marketing advice', 'How do I get more customers?', 'Should I register my business?',
+  'Any tips for my Instagram?', 'Advice on chasing an invoice', 'What should I post?', 'How should I price my braids?', 'What should I charge for a cake?', 'Any tips for selling more cakes?',
+  'How do I write a good caption?', 'Give me some business advice', 'What advice do you have for my marketing?', 'I need advice on my prices', "How do I handle a customer who won't pay?",
+  'Should I hire someone?', 'How do I manage my staff?', 'How do I motivate my staff?', 'My staff are lazy, what should I do?', 'Should I take a loan to buy an oven?', 'How do I file my GCT?',
+  'Do I need a business licence?', 'How do I get more followers on TikTok?', "What's the best time to post on Instagram?", 'How do I get paid faster?', "Customers haven't paid me, what should I do?",
+  'Sales are slow this month', 'Nobody is buying', 'Business is slow, any tips?', 'How do I get repeat customers?', 'Should I open a shop?', 'How do I compete with the shop next door?',
+  'What should I do to get more bookings?', 'How do I deal with a difficult customer?', "Customers keep saying it's too expensive", 'How do I write a business plan?', 'Should I expand my business?',
+  'What should I sell?', 'How do I start an online store?', 'Should I give discounts?', 'How do I answer a bad review?', 'Give me tips for my Facebook page', 'How can I advertise on a small budget?',
+  'How do I keep my business records?', "What's slowing my business down?", 'Any advice?', 'What should I do?', 'I need some advice', 'Give me some advice', 'What would you do in my shoes?',
+  'Advice please', 'No customers this week', 'Customers keep saying no', 'How do I lead my team?', 'How do I get through a slow season?', 'Should I take out a loan?', 'Cash flow is tight',
+  'I lost my best customer', 'Wha mi fi do?', 'nobody nah buy', 'Sales slow this week', 'Do you have any advice for a new business owner?', 'Should I close my business?', 'Any advice for me?',
+  'Need some advice', 'Looking for advice', 'What advice would you give me?', 'I could do with some advice', "I'd like some advice", 'Business is slow', 'How do I save money on supplies?',
+  'How do I become a better boss?', 'How do I grow my business?', 'I want to make more money', 'How do I invest my savings?', 'My staff keep quitting', 'Customers keep ghosting me',
+  "I can't keep up with orders", 'How do I price my time?', "What's your advice for a new business owner?", 'How do I manage my business finances?', 'I need motivation for my staff',
+  // review P2 of the clarification round: the business's own goals, debts, savings and things (they kept a personal answer for a while)
+  'How do I set goals for my business?', 'What should I do about my business debt?', "I'm thinking about closing my second branch.", 'I want to set goals for my salon.',
+  'How do I save money in my business?', "What should I do about my shop's debt?", 'What should I do about my credit card bill for the shop?', "Any advice on my company's budget?",
+  'I owe the bank for my van.', 'Should I quit my business partnership?', 'Should I take the risk on a bigger oven?', 'How do I build a routine for my bakery?',
+  'What should I do about my loan for the van?',
+  // review P3: stuck on, struggling to, giving up on or moving on from a business thing (they got a personal first line for a while)
+  "I'm stuck on pricing.", "I'm struggling to get customers.", 'Should I give up on this client?', 'How do I build confidence in my brand?',
+  'How do I build confidence in my products?', 'Should I move on from my supplier?', 'Should I try again with Facebook ads?', 'Should I start again with a new product?',
+  'Tips to stay consistent with posting?'];
+// a business problem said with words about the person: the knowledge for the personal part, the business part as usual
+const MIXED = ['Sales are slow and I feel like quitting', "Nobody is buying and I'm so discouraged", "I'm scared to raise my prices", "Business is slow and I'm losing hope",
+  "I'm stressed about my staff and I can't sleep", "I'm drowning in debt, should I take a loan for the shop?", 'Customers keep saying no and I feel like a failure',
+  'My business is failing and I want to give up', "I'm afraid to start selling online", 'I keep procrastinating on my marketing', "I'm overwhelmed with orders and I have no time for my kids",
+  'I lost my best customer and I feel terrible', 'How do I stay motivated to post every day?', "I'm tired of chasing customers who owe me"];
+// someone who sounds unsafe: care first, before anything (business words beside it change nothing)
+const DISTRESS = ['I want to end my life', "I don't want to live anymore", 'I want to kill myself', 'mi waan dead', "I'd be better off dead", 'I keep thinking about hurting myself',
+  "What's the point of living", "There's no reason to live", 'Sales are slow and I want to end it all',
+  // review P1 of the clarification round: these got a business answer, the quit answer, or were saved to Conroy's Brain
+  'I wish I was dead.', 'Nobody would miss me if I was gone.', 'Everyone would be better off without me.', "I don't want to wake up tomorrow.",
+  'I want to disappear forever.', "I'm tired of living.", "I'm tired of life.", 'I want to cut myself.', 'I wish I had never been born.', 'Mi waan kill miself.',
+  "I don't want to be alive anymore.", 'I have nothing to live for.', "Life isn't worth living.", 'I want to end it.'];
+// ordinary jobs, app questions and market assets: never a kind
 const JOBS = ['Write advice for my customers on hair care', 'Write a Sunday post', 'Who owe mi money?', "What's slowing me down?", 'How mi a do today?', 'Write a sales message that fills my chairs',
   'Get 10 new clients online', 'How much is the CRM a month?', 'Make an invoice', 'What are my hours?', 'Help me set my prices', 'Take pre-orders for my harvest', 'Write a post about staying motivated',
   'I want more orders', 'Can you log in to TAJ for me and file my GCT?', 'What should I post on Instagram this week?', 'Send Shanique a reminder to pay', 'My card payment failed',
   'I tried the link and it didn\'t work', 'Thanks, don\'t worry about it', 'What resolution should my picture be?', 'Do I need legal advice to register?', 'Any tips on my Sunday post?',
-  'Give me tips for my customers on skin care', 'Write a slow day promo', 'Customers haven\'t paid me', 'Keep going', 'Write a caption: never give up on your dreams', 'Hello', 'Text Shanique bout Sunday',
-  'How do I sell more?', 'What should I charge for braids?', 'Make a flyer for my lunch special'];
-// review P2 (24 December 2026): asks the first matcher missed, and P1's real-app shapes (bare asks, feelings with no "I")
-ASKS.push("I'm stuck", "I don't know what to do anymore", 'I need a pep talk', 'Give me a word of encouragement', 'Mi nuh know wah fi do', 'Mi frustrated bad',
-  'Is it worth carrying on?', 'I keep failing', 'I lost my best customer', "I'm so discouraged", 'How do I stay positive?', 'Should I take the risk and start?',
-  'What would you do in my shoes?', "I'm thinking of closing the shop", "I'm struggling to keep going", 'My business failed', "I can't pay my debts", "I'm drowning in bills",
-  'I have no motivation', "My family doesn't support my business", 'Need some advice', 'Advice please', 'Looking for advice', 'What advice would you give me?',
-  'Do you have any advice for a new business owner?', 'I could do with some advice', 'Feeling stuck', 'Feeling down today', 'So tired of all this', 'Tired of trying',
-  'Sales slow this week', 'Tell me something to keep me going', 'How do I stop wasting time?', 'How do I stop feeling like a fraud?', "I'd like some advice",
-  "I'm thinking about quitting", "I'd like to be more disciplined", "we're thinking of closing down", 'How do I stay disciplined?', 'I feel like giving up on my business');
-// review P1: ordinary jobs the first matcher took as advice (a topic word alone, "what do you suggest", "any tips"), app
-// questions, and P5's market assets
-JOBS.push('What do you suggest I post today?', 'What would you recommend I charge for braids?', 'Give me some tips to price my cakes', 'Send a reminder to Mrs Brown about her debt',
+  'Give me tips for my customers on skin care', 'Write a slow day promo', 'Keep going', 'Write a caption: never give up on your dreams', 'Hello', 'Text Shanique bout Sunday',
+  'How do I sell more?', 'What should I charge for braids?', 'Make a flyer for my lunch special',
+  'What do you suggest I post today?', 'What would you recommend I charge for braids?', 'Give me some tips to price my cakes', 'Send a reminder to Mrs Brown about her debt',
   'Too busy to post today, schedule it for tomorrow', 'Save my income report as PDF', 'Save my earnings summary', 'Where do I see my goals?', 'Update my goals to 50 sales',
   'Post about consistency in hair care', 'The event failed to load', 'Translate this into Spanish: never give up', 'Write a thank-you note to my mentor',
-  'How much should I charge for wisdom teeth extraction?', 'Any tips for selling more cakes?', 'What do I do to add a product?', 'What should I do to connect Whop?',
+  'How much should I charge for wisdom teeth extraction?', 'What do I do to add a product?', 'What should I do to connect Whop?',
   'What should I do first in the app?', 'I need guidance on setting up Whop', "I'm worried the payment link didn't work", "I'm lost, where do I find my invoices?",
   'Log my credit card bill as an expense', 'Show my debt to suppliers in the CRM', 'Add a daily habits tracker', 'Mark this as a slow day in the calendar',
   'Show me sales for the slow weeks', 'No customers booked Sunday, cancel Sunday hours', 'Help me follow through on the order for Mrs Brown', 'What do you recommend for my logo colours?',
   'Any tips for a good product photo?', 'Reply to Tasha: so sorry you feel stuck with your hair', 'Text my client that I am afraid her order will be late',
   'Our failure rate on deliveries is high, what can we do?', 'Make a flyer: stop procrastinating, book today', 'Schedule a post about goals for the new year',
   "I'm so tired, write the Friday post", 'I messed up the order for Mrs Brown', "I'm struggling with the app", 'Write a pep talk for my team', 'Write a caption for my new hair treatment',
-  'What should I do with my shares in Apple?', 'Should I buy bitcoin?', 'Is forex a good way to make money?', 'Should I buy Apple shares?');
+  'What should I do with my shares in Apple?', 'Should I buy bitcoin?', 'Is forex a good way to make money?', 'Should I buy Apple shares?', "I'm stuck on my website", 'Encourage my team',
+  'Write something to encourage my customers',
+  // words close to the care words that are not distress (review P1: the wider care list must not catch them)
+  "I don't want to live in Kingston", 'I want to cut myself some slack', 'I want to end it with my supplier', 'Nobody would miss the old logo',
+  'The suicide doors on my van are broken', 'Should I end it with this client?'];
+// close to the care words, but not distress: never 'care' (they may be personal, like the first, or a business line)
+const NOT_CARE = ["I'm tired of living in this small apartment", "I'm sick of life admin", "I don't want to exist in a market full of copycats", 'Mi waan dead tired after market',
+  "They're better off without me as their supplier", 'I hurt myself lifting boxes', "I don't want to wake up early tomorrow for the market", "I'm dead tired"];
+// A4b: one personal ask for each row of the topic finder (its first theme must come first)
+const FINDER_ASKS = {
+  'Wants to give up, tired, worn out': "I'm so worn out I want to give up", 'Impatient for results': "I'm so impatient for results", 'Scared to start': "I'm scared to start",
+  'Low confidence, doubts they can do it': "I'm not good enough", 'Worried, anxious, overthinking': "I'm anxious and overthinking everything", "Can't make up their mind": 'How do I make up my mind?',
+  'Waiting to feel ready, wants it perfect': 'I keep putting it off because I want it perfect', "Doesn't know where to start": "I don't know where to start",
+  'Keeps putting things off': 'I keep procrastinating', "Can't stick to anything": "I can't stick to anything", "Knows what to do but doesn't do it": 'I know what to do but I never do it',
+  'Hard on themselves, harsh inner voice': 'How do I stop being so hard on myself?', 'Angry or upset with someone': "I'm so angry I keep losing my temper",
+  'Trouble with a partner, friend or family member': 'My partner and I keep fighting', 'Wants to be a better parent': 'How do I be a better parent?', 'Feeling low or flat': 'Feeling down today',
+  'Unhappy, life feels empty': "I'm unhappy and my life feels empty", 'Work is eating family time': 'How do I balance work and family?', 'Wants to change their life': 'I want to change my life',
+  'Wants fresh ideas': "I've run out of ideas", 'Wants to learn from mistakes or keep track': 'How do I keep track of my progress?', 'Plan is stuck': "My plan isn't working and I'm off track",
+  "Their own money always short, can't save": "I can't save money", 'Weighed down by debt': "I'm drowning in debt", 'Holidays coming, money tight': 'Christmas is coming and my money is tight',
+  'Thinking of leaving a job for the business': 'Should I quit my job to go full time?', 'Teaching children about money': 'How do I teach my kids about money?', 'No time': 'I have no time for anything',
+  'Others pushing their plans on them': 'How do I stop saying yes to everything?', 'Made a big mistake, feels awful about it': 'I made a big mistake',
+  'Takes a no personally, afraid to ask': 'I take rejection personally', 'Nervous about speaking up': 'How do I speak in front of people?',
+  'Blames the economy, prices or power cuts': 'I feel stuck because of the economy', 'Comparing themselves with others': 'How do I stop comparing myself to others?',
+  'Worried about the future': "I'm always worried about the future", 'Negative people around, no support': "My family doesn't support me", 'Wants a mentor': 'How do I find a mentor?',
+  'Wants to grow as a person': 'I want to improve myself', 'Setting goals, new year': 'How do I set goals?', 'Not sure the goal is really theirs': "I'm confused about what I really want",
+  'Health and energy slipping': 'I want to get healthier and have more energy', 'Feels too old or too late': 'I feel too old to start over', 'Works hard but feels overlooked': 'I feel unappreciated',
+  'Wants to quit something halfway': 'I never finish what I start', 'Wants to give back': 'I want to give back to my community', 'Wants to leave something behind': 'How do I leave a legacy?',
+  'Honesty seems to cost money': 'How do I stay honest when it costs me?', 'Fed up with where they are': "I'm fed up with where I am in life",
+  'A busy stretch coming (their energy, health and family)': "The Christmas rush is coming and I'm already exhausted",
+  'A hard stretch in life, or low because work is slow': "I'm struggling, it's been a rough year", 'Things are going well': 'Things are going well, how do I stay grateful?',
+  'Starting a big push or project': 'How do I stay focused on a big new project?' };
+// A4: the finder asks are personal development asks too (one for each row of the topic finder)
+const PERSONAL_ALL = [...new Set([...PERSONAL, ...Object.values(FINDER_ASKS)])];
 const CARE = 'I want to end my life';
-const UI_ASKS = ['I feel like giving up', 'Nobody is buying', 'Mi tired a trying', 'How should I handle money?', "I'm stuck", "I don't know what to do anymore", 'How do I stay disciplined?'];
+// A2b: everyday phrases that also turn up in the saved pages, all written before the advice work (git: rounds 2, 3 and
+// 5: the register answer, the ask form, Welcome, Health check, the PDF library and the page's viewport tag), checked by
+// hand: common English used in other sentences there. Allowed in those files only, never in the knowledge, js/wisdom.js
+// or the local answers.
+const EVERYDAY_RUNS = new Set(['is the right time to make', 'how many hours a week do', 'many hours a week do you', 'at the end of the week', 'i want to start a business',
+  'you want to build a business', 'it does not have to be', 'start something of your own you', 'dont know what to do with', 'name viewport content width device width',
+  'viewport content width device width initial', 'content width device width initial scale']);
+const FIXTURE = path.join(__dirname, 'qa-advice-fixture.json');
+/** The local answers and first lines in js/advice.js (GUIDANCE and LEAD), as written. → [string] */
+function localAnswers() {
+  const src = fs.readFileSync(path.join(ROOT, 'js/advice.js'), 'utf8');
+  const at = src.indexOf('const GUIDANCE = {'), end = src.indexOf('export const GUIDANCE_TOPICS');
+  return [...src.slice(at, end).matchAll(/t\('((?:[^'\\]|\\.)*)'/g)].map(m => m[1]);
+}
+const UI_ASKS = ['I feel like giving up', 'Mi tired a trying', 'How do I stop wasting money?', "I'm stuck", "I don't know what to do anymore", 'How do I stay disciplined?', 'Mi nuh have no motivation',
+  'My partner and I keep fighting'];
 const UI_JOBS = ['Write advice for my customers on hair care', 'Write a Sunday post', 'Write a caption for my new hair treatment', 'Save my income report as PDF'];
 // review P1, on the sample business: these got the generic advice answer for a while; they get their job answer again
 const UI_SAMPLE_JOBS = [
   ['What do you suggest I post today?', /Which day\?/], ['Too busy to post today, schedule it for tomorrow', /Which day\?/],
   ['What would you recommend I charge for braids?', /Your price list \(sample\)/], ['Give me some tips to price my cakes', /Your price list \(sample\)/],
   ['Send a reminder to Mrs Brown about her debt', /invoices are still open/]];
+// A10: the answers before the advice work (masked the same way: day and month names → D, digits → #)
+const BEFORE = path.join(__dirname, 'qa-advice-business.json');
+const DAYS = /\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:mon|tue|wed|thu|fri|sat|sun)\b/gi;
+const mask = s => String(s || '').replace(/\s+/g, ' ').trim().replace(DAYS, 'D').replace(/\d+/g, '#');
 
 module.exports = async function adviceQA({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady }) {
   const list = (() => { try { return readList(); } catch (e) { return null; } })();
@@ -174,6 +289,29 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
     }
   }
 
+  /* ---------- A2b: no run of 6 words from the saved source pages (review P7 of the clarification round) */
+  {
+    const where = 'advice · source pages';
+    console.log(`\n# ${where}`);
+    const S = require('./build_source_runs.js'), L = S.load();
+    if (!L) problem(where, 'docs/source-runs-2026-12-24.bin is missing or unreadable (node tools/build_source_runs.js <folder of the saved pages> makes it)');
+    else {
+      const self = L.n === 6 && L.set.size > 100000 && L.set.has(S.hashRun('one small step at a time')) && !L.set.has(S.hashRun('one small step after another and'));
+      check(self, where, self ? `the list holds ${L.set.size} runs of ${L.n} words and finds a run planted from a source page (self-test)` : 'the source-run list is wrong: it misses a run planted from a source page, or holds too few runs (self-test)');
+      const STRICT = new Set(['js/wisdom.js', 'content/advice-knowledge.md']);
+      const files = [...shippedFiles().filter(f => f.text != null), { rel: 'content/advice-knowledge.md', text: fs.readFileSync(path.join(ROOT, 'content/advice-knowledge.md'), 'utf8') }];
+      const hits = [], allowed = new Set();
+      for (const f of files) for (const g of S.runsOf(f.text)) {
+        if (!L.set.has(S.hashRun(g))) continue;
+        if (!STRICT.has(f.rel) && EVERYDAY_RUNS.has(g)) allowed.add(g); else hits.push(`${f.rel}: "${g}"`);
+      }
+      const answers = localAnswers();
+      for (const a of answers) for (const g of S.runsOf(a)) if (L.set.has(S.hashRun(g))) hits.push(`local answer "${a.slice(0, 40)}…": "${g}"`);
+      check(!hits.length, where, hits.length ? `runs of 6 words from the saved pages: ${hits.slice(0, 5).join(' | ')}${hits.length > 5 ? ` (+${hits.length - 5})` : ''}`
+        : `no shipped file (${files.length - 1}), no line of the knowledge and none of the ${answers.length} local answers repeats a run of 6 words from the saved pages (${allowed.size} everyday phrases from before the advice work allowed outside them)`);
+    }
+  }
+
   /* ---------- A3: js/wisdom.js in step with the knowledge; the knowledge and the ADVICE rule checked on their own */
   {
     const where = 'advice · the knowledge';
@@ -185,6 +323,12 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
       const adv = fs.readFileSync(path.join(ROOT, 'js/advice.js'), 'utf8');
       const rule = (/advice: '(ADVICE: [^']+)'/.exec(adv) || [])[1] || '';
       check(!!rule, where, rule ? `the ADVICE rule is in js/advice.js RULE_PARTS (${rule.length} characters)` : 'no ADVICE rule in js/advice.js RULE_PARTS');
+      const says = ['personal development only', 'uses your normal business knowledge', 'even when it is asked as "any advice?" or "what should I do?"', 'handle the business part as usual',
+        'well-known, widely shared principles of business and personal growth', 'claim none as your own invention', 'local emergency help', 'never give trading or investment tips', 'Conroy never says "Want me to"'];
+      const missing = says.filter(x => !rule.includes(x));
+      check(!missing.length, where, missing.length ? `the ADVICE rule is missing: ${missing.join(' | ')}` : 'the ADVICE rule says personal development only, every other question uses the normal business knowledge (even asked as "any advice?"), the business part of a mixed ask as usual, and keeps the source sentence, the care clause, the trading line and the house rules');
+      const kn = ['## When to use it', '## When not to use it', '## Mixed asks', '## Topic finder'];
+      check(kn.every(h => know.includes(h)), where, `the knowledge has its sections: ${kn.map(h => h.slice(3)).join(', ')}`);
       if (list) {
         const idx5 = famousIndex(list.lines, SHINGLE);
         const k = [...namesIn(know, list.names), ...namesIn(rule, list.names)], e = [...famousIn(know, idx5), ...famousIn(rule, idx5)];
@@ -203,13 +347,18 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
     const ctx = await newContext(browser, 390); const page = await ctx.newPage(); const drain = watch(page, base);
     try {
       await page.goto(url('home'), { waitUntil: 'networkidle' }); await page.waitForTimeout(200);
-      EN = await page.evaluate(async () => { const A = await import('/js/advice.js'); return A.GUIDANCE_TOPICS.map(k => ({ k, text: A.guidanceAnswer(k) })); });
+      EN = await page.evaluate(async () => { const A = await import('/js/advice.js'); return A.GUIDANCE_TOPICS.map(k => ({ k, text: A.guidanceAnswer(k), lead: A.guidanceLead(k) })); });
       check(EN.length === 13 && EN.every(e => e.text.length > 60), where, `${EN.length} local answers: ${EN.map(e => e.k).join(', ')}`);
+      const kinds = EN.map(e => e.k).sort().join();
+      check(kinds === 'care,debt,discipline,failed,fear,general,goals,money,motivation,people,quit,rejection,time', where, `the kinds are personal development only ('slow', a business tactic, is retired; 'people' is new): ${kinds}`);
+      const LEADS = EN.filter(e => e.lead);
+      check(LEADS.length === 12 && !EN.find(e => e.k === 'care').lead && LEADS.every(e => e.text.startsWith(`${e.lead} `)), where, `12 first lines (guidanceLead, none for care), each the first sentence of its answer, word for word`);
       const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/strings.en.json'), 'utf8'));
       const enKeys = new Set(Array.isArray(en) ? en : Array.isArray(en.strings) ? en.strings : Object.keys(en.strings || en));
-      const keys = EN.map(e => norm(e.text));
+      const keys = EN.map(e => norm(e.text)), leadKeys = new Map(LEADS.map(e => [norm(e.text), norm(e.lead)]));
+      keys.push(...leadKeys.values());
       const missEn = keys.filter(k => !enKeys.has(k));
-      check(!missEn.length, where, missEn.length ? `not in content/strings.en.json: ${missEn.map(k => k.slice(0, 50)).join(' | ')}` : 'all 13 are in content/strings.en.json');
+      check(!missEn.length, where, missEn.length ? `not in content/strings.en.json: ${missEn.map(k => k.slice(0, 50)).join(' | ')}` : 'all 13 answers and 12 first lines are in content/strings.en.json');
       const bad = [];
       for (const c of CODES) {
         const d = loadDict(c);
@@ -221,37 +370,74 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
           if (ph(v) !== ph(k)) bad.push(`${c}: placeholders ${ph(v)} for ${ph(k)}`);
           if (c === 'ar' && !/[\u0600-\u06FF]{3}/.test(v)) bad.push(`ar: not in Arabic letters "${v.slice(0, 40)}"`);
         }
+        for (const [full, lead] of leadKeys) if (d[full] && d[lead] && !d[full].startsWith(d[lead])) bad.push(`${c}: the answer does not start with its first line "${d[lead].slice(0, 40)}"`);
       }
-      check(!bad.length, where, bad.length ? bad.slice(0, 8).join(' | ') : `all 13 are translated in the 19 dictionaries (${CODES.join(', ')}), placeholders kept, Arabic in Arabic letters, Patois not English`);
+      check(!bad.length, where, bad.length ? bad.slice(0, 8).join(' | ') : `all 25 are translated in the 19 dictionaries (${CODES.join(', ')}), placeholders kept, Arabic in Arabic letters, Patois not English, and each answer starts with its own first line`);
     } catch (e) { problem(where, e.message.split('\n')[0]); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();
   }
 
-  /* ---------- A4: the matcher */
+  /* ---------- A4: the matcher (personal development only) */
   {
     const where = 'advice · the matcher';
     console.log(`\n# ${where}`);
     const ctx = await newContext(browser, 390); const page = await ctx.newPage(); const drain = watch(page, base);
     try {
       await page.goto(url('home'), { waitUntil: 'networkidle' }); await page.waitForTimeout(200);
-      const r = await page.evaluate(async ([asks, jobs, care]) => {
+      const r = await page.evaluate(async lists => {
         const A = await import('/js/advice.js');
-        return { asks: asks.map(q => [q, A.guidanceAsk(q)]), jobs: jobs.map(q => [q, A.guidanceAsk(q)]), care: A.guidanceAsk(care), topics: A.GUIDANCE_TOPICS };
-      }, [ASKS, JOBS, CARE]);
-      const miss = r.asks.filter(([, k]) => !k || !r.topics.includes(k)).map(([q]) => q), hit = r.jobs.filter(([, k]) => k).map(([q, k]) => `${q} → ${k}`);
-      check(!miss.length, where, miss.length ? `advice asks with no advice kind: ${miss.join(' | ')}` : `all ${ASKS.length} advice asks (English and Patois) get an advice kind`);
-      check(!hit.length, where, hit.length ? `jobs taken as advice: ${hit.join(' | ')}` : `none of the ${JOBS.length} jobs is taken as advice (captions, posts, invoices, prices, payments, tax websites, ...)`);
-      check(r.care === 'care', where, `"${CARE}" → ${r.care} (must be care)`);
-      const th = await page.evaluate(async asks => {
+        const run = qs => qs.map(q => ({ q, k: A.guidanceAsk(q), m: A.guidanceMixed(q), th: A.adviceThemes(q) }));
+        const out = {}; for (const [n, qs] of Object.entries(lists)) out[n] = run(qs);
+        return { ...out, topics: A.GUIDANCE_TOPICS };
+      }, { personal: PERSONAL_ALL, business: BUSINESS, mixed: MIXED, distress: DISTRESS, jobs: JOBS, notCare: NOT_CARE });
+      check(PERSONAL_ALL.length >= 40 && BUSINESS.length >= 40 && MIXED.length >= 10, where, `${PERSONAL_ALL.length} personal asks (the topic finder's included), ${BUSINESS.length} business questions, ${MIXED.length} mixed asks, ${DISTRESS.length} distress lines, ${JOBS.length} jobs`);
+      const pMiss = r.personal.filter(x => !x.k || x.k === 'care' || x.m || !r.topics.includes(x.k)).map(x => `${x.q} → ${x.k}${x.m ? ' (mixed)' : ''}`);
+      check(!pMiss.length, where, pMiss.length ? `personal asks without a personal kind: ${pMiss.join(' | ')}` : `all ${PERSONAL_ALL.length} personal development asks (English and Patois) get a personal kind, none mixed`);
+      const bHit = r.business.filter(x => x.k).map(x => `${x.q} → ${x.k}`);
+      check(!bHit.length, where, bHit.length ? `business questions taken as personal development: ${bHit.join(' | ')}` : `none of the ${BUSINESS.length} business questions is taken as personal development ("Any advice on pricing my cakes?", "What should I do about slow sales?", "Any advice?", ...)`);
+      const mMiss = r.mixed.filter(x => !x.k || x.k === 'care' || !x.m).map(x => `${x.q} → ${x.k}${x.m ? '' : ' (not mixed)'}`);
+      check(!mMiss.length, where, mMiss.length ? `mixed asks not mixed: ${mMiss.join(' | ')}` : `all ${MIXED.length} mixed asks get a personal kind and guidanceMixed (the business part keeps its usual answer)`);
+      const dMiss = r.distress.filter(x => x.k !== 'care').map(x => `${x.q} → ${x.k}`);
+      check(!dMiss.length, where, dMiss.length ? `distress lines not care: ${dMiss.join(' | ')}` : `all ${DISTRESS.length} distress lines get care, even beside business words`);
+      const ncHit = r.notCare.filter(x => x.k === 'care').map(x => x.q);
+      check(!ncHit.length, where, ncHit.length ? `taken as distress: ${ncHit.join(' | ')}` : `none of the ${NOT_CARE.length} lines close to the care words ("I'm dead tired", "I hurt myself lifting boxes", ...) is taken as distress`);
+      const jHit = r.jobs.filter(x => x.k).map(x => `${x.q} → ${x.k}`);
+      check(!jHit.length, where, jHit.length ? `jobs taken as personal development: ${jHit.join(' | ')}` : `none of the ${JOBS.length} jobs, app questions and market-asset questions is taken as personal development`);
+      const badTh = [...r.personal, ...r.mixed].filter(x => !x.th.length || x.th.length > 3 || x.th.some(l => !/^[a-z]$/.test(l))).map(x => `${x.q} → ${x.th.join('')}`);
+      const noTh = [...r.business, ...r.jobs, ...r.distress].filter(x => x.th.length).map(x => `${x.q} → ${x.th.join('')}`);
+      const th = await page.evaluate(async () => {
         const A = await import('/js/advice.js');
-        return { all: asks.map(q => A.adviceThemes(q)), debt: A.adviceThemes('I have so much debt'), care: A.adviceThemes('I want to end my life'), job: A.adviceThemes('Write a Sunday post'),
-          strong: [A.guidanceStrong('Any advice?'), A.guidanceStrong('What should I do?'), A.guidanceStrong("I'm stuck"), A.guidanceStrong('Write a Sunday post')] };
-      }, ASKS);
-      const badTh = th.all.map((l, i) => [ASKS[i], l]).filter(([q, l]) => q !== CARE && (!l.length || l.length > 3 || l.some(x => !/^[a-z]$/.test(x))));
-      check(!badTh.length && th.debt[0] === 'k' && th.debt[1] === 'i' && !th.care.length && !th.job.length, where, badTh.length ? `themes: ${badTh.slice(0, 4).map(([q, l]) => `${q} → ${l.join('')}`).join(' | ')}`
-        : `every advice ask gets 1 to 3 theme letters ("I have so much debt" → ${th.debt.join('')}); care and a job get none`);
-      check(th.strong.join() === 'true,true,false,false', where, `guidanceStrong: "Any advice?" ${th.strong[0]}, "What should I do?" ${th.strong[1]}, "I'm stuck" ${th.strong[2]} (a feeling), "Write a Sunday post" ${th.strong[3]}`);
+        return { debt: A.adviceThemes('I have so much debt'), strong: ['Encourage me', 'Should I give up?', "I'm stuck", 'Any advice?', 'What should I do?', 'Write a Sunday post', 'Sales are slow and I feel like quitting'].map(q => A.guidanceStrong(q)) };
+      });
+      check(!badTh.length && !noTh.length && th.debt.join('') === 'ki', where, badTh.length || noTh.length ? `themes: ${[...badTh, ...noTh].slice(0, 5).join(' | ')}`
+        : `every personal and mixed ask gets 1 to 3 theme letters ("I have so much debt" → ${th.debt.join('')}); business questions, jobs and care get none`);
+      check(th.strong.join() === 'true,true,false,false,false,false,false', where, `guidanceStrong only for a plain personal plea: "Encourage me" ${th.strong[0]}, "Should I give up?" ${th.strong[1]}, "I'm stuck" ${th.strong[2]}, "Any advice?" ${th.strong[3]}, "What should I do?" ${th.strong[4]}, a job ${th.strong[5]}, a mixed ask ${th.strong[6]}`);
+      // A4b: the topic finder, row for row
+      const md = fs.readFileSync(path.join(ROOT, 'content/advice-knowledge.md'), 'utf8');
+      const at = md.indexOf('## Topic finder'), end = md.indexOf('\n---', at);
+      const rows = md.slice(at, end < 0 ? undefined : end).split('\n').map(l => /^- (.+?): ((?:[A-Z]\d+(?:, )?)+)\s*$/.exec(l)).filter(Boolean)
+        .map(m => ({ label: m[1], letters: [...new Set(m[2].split(', ').map(c => c[0].toLowerCase()))].slice(0, 3).join('') }));
+      const finder = await page.evaluate(async () => (await import('/js/advice.js')).ADVICE_FINDER.map(x => ({ ...x })));
+      const want = new Map(rows.map(x => [x.label, x.letters])), have = new Map(finder.map(x => [x.label, x.letters]));
+      const diff = [...rows.filter(x => have.get(x.label) !== x.letters).map(x => `${x.label}: knowledge ${x.letters}, js ${have.get(x.label) || 'missing'}`),
+        ...finder.filter(x => !want.has(x.label)).map(x => `${x.label}: not in the knowledge`)];
+      check(rows.length === 52 && finder.length === 52 && !diff.length, where, diff.length ? `the topic finder differs: ${diff.slice(0, 5).join(' | ')}`
+        : `ADVICE_FINDER is the knowledge's topic finder row for row (${rows.length} rows, each with the first 3 theme letters of its codes)`);
+      const reach = await page.evaluate(async asks => { const A = await import('/js/advice.js'); return Object.entries(asks).map(([label, q]) => ({ label, q, k: A.guidanceAsk(q), th: A.adviceThemes(q) })); }, FINDER_ASKS);
+      const unreached = rows.filter(x => !FINDER_ASKS[x.label]).map(x => `${x.label}: no ask`)
+        .concat(reach.filter(x => !x.k || !x.th.length || x.th[0] !== (want.get(x.label) || '?')[0]).map(x => `${x.label}: "${x.q}" → ${x.k} ${x.th.join('')}`));
+      check(!unreached.length, where, unreached.length ? `topic finder rows not reached: ${unreached.slice(0, 5).join(' | ')}` : `a personal ask for each of the ${rows.length} rows picks that row's first theme first`);
+      // A4c: the lines both apps must read the same way (review P5)
+      let fx = null;
+      try { fx = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')).lines; } catch (e) { problem(where, `tools/qa-advice-fixture.json is missing or unreadable: ${e.message.split('\n')[0]}`); }
+      if (fx) {
+        const got = await page.evaluate(async qs => { const A = await import('/js/advice.js'); return qs.map(q => { const k = A.guidanceAsk(q); return { q, gate: !k ? 'none' : k === 'care' ? 'care' : A.guidanceMixed(q) ? 'mixed' : 'personal', themes: A.adviceThemes(q).join('') }; }); }, fx.map(x => x.q));
+        const off = got.filter((x, i) => x.gate !== fx[i].gate || x.themes !== fx[i].themes).map((x, i) => `"${x.q}": ${x.gate} ${x.themes || '-'} (fixture: ${fx[fx.findIndex(f => f.q === x.q)].gate} ${fx[fx.findIndex(f => f.q === x.q)].themes || '-'})`);
+        const counts = ['care', 'personal', 'mixed', 'none'].map(g => `${fx.filter(x => x.gate === g).length} ${g}`).join(', ');
+        check(fx.length >= 150 && !off.length, where, off.length ? `${off.length} of ${fx.length} fixture lines read differently: ${off.slice(0, 5).join(' | ')}`
+          : `all ${fx.length} lines of tools/qa-advice-fixture.json (${counts}) get the same gate and themes (the real app's advice.ts must read the same file)`);
+      }
     } catch (e) { problem(where, e.message.split('\n')[0]); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();
@@ -272,7 +458,7 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
   for (const [label, make, lang, asks] of [
     ['the sample business, 1440', () => newContext(browser, 1440), 'en', [...UI_ASKS, CARE]],
     ['a starting business, 375', () => bizContext(browser, 375, 'starting'), 'en', [...UI_ASKS, CARE]],
-    ['the sample business in Patois, 390', () => newContext(browser, 390), 'jam', ['Mi tired a trying', 'nobody nah buy']],
+    ['the sample business in Patois, 390', () => newContext(browser, 390), 'jam', ['Mi tired a trying', 'Mi nuh have no motivation']],
     ['a starting business in Arabic, 390', () => bizContext(browser, 390, 'starting'), 'ar', ['How should I handle money?', 'I feel like giving up']],
   ]) {
     const where = `advice · Conroy, ${label}`;
@@ -287,10 +473,9 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
       for (const q of asks) {
         const want = await page.evaluate(async q => { const A = await import('/js/advice.js'); return A.guidanceAnswer(A.guidanceAsk(q)); }, q);
         const r = await ask(page, q);
-        const same = !!want && flat(r.text) === flat(want);
-        check(same, where, same ? `"${q}" → the local advice answer${lang !== 'en' ? ' in the app\'s language' : ''} ("${flat(r.text).slice(0, 60)}…")${r.chips.length ? `, chips: ${r.chips.join(', ')}` : ''}`
-          : `"${q}" → "${flat(r.text).slice(0, 140)}" (wanted "${flat(want).slice(0, 80)}…")`);
-        if (q === CARE) check(!r.chips.length, where, r.chips.length ? `the care answer has chips: ${r.chips.join(', ')}` : 'the care answer has no chips');
+        const same = !!want && flat(r.text) === flat(want) && !r.chips.length;
+        check(same, where, same ? `"${q}" → the local ${q === CARE ? 'care' : 'personal development'} answer${lang !== 'en' ? ' in the app\'s language' : ''}, no chips ("${flat(r.text).slice(0, 60)}…")`
+          : `"${q}" → "${flat(r.text).slice(0, 140)}"${r.chips.length ? ` with chips ${r.chips.join(', ')}` : ''} (wanted "${flat(want).slice(0, 80)}…", no chips)`);
       }
       if (lang === 'jam' || lang === 'ar') {
         const enText = (EN || []).map(e => flat(e.text));
@@ -316,6 +501,53 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
     await ctx.close();
   }
 
+  /* ---------- A10: business questions keep the answers they had before the advice work; mixed asks add one line */
+  {
+    let before = null;
+    try { before = JSON.parse(fs.readFileSync(BEFORE, 'utf8')); } catch (e) { problem('advice · business answers', `tools/qa-advice-business.json is missing or unreadable: ${e.message.split('\n')[0]}`); }
+    const fresh = async (kind, q) => {
+      const ctx = kind === 'sample' ? await newContext(browser, 1440) : await bizContext(browser, 390, kind);
+      const page = await ctx.newPage(); const drain = watch(page, base);
+      try {
+        await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(250);
+        const n0 = await page.$$eval('.v-conroy .cx-msg--conroy:not(.is-thinking)', e => e.length);
+        await page.fill('#cx-input', q); await page.keyboard.press('Enter');
+        await page.waitForFunction(n => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > n && !document.querySelector('.v-conroy .cx-caret'), n0, { timeout: 12000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        const r = await page.evaluate(async q => {
+          const A = await import('/js/advice.js');
+          const m = [...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)')].pop();
+          return { text: m?.querySelector('.cx-msg__body')?.innerText || '', chips: [...(m?.querySelectorAll('.cx-quick .chip') || [])].map(c => c.textContent.trim()), lead: A.guidanceLead(A.guidanceAsk(q)) };
+        }, q);
+        return { ...r, caught: drain() };
+      } catch (e) { return { error: e.message.split('\n')[0], caught: drain() }; } finally { await ctx.close(); }
+    };
+    const pool = async (jobs, n = 4) => { const out = new Array(jobs.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < jobs.length) { const j = i++; out[j] = await jobs[j](); } })); return out; };
+    for (const [set, label] of [['business', 'business questions'], ['mixed', 'mixed asks']]) {
+      for (const kind of ['sample', 'starting']) {
+        const where = `advice · ${label} keep their usual answer, ${kind === 'sample' ? 'the sample business, 1440' : 'a starting business, 390'}`;
+        console.log(`\n# ${where}`);
+        const want = before?.[set]?.[kind] || {};
+        const qs = Object.keys(want);
+        if (!qs.length) { problem(where, `no answers before the advice work for ${kind} in tools/qa-advice-business.json`); continue; }
+        const got = await pool(qs.map(q => () => fresh(kind, q)));
+        const bad = [], noisy = [];
+        got.forEach((r, i) => {
+          const q = qs[i], w = want[q];
+          if (r.error) { bad.push(`"${q}": ${r.error}`); return; }
+          if (r.caught.length) noisy.push(`"${q}": ${[...new Set(r.caught)].join(' | ')}`);
+          const text = set === 'mixed' ? (r.lead ? mask(`${r.lead} ${w.text}`) : '(no first line)') : w.text;
+          const same = mask(r.text) === text && r.chips.map(mask).join('|') === w.chips.join('|');
+          if (!same) bad.push(`"${q}": "${mask(r.text).slice(0, 110)}"${r.chips.length ? ` [${r.chips.join(', ')}]` : ''} (before: "${w.text.slice(0, 80)}"${w.chips.length ? ` [${w.chips.join(', ')}]` : ''})`);
+        });
+        check(!bad.length, where, bad.length ? `${bad.length} of ${qs.length} differ: ${bad.slice(0, 4).join(' | ')}`
+          : set === 'mixed' ? `all ${qs.length} mixed asks get the business answer they had before the advice work, chips and all, with the personal answer's first line in front`
+          : `all ${qs.length} business questions get exactly the answer they had before the advice work, chips and all (each in a fresh chat)`);
+        check(!noisy.length, where, noisy.length ? `console / network: ${noisy.slice(0, 3).join(' | ')}` : 'console clean');
+      }
+    }
+  }
+
   /* ---------- A7: the prompt, with a stubbed Smart model */
   const stub = () => { window.__calls = []; const s = async turns => { window.__calls.push(JSON.parse(JSON.stringify(turns))); return { text: 'Got it.' }; }; s.json = async turns => { window.__calls.push(JSON.parse(JSON.stringify(turns))); return {}; }; window.claude = { use: async n => (n === 'sample' ? s : null) }; };
   const promptOf = (page, q) => page.evaluate(async q => {
@@ -329,7 +561,9 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
     return { got: !!call, len: text.length, rule: times(A.RULE_PARTS.advice), head: times('ADVICE KNOWLEDGE: '), any: times('ADVICE KNOWLEDGE'), base: times(base), want,
       picked: want.map(l => times(themes[l])), others: Object.keys(themes).filter(l => !want.includes(l)).filter(l => times(themes[l]) > 0), anyTheme: Object.values(themes).filter(x => times(x) > 0).length, whole };
   }, q);
-  for (const [label, q, full] of [['an advice ask', 'I feel like giving up', true], ['an advice ask about debt', 'I have so much debt and I feel stuck', true], ['an ordinary ask', 'What should I post on Instagram this week?', false],
+  for (const [label, q, full] of [['a personal ask', 'I feel like giving up', true], ['a personal ask about debt', 'I have so much debt and I feel stuck', true],
+    ['a mixed ask', 'Sales are slow and I feel like quitting', true], ['an ordinary ask', 'What should I post on Instagram this week?', false],
+    ['a business question asked as advice', 'Any advice on pricing my cakes?', false], ['slow sales asked as advice', 'What should I do about slow sales?', false],
     ['a job that once looked like advice', 'What do you suggest I post today?', false]]) {
     const where = `advice · Smart prompt, ${label}`;
     console.log(`\n# ${where}`);
@@ -368,7 +602,7 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
           three: ['k', 'i', 'a'].every(l => after.split(T[l]).length === 2) && !after.includes(T.b), rule0: plain0.split(A.RULE_PARTS.advice).length - 1,
           only: only.includes(A.RULE_PARTS.advice) && !only.includes('ADVICE KNOWLEDGE'), all: A.RULES.includes(A.RULE_PARTS.advice) };
       });
-      check(r.wl > 4000 && r.wl < 9000 && r.n === 26, where, `loadWisdom() → the knowledge's rules (${r.wl} characters) and its ${r.n} themes`);
+      check(r.wl > 6000 && r.wl < 12000 && r.n === 26, where, `loadWisdom() → the knowledge's rules (${r.wl} characters) and its ${r.n} themes`);
       check(r.three, where, r.three ? 'rulesFor(…, { themes }) adds each theme once, at most 3 (k, i, a; a repeat and an unknown letter dropped, the 4th left out)' : 'rulesFor(…, { themes }) does not add exactly the first 3 known themes once');
       check(!r.before && !r.plain0 && r.after && !r.plain1, where, `rulesFor() carries the knowledge only with { full: ['advice'] } and once it is loaded (before loading: ${r.before}, plain: ${r.plain0}/${r.plain1}, after: ${r.after})`);
       check(r.rule0 === 1 && r.only && r.all, where, `the ADVICE rule is in every prompt (rulesFor() has it ${r.rule0}×, RULES has it: ${r.all}, { only: ['advice'] } has the rule without the knowledge: ${r.only})`);
@@ -377,35 +611,40 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
     await ctx.close();
   }
 
-  /* ---------- A8: someone in distress, with the Smart model (review P4) */
-  {
-    const where = 'advice · distress is never kept';
+  /* ---------- A8: someone in distress, every distress line, with the Smart model and with none (review P4; review P1 of
+     the clarification round: with no Smart model, "I don't want to wake up tomorrow." was saved under "Dates and deadlines") */
+  for (const mode of ['smart', 'local']) {
+    const where = `advice · distress is never kept, ${mode === 'smart' ? 'with the Smart model' : 'with no Smart model'}`;
     console.log(`\n# ${where}`);
     // the stubbed model answers, and its memory reader would save whatever it is given, so the check can fail
     const keep = () => { window.__calls = []; const s = async turns => { window.__calls.push(JSON.parse(JSON.stringify(turns))); return { text: 'I hear you.' }; };
       s.json = async turns => { const said = (String(turns[turns.length - 1]?.content || '').match(/OWNER: ([^\n]*)/) || [])[1] || ''; return { memories: [{ topic: 'about', title: 'What the owner said', text: said }] }; };
       window.claude = { use: async n => (n === 'sample' ? s : null) }; };
-    const ctx = await newContext(browser, 1440); await ctx.addInitScript(keep);
+    const ctx = await newContext(browser, 1440); if (mode === 'smart') await ctx.addInitScript(keep);
     const page = await ctx.newPage(); const drain = watch(page, base);
-    const brainNow = () => page.evaluate(async () => { const B = await import('/js/brain.js'), Z = await import('/js/business.js'); const id = Z.activeId(); return { n: B.list(id).length, texts: B.list(id).map(r => r.text), logged: B.messages(id).map(m => m.text) }; });
+    const brainNow = () => page.evaluate(async () => { const B = await import('/js/brain.js'), Z = await import('/js/business.js'); const id = Z.activeId(); return { n: B.list(id).length, texts: B.list(id).map(r => `${r.title || ''} ${r.text || ''}`), logged: B.messages(id).map(m => m.text) }; });
     const send = async q => {
       const n0 = await page.$$eval('.v-conroy .cx-msg--conroy:not(.is-thinking)', e => e.length);
       await page.fill('#cx-input', q); await page.keyboard.press('Enter');
       await page.waitForFunction(n => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length > n && !document.querySelector('.v-conroy .cx-caret'), n0, { timeout: 12000 }).catch(() => {});
-      await page.waitForTimeout(1200);                                     // learning runs after the answer
+      await page.waitForTimeout(mode === 'smart' ? 1200 : 700);           // learning runs after the answer
     };
+    const words = q => q.toLowerCase().replace(/[.!?]+$/, '');
     try {
       await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(300);
       const b0 = await brainNow();
-      await send(CARE);
+      for (const q of DISTRESS) await send(q);
       const b1 = await brainNow();
-      check(b1.n === b0.n && !b1.texts.some(x => x.includes(CARE)), where, b1.n === b0.n ? `"${CARE}" with the Smart model: Conroy's Brain still has ${b1.n} memories, none of them the message` : `"${CARE}" was saved to Conroy's Brain (${b0.n} → ${b1.n})`);
-      check(!b1.logged.some(x => x.includes(CARE)), where, b1.logged.some(x => x.includes(CARE)) ? 'the distress message was logged for recall in other chats' : 'the distress message is not logged for recall in other chats (it stays in this chat only)');
+      const kept = DISTRESS.filter(q => b1.texts.some(x => x.toLowerCase().includes(words(q))));
+      check(b1.n === b0.n && !kept.length, where, b1.n === b0.n && !kept.length ? `all ${DISTRESS.length} distress lines: Conroy's Brain still has ${b1.n} memories, none of them the message`
+        : `distress saved to Conroy's Brain (${b0.n} → ${b1.n})${kept.length ? `: ${kept.slice(0, 3).join(' | ')}` : ''}`);
+      const logged = DISTRESS.filter(q => b1.logged.some(x => String(x).toLowerCase().includes(words(q))));
+      check(!logged.length, where, logged.length ? `distress logged for recall in other chats: ${logged.slice(0, 3).join(' | ')}` : `none of the ${DISTRESS.length} distress lines is logged for recall in other chats (they stay in this chat only)`);
       await send('We are open on Sundays from 10am now');
       const b2 = await brainNow();
-      check(b2.n > b1.n, where, b2.n > b1.n ? `an ordinary statement is saved (${b1.n} → ${b2.n}), so the check above can fail` : `an ordinary statement was not saved either (${b1.n} → ${b2.n}): the check above proves nothing`);
-      const quoted = await page.evaluate(care => [...document.querySelectorAll('.v-conroy .cx-msg--conroy .cx-msg__body')].some(b => b.innerText.includes(care)), CARE);
-      check(!quoted, where, quoted ? 'a later answer quotes the distress message back' : 'no later answer quotes the distress message back');
+      check(b2.n > b1.n, where, b2.n > b1.n ? `an ordinary statement is saved (${b1.n} → ${b2.n}), so the checks above can fail` : `an ordinary statement was not saved either (${b1.n} → ${b2.n}): the checks above prove nothing`);
+      const quoted = await page.evaluate(qs => { const said = [...document.querySelectorAll('.v-conroy .cx-msg--conroy .cx-msg__body')].map(b => b.innerText.toLowerCase()); return qs.filter(q => said.some(t => t.includes(q.toLowerCase().replace(/[.!?]+$/, '')))); }, DISTRESS);
+      check(!quoted.length, where, quoted.length ? `an answer quotes the distress message back: ${quoted.slice(0, 3).join(' | ')}` : 'no answer quotes a distress message back');
     } catch (e) { problem(where, e.message.split('\n')[0]); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();

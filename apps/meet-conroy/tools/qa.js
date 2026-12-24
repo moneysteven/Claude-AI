@@ -52,10 +52,12 @@
 //    Plan with their prices and ranks, Judy Enterprise with every feature of the other plans, a CRM-only business with no
 //    Storefront door and the kind #store screen, Conroy's plan answers, no plan placeholder or provider name on screen;
 //    also runs on its own: node tools/qa-plans.js)
-//   (advice: the owner's request of 24 December 2026, tools/qa-advice.js: no shipped file names the source of the advice
-//    knowledge or holds a famous line from docs/knowledge-originality-2026-12-24.md, js/wisdom.js in step, the matcher,
-//    the 13 local advice answers in 20 languages, the knowledge in the prompt only on advice asks; also runs on its own:
-//    node tools/qa-advice.js)
+//   (advice: the owner's request of 24 December 2026 and her clarification, personal development only,
+//    tools/qa-advice.js: no shipped file names the source of the advice knowledge or holds a famous line from
+//    docs/knowledge-originality-2026-12-24.md, js/wisdom.js in step, the matcher (personal asks yes, business questions
+//    no, mixed asks both), the topic finder row for row, the 13 local answers and their first lines in 20 languages,
+//    business questions keep the answers they had before, the knowledge in the prompt only on personal asks; also runs
+//    on its own: node tools/qa-advice.js)
 //   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
 //    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
 //    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
@@ -3294,8 +3296,8 @@ async function moneyFlows(browser, base, url) {
       if (fs.existsSync(plansQA)) await require(plansQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
       else problem('plans', 'tools/qa-plans.js is missing');
     }
-    // Conroy's advice (24 December): the local answers, the knowledge only on advice asks, nothing shipped names its
-    // source, tools/qa-advice.js
+    // Conroy's personal development advice (24 December): the local answers, the knowledge only on personal asks,
+    // business questions as before, nothing shipped names its source, tools/qa-advice.js
     const adviceQA = path.join(__dirname, 'qa-advice.js');
     if (want('advice')) {
       if (fs.existsSync(adviceQA)) await require(adviceQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });

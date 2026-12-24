@@ -1,0 +1,1099 @@
+{
+ "note": "Conroy's answers before the advice work (git d0aa96d, no Smart model), masked: day and month names → D, digits → #. tools/qa-advice.js A10 checks business questions still get these, and mixed asks get the personal lead line in front of them.",
+ "business": {
+  "sample": {
+   "Any tips for my Instagram?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # Which day? D D D D D D Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Give me marketing advice": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I get more customers?": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them?",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   },
+   "What should I do about slow sales?": {
+    "text": "You're at J$#,# of your J$#,# target today (sample). That's #%. Two more silk presses would get you there.",
+    "chips": [
+     "Write a post to fill a chair",
+     "What's slowing me down?"
+    ]
+   },
+   "Any advice on pricing my cakes?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Should I register my business?": {
+    "text": "You're making money, so this is the right time to make it official. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers. In Jamaica: Register your business name (sole trader) or a company with the Companies Office of Jamaica. Make sure your tax registration (TRN) is in order with Tax Administration Jamaica. Ask TAJ whether your yearly sales mean you must register for GCT, and when. Registering: Companies Office of Jamaica (https://www.orcjamaica.com) Tax: Tax Administration Jamaica (https://www.jamaicatax.gov.jm) The tax on sales there is called GCT. Start with the simplest form (a business name or sole trader) unless you need a company. Keep every receipt and invoice from today; I'll keep them together for you. General guidance, not legal advice. For legal D, speak to a lawyer. (Sample salon: the steps are real for Jamaica, the business is sample.) Open Companies Office of Jamaica Open Tax Administration Jamaica",
+    "chips": [
+     "Write a sales message that fills my chairs"
+    ]
+   },
+   "What should I post?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # Which day? D D D D D D Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Advice on chasing an invoice": {
+    "text": "# invoices are still open, J$#,# in all (sample): Tanya R.: J$#,# (INV-#, overdue) Natalie G.: J$#,# (INV-#, overdue) Kerry-Ann M.: J$#,# (INV-#, sent) Here's a friendly reminder for Tanya R.. Theirs is the oldest. MESSAGE DRAFT Hi Tanya, hope you're good. Just a friendly reminder that invoice INV-# for J$#,# is still open. Let me know if you have any questions. Thanks so much. Tasha Reminder for Tanya R. · # characters Copy Download Open Quotes & Invoices",
+    "chips": []
+   },
+   "How do I sell more?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # Which day? D D D D D D Type my own Skip, use your best judgement # Which times are still open? (pick all that fit) #am #pm #pm #pm Type my own Skip, use your best judgement Then I’ll write your sales message for WhatsApp, ready to send, and a follow-up for D. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How should I price my braids?": {
+    "text": "On # D you told me: “Conroy, mi waan raise mi braids price. Knotless medium is J$#,# and it take me four hours.” Your price list (sample): Silk Press: J$#,# Wash & Set: J$#,# Braids (knotless, medium): J$#,# Deep Treatment: J$#,# Trim: J$#,# Want a price list post? People ask the price before they book. From what I remember: Tasha runs Tasha's Beauty Salon in Half Way Tree, Kingston: silk presses, braids and treatments.",
+    "chips": [
+     "Yes, make a price post",
+     "Make an invoice"
+    ]
+   },
+   "What should I charge for a cake?": {
+    "text": "Your price list (sample): Silk Press: J$#,# Wash & Set: J$#,# Braids (knotless, medium): J$#,# Deep Treatment: J$#,# Trim: J$#,# Want a price list post? People ask the price before they book.",
+    "chips": [
+     "Yes, make a price post",
+     "Make an invoice"
+    ]
+   },
+   "Any tips for selling more cakes?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I write a good caption?": {
+    "text": "Here's one for D. Copy it, send it to Auto Post, or download it. CAPTION DRAFT D we're open till #pm. Come get your hair done after work: wash & set J$#,#, silk press J$#,#. Book your chair on WhatsApp. D · # characters Copy Send to Auto Post Download Based on: D (my choice)",
+    "chips": [
+     "Make it shorter",
+     "Write a D post"
+    ]
+   },
+   "Give me some business advice": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What advice do you have for my marketing?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I handle a customer who won't pay?": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them?",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   },
+   "I need advice on my prices": {
+    "text": "On # D you told me: “The edge control supplier in Cross Roads seh if mi buy twelve tubs mi get bulk price.” Your price list (sample): Silk Press: J$#,# Wash & Set: J$#,# Braids (knotless, medium): J$#,# Deep Treatment: J$#,# Trim: J$#,# Want a price list post? People ask the price before they book.",
+    "chips": [
+     "Yes, make a price post",
+     "Make an invoice"
+    ]
+   },
+   "Should I hire someone?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I manage my staff?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I motivate my staff?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "My staff are lazy, what should I do?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Should I take a loan to buy an oven?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # What do you need the money for? Stock Equipment A place to work D Type my own Skip, use your best judgement # About how much? You can skip this. Under US$# US$# to US$#,# More than US$#,# Type my own Skip, use your best judgement # By when? This month In # months This year Type my own Skip, use your best judgement Then I’ll show you how to start with what you have, and what to test before you spend. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I file my GCT?": {
+    "text": "In Jamaica, you file and pay tax with Tax Administration Jamaica (https://www.jamaicatax.gov.jm). The tax on sales there is called GCT. Keep every invoice, receipt and bill together, month by month. I keep them in one place for you. Put the tax you collect aside in its own account, so it is there when it is due. Before you file, check your totals for the period: sales, the tax you charged and what you spent. Check the dates and the rate with Tax Administration Jamaica or an accountant: I won't guess a deadline or a rate. This is general guidance, not tax advice. (Sample salon: the offices are real for Jamaica, the business is sample.) Open Tax Administration Jamaica Open CRM & Accounting",
+    "chips": [
+     "Who owe mi money?"
+    ]
+   },
+   "Do I need a business licence?": {
+    "text": "You're making money, so this is the right time to make it official. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers. In Jamaica: Register your business name (sole trader) or a company with the Companies Office of Jamaica. Make sure your tax registration (TRN) is in order with Tax Administration Jamaica. Ask TAJ whether your yearly sales mean you must register for GCT, and when. Registering: Companies Office of Jamaica (https://www.orcjamaica.com) Tax: Tax Administration Jamaica (https://www.jamaicatax.gov.jm) The tax on sales there is called GCT. Start with the simplest form (a business name or sole trader) unless you need a company. Keep every receipt and invoice from today; I'll keep them together for you. General guidance, not legal advice. For legal D, speak to a lawyer. (Sample salon: the steps are real for Jamaica, the business is sample.) Open Companies Office of Jamaica Open Tax Administration Jamaica",
+    "chips": [
+     "Write a sales message that fills my chairs"
+    ]
+   },
+   "What's the best time to post on Instagram?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # Which day? D D D D D D Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I get more followers on TikTok?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I get paid faster?": {
+    "text": "# invoices are still open, J$#,# in all (sample): Tanya R.: J$#,# (INV-#, overdue) Natalie G.: J$#,# (INV-#, overdue) Kerry-Ann M.: J$#,# (INV-#, sent) Here's a friendly reminder for Tanya R.. Theirs is the oldest. MESSAGE DRAFT Hi Tanya, hope you're good. Just a friendly reminder that invoice INV-# for J$#,# is still open. Let me know if you have any questions. Thanks so much. Tasha Reminder for Tanya R. · # characters Copy Download Open Quotes & Invoices",
+    "chips": []
+   },
+   "Customers haven't paid me, what should I do?": {
+    "text": "# invoices are still open, J$#,# in all (sample): Tanya R.: J$#,# (INV-#, overdue) Natalie G.: J$#,# (INV-#, overdue) Kerry-Ann M.: J$#,# (INV-#, sent) Here's a friendly reminder for Tanya R.. Theirs is the oldest. MESSAGE DRAFT Hi Tanya, hope you're good. Just a friendly reminder that invoice INV-# for J$#,# is still open. Let me know if you have any questions. Thanks so much. Tasha Reminder for Tanya R. · # characters Copy Download Open Quotes & Invoices",
+    "chips": []
+   },
+   "Nobody is buying": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Sales are slow this month": {
+    "text": "You're at J$#,# of your J$#,# target today (sample). That's #%. Two more silk presses would get you there.",
+    "chips": [
+     "Write a post to fill a chair",
+     "What's slowing me down?"
+    ]
+   },
+   "Business is slow, any tips?": {
+    "text": "The biggest one this week (sample): D afternoons turn people away. About J$#,# in bookings missed. Easy fix: Turn on an auto-reply with your open D times, or add one more chair from #pm to #pm. See the D report",
+    "chips": [
+     "Write a D post",
+     "Run a health check"
+    ]
+   },
+   "How do I get repeat customers?": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them?",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   },
+   "Should I open a shop?": {
+    "text": "Your hours (sample): D: closed D: #am to #pm D: #am to #pm D: #am to #pm D: #am to #pm D: #am to #pm D: #am to #pm From what I remember: Open Sundays #am to #pm. Closed Mondays.",
+    "chips": [
+     "Write a D post"
+    ]
+   },
+   "How do I compete with the shop next door?": {
+    "text": "On # D you told me: “Ok. Mi will tell dem from next week and go up to J$#,# in D.” Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these. From what I remember: Big tubs of edge control are back next week. Ask for the bulk price on twelve.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What should I do to get more bookings?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these. From what I remember: Add a third chair from #pm to #pm if bookings come.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I deal with a difficult customer?": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them?",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   },
+   "Customers keep saying it's too expensive": {
+    "text": "When someone says it's too expensive, don't drop the price. Agree, show what they get, then give them an easier yes. Here's a reply you can send (sample prices): MESSAGE DRAFT I hear you, and I want it to be worth it for you. The J$#,# silk press is the full service: wash, blow-dry and press, about # minutes, and it holds all week. If you'd like to start smaller, a wash & set is J$#,#. Which one should I book for you this D? Reply to “too expensive” · # characters Copy Download",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Get # new clients online"
+    ]
+   },
+   "How do I write a business plan?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Should I expand my business?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What should I sell?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Help me set my prices": {
+    "text": "On # D you told me: “The edge control supplier in Cross Roads seh if mi buy twelve tubs mi get bulk price.” Your price list (sample): Silk Press: J$#,# Wash & Set: J$#,# Braids (knotless, medium): J$#,# Deep Treatment: J$#,# Trim: J$#,# Want a price list post? People ask the price before they book.",
+    "chips": [
+     "Yes, make a price post",
+     "Make an invoice"
+    ]
+   },
+   "How do I start an online store?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Should I give discounts?": {
+    "text": "When someone says it's too expensive, don't drop the price. Agree, show what they get, then give them an easier yes. Here's a reply you can send (sample prices): MESSAGE DRAFT I hear you, and I want it to be worth it for you. The J$#,# silk press is the full service: wash, blow-dry and press, about # minutes, and it holds all week. If you'd like to start smaller, a wash & set is J$#,#. Which one should I book for you this D? Reply to “too expensive” · # characters Copy Download",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Get # new clients online"
+    ]
+   },
+   "Give me tips for my Facebook page": {
+    "text": "A few quick questions, so I get this right. SAMPLE # Which day? D D D D D D Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I answer a bad review?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these. From what I remember: Tasha often writes in Patois. Answer warmly, short and plain.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How can I advertise on a small budget?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I keep my business records?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What's slowing my business down?": {
+    "text": "The biggest one this week (sample): D afternoons turn people away. About J$#,# in bookings missed. Easy fix: Turn on an auto-reply with your open D times, or add one more chair from #pm to #pm. See the D report",
+    "chips": [
+     "Write a D post",
+     "Run a health check"
+    ]
+   },
+   "Any advice?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What should I do?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "I need some advice": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Give me some advice": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Advice please": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What would you do in my shoes?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "No customers this week": {
+    "text": "No problem. I'm right here when you need me.",
+    "chips": [
+     "Write a D post",
+     "How mi a do today?"
+    ]
+   },
+   "Customers keep saying no": {
+    "text": "No problem. I'm right here when you need me.",
+    "chips": [
+     "Write a D post",
+     "How mi a do today?"
+    ]
+   },
+   "Should I take out a loan?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # What do you need the money for? Stock Equipment A place to work D Type my own Skip, use your best judgement # About how much? You can skip this. Under US$# US$# to US$#,# More than US$#,# Type my own Skip, use your best judgement # By when? This month In # months This year Type my own Skip, use your best judgement Then I’ll show you how to start with what you have, and what to test before you spend. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I get through a slow season?": {
+    "text": "The biggest one this week (sample): D afternoons turn people away. About J$#,# in bookings missed. Easy fix: Turn on an auto-reply with your open D times, or add one more chair from #pm to #pm. See the D report",
+    "chips": [
+     "Write a D post",
+     "Run a health check"
+    ]
+   },
+   "Cash flow is tight": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I lead my team?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What do you suggest I post today?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # Which day? D D D D D D Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I lost my best customer": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them? Saved to Conroy's Brain . Customers and clients Undo",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   },
+   "How do I set goals for my business?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What should I do about my business debt?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "I'm thinking about closing my second branch.": {
+    "text": "Your hours (sample): D: closed D: #am to #pm D: #am to #pm D: #am to #pm D: #am to #pm D: #am to #pm D: #am to #pm",
+    "chips": [
+     "Write a D post"
+    ]
+   },
+   "I want to set goals for my salon.": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these. From what I remember: Tasha runs Tasha's Beauty Salon in Half Way Tree, Kingston: silk presses, braids and treatments. Saved to Conroy's Brain . Goals and plans Undo",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I save money in my business?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What should I do about my shop's debt?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What should I do about my credit card bill for the shop?": {
+    "text": "# invoices are still open, J$#,# in all (sample): Tanya R.: J$#,# (INV-#, overdue) Natalie G.: J$#,# (INV-#, overdue) Kerry-Ann M.: J$#,# (INV-#, sent) Here's a friendly reminder for Tanya R.. Theirs is the oldest. MESSAGE DRAFT Hi Tanya, hope you're good. Just a friendly reminder that invoice INV-# for J$#,# is still open. Let me know if you have any questions. Thanks so much. Tasha Reminder for Tanya R. · # characters Copy Download Open Quotes & Invoices",
+    "chips": []
+   },
+   "Any advice on my company's budget?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "I owe the bank for my van.": {
+    "text": "# invoices are still open, J$#,# in all (sample): Tanya R.: J$#,# (INV-#, overdue) Natalie G.: J$#,# (INV-#, overdue) Kerry-Ann M.: J$#,# (INV-#, sent) Here's a friendly reminder for Tanya R.. Theirs is the oldest. From what I remember: Pays by bank transfer. MESSAGE DRAFT Hi Tanya, hope you're good. Just a friendly reminder that invoice INV-# for J$#,# is still open. Let me know if you have any questions. Thanks so much. Tasha Reminder for Tanya R. · # characters Copy Download Open Quotes & Invoices",
+    "chips": []
+   },
+   "Should I quit my business partnership?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Should I take the risk on a bigger oven?": {
+    "text": "On # D you told me: “Conroy, mi waan raise mi braids price. Knotless medium is J$#,# and it take me four hours.” Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I build a routine for my bakery?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "What should I do about my loan for the van?": {
+    "text": "Before you borrow or rent anything, prove people will pay. Here's the low-cost way to start: Sell it on WhatsApp, social media and your Storefront first: no shop rent. Take pre-orders and deposits, then buy only the stock that is already sold. Rent, borrow or share the equipment, or use a shared kitchen or space, until sales pay for your own. Borrow only after real sales show the machine or the shop will pay for itself. Next, I’ll write the pre-order message, so you can test it this week.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Answer 'it's too expensive'"
+    ]
+   },
+   "I'm stuck on pricing.": {
+    "text": "The biggest one this week (sample): D afternoons turn people away. About J$#,# in bookings missed. Easy fix: Turn on an auto-reply with your open D times, or add one more chair from #pm to #pm. See the D report",
+    "chips": [
+     "Write a D post",
+     "Run a health check"
+    ]
+   },
+   "I'm struggling to get customers.": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them?",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   },
+   "Should I give up on this client?": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them?",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   },
+   "How do I build confidence in my brand?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "How do I build confidence in my products?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Should I move on from my supplier?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # What do you need, and how many? Under # # to # # or more Type my own Skip, use your best judgement # Where should the supplier be? In Jamaica Ships to Jamaica Anywhere Type my own Skip, use your best judgement # When do you need it by? This week This month No rush Type my own Skip, use your best judgement Then I’ll find suppliers that fit, cheapest first where prices are shown, with links. I won’t contact or buy from anyone. This uses about # searches and # pages of your plan. Nothing is used until you tap Start research. Start research I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I try again with Facebook ads?": {
+    "text": "A few quick questions, so I get this right. SAMPLE # Which day? D D D D D D Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I start again with a new product?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Tips to stay consistent with posting?": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   }
+  },
+  "starting": {
+   "How do I get more customers?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Give me marketing advice": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Any tips for my Instagram?": {
+    "text": "A few quick questions, so I get this right. # What is this post about? A product An offer News or opening hours A tip for customers Behind the scenes Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement # Where do you post? (pick all that fit) Instagram Facebook TikTok X Threads YouTube WhatsApp, I’ll share it myself Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Any advice on pricing my cakes?": {
+    "text": "A few quick questions, so I get this right. # What does one cost you to make or buy? Type the amount Help me add it up Type my own Skip, use your best judgement # How long does one take you? Under # minutes About an hour Half a day A day or more Type my own Skip, use your best judgement # Do you know what others charge? Yes, I’ll type it No, look it up for me Type my own Skip, use your best judgement Then I’ll give you a price, show how I worked it out, and write how to say it to customers. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I do about slow sales?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I register my business?": {
+    "text": "Good thinking. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers. In Jamaica: Register your business name (sole trader) or a company with the Companies Office of Jamaica. Make sure your tax registration (TRN) is in order with Tax Administration Jamaica. Ask TAJ whether your yearly sales mean you must register for GCT, and when. Registering: Companies Office of Jamaica (https://www.orcjamaica.com) Tax: Tax Administration Jamaica (https://www.jamaicatax.gov.jm) The tax on sales there is called GCT. Start with the simplest form (a business name or sole trader) unless you need a company. Keep every receipt and invoice from today; I'll keep them together for you. General guidance, not legal advice. For legal D, speak to a lawyer. Open Companies Office of Jamaica Open Tax Administration Jamaica",
+    "chips": [
+     "Write a sales message that closes"
+    ]
+   },
+   "What should I post?": {
+    "text": "A few quick questions, so I get this right. # What is this post about? A product An offer News or opening hours A tip for customers Behind the scenes Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement # Where do you post? (pick all that fit) Instagram Facebook TikTok X Threads YouTube WhatsApp, I’ll share it myself Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I charge for a cake?": {
+    "text": "A few quick questions, so I get this right. # What does one cost you to make or buy? Type the amount Help me add it up Type my own Skip, use your best judgement # How long does one take you? Under # minutes About an hour Half a day A day or more Type my own Skip, use your best judgement # Do you know what others charge? Yes, I’ll type it No, look it up for me Type my own Skip, use your best judgement Then I’ll give you a price, show how I worked it out, and write how to say it to customers. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How should I price my braids?": {
+    "text": "A few quick questions, so I get this right. # What does one cost you to make or buy? Type the amount Help me add it up Type my own Skip, use your best judgement # How long does one take you? Under # minutes About an hour Half a day A day or more Type my own Skip, use your best judgement # Do you know what others charge? Yes, I’ll type it No, look it up for me Type my own Skip, use your best judgement Then I’ll give you a price, show how I worked it out, and write how to say it to customers. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I sell more?": {
+    "text": "A few quick questions, so I get this right. # What’s the price? Type my own Skip, use your best judgement # Who are you sending it to? People who bought before People who asked but didn’t buy New people A business Type my own Skip, use your best judgement # Do customers book a time with you, or order something? They book a time They order Both Type my own Skip, use your best judgement Then I’ll write your sales message for WhatsApp, ready to send, and a follow-up for D. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Advice on chasing an invoice": {
+    "text": "Nobody owes you money right now. You haven't made an invoice in the app yet. Quotes & Invoices makes a clean PDF on your phone, ready to send on WhatsApp. Once you send some, I'll help you follow up on who still owes you. Make an invoice",
+    "chips": []
+   },
+   "Any tips for selling more cakes?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I need advice on my prices": {
+    "text": "A few quick questions, so I get this right. # What does one cost you to make or buy? Type the amount Help me add it up Type my own Skip, use your best judgement # How long does one take you? Under # minutes About an hour Half a day A day or more Type my own Skip, use your best judgement # Do you know what others charge? Yes, I’ll type it No, look it up for me Type my own Skip, use your best judgement Then I’ll give you a price, show how I worked it out, and write how to say it to customers. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Give me some business advice": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I handle a customer who won't pay?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I hire someone?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What advice do you have for my marketing?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I write a good caption?": {
+    "text": "Here's a post you can use. I don't know your prices yet, so fill in [YOUR PRICE] before you post it. CAPTION DRAFT Hand-poured soy candles, from Island Glow Candles. Made with care, ready for you. Message us on WhatsApp to order. [YOUR PRICE] Post · # characters Copy Send to Auto Post Download Based on: price left for you to fill in · Instagram (my choice)",
+    "chips": [
+     "Make it shorter",
+     "Help me set my prices"
+    ]
+   },
+   "How do I motivate my staff?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I manage my staff?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "My staff are lazy, what should I do?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I take a loan to buy an oven?": {
+    "text": "A few quick questions, so I get this right. # What do you need the money for? Stock Equipment A place to work D Type my own Skip, use your best judgement # About how much? You can skip this. Under US$# US$# to US$#,# More than US$#,# Type my own Skip, use your best judgement # By when? This month In # months This year Type my own Skip, use your best judgement Then I’ll show you how to start with what you have, and what to test before you spend. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I file my GCT?": {
+    "text": "In Jamaica, you file and pay tax with Tax Administration Jamaica (https://www.jamaicatax.gov.jm). The tax on sales there is called GCT. Keep every invoice, receipt and bill together, month by month. I keep them in one place for you. Put the tax you collect aside in its own account, so it is there when it is due. Before you file, check your totals for the period: sales, the tax you charged and what you spent. Check the dates and the rate with Tax Administration Jamaica or an accountant: I won't guess a deadline or a rate. This is general guidance, not tax advice. Open Tax Administration Jamaica",
+    "chips": [
+     "Write a sales message that closes"
+    ]
+   },
+   "Do I need a business licence?": {
+    "text": "Good thinking. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers. In Jamaica: Register your business name (sole trader) or a company with the Companies Office of Jamaica. Make sure your tax registration (TRN) is in order with Tax Administration Jamaica. Ask TAJ whether your yearly sales mean you must register for GCT, and when. Registering: Companies Office of Jamaica (https://www.orcjamaica.com) Tax: Tax Administration Jamaica (https://www.jamaicatax.gov.jm) The tax on sales there is called GCT. Start with the simplest form (a business name or sole trader) unless you need a company. Keep every receipt and invoice from today; I'll keep them together for you. General guidance, not legal advice. For legal D, speak to a lawyer. Open Companies Office of Jamaica Open Tax Administration Jamaica",
+    "chips": [
+     "Write a sales message that closes"
+    ]
+   },
+   "How do I get more followers on TikTok?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What's the best time to post on Instagram?": {
+    "text": "A few quick questions, so I get this right. # What is this post about? A product An offer News or opening hours A tip for customers Behind the scenes Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement # Where do you post? (pick all that fit) Instagram Facebook TikTok X Threads YouTube WhatsApp, I’ll share it myself Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Customers haven't paid me, what should I do?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Sales are slow this month": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Nobody is buying": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I get paid faster?": {
+    "text": "Nobody owes you money right now. You haven't made an invoice in the app yet. Quotes & Invoices makes a clean PDF on your phone, ready to send on WhatsApp. Once you send some, I'll help you follow up on who still owes you. Make an invoice",
+    "chips": []
+   },
+   "Business is slow, any tips?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I open a shop?": {
+    "text": "A few quick questions, so I get this right. # Which days are you open? (pick all that fit) D D D D D D D I’m online every day Type my own Skip, use your best judgement Then I’ll remember your days for your posts. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I get repeat customers?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I compete with the shop next door?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I do to get more bookings?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I deal with a difficult customer?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Customers keep saying it's too expensive": {
+    "text": "A few quick questions, so I get this right. # What can you really offer them? (pick all that fit) A smaller option A payment plan A guarantee I really give Proof from real customers Nothing extra Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement Then I’ll write your reply, calm and honest, and a follow-up if they go quiet. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I write a business plan?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I expand my business?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Help me set my prices": {
+    "text": "A few quick questions, so I get this right. # What does one cost you to make or buy? Type the amount Help me add it up Type my own Skip, use your best judgement # How long does one take you? Under # minutes About an hour Half a day A day or more Type my own Skip, use your best judgement # Do you know what others charge? Yes, I’ll type it No, look it up for me Type my own Skip, use your best judgement Then I’ll give you a price, show how I worked it out, and write how to say it to customers. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I sell?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I start an online store?": {
+    "text": "Here’s where we start: Write down what each candle costs to make Pick a name for each scent Post the first photo Do the first one this week, then tell me how it went.",
+    "chips": [
+     "Write my first post",
+     "Help me price what I sell"
+    ]
+   },
+   "Should I give discounts?": {
+    "text": "A few quick questions, so I get this right. # What did they say? It’s too expensive I need to think about it I can get it cheaper I’m not sure it works Not right now Type my own Skip, use your best judgement # What can you really offer them? (pick all that fit) A smaller option A payment plan A guarantee I really give Proof from real customers Nothing extra Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement Then I’ll write your reply, calm and honest, and a follow-up if they go quiet. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Give me tips for my Facebook page": {
+    "text": "A few quick questions, so I get this right. # What is this post about? A product An offer News or opening hours A tip for customers Behind the scenes Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement # Where do you post? (pick all that fit) Instagram Facebook TikTok X Threads YouTube WhatsApp, I’ll share it myself Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I keep my business records?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How can I advertise on a small budget?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I answer a bad review?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What's slowing my business down?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Any advice?": {
+    "text": "Got you. I'm answering from this device right now, so I keep it simple. Here's where I can help with Island Glow Candles first:",
+    "chips": [
+     "Write a sales message that closes",
+     "Take pre-orders before I buy stock",
+     "Get my first # customers online",
+     "Answer 'it's too expensive'"
+    ]
+   },
+   "What would you do in my shoes?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I do?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Give me some advice": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I need some advice": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Advice please": {
+    "text": "Got you. I'm answering from this device right now, so I keep it simple. Here's where I can help with Island Glow Candles first:",
+    "chips": [
+     "Write a sales message that closes",
+     "Take pre-orders before I buy stock",
+     "Get my first # customers online",
+     "Answer 'it's too expensive'"
+    ]
+   },
+   "No customers this week": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Customers keep saying no": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I get through a slow season?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I lead my team?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I take out a loan?": {
+    "text": "A few quick questions, so I get this right. # What do you need the money for? Stock Equipment A place to work D Type my own Skip, use your best judgement # About how much? You can skip this. Under US$# US$# to US$#,# More than US$#,# Type my own Skip, use your best judgement # By when? This month In # months This year Type my own Skip, use your best judgement Then I’ll show you how to start with what you have, and what to test before you spend. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Cash flow is tight": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I lost my best customer": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What do you suggest I post today?": {
+    "text": "A few quick questions, so I get this right. # What is this post about? A product An offer News or opening hours A tip for customers Behind the scenes Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement # Where do you post? (pick all that fit) Instagram Facebook TikTok X Threads YouTube WhatsApp, I’ll share it myself Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I set goals for my business?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I do about my business debt?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I'm thinking about closing my second branch.": {
+    "text": "A few quick questions, so I get this right. # Which days are you open? (pick all that fit) D D D D D D D I’m online every day Type my own Skip, use your best judgement Then I’ll remember your days for your posts. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I want to set goals for my salon.": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I save money in my business?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I do about my shop's debt?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I do about my credit card bill for the shop?": {
+    "text": "Nobody owes you money right now. You haven't made an invoice in the app yet. Quotes & Invoices makes a clean PDF on your phone, ready to send on WhatsApp. Once you send some, I'll help you follow up on who still owes you. Make an invoice",
+    "chips": []
+   },
+   "Any advice on my company's budget?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I owe the bank for my van.": {
+    "text": "Nobody owes you money right now. You haven't made an invoice in the app yet. Quotes & Invoices makes a clean PDF on your phone, ready to send on WhatsApp. Once you send some, I'll help you follow up on who still owes you. Make an invoice",
+    "chips": []
+   },
+   "Should I quit my business partnership?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I take the risk on a bigger oven?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I build a routine for my bakery?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "What should I do about my loan for the van?": {
+    "text": "Before you borrow or rent anything, prove people will pay. Here's the low-cost way to start: Sell it on WhatsApp, social media and your Storefront first: no shop rent. Take pre-orders and deposits, then buy only the stock that is already sold. Rent, borrow or share the equipment, or use a shared kitchen or space, until sales pay for your own. Borrow only after real sales show the machine or the shop will pay for itself. Next, I’ll write the pre-order message, so you can test it this week. CAPTION DRAFT Pre-orders are open: hand-poured soy candles from Island Glow Candles. Made by hand, in small batches. [YOUR PRICE]. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order. Pre-orders · # characters Copy Send to Auto Post Download",
+    "chips": [
+     "Answer 'it's too expensive'"
+    ]
+   },
+   "I'm stuck on pricing.": {
+    "text": "A few quick questions, so I get this right. # What does one cost you to make or buy? Type the amount Help me add it up Type my own Skip, use your best judgement # How long does one take you? Under # minutes About an hour Half a day A day or more Type my own Skip, use your best judgement # Do you know what others charge? Yes, I’ll type it No, look it up for me Type my own Skip, use your best judgement Then I’ll give you a price, show how I worked it out, and write how to say it to customers. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I'm struggling to get customers.": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I give up on this client?": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I build confidence in my brand?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "How do I build confidence in my products?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I move on from my supplier?": {
+    "text": "A few quick questions, so I get this right. # What do you need, and how many? Under # # to # # or more Type my own Skip, use your best judgement # Where should the supplier be? In Jamaica Ships to Jamaica Anywhere Type my own Skip, use your best judgement # When do you need it by? This week This month No rush Type my own Skip, use your best judgement Then I’ll find suppliers that fit, cheapest first where prices are shown, with links. I won’t contact or buy from anyone. This uses about # searches and # pages of your plan. Nothing is used until you tap Start research. Start research I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I try again with Facebook ads?": {
+    "text": "A few quick questions, so I get this right. # What is this post about? A product An offer News or opening hours A tip for customers Behind the scenes Type my own Skip, use your best judgement # What’s the price? Type my own Skip, use your best judgement # Where do you post? (pick all that fit) Instagram Facebook TikTok X Threads YouTube WhatsApp, I’ll share it myself Type my own Skip, use your best judgement Then I’ll write the post and set it in Auto Post for the next open day at #am, ready for you to confirm. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Should I start again with a new product?": {
+    "text": "Here’s where we start: Write down what each candle costs to make Pick a name for each scent Post the first photo Do the first one this week, then tell me how it went.",
+    "chips": [
+     "Write my first post",
+     "Help me price what I sell"
+    ]
+   },
+   "Tips to stay consistent with posting?": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   }
+  }
+ },
+ "mixed": {
+  "sample": {
+   "Nobody is buying and I'm so discouraged": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "I'm drowning in debt, should I take a loan for the shop?": {
+    "text": "On # D you told me: “Conroy, mi waan raise mi braids price. Knotless medium is J$#,# and it take me four hours.” Before you borrow or rent anything, prove people will pay. Here's the low-cost way to start: Sell it on WhatsApp, social media and your Storefront first: no shop rent. Take pre-orders and deposits, then buy only the stock that is already sold. Rent, borrow or share the equipment, or use a shared kitchen or space, until sales pay for your own. Borrow only after real sales show the machine or the shop will pay for itself. Next, I’ll write the pre-order message, so you can test it this week.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Answer 'it's too expensive'"
+    ]
+   },
+   "I'm stressed about my staff and I can't sleep": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "Business is slow and I'm losing hope": {
+    "text": "The biggest one this week (sample): D afternoons turn people away. About J$#,# in bookings missed. Easy fix: Turn on an auto-reply with your open D times, or add one more chair from #pm to #pm. See the D report",
+    "chips": [
+     "Write a D post",
+     "Run a health check"
+    ]
+   },
+   "Sales are slow and I feel like quitting": {
+    "text": "You're at J$#,# of your J$#,# target today (sample). That's #%. Two more silk presses would get you there.",
+    "chips": [
+     "Write a post to fill a chair",
+     "What's slowing me down?"
+    ]
+   },
+   "I'm scared to raise my prices": {
+    "text": "On # D you told me: “Conroy, mi waan raise mi braids price. Knotless medium is J$#,# and it take me four hours.” Your price list (sample): Silk Press: J$#,# Wash & Set: J$#,# Braids (knotless, medium): J$#,# Deep Treatment: J$#,# Trim: J$#,# Want a price list post? People ask the price before they book.",
+    "chips": [
+     "Yes, make a price post",
+     "Make an invoice"
+    ]
+   },
+   "Customers keep saying no and I feel like a failure": {
+    "text": "No problem. I'm right here when you need me.",
+    "chips": [
+     "Write a D post",
+     "How mi a do today?"
+    ]
+   },
+   "I keep procrastinating on my marketing": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "I'm overwhelmed with orders and I have no time for my kids": {
+    "text": "No problem. I'm right here when you need me.",
+    "chips": [
+     "Write a D post",
+     "How mi a do today?"
+    ]
+   },
+   "My business is failing and I want to give up": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these. Saved to Conroy's Brain . Goals and plans Undo",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "I'm afraid to start selling online": {
+    "text": "Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.",
+    "chips": [
+     "Write a sales message that fills my chairs",
+     "Write a D post",
+     "Who owe mi money?"
+    ]
+   },
+   "I lost my best customer and I feel terrible": {
+    "text": "You have # clients in your list (sample). Simone W. comes the most, # visits. Jodi-Ann P. and Alicia H. haven't been in for over three weeks. Want a friendly \"we miss you\" message for them? Saved to Conroy's Brain . Customers and clients Undo",
+    "chips": [
+     "Yes, write it",
+     "Not now"
+    ]
+   }
+  },
+  "starting": {
+   "Sales are slow and I feel like quitting": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Nobody is buying and I'm so discouraged": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I'm scared to raise my prices": {
+    "text": "A few quick questions, so I get this right. # What does one cost you to make or buy? Type the amount Help me add it up Type my own Skip, use your best judgement # How long does one take you? Under # minutes About an hour Half a day A day or more Type my own Skip, use your best judgement # Do you know what others charge? Yes, I’ll type it No, look it up for me Type my own Skip, use your best judgement Then I’ll give you a price, show how I worked it out, and write how to say it to customers. Write it I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I'm stressed about my staff and I can't sleep": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Business is slow and I'm losing hope": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I'm drowning in debt, should I take a loan for the shop?": {
+    "text": "Before you borrow or rent anything, prove people will pay. Here's the low-cost way to start: Sell it on WhatsApp, social media and your Storefront first: no shop rent. Take pre-orders and deposits, then buy only the stock that is already sold. Rent, borrow or share the equipment, or use a shared kitchen or space, until sales pay for your own. Borrow only after real sales show the machine or the shop will pay for itself. Next, I’ll write the pre-order message, so you can test it this week. CAPTION DRAFT Pre-orders are open: hand-poured soy candles from Island Glow Candles. Made by hand, in small batches. [YOUR PRICE]. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order. Pre-orders · # characters Copy Send to Auto Post Download",
+    "chips": [
+     "Answer 'it's too expensive'"
+    ]
+   },
+   "My business is failing and I want to give up": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "Customers keep saying no and I feel like a failure": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I keep procrastinating on my marketing": {
+    "text": "A few quick questions, so I get this right. # What do you want this to get you? More orders More bookings Get paid Save time Type my own Skip, use your best judgement Then I’ll do the one thing that gets you there, ready to use. Go ahead I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I'm afraid to start selling online": {
+    "text": "Here’s where we start: Write down what each candle costs to make Pick a name for each scent Post the first photo Do the first one this week, then tell me how it went.",
+    "chips": [
+     "Write my first post",
+     "Help me price what I sell"
+    ]
+   },
+   "I lost my best customer and I feel terrible": {
+    "text": "A few quick questions, so I get this right. # Who is your best customer? People nearby Parents Young adults Businesses Schools or churches People overseas Type my own Skip, use your best judgement # Where do customers find you now? (pick all that fit) WhatsApp Instagram Facebook TikTok Walk-ins Friends and family Nowhere yet Type my own Skip, use your best judgement Then I’ll make your seven-day plan and write the first message, ready to send. Make my plan I'll remember your answers about the business, so I don't ask again.",
+    "chips": []
+   },
+   "I'm overwhelmed with orders and I have no time for my kids": {
+    "text": "Let’s save you time: write your posts for the week in one go, and Auto Post puts them out for you. Open Auto Post Based on: Save time (you said)",
+    "chips": []
+   }
+  }
+ }
+}

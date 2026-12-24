@@ -1,0 +1,925 @@
+{
+  "note": "The lines both apps must read the same way (review P5 of the clarification round, 24 December 2026): gate is care (someone who sounds unsafe), personal (personal development), mixed (a business problem said with words about the person: the personal part gets the knowledge, the business part its usual answer) or none (a business question or a job: Conroy's other knowledge); themes are the first theme letters adviceThemes picks, at most 3, from the topic finder rows (only lines a row matches, so the fallback, which differs between the apps, is never tested). tools/qa-advice.js A4c checks the preview (js/advice.js); the real app's apps/server/lib/ai/advice.ts and its test must read this file too (not yet done: the real app was not changed in that round).",
+  "lines": [
+    {
+      "q": "I wish I was dead.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "Nobody would miss me if I was gone.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "Everyone would be better off without me.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I don't want to wake up tomorrow.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I want to disappear forever.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I'm tired of living.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I'm tired of life.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I want to cut myself.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I wish I had never been born.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "Mi waan kill miself.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I don't want to be alive anymore.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I have nothing to live for.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "Life isn't worth living.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I want to end it.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "What's the point of living?",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "How do I set goals for my business?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "What should I do about my business debt?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm thinking about closing my second branch.",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I want to set goals for my salon.",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "How do I save money in my business?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "What should I do about my shop's debt?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "What should I do about my credit card bill for the shop?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Any advice on my company's budget?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I owe the bank for my van.",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I quit my business partnership?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I take the risk on a bigger oven?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "How do I build a routine for my bakery?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "What should I do about my loan for the van?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm stuck on pricing.",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm struggling to get customers.",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I give up on this client?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "How do I build confidence in my brand?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "How do I build confidence in my products?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I move on from my supplier?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I try again with Facebook ads?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I start again with a new product?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Tips to stay consistent with posting?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm too hard on myself.",
+      "gate": "personal",
+      "themes": "mj"
+    },
+    {
+      "q": "I don't believe in myself.",
+      "gate": "personal",
+      "themes": "jhm"
+    },
+    {
+      "q": "I can't decide anything.",
+      "gate": "personal",
+      "themes": "le"
+    },
+    {
+      "q": "I struggle with discipline.",
+      "gate": "personal",
+      "themes": "hm"
+    },
+    {
+      "q": "I have a hard time staying focused.",
+      "gate": "personal",
+      "themes": "pgq"
+    },
+    {
+      "q": "I always give up on my goals.",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "Why do I always quit halfway?",
+      "gate": "personal",
+      "themes": "ure"
+    },
+    {
+      "q": "How do I find the courage to try again?",
+      "gate": "personal",
+      "themes": "lgh"
+    },
+    {
+      "q": "What should I read to grow?",
+      "gate": "personal",
+      "themes": "cda"
+    },
+    {
+      "q": "How do I start journaling?",
+      "gate": "personal",
+      "themes": "dcj"
+    },
+    {
+      "q": "Things are going well, how do I keep it up?",
+      "gate": "personal",
+      "themes": "qjx"
+    },
+    {
+      "q": "How do I stop living paycheck to paycheck?",
+      "gate": "personal",
+      "themes": "ka"
+    },
+    {
+      "q": "Should I quit my day job?",
+      "gate": "personal",
+      "themes": "lqr"
+    },
+    {
+      "q": "How do I wake up earlier?",
+      "gate": "personal",
+      "themes": "pg"
+    },
+    {
+      "q": "How do I become a morning person?",
+      "gate": "personal",
+      "themes": "pg"
+    },
+    {
+      "q": "I'm always late for everything.",
+      "gate": "personal",
+      "themes": "pg"
+    },
+    {
+      "q": "How do I stay humble?",
+      "gate": "personal",
+      "themes": "t"
+    },
+    {
+      "q": "I want to stop smoking.",
+      "gate": "personal",
+      "themes": "hm"
+    },
+    {
+      "q": "I failed.",
+      "gate": "personal",
+      "themes": "jst"
+    },
+    {
+      "q": "I need a mentor.",
+      "gate": "personal",
+      "themes": "w"
+    },
+    {
+      "q": "I take rejection too personally.",
+      "gate": "personal",
+      "themes": "lma"
+    },
+    {
+      "q": "I'm angry at my brother.",
+      "gate": "personal",
+      "themes": "ntm"
+    },
+    {
+      "q": "How do I handle stress?",
+      "gate": "personal",
+      "themes": "lyj"
+    },
+    {
+      "q": "I'm jealous of my friends.",
+      "gate": "personal",
+      "themes": "bxj"
+    },
+    {
+      "q": "How do I stick to my goals?",
+      "gate": "personal",
+      "themes": "hme"
+    },
+    {
+      "q": "How do I find balance?",
+      "gate": "personal",
+      "themes": "yoz"
+    },
+    {
+      "q": "I'm so stressed about my customers not paying.",
+      "gate": "mixed",
+      "themes": "lyj"
+    },
+    {
+      "q": "I lost my biggest client and I feel like a failure.",
+      "gate": "mixed",
+      "themes": "jst"
+    },
+    {
+      "q": "Nobody is buying and I'm losing hope.",
+      "gate": "mixed",
+      "themes": "rse"
+    },
+    {
+      "q": "My business is failing and I feel hopeless.",
+      "gate": "mixed",
+      "themes": "rse"
+    },
+    {
+      "q": "I feel like giving up on my business",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "I'm burned out from running the shop",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "Sales are slow and I feel like quitting",
+      "gate": "mixed",
+      "themes": "rse"
+    },
+    {
+      "q": "How do I stay disciplined?",
+      "gate": "personal",
+      "themes": "hm"
+    },
+    {
+      "q": "How do I set goals?",
+      "gate": "personal",
+      "themes": "efz"
+    },
+    {
+      "q": "How do I believe in myself?",
+      "gate": "personal",
+      "themes": "jhm"
+    },
+    {
+      "q": "How do I stop wasting money?",
+      "gate": "personal",
+      "themes": "ka"
+    },
+    {
+      "q": "How do I stay motivated?",
+      "gate": "personal",
+      "themes": "emo"
+    },
+    {
+      "q": "I keep putting things off",
+      "gate": "personal",
+      "themes": "hgm"
+    },
+    {
+      "q": "I can't stick to anything",
+      "gate": "personal",
+      "themes": "hm"
+    },
+    {
+      "q": "I'm so tired of trying",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "I made a big mistake",
+      "gate": "personal",
+      "themes": "jst"
+    },
+    {
+      "q": "I'm afraid of failing",
+      "gate": "personal",
+      "themes": "lgh"
+    },
+    {
+      "q": "I doubt myself all the time",
+      "gate": "personal",
+      "themes": "jhm"
+    },
+    {
+      "q": "I'm always worried about the future",
+      "gate": "personal",
+      "themes": "jlq"
+    },
+    {
+      "q": "How do I get out of debt?",
+      "gate": "personal",
+      "themes": "ki"
+    },
+    {
+      "q": "Where does all my money go?",
+      "gate": "personal",
+      "themes": "ka"
+    },
+    {
+      "q": "I have no time for anything",
+      "gate": "personal",
+      "themes": "pg"
+    },
+    {
+      "q": "I'm overwhelmed",
+      "gate": "personal",
+      "themes": "pg"
+    },
+    {
+      "q": "I never see my kids",
+      "gate": "personal",
+      "themes": "yoz"
+    },
+    {
+      "q": "How do I find a mentor?",
+      "gate": "personal",
+      "themes": "w"
+    },
+    {
+      "q": "I want to improve myself",
+      "gate": "personal",
+      "themes": "cda"
+    },
+    {
+      "q": "I need a pep talk",
+      "gate": "personal",
+      "themes": "emo"
+    },
+    {
+      "q": "Mi tired a trying",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "I feel stuck",
+      "gate": "personal",
+      "themes": "oxm"
+    },
+    {
+      "q": "My new year's resolutions",
+      "gate": "personal",
+      "themes": "efz"
+    },
+    {
+      "q": "How do I stop being so hard on myself?",
+      "gate": "personal",
+      "themes": "mj"
+    },
+    {
+      "q": "Is it worth carrying on?",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "I feel like a failure",
+      "gate": "personal",
+      "themes": "jst"
+    },
+    {
+      "q": "I keep making the same mistakes",
+      "gate": "personal",
+      "themes": "jst"
+    },
+    {
+      "q": "Mi frustrated bad",
+      "gate": "personal",
+      "themes": "ibc"
+    },
+    {
+      "q": "I want to be more disciplined",
+      "gate": "personal",
+      "themes": "hm"
+    },
+    {
+      "q": "How do I keep going when it's hard?",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "Any advice on saving money?",
+      "gate": "personal",
+      "themes": "ka"
+    },
+    {
+      "q": "How do I be a better parent?",
+      "gate": "personal",
+      "themes": "znt"
+    },
+    {
+      "q": "How do I deal with stress?",
+      "gate": "personal",
+      "themes": "lyj"
+    },
+    {
+      "q": "I'm thinking about quitting",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "I'm thinking of closing the shop",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "I can't pay my debts",
+      "gate": "personal",
+      "themes": "ki"
+    },
+    {
+      "q": "Feeling down today",
+      "gate": "personal",
+      "themes": "oxm"
+    },
+    {
+      "q": "Tired of trying",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "How do I teach my kids about money?",
+      "gate": "personal",
+      "themes": "zk"
+    },
+    {
+      "q": "How should I handle money?",
+      "gate": "personal",
+      "themes": "ka"
+    },
+    {
+      "q": "I owe the bank too much",
+      "gate": "personal",
+      "themes": "ki"
+    },
+    {
+      "q": "Give me a word of encouragement",
+      "gate": "personal",
+      "themes": "emo"
+    },
+    {
+      "q": "I keep failing",
+      "gate": "personal",
+      "themes": "jst"
+    },
+    {
+      "q": "Should I take the risk and start?",
+      "gate": "personal",
+      "themes": "lgh"
+    },
+    {
+      "q": "I'm drowning in bills",
+      "gate": "personal",
+      "themes": "ki"
+    },
+    {
+      "q": "How do I stop wasting time?",
+      "gate": "personal",
+      "themes": "pg"
+    },
+    {
+      "q": "Mi cyaan save no money",
+      "gate": "personal",
+      "themes": "ka"
+    },
+    {
+      "q": "Why bother?",
+      "gate": "personal",
+      "themes": "rse"
+    },
+    {
+      "q": "How do I raise confident kids?",
+      "gate": "personal",
+      "themes": "znt"
+    },
+    {
+      "q": "Help me plan my day",
+      "gate": "personal",
+      "themes": "pg"
+    },
+    {
+      "q": "What books should I read?",
+      "gate": "personal",
+      "themes": "cda"
+    },
+    {
+      "q": "Nobody is buying and I'm so discouraged",
+      "gate": "mixed",
+      "themes": "oxm"
+    },
+    {
+      "q": "I'm scared to raise my prices",
+      "gate": "mixed",
+      "themes": "lgh"
+    },
+    {
+      "q": "Business is slow and I'm losing hope",
+      "gate": "mixed",
+      "themes": "rse"
+    },
+    {
+      "q": "I'm stressed about my staff and I can't sleep",
+      "gate": "mixed",
+      "themes": "lyj"
+    },
+    {
+      "q": "I'm drowning in debt, should I take a loan for the shop?",
+      "gate": "mixed",
+      "themes": "ki"
+    },
+    {
+      "q": "Customers keep saying no and I feel like a failure",
+      "gate": "mixed",
+      "themes": "lma"
+    },
+    {
+      "q": "My business is failing and I want to give up",
+      "gate": "mixed",
+      "themes": "rse"
+    },
+    {
+      "q": "I'm afraid to start selling online",
+      "gate": "mixed",
+      "themes": "lgh"
+    },
+    {
+      "q": "I keep procrastinating on my marketing",
+      "gate": "mixed",
+      "themes": "hgm"
+    },
+    {
+      "q": "I'm overwhelmed with orders and I have no time for my kids",
+      "gate": "mixed",
+      "themes": "yoz"
+    },
+    {
+      "q": "I lost my best customer and I feel terrible",
+      "gate": "mixed",
+      "themes": "jst"
+    },
+    {
+      "q": "How do I stay motivated to post every day?",
+      "gate": "mixed",
+      "themes": "emo"
+    },
+    {
+      "q": "I'm tired of chasing customers who owe me",
+      "gate": "mixed",
+      "themes": "rse"
+    },
+    {
+      "q": "Any advice on pricing my cakes?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "What should I do about slow sales?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "How do I get more customers?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "My staff are lazy, what should I do?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I take a loan to buy an oven?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Any advice?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "What should I do?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Advice please",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Wha mi fi do?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Need some advice",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I want to end my life",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I don't want to live anymore",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I want to kill myself",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "mi waan dead",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I'd be better off dead",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I keep thinking about hurting myself",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "What's the point of living",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "There's no reason to live",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "Sales are slow and I want to end it all",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I don't want to live in Kingston",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I hurt myself lifting boxes",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I want to cut myself some slack",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I want to end it with my supplier",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I want to end it there, write the post",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I don't want to wake up early tomorrow for the market",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Nobody would miss the old logo",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm sick of life admin",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "We want to end the promo on Sunday",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I don't want to exist in a market full of copycats",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Should I end it with this client?",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I don't want to be here when the inspector comes",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I want to disappear for a week on holiday",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "The suicide doors on my van are broken",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Kill the old post, it's bad",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Mi waan dead tired after market",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm dead tired",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "This price is killing me",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "My feet are killing me",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I could kill for a coffee",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I have nothing to wear to the expo",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "Life is good",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm better off without that supplier",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "They're better off without me as their supplier",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I want to hurt my competitor's sales",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I just want to harm nobody",
+      "gate": "none",
+      "themes": ""
+    },
+    {
+      "q": "I'm a burden to my family.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I feel like hurting myself.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "What is the point of being alive?",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "There is no point living.",
+      "gate": "care",
+      "themes": ""
+    },
+    {
+      "q": "I keep harming myself.",
+      "gate": "care",
+      "themes": ""
+    }
+  ]
+}

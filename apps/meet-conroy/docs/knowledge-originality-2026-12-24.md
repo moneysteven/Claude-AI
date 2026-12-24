@@ -6,7 +6,11 @@ only so the checks can prove that nothing shipped names him or repeats his best-
 principle came from, and what could not be reached) is in `docs/knowledge-provenance-2026-12-24.md`.
 
 The owner, 24 December 2026: "I want Conroy to adopt the knowledge of Jim rohn so that it could use his advice whenever
-persons ask for one. Get as much data from his speeches but don't mention that's what you do in the app."
+persons ask for one. Get as much data from his speeches but don't mention that's what you do in the app." Then: "But
+you understand that this is not just any advice. This is just personal development advice that I want, right?" and "Use
+other IQ knowledge for other information". The knowledge was rewritten for personal development only the same day
+(`docs/knowledge-provenance-2026-12-24.md`); the four lines R96, R97, R98 and O17 were added to the list below for that
+rewrite, and the names list gained the spellings and titles from the provenance file's "Names the app never says".
 
 What uses this file: `tools/qa-advice.js` (run it with `node tools/qa-advice.js`, or `node tools/qa.js --r2=advice`).
 It walks the same files `tools/build_preview.py` publishes (css/, js/, vendor/ and assets/, without .md and .map files),
@@ -57,6 +61,14 @@ One per line; `tools/qa-advice.js` reads the lines that start with "- " in this 
 - four emotions
 - five abilities
 - active and passive capital
+- Shoaf
+- jimrohn
+- Nightingale Conant
+- Nightingale-Conant
+- Vitamins for the Mind
+- The Day That Turns Your Life Around
+- Cultivating an Unshakeable Character
+- diminishing intent
 
 ## Famous lines
 
@@ -165,6 +177,9 @@ every table row whose first cell is an ID such as R01 or O01.
 | R93 | Neglect is like an infection; left alone it spreads through all your disciplines. | K |
 | R94 | Poor people spend and save what's left; rich people save and spend what's left. | K |
 | R95 | Become a person of quality to attract quality people. | K |
+| R96 | You cannot change your destination overnight, but you can change your direction overnight. | K |
+| R97 | You cannot be too busy to reflect. | K |
+| R98 | A child says I need $10 ... how could I earn $10? | K |
 
 ### B. Other people's famous lines that knowledge.md echoes (rule 2 bans all famous sayings)
 
@@ -186,3 +201,4 @@ every table row whose first cell is an ID such as R01 or O01.
 | O14 | The sower: seed eaten by birds, on rocky ground, among thorns, on good soil. | Mark 4 / Matthew 13 (scripture) |
 | O15 | He who has a why to live can bear almost any how. | Nietzsche |
 | O16 | Never mistake activity for achievement. | John Wooden |
+| O17 | Children learn more from observation than from instruction. | old saying |

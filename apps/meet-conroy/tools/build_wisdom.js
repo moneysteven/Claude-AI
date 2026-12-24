@@ -1,8 +1,8 @@
 // Copies the advice knowledge from content/advice-knowledge.md into js/wisdom.js, so the Smart model gets it word for
-// word when a message asks for advice (js/advice.js loadWisdom; the owner, 24 December 2026). It is split in two (review
+// word when a message is about personal development (js/advice.js loadWisdom; the owner, 24 December 2026). It is split (review
 // P3): WISDOM_BASE (the header, when to use it, the rules, how to use it and the topic finder: everything before the
 // "---" line) and WISDOM_THEMES { a: '## A. …', …, z: '## Z. …' }, one entry per theme. A prompt carries the base and at
-// most 3 themes (js/advice.js adviceThemes), never the whole 73,000 characters.
+// most 3 themes (js/advice.js adviceThemes), never the whole 80,000 characters.
 //   node tools/build_wisdom.js          (run after editing the .md; tools/qa-advice.js checks they match)
 //   node tools/build_wisdom.js --check  (exit 1 if js/wisdom.js is out of date)
 // Each value is one JSON string on one line, so tools/extract_strings.js never takes it for screen words: it is

@@ -1,558 +1,559 @@
-# Provenance: Conroy's advice knowledge (internal, never shipped)
+# Provenance of the personal-development advice knowledge (internal, 24 December 2026)
 
-> In this repository (copied here on 24 December 2026): `knowledge.md` is `content/advice-knowledge.md`, which
-> `node tools/build_wisdom.js` copies into `js/wisdom.js` for the Smart model. This file and
-> `docs/knowledge-originality-2026-12-24.md` stay in `docs/`, which `tools/build_preview.py` never publishes.
+> In this repository (replaced on 24 December 2026, after the owner's clarification that the advice is personal
+> development only, and "Use other IQ knowledge for other information"): `knowledge.FINAL.md` is
+> `content/advice-knowledge.md`, which `node tools/build_wisdom.js` copies into `js/wisdom.js` for the Smart model;
+> `knowledge.md` (the first version) is gone from the app. This file and `docs/knowledge-originality-2026-12-24.md`
+> stay in `docs/`, which `tools/build_preview.py` never publishes. The first version of this file (122 principles,
+> before the clarification) is in git history (`git show HEAD:apps/meet-conroy/docs/knowledge-provenance-2026-12-24.md`
+> until this change is committed). The base size quoted under "Checks run" (5,676) was measured by the knowledge
+> writer; `tools/build_wisdom.js` counts everything before theme A, topic finder included (8,278 characters).
+> "The real app" and `checkReply` refer to the other repository's server; the preview's own checks are
+> `tools/qa-advice.js` (see `docs/CHANGES-2026-12-24.md`).
 
-This file records where each principle in `knowledge.md` came from. It names the source. It must never be bundled
-into the app, a prompt, a seed or any file sent to people's devices. Only `knowledge.md` may be built in.
+INTERNAL ONLY. This file names the source; nothing that ships may. It goes with `knowledge.FINAL.md` in the same folder (the knowledge Conroy uses when someone asks about growing themselves). Written by the knowledge rewrite step of workflow wxq3lwxtn from the two primary-source reports `read-jimrohn.md` and `read-others.md` (same folder).
 
-- **Owner's request (24 December 2026):** Conroy should use Jim Rohn's advice whenever people ask for advice, gathered
-  from as much of his speaking as possible, without saying so in the app, and the owner wants to hear about anything
-  that could not be obtained. Recorded in `/home/user/meet-conroy/docs/requests/2026-12-24-advice-knowledge.md`.
-- **Made by:** three research passes (speeches, books, themes) on 24 December 2026, merged and rewritten by one writer.
-- **Evidence level: summaries only.** No source page was opened. In this session WebFetch could not reach
-  www.jimrohn.com, spreadgreatideas.org or readingraphics.com (DNS failure: those hosts are not on the session's
-  network allowlist), so the researchers stopped fetching, as the tool's guidance says. Every principle rests on
-  search-engine result summaries of the pages below, and every source is marked "not read". The ideas are well
-  supported across many independent summaries, but no sentence was checked against his own text.
-- **Second check, 24 December 2026 (verification round, finding V-01): the same block.** A verifier checked 82
-  principles by web search. Fetching pages failed again: www.jimrohn.com, www.success.com and appleseeds.org all
-  returned ENOTFOUND (not on the network allowlist). Every result rests on search summaries and official-site
-  snippets, not his full text, and several confirmations come from 2025-26 jimrohn.com pieces his estate wrote "based
-  on his teachings". Confirmed at summary level: A1, A5, B1, B2, B3, C1, C2, C3, C4, C6, D3, D5, E1, E2, E3, E5, E7,
-  F3, G1, G3, H1 to H5, I1, I2, J1 to J3, K2, K4, K6, L1, L4, L5, M1 to M3, O1, O4, O5, P2, P3, P5, P6, Q1 to Q4, Q6,
-  Q7, R1 to R4, T1, U2, V1, V2, X1, X2, X4, Y1, Y2, Z2, Z3. Partly confirmed: E4, J4, K3, K5, K9, L3, M4, N1 to N5
-  (sincerity, brevity, repetition and vocabulary confirmed; substance and intensity not), O6, Q5, U1. Weak or not
-  found: N6, C5, Q8, E9, O7. No principle was found to be invented outright, except possibly N6 (now kept only as
-  general good practice). Before the knowledge ships, at least www.jimrohn.com, jimrohn.com, www.success.com,
-  appleseeds.org and spreadgreatideas.org should be allowed, and N6, C5, Q8, E9, O7, K9, E4 and the four-attitudes
-  transcript re-checked against the pages.
-- **How it was written:** ideas, frameworks and story gists only, all in fresh words. His well-known lines were kept
-  out (list below). Distinctive labels and stories that would point to him were left out of `knowledge.md` (list
-  below).
-- **Originality check (24 December 2026, after the verification round).** The first draft still carried many of his
-  well-known lines in close paraphrase (verification findings OR-01 to OR-65). All of them were rewritten, and the
-  file was checked again against the comparison list of 95 of his best-known lines and 16 other famous sayings
-  (scratch `originality/famous-lines.md`, kept in the preview repository as
-  `apps/meet-conroy/docs/knowledge-originality-2026-12-24.md`; the preview's `tools/qa-advice.js` runs the same check
-  on every shipped file). Only after that check passed: no sentence of his is copied, and none of his famous lines is
-  reused, even reworded.
+## Scope decided by the owner
 
-## 1. Source key
+The owner asked on 24 December 2026 for Conroy to use Jim Rohn's knowledge for advice, then said it is personal development advice only, and that Conroy's other knowledge handles everything else. So every business-tactic principle (pricing, selling technique, customer handling, running a team, business communication) was dropped or reframed as the person's own growth, and their own money habits stayed. The base text's "When to use it", "When not to use it" and "Mixed asks" sections say this to Conroy without naming anyone.
 
-"E" marks jimrohn.com pages labelled "written based on the teachings of Jim Rohn": modern rewrites by his estate's
-team, not his own words, used as secondary support only. "W" marks weak or single-source support.
+## Status key and counts
 
-**Official site (jimrohn.com)**
+- **CONFIRMED**: the idea is in his own words (YES, PROBABLY or MIXED on jimrohn.com; HIS high or medium on success.com, appleseeds.org or entrepreneur.com; or a quote page naming one of his books or seminars). Examples may have moved from the shop to the person.
+- **ADJUSTED**: the old principle misstated or narrowed his teaching (wrong numbers, or shop framing where his texts are about the person); fixed.
+- **UNCONFIRMED**: no primary text found; kept because older summaries support it and it is clearly in his spirit; marked here.
+- **DROPPED**: outside personal development, unsupported, or merged into another principle.
+- **ADDED**: a new principle from the primary sources.
 
-| Code | Source |
-| --- | --- |
-| J01 | Five Major Pieces (concept page): https://www.jimrohn.com/wisdom/concepts/five-major-pieces |
-| J02 | The Ant Philosophy (concept page): https://www.jimrohn.com/wisdom/concepts/the-ant-philosophy |
-| J03 | Ant philosophy, four principles (E): https://www.jimrohn.com/wisdom/articles/ant-philosophy-four-principles-extraordinary-life |
-| J04 | The Seasons of Life (concept page): https://www.jimrohn.com/wisdom/concepts/the-seasons-of-life |
-| J05 | The day that changed everything: https://www.jimrohn.com/wisdom/articles/day-that-changed-everything |
-| J06 | Disgust, decision, desire, resolve (E): https://www.jimrohn.com/wisdom/articles/disgust-decision-desire-resolve |
-| J07 | The day that turns your life around: https://www.jimrohn.com/wisdom/articles/the-day-that-turns-your-life-around |
-| J08 | Four emotions that change your life (E): https://www.jimrohn.com/wisdom/articles/four-emotions-that-change-your-life |
-| J09 | Change for the better (cookie story): https://jimrohn.com/change-for-the-better |
-| J10 | Sowing and reaping (concept page): https://www.jimrohn.com/wisdom/concepts/sowing-and-reaping |
-| J11 | Law of averages: https://www.jimrohn.com/wisdom/articles/law-of-averages |
-| J12 | The challenge of leadership (E per one researcher): https://www.jimrohn.com/wisdom/articles/the-challenge-of-leadership |
-| J13 | Weekly wisdom, leadership: https://www.jimrohn.com/wisdom/articles/weekly-wisdom-leadership |
-| J14 | Financial independence (concept page): https://www.jimrohn.com/wisdom/concepts/financial-independence |
-| J15 | Profits are better than wages: https://www.jimrohn.com/wisdom/articles/profits-are-better-than-wages |
-| J16 | Don't join an easy crowd (E): https://www.jimrohn.com/wisdom/articles/dont-join-easy-crowd-comfort-enemy-of-growth |
-| J17 | How to become more valuable in the marketplace (E): https://www.jimrohn.com/wisdom/articles/how-to-become-more-valuable-marketplace |
-| J18 | Personal responsibility, stop making excuses (E): https://www.jimrohn.com/wisdom/articles/personal-responsibility-for-success-stop-making-excuses |
-| J19 | What your children will remember: https://www.jimrohn.com/wisdom/articles/what-your-children-will-remember |
-| J20 | Character is your masterpiece to build: https://www.jimrohn.com/wisdom/articles/character-is-your-masterpiece-to-build |
-| J21 | Time management (concept page): https://www.jimrohn.com/wisdom/concepts/time-management |
-| J22 | Easy to do, easy not to do: https://www.jimrohn.com/wisdom/articles/easy-to-do-easy-not-to-do |
-| J23 | Why most people quit in February (E): https://www.jimrohn.com/wisdom/articles/why-most-people-quit-february-how-to-stay-disciplined |
-| J24 | Seizing opportunities, spring won't wait: https://www.jimrohn.com/wisdom/articles/seizing-opportunities-in-life-spring-wont-wait |
-| J25 | Don't chase money, create value: https://www.jimrohn.com/wisdom/articles/dont-chase-money-create-value |
-| J26 | Quote page, the major reason for setting a goal: https://www.jimrohn.com/wisdom/quotes/the-major-reason-for-setting-a-goal-is-for-what-it-makes-of |
-| J27 | Quote page, kids can start becoming financially independent: https://www.jimrohn.com/wisdom/quotes/kids-can-start-becoming-financially-independent |
-| J28 | Quote page, teach kids to be rich by 40: https://www.jimrohn.com/wisdom/quotes/teach-kids-to-be-rich-by-40 |
-| J29 | Personal philosophy: https://jimrohn.com/personal-philosophy |
-| J30 | Don't borrow someone else's plan: https://www.jimrohn.com/wisdom/articles/dont-borrow-someone-elses-plan |
-| J31 | Earning well vs living well (E): https://www.jimrohn.com/wisdom/articles/earning-well-vs-living-well |
-| J32 | The financial seasons of life (E): https://www.jimrohn.com/wisdom/articles/financial-seasons |
-| J33 | The seasons of your career (E): https://www.jimrohn.com/journal/seasons-of-your-career |
-| J34 | Work harder on yourself than your job: https://www.jimrohn.com/wisdom/articles/work-harder-on-yourself-than-your-job |
-| J35 | The investment that always pays (E): https://www.jimrohn.com/wisdom/articles/the-investment-that-always-pays |
-| J36 | Be a student of your own life: https://jimrohn.com/be-a-student-of-your-own-life |
-| J37 | Quote page, learning from others' experiences: https://www.jimrohn.com/wisdom/quotes/learning-from-others-positive-and-negative-experiences |
-| J38 | Turning knowledge into wisdom through action (E): https://www.jimrohn.com/wisdom/articles/turning-knowledge-into-wisdom-through-action |
-| J39 | Keep a journal: https://jimrohn.com/keep-a-journal |
-| J40 | How to build a daily reading habit: https://www.jimrohn.com/wisdom/articles/how-to-build-daily-reading-habit-that-sticks |
-| J41 | Why set goals: https://www.jimrohn.com/wisdom/articles/why-set-goals-journey-transformation |
-| J42 | 4 tips for setting powerful goals: https://jimrohn.com/4-tips-for-setting-powerful-goals |
-| J43 | Define where you're going in life: https://jimrohn.com/define-where-youre-going-in-life |
-| J44 | Discipline (concept page): https://www.jimrohn.com/wisdom/concepts/discipline |
-| J45 | Bounce back from failure: https://jimrohn.com/bounce-back-failure |
-| J46 | Your productivity: https://www.jimrohn.com/your-productivity/ |
-| J47 | The 4 powerful ways to change a bad habit: https://www.jimrohn.com/the-4-powerful-ways-to-change-a-bad-habit/ |
-| J48 | Taking ownership of your growth (E): https://www.jimrohn.com/wisdom/articles/taking-ownership-of-your-growth |
-| J49 | Weekly wisdom, the power of association: https://www.jimrohn.com/wisdom/articles/weekly-wisdom-weekly-wisdom-the-power-of-association |
-| J50 | 3 money habits that separate the rich from the poor: https://jimrohn.com/3-money-habits-separate-rich-poor |
-| J51 | Enterprise mindset (E): https://www.jimrohn.com/wisdom/articles/enterprise-mindset |
-| J52 | Rules for building wealth (E): https://www.jimrohn.com/wisdom/articles/rules-for-building-wealth |
-| J53 | Quote page (what you do with what you have): https://www.jimrohn.com/wisdom/quotes/he-is-widely-regarded-as-one-lneud |
-| J54 | Discipline of saving (E): https://www.jimrohn.com/wisdom/articles/discipline-of-saving |
-| J55 | Weeds into gardens, pennies into fortunes: https://www.jimrohn.com/wisdom/articles/weeds-into-gardens-pennies-into-fortunes |
-| J56 | Philosophy of wealth: https://www.jimrohn.com/wisdom/articles/philosophy-of-wealth |
-| J57 | Law of sowing and reaping: https://www.jimrohn.com/wisdom/articles/law-of-sowing-and-reaping-harvest-what-you-plant |
-| J58 | Communication (concept page): https://www.jimrohn.com/wisdom/concepts/communication |
-| J59 | Quotes index: https://www.jimrohn.com/wisdom/quotes |
-| J60 | Guide to leadership: https://www.jimrohn.com/guide-to-leadership/ |
-| J61 | Quote page, a good objective of leadership: https://www.jimrohn.com/wisdom/quotes/a-good-objective-of-leadership-is-to-help-those-who-are-doing-poorly-to-do-well- |
-| J62 | Life responds to deserve (E): https://www.jimrohn.com/wisdom/articles/life-responds-to-deserve |
-| J63 | Quote page, start where people are: https://www.jimrohn.com/wisdom/quotes/start-where-people-are-before-taking-them-further |
-| J64 | Leadership as service: https://www.jimrohn.com/wisdom/articles/weekly-wisdom-leadership-as-service |
-| J65 | Design your ideal week: https://www.jimrohn.com/wisdom/articles/how-to-design-your-ideal-week-before-it-designs-you |
-| J66 | Setbacks into setups (E): https://www.jimrohn.com/wisdom/articles/entrepreneurial-mindset-setbacks-into-setups |
-| J67 | Integrity, foundation of every success (E): https://www.jimrohn.com/wisdom/articles/integrity-foundation-of-every-success |
-| J68 | The character you build in private: https://www.jimrohn.com/wisdom/articles/character-you-build-in-private |
-| J69 | Gratitude and ambition (E): https://jimrohn.com/wisdom/articles/gratitude-and-ambition |
-| J70 | Finding mentors in books and biographies: https://www.jimrohn.com/wisdom/articles/how-to-find-mentors-books-biographies-distant-teachers |
-| J71 | You attract what you become: https://www.jimrohn.com/wisdom/articles/you-attract-what-you-become |
+Old principles: 122. Confirmed 71, adjusted 27 old principles, shown as 25 new rows (two merges), unconfirmed 2, dropped 22. Two pairs were merged (M3 + M4 into L6, N2 + O2 into N7). Added 31. New total 129 principles in 26 themes. Of the added ones, 29 rest on his own words and 2 (K8, N2) only on partly-his or secondary texts (kept as widely shared wisdom; flagged below). In the final review D5 moved from confirmed to adjusted and I1 from adjusted to confirmed, so the totals did not change; C8 was added.
 
-**SUCCESS magazine reprints and articles**
+Source codes: J01 to J100 are jimrohn.com pages (read-jimrohn.md); S-01 to S-97 success.com, P-01 to P-39 appleseeds.org (his dated e-zine reprints), E-01 to E-10 entrepreneur.com (read-others.md). Quote pages are https://www.jimrohn.com/wisdom/quotes/<slug>. The full source list with URLs is further down.
 
-| Code | Source |
-| --- | --- |
-| S01 | Broke at 25, millionaire by 31: https://www.success.com/?p=23811 |
-| S02 | Nitty-gritty reasons to change for the better (cookie story): https://www.success.com/rohn-nitty-gritty-reasons-to-change-for-the-better |
-| S03 | Why personal development is critical to success: https://www.success.com/rohn-why-personal-development-is-critical-to-success |
-| S04 | How to build character: https://www.success.com/rohn-how-to-build-character |
-| S05 | 7 personality traits of a great leader: https://www.success.com/rohn-7-personality-traits-of-a-great-leader |
-| S06 | 3 money habits of a rich mindset: https://www.success.com/jim-rohn-says-these-are-the-3-money-habits-of-a-rich-mindset |
-| S07 | How to evaluate your relationships: https://www.success.com/?p=61344 |
-| S08 | How to deal with the negative influences in your life: https://www.success.com/rohn-how-to-deal-with-the-negative-influences-in-your-life |
-| S09 | 4 tips for setting powerful goals: https://www.success.com/rohn-4-tips-for-setting-powerful-goals |
-| S10 | It only takes 6 steps to plan your success: https://www.success.com/rohn-it-only-takes-6-steps-to-plan-your-success |
-| S11 | 5 tips for using your time wisely: https://www.success.com/rohn-5-tips-for-using-your-time-wisely |
-| S12 | How to turn your ideas into action: https://www.success.com/rohn-how-to-turn-your-ideas-into-action |
-| S13 | How to start a new discipline: https://www.success.com/rohn-how-to-start-a-new-discipline |
-| S14 | Why you should keep a journal: https://www.success.com/rohn-why-you-should-keep-a-journal |
-| S15 | 8 ways to master the art of communication: https://www.success.com/rohn-8-ways-to-master-the-art-of-communication |
-| S16 | The powerful combination of words and emotion: https://www.success.com/rohn-the-powerful-combination-of-words-and-emotion |
-| S17 | 7 tips for developing your personal philosophy: https://www.success.com/rohn-7-tips-for-developing-your-personal-philosophy |
-| S18 | The formula for success (and failure): https://www.success.com/rohn-the-formula-for-success-and-failure |
-| S19 | Are you moving to the natural rhythm of life?: https://www.success.com/rohn-are-you-moving-to-the-natural-rhythm-of-life |
-| S20 | Four emotions article (per researcher 1): https://www.success.com/?p=22612 |
-| S21 | Generosity article (per researcher 1): https://www.success.com/?p=28890 |
-| S22 | Why attitude matters: https://www.success.com/why-attitude-matters |
-| S23 | 9 things more important than money: https://www.success.com/rohn-9-things-more-important-than-money |
-| S24 | 4 reasons you should think like an ant: https://www.success.com/rohn-4-reasons-you-should-think-like-an-ant |
-| S25 | These 5 questions will define where you're going in life: https://www.success.com/rohn-these-5-questions-will-define-where-youre-going-in-life |
-| S26 | 4 straightforward steps to success: https://www.success.com/rohn-4-straightforward-steps-to-success |
-| S27 | The 3 areas of personal development: https://success.com/rohn-the-3-parts-of-personal-development/ |
-| S28 | From making a living to designing a life: https://www.success.com/rohn-how-to-go-from-making-a-living-to-designing-a-life |
-| S29 | 5 money principles you need to know: https://www.success.com/rohn-5-money-principles-you-need-to-know |
-| S30 | 3 keys to becoming wealthy: https://www.success.com/rohn-3-keys-to-becoming-wealthy |
-| S31 | Author page: https://www.success.com/author/jim-rohn |
-| S32 | 10 unforgettable quotes: https://www.success.com/10-unforgettable-quotes-by-jim-rohn |
-| S33 | Working harder on yourself than your job: https://www.success.com/jim-rohn-on-working-harder-on-yourself-than-your-job |
-| S34 | Video page (value to the marketplace): https://www.success.com/video/watch/rsz_Xh-58R4 |
-| S35 | Read all the books to rise above the ordinary: https://www.success.com/rohn-read-all-the-books-to-rise-above-the-ordinary |
-| S36 | Happiness is in the becoming: https://www.success.com/rohn-happiness-is-not-in-the-getting-happiness-is-in-the-becoming |
-| S37 | The key to getting all you want? Discipline: https://www.success.com/rohn-the-key-to-getting-all-you-want-discipline |
-| S38 | 6 essential traits of good character: https://www.success.com/rohn-6-essential-traits-of-good-character |
-| S39 | Begin with gratitude: https://www.success.com/rohn-begin-with-gratitude-and-watch-the-miracles-flow-your-way |
-| S40 | 5 ways to be more grateful: https://www.success.com/rohn-5-ways-to-be-more-grateful-on-the-daily |
-| S41 | How to bounce back from failure: https://www.success.com/rohn-how-to-bounce-back-from-failure |
-| S42 | Success must be attracted, not pursued: https://www.success.com/rohn-success-must-be-attracted-not-pursued |
-| S43 | How do you attract opportunity into your life?: https://www.success.com/rohn-how-do-you-attract-opportunity-into-your-life |
+## Principle by principle
 
-**Seminar transcripts (spreadgreatideas.org, "How to Have Your Best Year Ever"), all blocked**
+| New | Title | Status | Was | Primary (his own words) | Secondary only | Notes |
+|---|---|---|---|---|---|---|
+| A1 | Fix the chain higher up | CONFIRMED | A1 (Fix the chain higher up) | J03, J09, J24, J31, J38, J81, E-01, S-21, S-29, S-30 | - | Examples moved from the shop to study habits. The chain stops at results: his five-step order ends in lifestyle and is his signature framework (J94), so that last step was removed (final review F11). |
+| A2 | Better ideas, better choices | CONFIRMED | A2 (Better ideas, better calls) | J24, J60, J90 | - | Title reworded ("calls" to "choices"). |
+| A3 | Write your own rules for living | ADJUSTED | A3 (Write your own business rulebook) | J18, J30, J31, J44, E-01, S-21, S-28 | - | Was a business rulebook; his teaching is a personal set of ideas for living, refined over time. Now rules for how you treat people, money, time and promises. |
+| A4 | Change on purpose, a little at a time | CONFIRMED | A4 (Change on purpose) | J21, J37, J46, J100, S-11, S-29, S-79 | J97 | Extended: a small change, kept up, is enough (J46, S-79). The sentence that echoed his destination-and-direction line (R96) was removed, so no time span is given (final review OR-M06; this also settles F17's "few years" point). |
+| A5 | Start with the weakest area | ADJUSTED | A5 (Find the weakest area) | J28 | J27 | Was the weakest area of the business; now the person's own life areas, gone through one by one, asking honestly whether each is all right (J28; J27 secondary). Starting with the one that most needs care is general wisdom, not his; the old 1 to 5 score was removed (final review F7). J03 was dropped from the sources: it says nothing on life areas. No count or named set is given. |
+| B1 | Find the part that's yours | CONFIRMED | B1 (Find the part that's yours) | J01, J15, J19, J31, J33, J42, J63, J66, J67, J88, E-01, S-04, S-09, S-22, S-29, S-30 | J40, J97 | Personal examples. |
+| B2 | Compare to learn, not to resent | ADJUSTED | B2 (Learn from whoever is coping better) | J19, S-04, S-16 | - | Was "learn from whoever copes better" (no primary support). His teaching: envy and unfair comparisons drain you; study people who started with little (J19); turn envy into generosity toward people with less (S-16). |
+| B3 | Owning it is power, not blame | CONFIRMED | B3 (Owning it is power, not blame) | J01, J06, J15, J23, J31, J33, J53, J54, J66, E-01, S-05, S-09, S-22, S-39 | - | Kept the "power, not blame" frame on purpose: the harsher "accept the blame" wording in E-01 does not fit the care rule. |
+| B4 | Your own picture of success | ADDED | new | J44, S-28 | J66 | Success as your own design; listen to advice, make the call yourself. His short slogan for this is kept out. |
+| C1 | Learn the skill your next step needs | ADJUSTED | C1 (Learn the skill that moves the numbers) | J09, J15, J18, J24, J32, J37, J48, J67, J88, E-01, S-47, S-59, S-72 | J77 | Was "the skill that moves the numbers" (sales); his teaching is to grow personally first and learn the skills your goals need. |
+| C2 | Grow past the problem that keeps coming back | ADJUSTED | C2 (Learn the fix for a recurring headache) | J07, J15, J81, S-48 | - | Was a recurring business headache; now a recurring personal problem: write it down, list what you could try yourself and who might already know, and show what you tried when you ask (J07, S-48). His three problem-solving questions, in his order, are kept out (final review OR-M10). |
+| C3 | Get good at the small personal things | ADJUSTED | C3 (Be the obvious choice) | J51, J68, J88, S-25, S-59, P-14 | - | Was "be the obvious choice" for customers; his texts are about small personal skills (warm greeting, real interest, at ease with anyone, appearance then let it go). |
+| C4 | Weekly lesson, passed on | CONFIRMED | C4 (Weekly lesson) | J76, S-69 | - | Pass the lesson to a younger person or friend. The weekly rhythm is product framing; the core idea is his. |
+| C5 | What you stop using fades | CONFIRMED | C5 (What you stop using fades) | J02, J06, J22, J30, J31, S-31, S-40, S-50, P-11 | - | Examples reframed from the shop to skills, friendships and health (read-others framing note). |
+| C6 | Look after your body and mind | CONFIRMED | C6 (Look after yourself) | J48, J68, S-21, S-59, S-65; quote pages mind-body-work-together-take-care-of-body, outside-reflects-the-inside (Treasury of Quotes) | J72 | Plain, non-medical; a doctor or nurse for health worries. |
+| C7 | Grow your words | CONFIRMED | N4 (Grow your words) | S-47 | S-24 | Moved from the dropped communication theme; now for home and work alike. S-47 supports careful, kind words at home, so the How starts there; the vocabulary-growth practice rests on S-24 (secondary). His "words shape how you think" wording is kept out. |
+| C8 | Grow yourself first | ADDED | new | J15, J48, J67, J68, J82, J88, J94, J99, S-29, S-58, S-59, S-65, S-67, S-85, P-14, E-01 | J89, S-72, S-80 | Root idea; every famous wording kept out (final review F2). |
+| D1 | Look back on a rhythm | ADJUSTED | D1 (Weekly look back) | J10, J18, J59, E-01, S-54 | J27, J47, S-12, S-14 | Was a weekly look back only; now a short look back each evening and a longer one each weekend. His fuller rhythm (daily, weekly, monthly, yearly) and his "too busy to reflect" line (R97) are kept out, because together they paraphrase his interview (E-01; final review OR-S12). |
+| D2 | Borrow other people's lessons | CONFIRMED | D2 (Borrow other people's lessons) | J18, J30, J31, J60, E-01, S-04, S-08, S-48, S-81 | - | - |
+| D3 | Keep a journal | ADJUSTED | D3 (Keep a business notebook) | J02, J24, J31, J36, J90, S-11, S-21, S-54, S-60, S-84 | - | Was a business notebook; his teaching is a personal journal of ideas and lessons, reread. |
+| D4 | Read a little every day | CONFIRMED | D4 (Read a little every day) | J01, J02, J11, J18, J24, J31, J32, J46, J60, E-01, S-07, S-18, S-19, S-48, S-56, P-15 | J40, J77 | Reading list widened to life stories, money habits, health and human nature; one harder book now and then (J11, J48, S-59). His "ten pages" example is kept out (15 minutes instead). |
+| D5 | A steady half hour of real study | ADJUSTED | D5 (One subject, one month) | J09, J18, J48, E-01, S-07, S-59 | - | His texts ask for 30 minutes a day of challenging, balanced study (J18, J48, S-59) and say never too old (J09, S-74, P-22); the one-subject-beats-scattered claim was not his and is removed (final review F8). |
+| D6 | Knowing is not doing | ADDED | new | J20, S-83, E-01 | - | Knowing is not doing; never overstate your progress to yourself; check that what you read is true before you lean on it (J09, S-07). Wording kept clear of his phrasing of "the gap". |
+| E1 | Write down what drives you | CONFIRMED | E1 (Write down what drives you) | J12, J43, S-38, S-55, S-57, S-73 | - | Personal reasons first. |
+| E2 | Write the big wish list | ADJUSTED | E2 (Write the big wish list) | J12, J87, E-01, S-12, S-73 | J27, P-34 | Added prompts for the wish list (things to do, to have, places to go, the kind of person you want to be), written as plain prompts, never as a named set. His own prompt set and his "become" wording are kept out (final review OR-S01). |
+| E3 | Give every wish a time frame | CONFIRMED | E3 (Give every wish a time frame) | J12, S-09, S-73, P-08 | J27, S-12 | Rough time frames (this year, a few years, the long run). His one, three, five and ten-year marks are kept out, so his goal workshop is not rebuilt (final review OR-S01). |
+| E4 | Keep the top few, picture them, write why | ADJUSTED | E4 (Keep the top few and write why) | J12, S-73 | S-12, P-34 | Was "top three"; now a handful, each pictured as done, each with a written reason. His four-per-time-frame (sixteen goals) format is kept out (final review OR-S01). |
+| E5 | Check the goal is yours | ADDED | new | J98, J44, S-32 | S-38 (mixed) | Check whose goal it is. |
+| E6 | A wish or a want | ADDED | new | J13, S-57 | - | A wish versus a want with a daily price. The house rule bars the word his version uses for a wish. |
+| E7 | Goals beyond money | CONFIRMED | E8 (Goals beyond money) | J08, J25, J28, S-28 | J40, S-45 | - |
+| E8 | A purpose bigger than you | CONFIRMED | E9 (A purpose bigger than you) | J25, J33, J60, S-22, S-74 | J71 | Reframed from "by the till" to the people who count on you. J25, J60 and S-74 carry the purpose idea. The "more people count on you" sentence comments on a trait from another authors' book cited in J33/S-22; treat that sentence as secondary. His "stronger the reason" wording is kept out. |
+| F1 | Build the plan around your own life | CONFIRMED | F1 (A 90-day plan that fits you) | J90, J100, S-32, S-54 | - | Personal plan. The 90-day span is product framing; the core idea (a plan that fits your own life, carried out) is his. His "the plan that fits you" wording is kept out of the heading. |
+| F2 | Break the dream down to today | CONFIRMED | F2 (Break the dream down to today) | J01, J05, J29, J37, J41, J58, S-42, S-49, S-57, S-62, S-81 | J27, P-08, P-34, S-77 | Personal example (going back to school). |
+| F3 | Write goals down and keep the old lists | CONFIRMED | E6 (Write goals down and keep the old lists) | J12, J46, J90, E-01, S-03, S-12, S-42, S-73 | S-14 | Moved from Goals to Plans. |
+| F4 | Tell someone who will ask | UNCONFIRMED | E5 (Tell someone who will hold you to it) | - | J27, J49 (partly), S-12 (mixed) | Telling someone who will ask appears only in secondary or mixed texts; kept as general wisdom in his spirit. |
+| G1 | Move while the idea is warm | CONFIRMED | G1 (Move while the idea is warm) | J03, J05, J26, J63, J65, J80, J100, S-05, S-25, S-33, S-51, S-54, S-57, S-62, P-30 | S-77 | - |
+| G2 | Count what you actually do | ADJUSTED | G2 (Count the actions that bring in money) | J01, J20, J48, J58, J65, J79, J94, E-01, S-06, S-18, S-46, S-57, S-59, P-05 | J77 | Was "count the actions that bring in money"; now actions that move your goal, plus his point that good qualities pay only when put to work (J01). |
+| G3 | One line a night for your goal | ADJUSTED | G3 (Judge the day by what it produced) | J13, J14, J64, S-15, P-09 | S-75 | Was "what the day produced" in sales; now one line a night on what you did for your goal. The "activity is not achievement" point (O16) and his daily-question exercise wording are kept out (final review OR-S09). |
+| G4 | Read your results on a schedule | CONFIRMED | G4 (Read your results on a schedule) | J03, J20, J64, J87, J94, J98, S-32, S-38, S-75, S-82, S-83 | J47 | Personal results. His "change your activity or your philosophy" wording is kept out. |
+| H1 | Daily minimums | CONFIRMED | H1 (Daily minimums) | J01, J03, J20, J29, J30, J37, J46, J62, J94, J98, J100, E-01, S-49, S-54, S-64, S-66 | J77, J95 | His "few simple disciplines" wording and his "ten pages" example are kept out (15 minutes of reading instead). |
+| H2 | Clear the put-off jobs | CONFIRMED | H2 (Clear the put-off jobs) | J05, J14, J29, J41, S-15, S-62, S-78 | - | - |
+| H3 | Start with the smallest habit you can keep | CONFIRMED | H3 (Start with the smallest habit you can keep) | J02, J20, J29, J41, J51, J57, J59, J62, J65, J69, J79, J80, J99, J100, S-05, S-18, S-46, S-49, S-50, P-05, P-28 | J84 | - |
+| H4 | Bring back the dropped habit first | CONFIRMED | H4 (Habits are linked) | J02, J08, J25, J29, J31, J59, J65, J79, J80, J99, E-01, S-21, S-42, S-49, S-50, P-07, P-28 | - | Restart the habit you dropped first; one kept promise makes the next easier. His chain-reaction wording on disciplines affecting each other is kept out (final review OR-S10). |
+| H5 | One habit at a time, and restart without drama | CONFIRMED | H5 (One habit at a time, and restart without drama) | J16, J20, J21, J42, J59, S-30, S-39, S-79, S-82, S-83 | - | Extended: an old habit fades slowly as a better one takes its place (S-83); be patient with yourself (E-01). His habit-cable image and a detail from one of his stories are kept out (final review OR-S18). |
+| H6 | Picture where the habit leads | CONFIRMED | H6 (Pay the small cost now) | J02, J03, J05, J13, J44, J62, J94, J100, E-01, S-28, S-33, S-49, S-51, S-57, S-62, S-64 | - | Look a little down the road each day (J62). The discipline-against-regret comparison (R04, R05) and the "doesn't seem to matter" passage (R07) are kept out (final review OR-M07). |
+| H7 | Perfect is often fear in disguise | ADDED | new | J41, S-62, P-24 | - | Perfectionism as fear; shrink to today's piece. |
+| I1 | Turn fed up into a decision | CONFIRMED | I1 (Turn fed up into a decision) | J21, J37, J38, J42, J63, E-01, P-18, S-05, S-30, S-39 | - | Core idea his: being fed up, turned into a firm decision and a first step. The "clear want" and resolve steps were removed in the final review (OR-S02), so his four-emotion sequence is not rebuilt; his label is kept out. |
+| I2 | Let a small sting push a big change | CONFIRMED | I2 (Let a small sting push a big change) | J21, J31, J37, J43, J63, J79, E-01, S-03, S-18, S-49, S-55 | J35, S-13 | Added: kind words to yourself help only when true (J65, J79). |
+| J1 | Write the rule, then close the file | CONFIRMED | J1 (Old mistakes are fees already paid) | J15, J16, J18, J38, J94, S-29, S-39, S-78 | - | Write down the rule a mistake teaches, then let it rest. His "school, not a club" line (R28) and the tuition wording are kept out (final review OR-S08). |
+| J2 | Picture the future clearly | CONFIRMED | J2 (Picture the future clearly) | J12, J38, J39, J46, J58, J87, J90, J94, S-06, S-09, S-12, S-61, S-64, S-73 | S-52 | Picture of your life, not only the shop. |
+| J3 | Follow your own plan | CONFIRMED | J3 (Follow your own plan) | J14, J18, J20, J25, J44, S-09, S-12, S-28, S-32, S-83 | S-38 | Without a plan of your own, your time and money drift into other people's plans (S-32; "whose plan have you bought", J18), so a written one-page plan makes it easier to say no. His "not much planned for you" wording is kept out (final review F12). |
+| J4 | Count the small wins, and enjoy them | ADJUSTED | J4 (Count the small wins) | J10, J14, J20, J25, J51, J59, S-15, S-25, S-35, S-42, S-82 | - | Was shop wins; now personal wins, plus his point to pause and enjoy what is done before the next push (J10, S-35). His phrase for it is kept out. |
+| J5 | See yourself as able | CONFIRMED | J5 (See yourself as able) | J16, J26, J33, J37, J38, J39, J51, J57, J58, J64, J94, S-03, S-05, S-06, S-22, S-25, S-46, S-61, S-68, S-71, P-26 | J77 | Added: know your strengths. |
+| J6 | Stay curious, not cynical | ADDED | new | J56; quote pages turn-frustration-into-fascination, fascinated-people-want-to-learn-how-it-works, heres-what-we-have-to-do-d2r5b | - | Curiosity over cynicism. His frustration/fascination wording and the gratitude/cynicism title wording are kept out. |
+| K1 | Split money as it lands | CONFIRMED | K1 (Split money as it lands) | J19, S-02 | J35, S-13 | Added: what you spend now sets your choices later (J19, S-04). |
+| K2 | A simple split of income | ADJUSTED | K2 (A simple split of income) | J19, S-02 | J84, E-03, E-04 | CORRECTION: the earlier 80/10/10 was never his. His split is live on 70 percent, then a tenth each to giving, capital (something you run) and savings. Now "one split many people use: about 70 percent to live on, the other 30 percent toward a cash reserve and building your own business", with a giving part only if the person wants one (never pressed, never a default tenth; final review OR-N02); start at 1 or 2 percent if needed. Building = their own business; reserve = cash savings (K-97). |
+| K3 | Move the set-aside the day money lands | CONFIRMED | K3 (Move the set-aside the day money lands) | J30, J34, S-02, S-66 | J83, J84, E-04 | - |
+| K4 | Start the habit with small sums | CONFIRMED | K4 (Start the habit with small sums) | J13, J34, J65, J67, J69, S-02, S-58, S-78 | J77, J84, S-77 | The "faithful in little" style line (O11) is kept out. |
+| K5 | Short of money is usually a plan problem | CONFIRMED | K5 (Short of money is usually a plan problem) | J18, J34, S-58 | J35, J84, S-13 | - |
+| K6 | Clear debt and keep clear of it | ADJUSTED | K6 (Keep debt low) | J19, S-04 | J35, J72, S-13 | Was "keep debt low". The credit test (still glad when the bill comes) is his (J19, S-04). The firmer stance (clear consumer debt and stay clear) and the steps (write down every spend, pay the card in full, extra on the costliest debt, help without shame) come from the success-plan compilations made after his death (J35, S-13, secondary). They are kept as sound money habits. No lending products. |
+| K7 | Wealth grows slowly | CONFIRMED | K7 (Wealth grows slowly) | J17, J19, J34, S-02, S-04, S-80 | S-45 | No assets named (K-97). |
+| K8 | Set the limit before the spending season | ADDED | new | - | J72 (partly his) | Set the spending limit before a holiday or big family season. Only partly-his support; kept as plain money-habit wisdom because it is timely (24 December). |
+| L1 | Face a fear on paper | ADDED | new | J23, J26, J37, S-05 | - | Face a fear on paper: drop remote worries, worst case and your answer, cost of waiting, one prepared step; practise speaking with a friend (replaces the speaking kernel of old N5). |
+| L2 | Let worry warn you, then act | ADDED | new | J26, S-61, P-17 | - | Worry as an alarm, then act; rest once the day's best is done. |
+| L3 | Decide, then adjust | ADDED | new | S-61, P-17, P-18 | - | Decide, then adjust. His fork-in-the-road and drifting wording is kept out (final review OR-S13). |
+| L4 | Careful, but still trying | ADDED | new | J26, J03 | J70 | Look for the sensible risk. His paired "humble but not timid" line (R36) is kept out of the heading and the idea (final review OR-M01). |
+| L5 | Start on the side | CONFIRMED | L5 (Start on the side) | J34, S-02, S-05 | - | Kept from the dropped Value theme: starting on the side is a personal money and courage decision. Only the personal part is kept (keep the job, protected hours, decide the sign in advance, cash reserve). The profit target and putting profits back into goods and tools were removed as business tactics, the same reason old K8 was dropped (final review F1). |
+| L6 | A no is part of trying | ADJUSTED | M3 (Not everyone is ready, and that's not about you) + M4 (Feel the loss briefly, then get back to it) | J16, J53 | - | Merges old M3 (not everyone is ready) and M4 (feel the loss briefly) and reframes them from selling to any ask: applying, asking for help, inviting. |
+| L7 | Money is rarely the only thing missing | CONFIRMED | K9 (Cash is rarely the real barrier) | J42, J51, S-05, S-25 | - | Moved from Money to Fear and courage. His list of things more valuable than capital (J51, S-25) is kept out; only a few plain examples remain (final review OR-S04). |
+| M1 | Answer the voice that says skip it | ADDED | new | J02, S-50, E-01 | S-87 | The "skip it" voice, answered with one kept action. |
+| M2 | Your reactions are yours to steer | ADDED | new | J38, J39, S-68, P-01; quote pages measure-your-emotions-dont-overreact, educate-your-emotions-not-just-intellect (Treasury of Quotes) | - | Care limit written into the principle: only for everyday irritation, never grief, fear, abuse or deep hurt (read-others 5.3). Rule 12 repeats it. |
+| M3 | Be your own encourager | ADDED | new | J16, S-22, S-39 | - | Be your own encourager. |
+| M4 | Kind words to yourself must be true | ADDED | new | J65, J79, E-01 | - | Honest words to yourself. |
+| N1 | Love shows in how you act | ADDED | new | J74 (kindness to those close); P-22, S-74; quote page your-family-and-your-love-must-p5y38 (Treasury of Quotes: relationships need steady effort) | S-23, J73 (partly) | Love shown in steady action. Love as action, with liking often following, is in P-22 and S-74 (his, medium; religious framing kept out under rule 9). The garden image is kept out. |
+| N2 | Patience and loyalty | ADDED | new | - | S-23, J73 (partly), J49 (partly) | Patience and loyalty. Secondary support only; kept as widely shared wisdom because the owner wants help with the people close to the person. |
+| N3 | Ask the second question | ADDED | new | J74, S-41, S-60 | - | Second question; begin with what they're feeling; the reason behind a mood. His "start where people are" wording (R83) is kept out (final review OR-S07). |
+| N4 | Tell them what they mean to you | ADDED | new | S-16, P-38 | J50 (partly) | Tell them what they mean to you. J60 was removed from the sources: it does not say this. |
+| N5 | Small gestures, planned fun | ADDED | new | J28, J75, P-29 | S-23, J73 | Small gestures, planned fun; one good word at home instead of a complaint (P-29). The rose and milkshake story in J75 is never told. |
+| N6 | Make time to talk, and make the first move | ADDED | new | S-66, P-07, J30, J90 | - | Planned time to talk; reach out first after a quarrel. His label for taking people for granted is kept out. |
+| N7 | Say hard things with care | ADJUSTED | N2 (Put honest feeling behind the words) + O2 (Correct the work, respect the person) | S-70, S-47, P-16 | P-10, S-20 | Merges old N2 (honest feeling behind words) and O2 (correct the work, respect the person) and moves them from staff and customers to family: correct the act, not the person; match the feeling to the matter (S-70). |
+| O1 | Practise being glad today | ADDED | new | J04, J10, S-35, E-01; quote pages happiness-is-something-you-design, happiness-design-for-present (Treasury of Quotes) | - | Gladness practised now. His "design" wording, his steady-progress line (R70) and the not-postponed line (R17) are kept out (final review OR-M05). |
+| O2 | Phone-down times | ADJUSTED | P4 (Phone down at the counter) | J14, J61, J99, P-29, P-35, S-15 | - | Was "phone down at the counter"; now phone-down times at home. The famous line on being there, his attention line (R34) and his work-at-home passage are kept out (final review OR-M03). |
+| O3 | Count the times left | ADDED | new | J37, J67, S-03 | - | Count the times left. J37 itself credits this idea to another speaker; only the idea is used. Never used with someone who is grieving or whose parent is ill. |
+| O4 | Show up for life's moments | ADDED | new | J28, P-29 | - | Show up for life's moments. His lists of moments (J28, P-29) are kept out; only the idea is used (final review OR-M04). |
+| P1 | Plan tomorrow tonight | ADJUSTED | P1 (Plan tomorrow tonight) | J14, J25, J90, S-11, S-15, S-42, P-09 | - | Was tomorrow's sales tasks only; he plans the day, week, month and year, with the family for the home side. |
+| P2 | Best hours for what matters most | ADJUSTED | P2 (Best hours for the money tasks) | J14, J31, S-15, P-09 | - | Was best hours for money tasks; now for what matters most to your goals. His "major/minor" wording is kept out. |
+| P3 | Hours go stale like bread | CONFIRMED | P3 (Hours go stale like bread) | J05, J14, J38, J41, J53, S-03, S-15, S-33, S-62, P-09, P-24 | - | Extended with the one-week time diary (J41, S-62). |
+| P4 | Pause before you say yes | CONFIRMED | P5 (Pause before you say yes) | J10, J14, J20, S-15, S-35, P-09 | J72 | - |
+| P5 | Track a push on one sheet | CONFIRMED | P6 (Track a push on one sheet) | J25, S-42 | - | Personal pushes (exam, fitness, savings). |
+| Q1 | Know your seasons | ADJUSTED | Q1 (Map your business year) | J15, J52, J53, S-26, S-29, P-26 | - | Was a business-year map; his seasons teaching is about a life. No named framework. His push/ease-back sentence is kept out (final review OR-M08). |
+| Q2 | When a window opens, move | CONFIRMED | Q2 (When a window opens, move) | J03, J53, J92, J98, S-71, P-25 | - | Personal windows (course intake, job opening). His planting-season line is kept out. |
+| Q3 | Keep the checks going in good months | CONFIRMED | Q3 (Guard what is growing) | J03, J62, J92, S-64 | - | Personal checks. The famous line about good things being attacked (R90) is kept out (final review OR-S06). |
+| Q4 | Take stock when a season ends | CONFIRMED | Q4 (Own the harvest) | J92 | - | Take stock when a season ends. The famous "reap without complaint" wording is kept out. |
+| Q5 | Hard seasons are for repairs | CONFIRMED | Q6 (Slow seasons are for repairs) | J15, J42, J81, J92, S-29, S-53 | - | Hard seasons are for repairs; not proof you failed. |
+| Q6 | Prepare in the good months | CONFIRMED | Q7 (Prepare in the good months) | J78, J93, S-02, S-10, S-59 | - | Cash reserve, health, skills. His "this year for next year" phrasing is reworded. |
+| Q7 | Different parts, different seasons | UNCONFIRMED | Q8 (Different parts, different seasons) | - | Team post only; S-26 partly | Different parts of life in different seasons. Kept as general wisdom, reframed from business parts to life parts. |
+| R1 | Find another way round | CONFIRMED | R1 (Find another way round) | J12, J21, J31, J33, J78, J93, S-10, S-22, S-39, S-61, S-74, S-86 | P-34 | The water picture is generic, not his. |
+| R2 | Stay hopeful in the lean stretch | CONFIRMED | R2 (Stay hopeful in the lean stretch) | J42, J78, J81, J92, J93, S-10, S-29, S-34, S-53 | - | - |
+| R3 | Use the good stretch well | CONFIRMED | R3 (Give it everything when the season is good) | J52, J78, J93, S-10, S-26, P-25 | - | Personal example (exam). His "do all you can" wording is kept out (final review OR-S05). |
+| R4 | Give effort time to show | CONFIRMED | R4 (Give effort time to show) | J17, J21, J30, J53, J57, J66, E-01, S-08, S-11, P-06, P-18, P-25 | J95, S-52 | Personal example (walking). Planting and harvest wording kept out. |
+| S1 | Lesson, then restart | CONFIRMED | S1 (Lesson, then restart) | J16, J18, J21, J33, J42, S-11, S-22, S-39, S-74 | P-34 | - |
+| S2 | A setback can be where it starts | CONFIRMED | S2 (A setback can be where it starts) | J30, J33, J42, S-22, S-39, S-86 | - | No story told. Added: shutting people out after a hurt also shuts out the good (P-18, J21; idea only, his line kept out). |
+| S3 | Count what the attempt gave you | CONFIRMED | E7 (Count what the attempt gave you) | J12, J37, J64, J99, S-03, S-12 | J27, J47, J89, S-14 | Moved from Goals to Setbacks. His "what it makes of you" wording is kept out. |
+| S4 | The comeback is yours | ADDED | new | S-22, J33, J42 | - | The way back runs through your own choices; feel the loss, then learn and act; light humour, never at someone in pain. The humour point is a trait from the same cited book as E8 (J33/S-22; secondary). The comeback-is-yours and self-pity parts are his (S-22 opening paragraphs, J42); the word "self-pity" is no longer used, under the care rule, and his "whether your losses" sentence shape is kept out (final review F20, OR-S20). |
+| T1 | Build character on purpose | CONFIRMED | T1 (Build character on purpose) | J06, J22, J33, J37, J44, E-01, S-03, S-22, S-28, S-31, S-40, S-74, P-11, P-20 | J49, S-17 | Personal example (a talk with the landlord). |
+| T2 | Keep your word, and own mistakes fast | CONFIRMED | T2 (Keep your word, and own mistakes fast) | J20, J37, J69, S-03, S-37, S-58, S-66, S-74, S-83, P-16 | J49, J70 | Added the plain apology (J37, S-03). |
+| T3 | Small promises build your name | CONFIRMED | T3 (Small promises build your name) | J44, J69, S-36, S-58, S-74, S-83 | J70 | - |
+| T4 | Live what you ask of others | ADJUSTED | O3 (Be the standard you want) | J37, P-07, S-03, S-37 | S-17, S-76 | Was "be the standard you want" for staff; now for anyone who looks to you (children, family, helpers). The staff-on-time example was replaced with a parent's example (final review F13). |
+| T5 | Never overstate | ADDED | new | J20, S-83 | - | Never overstate. |
+| U1 | Put real care into what you do | ADJUSTED | U1 (Half-hearted work costs money) | J37, J60, S-08, S-41 | - | Was "half-hearted work costs money"; now real care in your work. His care-a-little / care-a-lot sentence shape and his attention line (R34) are kept out (final review OR-M02). |
+| U2 | Do the job you have well | ADDED | new | J37, S-03, P-16 | - | Do the job you have well; a little more than asked. His father's advice story in P-16 is never told. |
+| U3 | Finish what you started | ADDED | new | J53, J60; quote page calamity-comes-but-finish-what-you-start (Treasury of Quotes) | - | Finish what you started; reworded away from his "signed up" sentence. |
+| V1 | Notice whose habits rub off on you | CONFIRMED | V1 (Notice whose habits rub off on you) | J24, J29, J31, J45, E-01, S-21 | S-43, E-07, E-10 | Take stock of who lifts you, and plan more time with them. His three association moves are kept out (final review OR-S03). The "average of five people" line is unverified and kept out. |
+| V2 | Spend time with people a step ahead | CONFIRMED | V2 (Spend time with people a step ahead) | J01, J24, J45, E-01, P-06 | E-07, S-43 | His "people ahead of you" wording is kept out. |
+| V3 | Choose what you take in | CONFIRMED | V3 (Choose what you take in) | J02, J13, J29, J31, J60, S-08, S-21, S-50 | J40, S-43 | His "watch what you watch" passage (R45) is kept out. |
+| W1 | Find someone a few steps ahead | CONFIRMED | W1 (Find someone a few steps ahead) | J24, J45, S-18, S-48 | J40, J97, S-43 | - |
+| W2 | Welcome the hard truth | CONFIRMED | W2 (Welcome the hard truth) | J20, J31, J45, S-21, S-83 | J49, J97, S-12, S-43 | - |
+| W3 | Learn from distant teachers | CONFIRMED | W3 (Learn from distant teachers) | J18, J19, J24, J32, S-19, S-56 | - | His wording about people who built something is kept out. |
+| X1 | Give a small part now | CONFIRMED | X1 (Give a small part now) | J34, J53, J67, J91, J94, S-02, S-16, S-34, S-44, S-55, S-85 | J35, J50 | Personal giving; worship only if the person raises it. His "teach giving while the sums are small" wording is kept out. |
+| X2 | Give what you know, too | CONFIRMED | X2 (Give what you know, too) | J76, J91, S-27, S-34, S-69, S-74, P-25 | J71 | - |
+| X3 | Notice what is going right, and say thanks | CONFIRMED | X3 (Notice what is going right) | J91, S-16, S-27, S-35, P-29, P-38 | J50 | Added: thank the people who helped you (J91). |
+| X4 | Start a big plan from what works | CONFIRMED | X4 (Start a big plan from what works) | J10, J91, S-27 | J50 | His gratitude-before-ambition line (R18) is kept out. |
+| Y1 | Book time for life too | CONFIRMED | Y1 (Book time for life too) | J03, J04, J08, J28, J30, J52, J94, S-15, S-26, S-35, S-44, S-66, P-29, P-35 | J40, J72 | - |
+| Y2 | A good life has more than work | CONFIRMED | Y2 (A good life has more than work) | J04, J08, J28, J59, J91, J94, E-01, S-28, S-35, S-44, S-82, P-05, P-29, P-35 | S-23, S-45, S-77 | - |
+| Y3 | Rest that renews | ADDED | new | J59, E-01, S-82 | - | Rest that renews versus rest that avoids; let the day go once your best is done. |
+| Z1 | Your children copy how you live | CONFIRMED | Z1 (Your children copy how you run your days) | J28, J34, J68, P-07, P-16, P-29, S-65 | J71, J85, S-23 | The observation-not-instruction saying (O17) is kept out. |
+| Z2 | Let children learn to earn | CONFIRMED | Z2 (Let children learn to earn) | quote page kids-can-start-becoming-financially-independent (Treasury of Quotes) | S-52 (mixed) | Confirmed for the first time (it had no source before). The "I need $10 / how could I earn it" sentence (R98) was removed (final review OR-M09). |
+| Z3 | Leave your lessons behind | ADJUSTED | Z3 (Leave the business written down) | J36, S-74, S-84, P-22 | J71, E-08 | Was "leave the business written down"; his legacy teaching is about people helped, lessons, journals and photos. The business part was removed (owner's scope; final review F19). |
+| Z4 | Plan and talk together as a family | ADDED | new | J30, J90, S-11, S-66, P-07 | J85, J86 | Plan and talk together as a family; plan the year together; ask children more than you tell them (that part secondary). |
 
-| Code | Source |
-| --- | --- |
-| G01 | Full transcript: https://spreadgreatideas.org/speeches/jim-rohn-how-to-have-your-best-year-ever-seminar-full-transcript/ |
-| G02 | Ch. 3, five abilities: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-3-five-abilities-personal-development/ |
-| G03 | Ch. 3, setting goals: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-3-setting-goals/ |
-| G04 | Ch. 1, attitude: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-1-attitude/ |
-| G05 | Ch. 1, lifestyle: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-1-lifestyle/ |
-| G06 | Ch. 4, communication: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-4-communication/ |
-| G07 | Ch. 4, financial independence: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-4-financial-independence/ |
-| G08 | Ch. 2, personal development and money: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-2-personal-development-money/ |
-| G09 | Ch. 1, philosophy: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-1-philosophy/ |
-| G10 | Ch. 1, intro: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-1-intro/ |
-| G11 | Ch. 1, activity: https://spreadgreatideas.org/speeches/jim-rohn-best-year-ever-chapter-1-activity/ |
+## Dropped, and why
 
-**Magazines, publisher, reprints**
+| Old | Title | Why | Useful part now lives in |
+|---|---|---|---|
+| F3 | Four habits of good planning | Merged away: its four planning habits are covered by D3 (journal), P1 (plan the day, week, month, year) and F2 (break it down). No primary text for the set as written (S-11 only partly). | D3, P1, F2 |
+| K8 | Let profit build the business | Business reinvestment (profit builds the business): outside personal development and no primary source. | K2 (building your own business) |
+| L1 | Make what you deliver worth more | Business value to customers: outside personal development (owner's 24 December scope). | - |
+| L2 | Value has two sides | Business value exchange: outside personal development. | - |
+| L3 | Keep money worries away from the counter | Money worries at the counter (customer handling): business; no source on any host. | - |
+| L4 | Offers that sell while you work | Offers that sell while you work: business; no source on any host. | - |
+| M1 | Know your ratio | Sales ratio: selling technique; no source on any host. | - |
+| M2 | Work back from the target | Work back from the sales target: selling technique; no source. | - |
+| M5 | Ask clearly | Ask clearly (for the sale): selling technique; no source. | C2 and L6 cover asking for help and asking in general |
+| M6 | Selling is every owner's job | Selling is every owner's job: business; no source. | - |
+| M7 | Believe in it before you offer it | Believe in it before you offer it: selling; the personal kernel (know your strengths) is in J5. | J5 |
+| N1 | Have something worth saying | Have something worth saying (business communication): outside scope; no source on jimrohn.com. | - |
+| N3 | Short, with the main point said twice | Short, with the main point said twice: business communication technique; no source. | - |
+| N5 | Practise on everyday talks | Practise on everyday talks (pitching): business; the personal kernel (practise speaking with a friend) is in L1. | L1 |
+| N6 | Show, explain, connect | Show, explain, connect: not found in any source. | - |
+| O1 | High standards, respectful manner | High standards, respectful manner (team leadership): operations, and close to famous line R36. | - |
+| O4 | Give every worker a next level | Give every worker a next level: running a team; no source. | - |
+| O5 | Put your coaching where the effort is | Put your coaching where the effort is: running a team; no source. | - |
+| O6 | Check the track record before you hire | Check the track record before you hire: hiring; business. | - |
+| O7 | Practise leading while the team is small | Practise leading while the team is small: running a team; not found. | - |
+| Q5 | Fund the next start from this harvest | Fund the next start from this harvest (stock and business funding): business. | - |
+| U2 | Score your basics | Score your basics (service basics): business; not found. | - |
 
-| Code | Source |
-| --- | --- |
-| E01 | Entrepreneur, Just Do It (1996 profile): https://www.entrepreneur.com/article/29016 |
-| E02 | Entrepreneur, top piece of financial advice (70/10/10/10): https://www.entrepreneur.com/finance/jim-rohns-top-piece-of-financial-advice-you-can-use/452123 |
-| E03 | Entrepreneur, you are the secret to your own prosperity: https://www.entrepreneur.com/article/236807 |
-| E04 | Entrepreneur, 10 reasons to remain inspired when the wind blows: https://www.entrepreneur.com/article/240600 |
-| N01 | Nightingale-Conant, seasons of life, how to survive winter: https://www.nightingale.com/blogs/articles/jim-rohn-on-the-seasons-of-life-and-handling-the-winters |
-| N02 | Nightingale-Conant, how to build a personal success library: https://www.nightingale.com/blogs/articles/jim-rohn-how-to-build-a-personal-success-library-579 |
-| N03 | Nightingale-Conant, Cultivating an Unshakable Character: https://www.nightingale.com/categories/achievement/cultivating-unshakable-character.html |
-| N04 | Nightingale-Conant, Art of Exceptional Living news page: https://www.nightingale.com/news/art-of-exceptional-living-664-2018e10 |
-| N05 | Nightingale-Conant, Art of Exceptional Living product: https://www.nightingale.com/products/the-art-of-exceptional-living |
-| A01 | Appleseeds, The Seasons of Life reprint: https://appleseeds.org/Seasons-of-Life_Rohn.htm |
-| A02 | Appleseeds, Qualities of skillful leadership: https://www.appleseeds.org/rohn-leadership.htm |
-| A03 | Appleseeds, time management: https://appleseeds.org/rohn_time-mang.htm |
-| A04 | Appleseeds, the set of the sail: https://appleseeds.org/Rohn_set-sail.htm |
-| A05 | Appleseeds, time and action: https://appleseeds.org/Rohn_Time-Act.htm |
-| M01 | Meaningring, why success can be easy: https://meaningring.com/2015/12/20/why-success-can-be-easy-by-jim-rohn |
-| M02 | Meaningring, the ant philosophy: https://meaningring.com/2015/11/05/the-ant-philosophy-by-jim-rohn |
-| M03 | Meaningring, keeping a journal: https://meaningring.com/2015/09/18/keeping-a-journal-by-jim-rohn |
-| M04 | Meaningring, intensifying your words: https://meaningring.com/2015/10/18/intensifying-your-words-by-jim-rohn |
-| M05 | Meaningring, accessing the information you need: https://meaningring.com/2015/09/15/accessing-the-information-you-need-by-jim-rohn |
-| M06 | Meaningring, what you do with what you have: https://meaningring.com/2015/10/13/what-you-do-with-what-you-have-by-jim-rohn |
-| M07 | Meaningring, asking and receiving: https://meaningring.com/2015/10/24/asking-and-receiving-by-jim-rohn |
-| M08 | Meaningring, managing your time: https://meaningring.com/2015/11/08/managing-your-time-by-jim-rohn |
+## Corrections to his teaching (what the old knowledge got wrong)
 
-**Book summaries, notes, reviews, other**
+- **K2 split.** The old provenance called 80/10/10 his. It is not. His split is to live on 70 percent and give a tenth each to giving, capital (something you run that trades) and savings (S-02, J19; E-03 and E-04 agree). The new K2 says "one split many people use" with about 70 percent to live on and the other 30 percent toward a cash reserve and building their own business. Product choices on top: a giving part only if the person wants one (never pressed, never a default tenth), smaller starting percentages are fine, and nothing is called a rule. Capital is written as their own business and savings as a cash reserve, so nothing reads as an investment tip (K-97). His investing material (S-04 stock study, S-45, S-74 stock example, E-03, E-04) is not used.
+- **K6 debt.** The credit test (still glad when the bill comes) is his (J19, S-04). The compilations based on his teaching go further than "keep it low": clear debt for things you use up and stay clear, know your full position, write down every spend, pay the card in full, extra on the costliest debt, ask for help without shame (J35 and S-13, made after his death, secondary). Those steps are kept as sound money habits, not as his.
+- **E4.** His workshop keeps four goals per time frame across 1, 3, 5 and 10 years, not three (S-73, J12). The knowledge keeps "a handful" and rough time frames instead, so his workshop format is not rebuilt (final review OR-S01).
+- **D1.** His review rhythm: minutes daily, hours weekly, half a day monthly, a weekend yearly; "too busy to reflect" is the trap (E-01, S-54). The knowledge keeps only an evening look and a longer weekly one, in fresh words, because the full rhythm paraphrases his interview (final review OR-S12).
+- **P1.** He plans the day, week, month and year, with the family for the home side, not just tomorrow's tasks (S-11, S-42).
+- **I1.** His sequence ends with resolve, the promise to keep going (P-18, E-01). The final review removed the added want and resolve steps again (OR-S02), so the four-emotion sequence is not rebuilt; I1 is now a firm decision and a first step, and his label never appears.
+- **D5.** His study advice is about 30 minutes a day of challenging, balanced material (J18, J48, S-59), not "one subject beats scattered reading"; D5 now says so (final review F8).
+- **A1.** His chain runs on to lifestyle and is his signature framework (J94); the knowledge's chain stops at results (final review F11).
+- **C8.** His root idea (outer results follow personal growth; a windfall without growth slips away; the main gain from a goal is who it turns you into) was missing. It is now C8, in fresh words (final review F2).
+- **B3.** Kept "power, not blame" deliberately; E-01's "accept the blame" wording is too harsh under the care rule.
+- **M2.** "Nobody makes you angry" is used only for everyday irritation, never with someone grieving, afraid, abused or deeply hurt; the limit is in the principle and in rule 12.
 
-| Code | Source |
-| --- | --- |
-| O01 | Heroic, Five Major Pieces note: https://www.heroic.us/pn/the-five-major-pieces-to-the-life-puzzle-jim-rohn |
-| O02 | Heroic, Leading an Inspired Life note (also at heroic.us/optimize/pn/... and account.heroic.us/pn/...): https://www.heroic.us/plus-one/leading-an-inspired-life-by-jim-rohn |
-| O03 | Blinkist, Leading an Inspired Life (first idea only): https://www.blinkist.com/books/leading-an-inspired-life-en |
-| O04 | Coopoly summary, Leading an Inspired Life: https://coopoly.ca/english/p-543402-summary-of-jim-rohn-s-leading-an-inspired-life |
-| O05 | Derek Sivers book notes, Leading an Inspired Life: https://sive.rs/book/InspiredLife |
-| O06 | Goodreads, Leading an Inspired Life: https://www.goodreads.com/book/show/1389193.Leading_an_Inspired_Life |
-| O07 | Sources of Insight, 5 major pieces: https://sourcesofinsight.com/the-5-major-pieces-to-the-life-puzzle/ |
-| O08 | Ghanaian Times, five major pieces column: https://ghanaiantimes.com.gh/the-five-major-pieces-of-the-life-puzzle/ |
-| O09 | Penguin Random House, 7 Strategies listing: https://penguinrandomhouse.com/books/156807/7-strategies-for-wealth-and-happiness-by-jim-rohn |
-| O10 | Shortform, 7 Strategies summary: https://www.shortform.com/summary/7-strategies-for-wealth-happiness-summary-jim-rohn |
-| O11 | ReadingGraphics, 7 Strategies summary (fetch blocked): https://readingraphics.com/book-summary-7-strategies-for-wealth-happiness-jim-rohn/ |
-| O12 | Four Minute Books, 7 Strategies summary: https://fourminutebooks.com/7-strategies-for-wealth-and-happiness-summary/ |
-| O13 | SoBrief, 7 Strategies summary: https://sobrief.com/books/7-strategies-for-wealth-and-happiness |
-| O14 | Goodreads, The Seasons of Life: https://www.goodreads.com/book/show/298739 |
-| O15 | Oratory Club, Seasons of Life chapter summary: https://oratoryclub.com/the-seasons-of-life/ |
-| O16 | 4books, The Seasons of Life: https://4books.com/en/book/the-seasons-of-life |
-| O17 | Property Update, Thinking like a farmer (reprint): https://propertyupdate.com.au/thinking-like-farmer/ |
-| O18 | Property Update, profits are better than wages (reprint): https://propertyupdate.com.au/profits-are-better-than-wages/ |
-| O19 | Property Update, four emotions (reprint): https://propertyupdate.com.au/four-emotions-can-lead-life-change/ |
-| O20 | Medium, Twelve Pillars review: https://medium.com/@waynetaus/book-review-twelve-pillars-5e04a243ef1a |
-| O21 | Freedom Sprout, Twelve Pillars: https://freedomsprout.com/book/twelve-pillars/ |
-| O22 | Motivational School Leadership blog, Twelve Pillars part 1: http://motivationalschoolleadership.blogspot.com/2013/08/post-21-rohn-and-wideners-twelve.html |
-| O23 | Blinkist, My Philosophy for Successful Living: https://www.blinkist.com/books/my-philosophy-for-successful-living-en |
-| O24 | Bookey, My Philosophy for Successful Living: https://www.bookey.app/book/my-philosophy-for-successful-living |
-| O25 | Chris Weatherburn, My Philosophy for Successful Living: https://chrisweatherburn.com/my-philosophy-for-successful-living-by-jim-rohn/ |
-| O26 | abook.ai, My Philosophy for Successful Living: https://www.abook.ai/summary/My-Philosophy-for-Successful-Living-590 |
-| O27 | Everand, My Philosophy for Successful Living: https://www.everand.com/book/206618075/My-Philosophy-for-Successful-Living |
-| O28 | Robert Finkelstein blog, nine things more important than capital (reprint): https://robertfinkelstein.wordpress.com/2010/06/30/nine-things-more-important-than-capital-by-jim-rohn/ |
-| O29 | Honor Society reprint, 5 time tips: https://www.honorsociety.org/articles/rohn-5-tips-using-your-time-wisely |
-| O30 | GetMotivation, what constitutes a good life: https://www.getmotivation.com/jimrohn/jim-rohn-the-good-life.html |
-| O31 | Three Minute Leadership, six essentials: https://threeminuteleadership.com/2020/04/19/a-good-life-contains-these-six-essentials/ |
-| O32 | GetMotivation, evaluating your associations part I: https://www.getmotivation.com/jimrohn/jrassociationspt1.html |
-| O33 | Shawn Blanc, the law of diminishing intent: https://shawnblanc.net/2018/01/law-of-diminishing-intent |
-| O34 | Full Focus, diminishing intent: https://fullfocus.co/?p=34989 |
-| O35 | New Trader U, law of averages (transcript excerpts): https://newtraderu.com/2023/06/26/the-law-of-averages-jim-rohn |
-| O36 | Lanre Dahunsi, the day that turns your life around: https://lanredahunsi.com/the-day-that-turns-your-life-around/ |
-| O37 | Academia.edu, the keys to success (W): https://www.academia.edu/42897801/Jim_Rohn_The_Keys_to_Success |
-| O38 | Philippine Star, the sower and the seed: https://www.philstar.com/business/2024/03/16/2340870/sower-and-seed |
-| O39 | The Joy Within, law of sowing and reaping: https://thejoywithin.org/?p=2409 |
-| O40 | Motivational Zone blog, sowing and reaping: https://motivationalzone.blogspot.com/2009/10/law-of-sowing-and-reaping.html |
-| O41 | NMPro podcast notes, building your network marketing business: https://nmpro.libsyn.com/jim-rohn-building-your-network-marketing-business |
-| O42 | Scribd, 2004 Weekend Leadership attendee notes (sign-in): https://www.scribd.com/document/291720919/Jim-Rohn-2004-Weekend-Leadership |
-| O43 | Swiss Miss, the challenge of leadership: https://www.swiss-miss.com/2014/02/the-challenge-of-leadership.html |
-| O44 | Scribd, goal-setting worksheet (third party): https://www.scribd.com/document/631366960/jim-rohn-worksheet-1 |
-| O45 | Audible, Goal Setting workshop (paid audio): https://www.audible.com/pd/Goal-Setting-Audiobook/B002V1CGDA |
-| O46 | Ali Abdaal newsletter, goal-list story: https://aliabdaal.com/newsletter/a-story-about-setting-goals/ |
-| O47 | Coconote, notes on a 1981 seminar: https://coconote.app/notes/09408665-5657-4939-bea2-f87fe15310ca |
-| O48 | Sozai transcript, get what you want: https://sozai.app/transcript/get-what-you-want-life-jim-rohn/ |
-| O49 | Fox Business, 4 tips for setting powerful goals: https://www.foxbusiness.com/features/4-tips-for-setting-powerful-goals |
-| O50 | Recapio digest, Best Year Ever video: https://recapio.com/digest/jim-rohn-how-to-have-the-best-year-ever-full-4-hr-video-on-personal-development-life-coaching-by-for |
-| O51 | Recapio digest, The Challenge to Succeed part 1: https://recapio.com/digest/the-challenge-to-succeed-part-1-jim-rohn-by-journey-into-spirituality |
-| O52 | Recapio digest, Start Over seminar: https://recapio.com/digest/start-over-jim-rohn-motivation-by-jim-rohn-seminar |
-| O53 | Simon & Schuster, The Challenge to Succeed listing: https://www.simonandschuster.co.uk/books/The-Challenge-to-Succeed/Jim-Rohn/9781640958081 |
-| O54 | Gitomer, driving for sales success: https://gitomer.com/?p=3570 |
-| O55 | Corporate Coach Group, wise words: https://corporatecoachgroup.com/blog/personal-development-wise-words-from-jim-rohn |
-| O56 | Wikipedia, Jim Rohn: https://en.wikipedia.org/wiki/Jim_Rohn |
-| O57 | Pocket Casts transcript, philosophy on life: https://pocketcasts.com/podcasts/1d9d6130-d7f1-0139-9b8a-0acc26574db2/4043bfeb-9be7-43cd-91ae-c6f36b882437/transcript |
-| O58 | Everand podcast listing, ambition unused declines (W): https://www.everand.com/podcast/418245679/538-Jim-Rohn-Ambition-Unused-Declines-Jim-Rohn-returns-to-talk-about-the-law-of-use-and-show-us-that-whatever-we-don-t-use-we-will-lose-includ |
-| O59 | Lichess blog mentioning the law of use (W): https://ja.lichess.org/@/Steven_Rojas/blog/the-game-changing-advice-i-wish-i-received-in-my-youth/UQ8wWHWN |
-| O60 | Goodreads, Leading an Inspired Life quotes: https://www.goodreads.com/work/quotes/1379277 |
-| O61 | AZ Quotes, casual approach: https://www.azquotes.com/quote/824367 |
-| O62 | Unofficial study notes (Google Doc): https://docs.google.com/document/u/1/d/1iKIR0PLCqpkVKHImNhhgGgJaKaZ0tPIfrLuOc4xWLls/pub |
-| O63 | Goodreads, Art of Exceptional Living quotes: https://www.goodreads.com/work/quotes/942265 |
-| O64 | Personal MBA review, Art of Exceptional Living: https://personalmba.com/review/art-of-exceptional-living/ |
-| O65 | Goodreads, Cultivating an Unshakable Character: https://www.goodreads.com/book/show/17605261 |
-| O66 | iHeart podcast, the future: https://www.iheart.com/podcast/867-jim-rohn-108853319/episode/jim-rohn-the-future-272565208 |
-| O67 | Personal notes on the five abilities: https://sliao7.github.io/home/drafts/2024/08/17/notes_on_personal_development.html |
-| O68 | Goals on Track, the ant philosophy: https://blog.goalsontrack.com/2025/03/29/the-ant-philosophy/ |
-| O69 | BrainyQuote author page (need and skill): https://www.brainyquote.com/authors/jim_rohn |
-| O70 | Michael Drogalis, wish it was easier: https://michaeldrogalis.substack.com/p/wish-it-was-easier |
-| O71 | Ghanaian Times, developing a personal philosophy: https://ghanaiantimes.com.gh/developing-personal-philosophy/ |
-| O72 | Ghanaian Times, rewards for a disciplined existence: https://ghanaiantimes.com.gh/the-rewards-for-a-disciplined-existence/ |
-| O73 | Goodreads quote, failure is seldom a single event: https://www.goodreads.com/quotes/10626288-failure-is-seldom-a-single-cataclysmic-event-failure-is-a |
-| O74 | Jeff Sanders, easy to do, easy not to do: https://www.jeffsanders.com/whats-easy-to-do-is-whats-easy-not-to-do |
-| O75 | Conspire Creative, asks: https://conspirecreative.substack.com/p/inspiration-for-your-author-asks |
-| O76 | Buttondown, how to get whatever you want: https://buttondown.com/ourculture/archive/how-to-get-whatever-you-want-jim-rohn-00011 |
-| O77 | Buffer blog, thinking in ratios: https://blog.bufferapp.com/the-habits-of-successful-people-thinking-in-ratios/ |
-| O78 | Goodreads, 7 Strategies quotes: https://www.goodreads.com/work/quotes/750775 |
+## Kept out of the app (internal list)
 
-## 2. Principle by principle
+- **His stories**: cookies and the mentor dialogues, the loan, the rose and milkshake (J75), basketball (J54), the schoolgirl (J21), the baby learning to walk, the ant picture, the shovel, the airport traffic, the farm childhood and wealthy by 31, his father's advice (P-16), the child asking for $10. Never told, never as Conroy's life.
+- **Famous lines**: everything in `docs/knowledge-originality-2026-12-24.md` (R01 to R95, O01 to O16) plus four lines the final review found close echoes of (R96 destination and direction, R97 too busy to reflect, R98 the child asking for $10, O17 observation not instruction; they are in `check/final/originality.plus.md` and still have to be copied into the repository copy), checked as 4-word clause runs, plus the quote pages and the lines both readers flagged (for example the "average of five people" line and "love the opportunity", which the site itself marks unverified).
+- **Coined labels**: the five major pieces, the seasons as a named framework, the ant philosophy, the law of diminishing intent, the law of familiarity, the day that turns your life around, the four-word disgust to resolve sequence, the "70/30 rule", frustration into fascination, major and minor things, the three levels of association, the nine things more valuable than capital, the three problem-solving questions in his order, the goal workshop (four goals in each of four time frames), the paired leadership lines (such as humble but not timid), the review rhythm of day, week, month and year.
+- **Faith language**: used only if the person raises faith (rule 9).
+- **Investment content**: excluded under K-97 (S-04, S-45, S-74, E-03, E-04).
+- **"Only given what you can handle"** and anything saying hardship was meant for someone: never (rule 12).
 
-"Researchers" counts how many of the three passes found the idea (1 to 3). Every row is summary-level evidence.
+## Sources
 
-| ID | Title in knowledge.md | Sources | Researchers | Notes |
-| --- | --- | --- | --- | --- |
-| A1 | Fix the chain higher up | J01, O01, O07, O08, G01, G10, O53, O54 | 3 | His five-part life puzzle (philosophy, attitude, activity, results, lifestyle), relabelled in plain words. |
-| A2 | Better ideas, better calls | J01, G09, E04, S17 | 1 | Philosophy piece: ideas from own experience, others' experience and study. |
-| A3 | Write your own business rulebook | S17, J29, J30, O71 | 1 | Personal philosophy; only tips 1 and 2 of 7 confirmed. |
-| A4 | Change on purpose | O09, O12, O13, S17, J29 | 1 | "Learn to change" strategy (title only confirmed) plus philosophy tips 1 and 2. Partial. Rewritten so it no longer follows his "for things to get better, you have to get better" line (OR-23). |
-| A5 | Find the weakest area | O09, O10, O11, O12, O13 | 3 | The seven strategies, now loosened: a few example areas in a different order, never listed in full or counted (OR-45, N-06). Strategies 5 and 6 detail only in summaries. |
-| B1 | Find the part that's yours | J05, E01, J18 (E), O55, O51 | 1 | Turning-point story at 25 (blame list); story and its "add yourself to the list" punchline left out (OR-41). |
-| B2 | Learn from whoever is coping better | A04, E04, S17 | 2 | "Set of the sail" idea; the same-road, same-power-cut picture was his same-wind line moved to a street, so it was replaced (OR-21). |
-| B3 | Owning it is power, not blame | J48 (E), J18 (E), J05, O06, J33 (E) | 2 | Blame to responsibility; the push-ups line left out. |
-| C1 | Learn the skill that moves the numbers | S03, O51, J11, G08, J34, S33, J35 (E) | 2 | Personal development as the route to income; the "roof" image restated his income-and-development line and the lid law, so it was replaced (OR-22). |
-| C2 | Learn the fix for a recurring headache | J05, G08, O70 | 1 | Mentor's advice to seek more skill rather than fewer problems; the complaint-to-skill wording echoed his "more skills" and "wish it were easier" lines and was rewritten (OR-04). |
-| C3 | Be the obvious choice | S42, S43, J71 | 1 | Success attracted, not pursued; the pursue-versus-attract contrast removed (OR-05). |
-| C4 | Weekly lesson | G02, O67 | 2 | Five abilities (absorb, respond, reflect, act, share); now four plain steps with no count (OR-59). Only absorb and respond definitions confirmed. |
-| C5 | What you stop using fades | O58 (W), O59 (W) | 1 | Law of use. Weak: a podcast listing title only, and the phrase is also credited to Charles "Tremendous" Jones. Keep or drop at the build stage. |
-| C6 | Look after yourself | S27, O22 | 1 | Three areas of personal development; "body, mind and spirit" read as religious and was dropped (OR-64). Body line left out. |
-| D1 | Weekly look back | J36, J38 (E), G02, S17 | 1 | Reflection. The heading echoed his article title "Be a student of your own life" and the line echoed an evaluated-experience saying; both replaced (OR-28). |
-| D2 | Borrow other people's lessons | M05, J37, O71, S17, J36 | 2 | Learning from others' positive and negative experiences. |
-| D3 | Keep a business notebook | S14, J39, M03, N02, S10, S17 | 3 | Journals; "don't trust your memory" line left out. |
-| D4 | Read a little every day | S35, N02, J40, S17 | 2 | Personal library; reading lines and his book list left out. |
-| D5 | One subject, one month | O13, O23, J35 (E) | 2 | Seek knowledge (30 minutes a day); self-education line left out, and the echo of it removed (OR-60). |
-| E1 | Write down what drives you | O47, O48, S09, J42, O78, J06 (E) | 3 | "Reasons first" idea; the "reasons before methods" wording echoed his line and a well-known why-and-how saying, so it was replaced (OR-03). |
-| E2 | Write the big wish list | S25, J43, O44, S09, O12, O02 | 3 | Five questions (do, be, see, have, go). The list is no longer recited in the Idea or the example line (OR-46, N-06). |
-| E3 | Give every wish a time frame | S25, O44, J43, O12 | 2 | Time frames now "this year, the next few years, later on" instead of his 1, 3, 5 and 10 years (OR-46); balance check kept. |
-| E4 | Keep the top few and write why | O44, S25, S09 | 2 | Partly confirmed: the top-four step appears only in a third-party worksheet; his article says brainstorm 3 to 6 per category. Now "the top three" per time frame, and his figure of sixteen goals is gone (OR-46). |
-| E5 | Tell someone who will hold you to it | O44, O45, S25 | 1 | Accountability partner from the worksheet. |
-| E6 | Write goals down and keep the old lists | O46, G03, S10, O12 | 1 | Goal-list breakfast story (bank balance guess) left out. The unsupported "most people drift to an average result" claim removed (OR-65). |
-| E7 | Count what the attempt gave you | J26, O49, S09, S25, O20, J41 | 3 | One of his best-known ideas; the "person you build on the way" heading still followed his what-it-makes-of-you line, so it was replaced (OR-02). |
-| E8 | Goals beyond money | J31 (E), O10, S36 | 1 | Balance. |
-| E9 | A purpose bigger than you | O02 | 1 | W. Single summary source (O02), though his "service to many" teaching would support it. |
-| F1 | A 90-day plan that fits you | S10, S26 | 1 | Only steps 3 and 6 of the six-step article confirmed. The "design" plus "someone else's plan" shape echoed his life-plan line and article title, so it was replaced (OR-29). |
-| F2 | Break the dream down to today | S13, E01, S10 | 1 |  |
-| F3 | Four habits of good planning | S26 | 1 | Four steps seen only in secondary versions. |
-| G1 | Move while the idea is warm | S12, O33, A05, O02, O34 | 3 | His "law of diminishing intent"; the label, the "when the idea is hot" wording and the weakening-pull sentence left out (OR-24). |
-| G2 | Count the actions that bring in money | J01, O08, O01, G11, J46 | 2 | Activity piece. |
-| G3 | Judge the day by what it produced | G11, J46, S11 | 1 | Busy versus productive; the "movement and achievement" line and its echo left out (OR-25). |
-| G4 | Read your results on a schedule | J01, O01 | 1 | Results piece. |
-| H1 | Daily minimums | M01, J22, J23 (E), S18, J44, O02, O05, S37, O74 | 3 | The success and failure formula; his paired lines, the "easy to do" wording and their echoes left out (OR-06). |
-| H2 | Clear the put-off jobs | S18, E01, O73, O52 | 2 | Neglect; the infection image and the "single cataclysmic event" echo removed (OR-07). |
-| H3 | Start with the smallest habit you can keep | S13, O03, O02, O04, O05 | 3 | Self-discipline first; self-worth. |
-| H4 | Habits are linked | S37, S13, O72, J44, O05 | 2 | "Every discipline affects every other" wording and its echo left out (OR-26). |
-| H5 | One habit at a time, and restart without drama | J23 (E), J45, S13 | 1 |  |
-| H6 | Pay the small cost now | J44, S37, S18 | 1 | Added in the verification round (C-02): the small daily price of effort against the heavier later cost of the missed chance (his "two pains"), in fresh words, with no weight image and no "pain" pairing. |
-| I1 | Turn fed up into a decision | J06 (E), J07, J08 (E), S20, O36, E01, J47, O19 | 3 | Disgust, decision, desire, resolve, now without the count or the sequence of named feelings (OR-47). Some versions list three emotions. |
-| I2 | Let a small sting push a big change | S02, J09, E01, O27 | 1 | The cookie story pattern only; the story's details (a small expense he could not cover, the cover story) removed (OR-44). One researcher could not confirm the story; two summaries describe it. |
-| J1 | Old mistakes are fees already paid | G04, J01, O01, S22 | 2 | Attitude toward the past; "school, not a club" and its echo left out (OR-27). |
-| J2 | Picture the future clearly | G04, J01, O07, O66 | 2 | Attitude toward the future. |
-| J3 | Follow your own plan | G04, J30 | 1 | Attitude toward others; "someone else's plan" line and its echo left out (OR-17). |
-| J4 | Count the small wins | S11; his definition of success as steady progress toward one's own goals (quote collections, J59) | 1 | Re-cited (N-05): its real support is his definition of success; the sentence that followed that definition was rewritten (OR-16). |
-| J5 | See yourself as able | G04, G01 | 1 | Added in the verification round (C-01): the fourth attitude in his attitude chapter (how you see yourself); his "if they can, I can" self-talk not used. |
-| K1 | Split money as it lands | O12, O10, O13, E02, M06 | 3 | "Give every dollar a job" (a budgeting slogan) removed from heading and example (OR-56). Giving is optional in the plan. |
-| K2 | A simple split of income | E02, J14, S06, J50, G07, O12 | 3 | 70/10/10/10 after tax in his teaching. K-97 adaptation: his "passive capital" (lending money to others, investing) dropped; capital read as putting money back into your own business; savings read as a cash reserve. Now shown only as one example, 80/10/10 (live on, back into the business, cash reserve), with a giving part only if the person asks about giving (OR-62). "Stock (goods to sell)" on first use (N-04). Summaries disagree on what "70/30" refers to. |
-| K3 | Move the set-aside the day money lands | O25, S06 | 1 | Partly confirmed: save first is on his site, but the "pay yourself first" phrase is Clason's. The heading, the "whatever is left" lines (Buffett's and his) and "shares" removed (OR-18, N-04). |
-| K4 | Start the habit with small sums | G07, J54 (E), J55 | 1 | Child-and-pennies tax story left out. The "faithful in little" echo removed (OR-51). |
-| K5 | Short of money is usually a plan problem | M06, J52 (E), J53 | 1 | Student story (more income, same plan) left out. |
-| K6 | Keep debt low | O24, S29, S30, J14 | 2 | Debt first, borrower serves the lender (S29). One payoff method only, the costliest debt first (N-03); no lending-product advice. |
-| K7 | Wealth grows slowly | S30, J56 | 2 |  |
-| K8 | Let profit build the business | J14, J56, E02 | 1 | Income, capital, enterprise, profit chain, kept to the owner's own business (K-97). |
-| K9 | Cash is rarely the real barrier | S23, O28 | 1 | Nine things more important than capital; the nine-item list was a near-copy and is replaced with plain examples (OR-43). Only time, determination and courage were confirmed; one repost lists "desperation" where the draft said "urgency". |
-| L1 | Make what you deliver worth more | J17 (E), E03, G08, J25, S34, O23 | 3 | Value to the marketplace; the "paid for the result, not your hours" heading and lines restated his value-to-the-hour line and were replaced (OR-08). |
-| L2 | Value has two sides | J17 (E), O23, G08 | 2 |  |
-| L3 | Keep money worries away from the counter | O69, J25, J17 (E) | 1 | Quote collections only. "Bring your skill, not your need" line and its echo left out (OR-09). |
-| L4 | Offers that sell while you work | J15, J51 (E), O23, S06, O57 | 3 | "Profits are better than wages" line and its hours-have-a-ceiling echo left out (OR-10). |
-| L5 | Start on the side | J15, O57, O18, J51 (E) | 2 | His first part-time target story (beating job pay within a year, in direct selling) left out; no income promised. |
-| M1 | Know your ratio | J11, O35, O41, O77 | 3 | Law of averages; network-marketing framing left out. |
-| M2 | Work back from the target | J11, O35 | 2 |  |
-| M3 | Not everyone is ready, and that's not about you | O38, O39, J10, O41, O14 | 3 | His reading of the parable of the sower. The parable's three reasons in order and his "some will, some won't" refrain left out (scripture rule and attribution, OR-42); reasons kept in plain words (timing, money, a busy week). |
-| M4 | Feel the loss briefly, then get back to it | O39, O38 | 2 | "Discipline your disappointment" idea. |
-| M5 | Ask clearly | O75, M07, O76 | 1 | Ocean-and-teaspoon image and the asking-is-the-beginning echo left out (OR-19). |
-| M6 | Selling is every owner's job | O21, O20, S15 | 2 | Influence pillar; the heading no longer echoes a famous "everyone lives by selling" line (OR-57). |
-| M7 | Believe in it before you offer it | S15, S16, J58 | 1 |  |
-| N1 | Have something worth saying | S15, J58, G06 | 3 |  |
-| N2 | Put honest feeling behind the words | S16, S15, M04 | 2 | "20 percent what you know, 80 percent how you feel" line left out. |
-| N3 | Short, with the main point said twice | S15, J58 | 1 | Brevity and repetition. |
-| N4 | Grow your words | S15, J58 | 1 | Vocabulary. |
-| N5 | Practise on everyday talks | S15, G06 | 1 | The heading no longer restates his practise-at-every-opportunity line (OR-55). |
-| N6 | Show, explain, connect | O23, O26 | 1 | W, not found in any of his texts or talks; summary sites only (O23 Blinkist, O26 abook.ai, an automated summary service). Kept as general good practice, not his: his three labels (train, teach, inspire) removed (N-01, OR-58). |
-| O1 | High standards, respectful manner | J12, J13, A02, O42, S05, O43 | 3 | His seven paired leadership qualities. The list, its rhythm and the remaining paired lines are left out (OR-11). |
-| O2 | Correct the work, respect the person | J12, S05, A02 | 1 |  |
-| O3 | Be the standard you want | S05, S32, J60 | 2 | "Become a person of quality to attract quality" echo removed (OR-32). |
-| O4 | Give every worker a next level | J61, J63, J64, S32 | 1 | Quote-page ideas (start where people are; help the poor performer do well) now in fresh words (OR-12). |
-| O5 | Put your coaching where the effort is | J62 (E), J61 | 1 | "Life responds to deserve, not need" wording left out. |
-| O6 | Check the track record before you hire | S05, J59, J60 | 1 |  |
-| O7 | Practise leading while the team is small | O37 (W), S31 | 1 | Weak support. |
-| P1 | Plan tomorrow tonight | S11, A03, J21, M08, J65 | 3 | "Finish the day on paper" and "run the day" lines and their echoes left out (OR-30). |
-| P2 | Best hours for the money tasks | S11, A03, J21 | 2 | "Majors and minors" wording left out. |
-| P3 | Hours go stale like bread | O50, G01, S23, S11, O13 | 2 | The "more money but not more time" line left out; a fresh bread image used; the time-as-cash echo removed (OR-31). |
-| P4 | Phone down at the counter | S11, O29 | 1 | "Wherever you are, be there" and "gift of your attention" lines and their echoes left out (OR-13). |
-| P5 | Pause before you say yes | S11, O13 | 1 |  |
-| P6 | Track a push on one sheet | J21, M08 | 1 | Graph-paper activity plan. |
-| Q1 | Map your business year | J04, S19, O17, J24 | 2 | Seasons framework rewritten for the Caribbean calendar; no spring, summer, autumn or winter labels in the app text. |
-| Q2 | When a window opens, move | J24, J04, A01, O14, N01 | 3 | Spring; "plant in the spring or beg in the fall" left out. |
-| Q3 | Guard what is growing | J04, A01, O15 | 2 | Summer; the "all good will be attacked" echo removed (OR-33). |
-| Q4 | Own the harvest | J04, A01, N01, J33 (E) | 3 | Autumn. The reap-without-complaint, without-apology echo removed (OR-52). Finding N-02 (rewrite as "a good one needs no apology") was not applied, because it would bring that same line back. |
-| Q5 | Fund the next start from this harvest | J04, J33 (E), O16 | 1 | "Goods to sell" instead of bare "stock" (N-04). |
-| Q6 | Slow seasons are for repairs | J04, A01, N01, S19, O15 | 3 | Winter; "you can't change the seasons" line left out. "They pass" softened to "often pass" (OR-54). |
-| Q7 | Prepare in the good months | S24, J02, J03 (E), M02, O68 | 3 | Ant philosophy part 2; the ant image and "think winter all summer" left out. |
-| Q8 | Different parts, different seasons | J32 (E) | 1 | W. Estate piece only (J32, E). |
-| R1 | Find another way round | S24, J02, J03 (E), M02, O68 | 3 | Ant part 1; his "over, under, around" wording left out. |
-| R2 | Stay hopeful in the lean stretch | S24, J02, J03 (E) | 3 | Ant part 3. "Lean stretches end" softened (OR-54). |
-| R3 | Give it everything when the season is good | S24, J02, J03 (E) | 3 | Ant part 4; the "all you can" echo removed (OR-53). |
-| R4 | Give effort time to show | J10, O39, O40, J57 | 2 | Sowing and reaping; the scripture echo ("often multiplied") and the promise removed (OR-34); the seed-digging image swapped for a cooking-pot image. |
-| S1 | Lesson, then restart | S41, J66 (E), O52, J45 | 1 | The "what happens to us all; what counts is the response" echo removed (OR-15). |
-| S2 | A setback can be where it starts | O15, O14 | 1 | Last chapter of the seasons book. |
-| T1 | Build character on purpose | S04, J20, O65, N03, S38 | 3 | Twelve-pillar character programme; only "courage" confirmed as a pillar title. The ability-gets-you-there, character-keeps-you-there echo removed (OR-35). |
-| T2 | Keep your word, and own mistakes fast | S04, S38, J67 (E), J20 | 2 |  |
-| T3 | Small promises build your name | J68, J67 (E), S38 | 1 | Fingerprint line about character left out; the built-in-private and no-one-watching echoes removed (OR-36). |
-| U1 | Half-hearted work costs money | O60, O61, O62, O67 | 1 | Casual approach; "casualness leads to casualties" left out. Quote collections, and notes on his five abilities (O67). |
-| U2 | Score your basics | O63, N05, O64 | 1 | "Ordinary things extraordinarily well" wording and its echo left out (OR-14). |
-| V1 | Notice whose habits rub off on you | S07, S08, O32, J49 | 3 | Three questions; only "who am I around" confirmed word for word. The "people you spend the most time with" phrase (his average-of-five line) and the question set removed (OR-01). |
-| V2 | Spend time with people a step ahead | S07, S08, O32, J16 (E), O13, J49 | 3 | Disassociation, limited, expanded association; the three moves in order and the major-time line removed (OR-39); "average of five" and "easy crowd" lines left out. |
-| V3 | Choose what you take in | J59, O32 | 1 | W. Added in the verification round (C-03): his guard-what-you-let-into-your-mind teaching (credited by him to his mentor), in fresh words; the "door of your mind" line left out. Support from the verifier's search summaries only. |
-| W1 | Find someone a few steps ahead | J05, O56, N04, S01 | 2 | Mentor (Earl Shoaff) never named in the app. |
-| W2 | Welcome the hard truth | S01, J05 | 2 | "The problem is inside, not outside" from the turning-point story; its punchline removed (OR-40). |
-| W3 | Learn from distant teachers | J70, N02 | 1 |  |
-| X1 | Give a small part now | E02, J01, S21, G07, J50 | 3 | Giving tenth of the split; church named only if the person brings faith up. The example no longer promises that big money will come (OR-48). |
-| X2 | Give what you know, too | S39, G07 | 1 | Abundance; the produce-more-than-you-need definition removed (OR-61); know-how sharing kept. |
-| X3 | Notice what is going right | S39, S40 | 1 | The thankful-while-you-pursue echo removed from the Idea. |
-| X4 | Start a big plan from what works | J69 (E), S40 | 1 | "Happy with what you have while you pursue what you want" line and its echo left out (OR-37). |
-| Y1 | Book time for life too | G05, J31 (E), O13, S28, O09, J01 | 3 | Lifestyle piece; "happiness is not postponed" line and its echo left out, and the heading no longer matches the estate article (OR-38). |
-| Y2 | A good life has more than work | O30, O31, G05 | 1 | Six essentials (lists vary); culture point fitted to Caribbean users; spirituality rendered as "time for what matters to you". |
-| Z1 | Your children copy how you run your days | J19 | 1 |  |
-| Z2 | Let children learn to earn | J27, J28, J19 | 1 | His "profits before wages" contrast left out; safety and age noted. |
-| Z3 | Leave the business written down | O21, S14 | 1 | Legacy pillar; photos, library, journals as things to pass on. |
+All pages were saved raw under `sources/` in this folder for internal checking only. "By him" is the reader's judgement (footers naming his books or seminars, first-person seminar text, dates while he was alive). The site's author field alone is not trusted: most 2026 posts listed under his name and the Team posts are secondary.
 
-## 3. What was changed for Meet Conroy
+### jimrohn.com, success.com, appleseeds.org, entrepreneur.com
 
-- **No investment or trading tips (K-97).** In the money split, his savings share that "lends money to others who pay
-  you" and any talk of investing were dropped. "Capital" is read only as putting money back into the owner's own
-  business, and "savings" as a cash reserve. K2, K7 and K8 say never to suggest what to buy.
-- **No religion unless raised.** The parable of the sower (scripture) became plain reasons people don't buy, no longer
-  in the parable's order. The nine-things list was replaced by plain examples. "Spirituality" became "time for what
-  matters to you", and "body, mind and spirit" became "look after yourself". Scripture echoes (sowing and reaping,
-  faithful in little, ask and receive) were removed. Church giving appears only if the person brings faith up.
-- **Caribbean fit.** The four-season framework was rewritten around the local business year (Christmas, Easter,
-  carnival, back-to-school, visitor season, hurricane season). The ant image became hurricane-season readiness and
-  water finding its way around a stone.
-- **No stories told as true.** Conroy is not a person, so his life stories are never told, and the app never presents
-  a story as Conroy's own.
-- **House rules.** All 122 "Conroy might say" lines (119 first, 3 added in the verification round) were run through the server's real output check
-  (`checkReply` in `apps/server/lib/ai/guard.ts`) and all pass: no offer phrases, no option lists, no "free" in any
-  language, no emoji, no "AI", no coach phrases, no internal names, no self-reference. The file uses no "free" and no
-  "AI" anywhere, matching the `/\bfree\b/i` and `/\bAI\b/` checks in `apps/server/tests/ai/prompt-seeds.test.ts`.
-  The only check hit in the whole file is rule 10 quoting "Want me to" as a thing never to say, as SERVER_RULES does.
-  Re-run after the verification round's rewrites on 24 December 2026: the same result (two lines that said "pick one"
-  were reworded first, because the guard reads "pick one" as offering a choice).
-- **Where the ideas come from, if asked (rule 1, findings H-01 and OR-49).** The first draft told Conroy to call them
-  "Conroy's own principles, drawn from years of business wisdom". That claimed authorship and a past. Rule 1 now says
-  they are well-known, widely shared principles of business and personal growth, put in plain words, names no source,
-  and claims none as Conroy's own invention.
-- **No persona (finding N-08).** Rule 6 no longer compares Conroy to "a wise older friend from the islands"; it
-  describes the tone only.
-- **One step per example (finding N-07).** The X3, Y2, E8, W1, K1 and A3 examples were trimmed to one step. "Never
-  recite a whole list from a principle" was added to "How to use it" (finding N-06).
-- **Money words (finding N-04).** "Shares" became "portions" or "parts", and bare "stock" in the money principles
-  became "stock (goods to sell)" or "goods to sell", so nothing reads as equities.
-- **Topic finder (finding C-04).** Every one of the 122 principles is now reachable from at least one row.
-- **Header name.** The lead asked for a "SOURCE-FREE ADVICE KNOWLEDGE" header. It is "SOURCE-NEUTRAL ADVICE KNOWLEDGE"
-  instead, because "free" would fail the prompt-seeds free-word check if the file becomes a prompt seed.
-- **Added safety line (rule 12).** If the person sounds unsafe or in deep distress, business advice is set aside. No
-  such rule existed in the server prompts; the lead may keep, move or drop it.
+| Code | Title | URL | By him |
+|---|---|---|---|
+| J01 | Why Some People Fail and Others Succeed | https://www.jimrohn.com/wisdom/articles/some-fail-others-succeed | yes |
+| J02 | How to Stop Listening to the Negative Voice in Your Head | https://www.jimrohn.com/wisdom/articles/the-negative-voice-in-your-head | yes |
+| J03 | The Result of Your Life Is Determined by a Few Simple Disciplines | https://www.jimrohn.com/wisdom/articles/a-few-simple-disciplines | yes |
+| J04 | Your Lifestyle Is a Reflection of Who You Are | https://www.jimrohn.com/wisdom/articles/lifestyle-is-a-reflection-of-you | yes |
+| J05 | Don't Wait Until Tomorrow | https://www.jimrohn.com/wisdom/articles/dont-wait-until-tomorrow | yes |
+| J06 | How to Build Character | https://www.jimrohn.com/wisdom/articles/how-to-build-character | yes |
+| J07 | How to Solve Any Problem That Gets in Your Way | https://www.jimrohn.com/wisdom/articles/problem-solve | yes |
+| J08 | How to Go From Making a Living to Designing a Life | https://www.jimrohn.com/wisdom/articles/designing-a-life | yes |
+| J09 | 4 Keys to Unlock the Power of Your Mind | https://www.jimrohn.com/wisdom/articles/unlock-your-powerful-mind | probably |
+| J10 | Happiness Is Not in the Getting, Happiness Is in the Becoming | https://www.jimrohn.com/wisdom/articles/happiness-is-in-the-becoming | yes |
+| J11 | How to Build a Library Worth Having | https://www.jimrohn.com/wisdom/articles/a-library-worth-having | yes |
+| J12 | These 5 Questions Will Define Where You're Going in Life | https://www.jimrohn.com/wisdom/articles/define-where-youre-going-in-life | yes |
+| J13 | Stop Wishing for the Life You Want | https://www.jimrohn.com/wisdom/articles/stop-wishing-for-the-life-you-want | yes |
+| J14 | 5 Tips for Using Your Time Wisely | https://www.jimrohn.com/wisdom/articles/5-tips-for-using-your-time-wisely | yes |
+| J15 | Better Is Something You Become | https://www.jimrohn.com/wisdom/articles/better-is-something-you-become | yes |
+| J16 | How to Keep Yourself Encouraged | https://www.jimrohn.com/wisdom/articles/how-to-keep-yourself-encouraged | yes |
+| J17 | How Patience Makes You Rich | https://www.jimrohn.com/wisdom/articles/how-patience-makes-you-rich | yes |
+| J18 | Why You Should Be a Student of Your Own Life | https://www.jimrohn.com/wisdom/articles/be-a-student-of-your-own-life | yes |
+| J19 | 3 Keys to Becoming Wealthy | https://www.jimrohn.com/wisdom/articles/3-keys-to-becoming-wealthy | yes |
+| J20 | Why You Need Discipline to Achieve the Good Life | https://www.jimrohn.com/wisdom/articles/why-you-need-discipline-to-achieve-the-good-life | yes |
+| J21 | The 4 Powerful Ways to Change a Bad Habit | https://www.jimrohn.com/wisdom/articles/the-4-powerful-ways-to-change-a-bad-habit | yes |
+| J22 | Character Is Your Masterpiece to Build | https://www.jimrohn.com/wisdom/articles/character-is-your-masterpiece-to-build | yes |
+| J23 | 3 Ways to Face Your Fears With Courage | https://www.jimrohn.com/wisdom/articles/3-ways-to-face-your-fears-with-courage | yes |
+| J24 | Feed Your Mind With Good Ideas, and Refine Your Philosophy | https://www.jimrohn.com/wisdom/articles/feed-your-mind | yes |
+| J25 | How to Create a Master Plan for Your Life | https://www.jimrohn.com/wisdom/articles/master-plan-for-your-life | yes |
+| J26 | The 6 Emotional Enemies Inside Your Mind | https://www.jimrohn.com/wisdom/articles/emotional-enemies | probably |
+| J27 | 4 Tips for Setting Powerful Goals | https://www.jimrohn.com/wisdom/articles/4-tips-for-setting-powerful-goals | no (secondary) |
+| J28 | A Good Life Contains These 6 Essentials | https://www.jimrohn.com/wisdom/articles/good-life-essentials | yes |
+| J29 | How to Start a New Discipline | https://www.jimrohn.com/wisdom/articles/how-to-start-a-new-discipline | yes |
+| J30 | The Key to Getting All You Want? Discipline | https://www.jimrohn.com/wisdom/articles/getting-discipline | yes |
+| J31 | 7 Tips for Developing Your Personal Philosophy | https://www.jimrohn.com/wisdom/articles/personal-philosophy | yes |
+| J32 | Read All the Books to Rise Above the Ordinary | https://www.jimrohn.com/wisdom/articles/read-books | yes |
+| J33 | 7 Traits of the Most Resilient People | https://www.jimrohn.com/wisdom/articles/resilient-people | probably |
+| J34 | 3 Money Habits That Separate the Rich From the Poor | https://www.jimrohn.com/wisdom/articles/3-money-habits-separate-rich-poor | yes |
+| J35 | 5 Money Principles You Need to Know | https://www.jimrohn.com/wisdom/articles/money-principles | partly |
+| J36 | Why You Should Keep a Journal | https://www.jimrohn.com/wisdom/articles/keep-a-journal | yes |
+| J37 | 13 Ways to Improve Your Life | https://www.jimrohn.com/wisdom/articles/13-ways-to-improve-your-life | yes |
+| J38 | Why Attitude Matters | https://www.jimrohn.com/wisdom/articles/why-attitude-matters | yes |
+| J39 | The One Thing That Determines How Successful You Can Be | https://www.jimrohn.com/wisdom/articles/the-right-attitude | yes |
+| J40 | Creating the Right Attitude for Success | https://www.jimrohn.com/wisdom/articles/attitude-for-success | no (secondary) |
+| J41 | The Best Ways to Beat Procrastination | https://www.jimrohn.com/wisdom/articles/beat-procrastination | yes |
+| J42 | How to Bounce Back From Failure | https://www.jimrohn.com/wisdom/articles/bounce-back-failure | yes |
+| J43 | Nitty-Gritty Reasons to Change for the Better | https://www.jimrohn.com/wisdom/articles/change-for-the-better | yes |
+| J44 | Being Successful Is a Personal Choice | https://www.jimrohn.com/wisdom/articles/success-is-a-personal-choice | yes |
+| J45 | How to Deal With the Negative Influences in Your Life | https://www.jimrohn.com/wisdom/articles/negative-influences | yes |
+| J46 | Where Do You See Yourself in 10 Years? | https://www.jimrohn.com/wisdom/articles/10-years | yes |
+| J47 | 5 Simple Steps to Plan Your Dream Life | https://www.jimrohn.com/wisdom/articles/plan-your-dream-life | partly |
+| J48 | The 3 Parts of Personal Development | https://www.jimrohn.com/wisdom/articles/3-parts-personal-development | yes |
+| J49 | 6 Essential Traits of Good Character | https://www.jimrohn.com/wisdom/articles/traits-of-good-character | partly |
+| J50 | 5 Simple, Practical Ways to Become More Grateful | https://www.jimrohn.com/wisdom/articles/become-more-grateful | partly |
+| J51 | 9 Things More Important Than Money | https://www.jimrohn.com/wisdom/articles/9-things-more-important-than-money | yes |
+| J52 | Are You Using the Seasons of Life? | https://www.jimrohn.com/wisdom/articles/are-you-using-the-seasons-of-life | yes |
+| J53 | Spring Is the Season of Opportunity: Don't Waste It | https://www.jimrohn.com/wisdom/articles/spring-is-the-season-of-opportunity | yes |
+| J54 | What Basketball Can Teach Us About Responsibility | https://www.jimrohn.com/wisdom/articles/what-basketball-can-teach-us-about-responsibility | yes |
+| J55 | Finding Hope in Tragedy | https://www.jimrohn.com/wisdom/articles/finding-hope-in-tragedy | uncertain |
+| J56 | 4 Things You Can Learn From Your Child | https://www.jimrohn.com/wisdom/articles/4-things-you-can-learn-from-your-child | yes |
+| J57 | You Don't Have to Love What You Do... You Have to Love the Opportunity | https://www.jimrohn.com/wisdom/articles/love-the-opportunity | probably |
+| J58 | 3 Ways to Turn Nothing Into Something | https://www.jimrohn.com/wisdom/articles/turn-nothing-into-something | yes |
+| J59 | Why Successful Habits Breed Success | https://www.jimrohn.com/wisdom/articles/successful-habits-breed-success | yes |
+| J60 | 4 Powerful Little Words That Make Life Worthwhile | https://www.jimrohn.com/wisdom/articles/4-powerful-little-words-that-make-life-worthwhile | yes |
+| J61 | Wherever You Are, Be There | https://www.jimrohn.com/wisdom/articles/wherever-you-are-be-there | yes |
+| J62 | The Formula for Success and Failure | https://www.jimrohn.com/wisdom/articles/the-formula-for-success-and-failure | yes |
+| J63 | Change Begins with Choice | https://www.jimrohn.com/wisdom/articles/change-begins-with-choice | yes |
+| J64 | We All Have 2 Choices in Life | https://www.jimrohn.com/wisdom/articles/life-choices | yes |
+| J65 | Whatever the Project Is, Start Today | https://www.jimrohn.com/wisdom/articles/start-today | yes |
+| J66 | 4 Reasons to Take Control of Your Destiny | https://www.jimrohn.com/wisdom/articles/control-destiny | probably |
+| J67 | You Can Have More, If You Become More | https://www.jimrohn.com/wisdom/articles/become-more | yes |
+| J68 | The Greatest Gift You Can Give Is Self-Improvement | https://www.jimrohn.com/wisdom/articles/self-improvement | yes |
+| J69 | How Do You Attract Success? | https://www.jimrohn.com/wisdom/articles/attract-success | yes |
+| J70 | This Is How You Leave a Legacy | https://www.jimrohn.com/wisdom/articles/leave-a-legacy | no (secondary) |
+| J71 | 5 Undeniable Reasons to Leave a Legacy | https://www.jimrohn.com/wisdom/articles/reasons-to-leave-a-legacy | partly |
+| J72 | 6 Secrets for Thriving (Not Just Surviving) Through the Holidays | https://www.jimrohn.com/wisdom/articles/surviving-holidays | partly |
+| J73 | 8 Traits of Healthy Relationships | https://www.jimrohn.com/wisdom/articles/healthy-relationships | partly |
+| J74 | How to Build Good Relationships | https://www.jimrohn.com/wisdom/articles/good-relationships | yes |
+| J75 | How to Create Magic With Those Around You | https://www.jimrohn.com/wisdom/articles/how-to-make-magic-with-a-rose-and-a-milkshake | yes |
+| J76 | Why You Need to Learn to Share What You Know | https://www.jimrohn.com/wisdom/articles/sharing-makes-you-bigger-than-you-are | yes |
+| J77 | What Does It Take to Live Your Dreams? | https://www.jimrohn.com/wisdom/articles/your-dreams | partly |
+| J78 | 4 Reasons You Should Think Like an Ant | https://www.jimrohn.com/wisdom/articles/think-like-ants | yes |
+| J79 | 6 Ways to Act on Your Ambition | https://www.jimrohn.com/wisdom/articles/act-on-your-ambition | yes |
+| J80 | How to Turn Your Ideas Into Action | https://www.jimrohn.com/wisdom/articles/ideas-into-action | yes |
+| J81 | If You Change Yourself, You Can Change Your Life | https://www.jimrohn.com/wisdom/articles/change-can-change-life | yes |
+| J82 | Why Personal Development Is Critical to Success | https://www.jimrohn.com/wisdom/articles/personal-development-critical-success | mixed |
+| J83 | How to Live a Beautiful Life | https://www.jimrohn.com/wisdom/articles/beautiful-life | uncertain |
+| J84 | The Discipline of Saving: How 10% Can Change Your Life | https://www.jimrohn.com/wisdom/articles/discipline-of-saving | no (secondary) |
+| J85 | What Your Children Will Remember: Lessons on Building a Legacy | https://www.jimrohn.com/wisdom/articles/what-your-children-will-remember | no (secondary) |
+| J86 | Talk to Your Children: How Words Build Future Dreams | https://www.jimrohn.com/wisdom/articles/talk-to-your-children-how-words-build-future-dreams | no (secondary) |
+| J87 | 5 Things That Affect You and Your Life | https://www.jimrohn.com/wisdom/articles/affect-your-life | yes |
+| J88 | The Major Key to Your Best Future Is You | https://www.jimrohn.com/wisdom/articles/future | yes |
+| J89 | The Real Value in Setting Goals | https://www.jimrohn.com/wisdom/articles/get-inspired-by-your-goals | no (secondary) |
+| J90 | 4 Straightforward Steps to Success | https://www.jimrohn.com/wisdom/articles/steps-to-success | yes |
+| J91 | Begin With Gratitude and Watch the Miracles Flow Your Way | https://www.jimrohn.com/wisdom/articles/gratitude | yes |
+| J92 | The Seasons of Life (concept page) | https://www.jimrohn.com/wisdom/concepts/the-seasons-of-life | yes |
+| J93 | The Ant Philosophy (concept page) | https://www.jimrohn.com/wisdom/concepts/the-ant-philosophy | yes |
+| J94 | The Five Major Pieces to the Life Puzzle (concept page) | https://www.jimrohn.com/wisdom/concepts/five-major-pieces | yes |
+| J95 | Nine gated concept pages (teasers only) | - | no (site pages) |
+| J96 | About page | https://www.jimrohn.com/about | - |
+| J97 | How You're Killing Your Productivity | https://www.jimrohn.com/wisdom/articles/your-productivity | no (secondary) |
+| J98 | How to Access the Power of Ambition | https://www.jimrohn.com/wisdom/articles/access-ambition | yes |
+| J99 | How to Live a Life of Value | https://www.jimrohn.com/wisdom/articles/live-a-life-of-value | yes |
+| J100 | It Only Takes 6 Steps to Plan Your Success | https://www.jimrohn.com/wisdom/articles/plan-success | yes |
+| S-01 | 15 of Jim Rohn’s Most Motivational Quotes (byline: Jim Rohn) (2020-09-17) | https://www.success.com/15-of-jim-rohns-most-motivational-quotes | no (secondary) |
+| S-02 | Jim Rohn Says These Are the 3 Money Habits of a Rich Mindset  (byline: Jim Rohn) (2022-03-26) | https://www.success.com/jim-rohn-says-these-are-the-3-money-habits-of-a-rich-mindset | yes (high) |
+| S-03 | Rohn: 13 Ways to Improve Your Life (byline: Jim Rohn) (2016-02-07) | https://www.success.com/rohn-13-ways-to-improve-your-life | yes (high) |
+| S-04 | Rohn: 3 Keys to Becoming Wealthy (byline: Jim Rohn) (2017-01-15) | https://www.success.com/rohn-3-keys-to-becoming-wealthy | yes (high) |
+| S-05 | 3 Ways to Face Your Fears With Courage (byline: Jim Rohn) (2023-02-10) | https://www.success.com/rohn-3-ways-to-face-your-fears-with-courage | yes (high) |
+| S-06 | Rohn: 3 Ways to Turn Nothing Into Something (byline: Jim Rohn) (2017-02-26) | https://www.success.com/rohn-3-ways-to-turn-nothing-into-something | yes (high) |
+| S-07 | Rohn: 4 Keys to Unlock the Power of Your Mind (byline: Jim Rohn) (2015-10-04) | https://www.success.com/rohn-4-keys-to-unlock-the-power-of-your-mind | yes (medium) |
+| S-08 | Rohn: 4 Powerful Little Words That Make Life Worthwhile (byline: Jim Rohn) (2015-04-28) | https://www.success.com/rohn-4-powerful-little-words-that-make-life-worthwhile | yes (high) |
+| S-09 | Rohn: 4 Reasons to Take Control of Your Destiny (byline: Jim Rohn) (2015-12-06) | https://www.success.com/rohn-4-reasons-to-take-control-of-your-destiny | yes (high) |
+| S-10 | Rohn: 4 Reasons You Should Think Like an Ant (byline: Jim Rohn) (2016-01-10) | https://www.success.com/rohn-4-reasons-you-should-think-like-an-ant | yes (high) |
+| S-11 | Rohn: 4 Straightforward Steps to Success (byline: Jim Rohn) (2015-03-31) | https://www.success.com/rohn-4-straightforward-steps-to-success | yes (high) |
+| S-12 | 4 Tips for Setting Powerful Goals (byline: Jim Rohn) (2020-12-29) | https://www.success.com/rohn-4-tips-for-setting-powerful-goals | mixed |
+| S-13 | Rohn: 5 Money Principles You Need to Know (byline: Jim Rohn) (2016-07-10) | https://www.success.com/rohn-5-money-principles-you-need-to-know | no (secondary) |
+| S-14 | Rohn: 5 Simple Steps to Plan Your Dream Life (byline: Jim Rohn) (2016-07-17) | https://www.success.com/rohn-5-simple-steps-to-plan-your-dream-life | no (secondary) |
+| S-15 | Want to Use Your Time Wisely? Try Jim Rohn’s 5 Tips (byline: Jim Rohn) (2022-03-20) | https://www.success.com/rohn-5-tips-for-using-your-time-wisely | yes (high) |
+| S-16 | Rohn: 5 Simple, Practical Ways to Become More Grateful (byline: Jim Rohn) (2016-03-20) | https://www.success.com/rohn-5-ways-to-be-more-grateful-on-the-daily | yes (high) |
+| S-17 | Developing Good Character Traits: Insights From Jim Rohn (byline: Jim Rohn) (2022-10-18) | https://www.success.com/rohn-6-essential-traits-of-good-character | no (secondary) |
+| S-18 | 6 Ways to Act on Your Ambition (byline: Jim Rohn) (2022-06-21) | https://www.success.com/rohn-6-ways-to-act-on-your-ambition | yes (high) |
+| S-19 | Rohn: 7 Books Everyone Should Read (byline: Jim Rohn) (2016-06-26) | https://www.success.com/rohn-7-books-everyone-should-read | yes (high) |
+| S-20 | Rohn: 7 Personality Traits of a Great Leader (byline: Jim Rohn) (2017-05-03) | https://www.success.com/rohn-7-personality-traits-of-a-great-leader | yes (medium) |
+| S-21 | Rohn: 7 Tips for Developing Your Personal Philosophy (byline: Jim Rohn) (2015-08-09) | https://www.success.com/rohn-7-tips-for-developing-your-personal-philosophy | yes (high) |
+| S-22 | Rohn: 7 Traits of the Most Resilient People (byline: Jim Rohn) (2016-04-17) | https://www.success.com/rohn-7-traits-of-the-most-resilient-people | yes (high) |
+| S-23 | Rohn: 8 Traits of Healthy Relationships (byline: Jim Rohn) (2016-02-14) | https://www.success.com/rohn-8-traits-of-healthy-relationships | no (secondary) |
+| S-24 | 8 Ways to Master the Art of Communication, According to Jim Rohn (byline: Jim Rohn) (2022-05-22) | https://www.success.com/rohn-8-ways-to-master-the-art-of-communication | no (secondary) |
+| S-25 | 9 Things More Important Than Money (byline: Jim Rohn) (2022-03-12) | https://www.success.com/rohn-9-things-more-important-than-money | yes (high) |
+| S-26 | Rohn: Are You Moving to the Natural Rhythm of Life? (byline: Jim Rohn) (2015-09-27) | https://www.success.com/rohn-are-you-moving-to-the-natural-rhythm-of-life | yes (high) |
+| S-27 | Begin with Gratitude and Watch the Miracles Flow Your Way (byline: Jim Rohn) (2021-11-26) | https://www.success.com/rohn-begin-with-gratitude-and-watch-the-miracles-flow-your-way | yes (high) |
+| S-28 | Rohn: Being Successful Is a Personal Choice (byline: Jim Rohn) (2016-10-01) | https://www.success.com/rohn-being-successful-is-a-personal-choice | yes (high) |
+| S-29 | Rohn: Better Is Something You Become (byline: Jim Rohn) (2017-01-08) | https://www.success.com/rohn-better-is-something-you-become | yes (high) |
+| S-30 | Rohn: Change Begins With Choice (byline: Jim Rohn) (2015-07-13) | https://www.success.com/rohn-change-begins-with-choice | yes (high) |
+| S-31 | Rohn: Character Is Your Masterpiece to Build (byline: Jim Rohn) (2017-03-12) | https://www.success.com/rohn-character-is-your-masterpiece-to-build | yes (high) |
+| S-32 | Rohn: Do You Have a Plan for Your Life? (byline: Jim Rohn) (2017-08-27) | https://www.success.com/rohn-do-you-have-a-plan-for-your-life | yes (high) |
+| S-33 | Rohn: Don’t Wait Until Tomorrow (byline: Jim Rohn) (2017-02-20) | https://www.success.com/rohn-dont-wait-until-tomorrow | yes (high) |
+| S-34 | Rohn: Finding Hope in Tragedy (byline: Jim Rohn) (2016-05-01) | https://www.success.com/rohn-finding-hope-in-tragedy | yes (high) |
+| S-35 | Rohn: Happiness Is Not in the Getting, Happiness Is in the Becoming (byline: Jim Rohn) (2016-11-06) | https://www.success.com/rohn-happiness-is-not-in-the-getting-happiness-is-in-the-becoming | yes (high) |
+| S-36 | Rohn: How Do You Attract Opportunity Into Your Life? (byline: Jim Rohn) (2015-08-30) | https://www.success.com/rohn-how-do-you-attract-opportunity-into-your-life | yes (high) |
+| S-37 | Rohn: How Do You Want People to See You as a Leader? (byline: Jim Rohn) (2015-06-21) | https://www.success.com/rohn-how-do-you-want-people-to-see-you-as-a-leader | yes (high) |
+| S-38 | How to Access the Power of Your Ambition (byline: Jim Rohn) (2015-10-25) | https://www.success.com/rohn-how-to-access-the-power-of-ambition | mixed |
+| S-39 | Rohn: How to Bounce Back From Failure (byline: Jim Rohn) (2016-04-03) | https://www.success.com/rohn-how-to-bounce-back-from-failure | yes (high) |
+| S-40 | Rohn: How to Build Character (byline: Jim Rohn) (2015-11-29) | https://www.success.com/rohn-how-to-build-character | yes (high) |
+| S-41 | Rohn: How to Build Good Relationships (byline: Jim Rohn) (2016-11-20) | https://www.success.com/rohn-how-to-build-good-relationships | yes (high) |
+| S-42 | Rohn: How to Create a Master Plan for Your Life (byline: Jim Rohn) (2017-01-01) | https://www.success.com/rohn-how-to-create-a-master-plan-for-your-life | yes (high) |
+| S-43 | Rohn: How to Deal With the Negative Influences in Your Life (byline: Jim Rohn) (2016-07-31) | https://www.success.com/rohn-how-to-deal-with-the-negative-influences-in-your-life | no (secondary) |
+| S-44 | Rohn: How to Go From Making a Living to Designing a Life (byline: Jim Rohn) (2015-11-15) | https://www.success.com/rohn-how-to-go-from-making-a-living-to-designing-a-life | yes (high) |
+| S-45 | Rohn: How to Live a Beautiful Life (byline: Jim Rohn) (2016-02-28) | https://www.success.com/rohn-how-to-live-a-beautiful-life | no (secondary) |
+| S-46 | Rohn: How to Live a Life of Value (byline: Jim Rohn) (2016-04-10) | https://www.success.com/rohn-how-to-live-a-life-of-value | yes (high) |
+| S-47 | Rohn: How to Make Yourself More Valuable (byline: Jim Rohn) (2016-04-24) | https://www.success.com/rohn-how-to-make-yourself-more-valuable | yes (high) |
+| S-48 | Rohn: How to Solve Any Problem That Gets in Your Way (byline: Jim Rohn) (2017-10-29) | https://www.success.com/rohn-how-to-solve-any-problem-that-gets-in-your-way | yes (high) |
+| S-49 | How to Start a New Discipline (byline: Jim Rohn) (2022-04-20) | https://www.success.com/rohn-how-to-start-a-new-discipline | yes (high) |
+| S-50 | Rohn: How to Stop Listening to the Negative Voice in Your Head (byline: Jim Rohn) (2016-10-30) | https://www.success.com/rohn-how-to-stop-listening-to-the-negative-voice-in-your-head | yes (high) |
+| S-51 | Rohn: How to Turn Your Ideas Into Action (byline: Jim Rohn) (2016-05-22) | https://www.success.com/rohn-how-to-turn-your-ideas-into-action | yes (high) |
+| S-52 | How Your Words and Thinking Impact Your Success (byline: Jim Rohn) (2015-09-06) | https://www.success.com/rohn-how-your-words-impact-your-success | mixed |
+| S-53 | Rohn: If You Change Yourself, You Can Change Your Life (byline: Jim Rohn) (2015-12-13) | https://www.success.com/rohn-if-you-change-yourself-you-can-change-your-life | yes (high) |
+| S-54 | Rohn: It Only Takes 6 Steps to Plan Your Success (byline: Jim Rohn) (2015-12-27) | https://www.success.com/rohn-it-only-takes-6-steps-to-plan-your-success | yes (high) |
+| S-55 | Rohn: Nitty-Gritty Reasons to Change for the Better (byline: Jim Rohn) (2016-02-21) | https://www.success.com/rohn-nitty-gritty-reasons-to-change-for-the-better | yes (high) |
+| S-56 | Rohn: Read All the Books to Rise Above the Ordinary (byline: Jim Rohn) (2015-10-11) | https://www.success.com/rohn-read-all-the-books-to-rise-above-the-ordinary | yes (high) |
+| S-57 | Rohn: Stop Wishing for the Life You Want (byline: Jim Rohn) (2017-05-28) | https://www.success.com/rohn-stop-wishing-for-the-life-you-want | yes (high) |
+| S-58 | Rohn: Success Must Be Attracted, Not Pursued (byline: Jim Rohn) (2016-09-04) | https://www.success.com/rohn-success-must-be-attracted-not-pursued | yes (high) |
+| S-59 | The 3 Areas of Personal Development (byline: Jim Rohn) (2016-06-19) | https://www.success.com/rohn-the-3-parts-of-personal-development | yes (high) |
+| S-60 | Rohn: The 4 Building Blocks of Good Communication (byline: Jim Rohn) (2016-06-12) | https://www.success.com/rohn-the-4-building-blocks-of-good-communication | yes (high) |
+| S-61 | Rohn: The 6 Emotional Enemies Inside Your Mind (byline: Jim Rohn) (2015-07-19) | https://www.success.com/rohn-the-6-emotional-enemies-inside-your-mind | yes (high) |
+| S-62 | Rohn: The Best Ways to Beat Procrastination (byline: Jim Rohn) (2016-03-13) | https://www.success.com/rohn-the-best-ways-to-beat-procrastination | yes (high) |
+| S-63 | Jim Rohn Says This is the Biggest Challenge You’ll Face as a Leader (byline: Jim Rohn) (2022-11-27) | https://www.success.com/rohn-the-biggest-challenge-youll-face-as-a-leader | yes (high) |
+| S-64 | Rohn: The Formula for Success (and Failure) (byline: Jim Rohn) (2017-03-19) | https://www.success.com/rohn-the-formula-for-success-and-failure | yes (high) |
+| S-65 | Rohn: The Greatest Gift You Can Give Is Self-Improvement (byline: Jim Rohn) (2015-12-20) | https://www.success.com/rohn-the-greatest-gift-you-can-give-is-self-improvement | yes (high) |
+| S-66 | Rohn: The Key to Getting All You Want? Discipline (byline: Jim Rohn) (2016-01-31) | https://www.success.com/rohn-the-key-to-getting-all-you-want-discipline | yes (high) |
+| S-67 | The Major Key to Your Best Future Is You (byline: Jim Rohn) (2016-05-30) | https://www.success.com/rohn-the-major-key-to-your-best-future-is-you | yes (high) |
+| S-68 | Rohn: The One Thing That Determines How Successful You Can Be (byline: Jim Rohn) (2015-05-23) | https://www.success.com/rohn-the-one-thing-that-determines-how-successful-you-can-be | yes (high) |
+| S-69 | Rohn: The Power of Sharing What You Know (byline: Jim Rohn) (2016-03-06) | https://www.success.com/rohn-the-power-of-sharing-what-you-know | yes (high) |
+| S-70 | Rohn: The Powerful Combination of Words and Emotion (byline: Jim Rohn) (2016-11-13) | https://www.success.com/rohn-the-powerful-combination-of-words-and-emotion | yes (high) |
+| S-71 | Rohn: The Qualities of Enterprising People (byline: Jim Rohn) (2016-01-03) | https://www.success.com/rohn-the-qualities-of-enterprising-people | yes (high) |
+| S-72 | Rohn: There’s No Telling What You Can Do When You Get Inspired (byline: Jim Rohn) (2015-08-23) | https://www.success.com/rohn-theres-no-telling-what-you-can-do-when-you-get-inspired | no (secondary) |
+| S-73 | Rohn: These 5 Questions Will Define Where You’re Going in Life (byline: Jim Rohn) (2016-11-27) | https://www.success.com/rohn-these-5-questions-will-define-where-youre-going-in-life | yes (high) |
+| S-74 | Rohn: This Is How You Leave a Legacy (byline: Jim Rohn) (2014-06-17) | https://www.success.com/rohn-this-is-how-you-leave-a-legacy | yes (medium) |
+| S-75 | Rohn: We All Have 2 Choices in Life… (byline: Jim Rohn) (2015-11-01) | https://www.success.com/rohn-we-all-have-2-choices-in-life | yes (high) |
+| S-76 | Rohn: What Basketball Can Teach Us About Responsibility (byline: Jim Rohn) (2016-12-11) | https://www.success.com/rohn-what-basketball-can-teach-us-about-responsibility | yes (high) |
+| S-77 | Rohn: What Does It Take to Live Your Dreams? (byline: Jim Rohn) (2015-09-13) | https://www.success.com/rohn-what-does-it-take-to-live-your-dreams | no (secondary) |
+| S-78 | Rohn: Whatever the Project Is, Start Today (byline: Jim Rohn) (2015-10-18) | https://www.success.com/rohn-whatever-the-project-is-start-today | yes (high) |
+| S-79 | Rohn: Where Do You See Yourself in 10 Years? (byline: Jim Rohn) (2016-01-17) | https://www.success.com/rohn-where-do-you-see-yourself-in-10-years | yes (high) |
+| S-80 | Why Personal Development For Success Is Critical (byline: Jim Rohn) (2015-05-17) | https://www.success.com/rohn-why-personal-development-is-critical-to-success | mixed |
+| S-81 | Rohn: Why Some People Fail and Others Succeed (byline: Jim Rohn) (2016-08-07) | https://www.success.com/rohn-why-some-people-fail-and-others-succeed | yes (high) |
+| S-82 | Rohn: Why Successful Habits Breed Success (byline: Jim Rohn) (2016-12-18) | https://www.success.com/rohn-why-successful-habits-breed-success | yes (high) |
+| S-83 | Rohn: Why You Need Discipline to Achieve the Good Life (byline: Jim Rohn) (2017-01-29) | https://www.success.com/rohn-why-you-need-discipline-to-achieve-the-good-life | yes (high) |
+| S-84 | Why You Should Keep a Journal (byline: Jim Rohn) (2023-01-12) | https://www.success.com/rohn-why-you-should-keep-a-journal | yes (high) |
+| S-85 | Rohn: You Can Have More—If You Become More (byline: Jim Rohn) (2015-11-08) | https://www.success.com/rohn-you-can-have-more-if-you-become-more | yes (high) |
+| S-86 | Rohn: You Have the Power to Do Remarkable Things (byline: Jim Rohn) (2015-07-26) | https://www.success.com/rohn-you-have-the-power-to-do-remarkable-things | yes (high) |
+| S-87 | Jim Rohn’s Foundations for Success (byline: SUCCESS Staff) (2015-12-11) | https://www.success.com/jim-rohns-foundations-for-success | no (secondary) |
+| S-88 | Jim Rohn: 3 Questions Successful People Ask Themselves (not shown) | https://www.success.com/video/watch/jim-rohn-3-questions-successful-people-ask-themselves | no (secondary) |
+| S-89 | Jim Rohn: Increase Your Value Through Personal Development (not shown) | https://www.success.com/video/watch/jim-rohn-increase-your-value-through-personal-development | no (secondary) |
+| S-90 | Jim Rohn on the Importance of Financial Planning for Wealth (not shown) | https://www.success.com/video/watch/jim-rohn-on-the-importance-of-financial-planning-for-wealth | no (secondary) |
+| S-91 | Jim Rohn: Principles for Living an Inspired Life (not shown) | https://www.success.com/video/watch/jim-rohn-principles-for-living-an-inspired-life | no (secondary) |
+| S-92 | Jim Rohn and Darren Hardy: Building an Exceptional Life (not shown) | https://www.success.com/video/watch/jim-rohn-and-darren-hardy-building-an-exceptional-life | no (secondary) |
+| S-93 | Jim Rohn’s Lessons of a Lifetime With Darren Hardy (not shown) | https://www.success.com/video/watch/jim-rohns-lessons-of-a-lifetime-with-darren-hardy | no (secondary) |
+| S-94 | Darren Hardy Honors Jim Rohn’s Legacy and Wisdom (not shown) | https://www.success.com/video/watch/darren-hardy-honors-jim-rohns-legacy-and-wisdom | no (secondary) |
+| S-95 | 60 Unforgettable Jim Rohn Quotes for Achieving Success (byline: SUCCESS Staff) (2019-09-17) | https://www.success.com/10-unforgettable-quotes-by-jim-rohn | no (secondary) |
+| S-96 | 70 Remarkable Jim Rohn Quotes For Achieving More In 2026 (byline: SUCCESS Staff) (2017-09-17) | https://www.success.com/17-remarkable-quotes-by-jim-rohn | no (secondary) |
+| S-97 | 13 Jim Rohn Quotes to Motivate You to Succeed (byline: SUCCESS Staff) (2016-10-23) | https://www.success.com/13-jim-rohn-quotes-to-motivate-you-to-succeed | no (secondary) |
+| P-01 | "Attitude is Everything" by Jom Rohn (2000) | https://appleseeds.org/rohn-attitude.htm | yes (high) |
+| P-02 | "Be Enterprising" by Jim Rohn (2001) | https://appleseeds.org/Rohn_Enterprising.htm | yes (high) |
+| P-03 | "Change Begins with Choice" by Jim Rohn (not shown) | https://appleseeds.org/change-Rohn.htm | yes (high) |
+| P-04 | "Don't Send Your Ducks to Eagle School" by Jim Rohn (not shown) | https://appleseeds.org/Rohn_Eagle-School.htm | yes (high) |
+| P-05 | "Enterprise is Better than Ease" Jim Rohn (not shown) | https://appleseeds.org/Rohn_enterprise.htm | yes (high) |
+| P-06 | "Labor that Works Miracles" Jim Rohn (not shown) | https://appleseeds.org/Rohn_Works-Miracles.htm | yes (high) |
+| P-07 | "Reaping A Multiple Reward" by Jim Rohn (2000) | https://appleseeds.org/rohn_multiple-reward.htm | yes (high) |
+| P-08 | SMART Goals - Jim Rohn (not shown) | https://appleseeds.org/rohn_smart-goals.htm | yes (medium) |
+| P-09 | Time Management by Jim Rohn (not shown) | https://appleseeds.org/rohn_time-mang.htm | yes (high) |
+| P-10 | "Qualities of Skillful Leadership" by Jim Rohn (not shown) | https://appleseeds.org/rohn-leadership.htm | yes (high) |
+| P-11 | "Character" by Jim Rohn (not shown) | https://appleseeds.org/rohn_character-choices.htm | yes (high) |
+| P-12 | Creating Your Character - Jim Rohn (2003) | https://appleseeds.org/rohn_create-character.htm | yes (high) |
+| P-13 | "Creating Your Character" Jim Rohn (not shown) | https://appleseeds.org/rohn_create-character2.htm | yes (high) |
+| P-14 | "The Miracle of Personal Development" by Jim Rohn (2000) | https://appleseeds.org/Rohn_Persnl-Devlp.htm | yes (high) |
+| P-15 | "Attainment of Success and Happiness" Jim Rohn (not shown) | https://appleseeds.org/Rohn_Read-Books.htm | yes (high) |
+| P-16 | "Challenges to Pursue" Jim Rohn (2004 (Weekend Leadership Event)) | https://appleseeds.org/Rohn_Challenges-Pursue.htm | yes (high) |
+| P-17 | "Facing The Enemies Within" by Jim Rohn (2000) | https://appleseeds.org/rohn_face-enemy.htm | yes (high) |
+| P-18 | "The Four Emotions that can Lead to Life Change" Jim Rohn (undated (from his book Seven Strategies for Wealth and Happiness)) | https://appleseeds.org/rohn_4-emotions.htm | yes (high) |
+| P-19 | "Four Words that Make Life Worthwhile" by Jim Rohn (2001 (Weekend Event)) | https://appleseeds.org/Rohn_Life-Worthwhile.htm | yes (high) |
+| P-20 | "Guidelines to be Self-Reliant Adults" Jim Rohn (not shown) | https://appleseeds.org/Rohn_Guidelines-Adults.htm | yes (high) |
+| P-21 | "Keys to Finding Your Genius" by Jim Rohn (not shown) | https://appleseeds.org/Rohn_Keys-Genius.htm | yes (medium) |
+| P-22 | "Leaving a Legacy"Principles to Live By" Jim Rohn (26 Sep 2005 (e-zine issue 308)) | https://appleseeds.org/Rohn_Leave-Legacy.htm | yes (medium) |
+| P-23 | "Make Better Choices Beginning Today"  by Jim Rohn (not shown) | https://appleseeds.org/Rohn_Better-Choices.htm | yes (high) |
+| P-24 | "On Procrastination" Jim Rohn (2004) | https://appleseeds.org/Rohn_Procrastinate.htm | yes (high) |
+| P-25 | "Seasons-of-Life" Jim Rohn (2000) | https://appleseeds.org/Seasons-of-Life_Rohn.htm | yes (high) |
+| P-26 | "The Seasons of Life, Part 1" by Jim Rohn (not shown) | https://appleseeds.org/rohn_seaons-life-1.htm | yes (high) |
+| P-27 | "The Set of the Sail" Jim Rohn (2004) | https://appleseeds.org/Rohn_set-sail.htm | yes (high) |
+| P-28 | "Simply Neglect" Jin Rohn (not shown) | https://appleseeds.org/Rohn_Neglect.htm | yes (high) |
+| P-29 | "Springtimes of Life" Jim Rohn (1981 (The Seasons of Life, book)) | https://appleseeds.org/Rohn_Springtimes-Life.htm | yes (high) |
+| P-30 | "The Time to Act" Jim Rohn (not shown) | https://appleseeds.org/Rohn_Time-Act.htm | yes (high) |
+| P-31 | "Time Offers Opportunity" Jim Rohn (not shown) | https://appleseeds.org/Rohn_Time-Opprtnty.htm | yes (high) |
+| P-32 | "The Two Choices We Face" Jim Rohn (2000) | https://appleseeds.org/Rohn_2-Choices.htm | yes (high) |
+| P-33 | "Walking a New Road" Jim Rohn (not shown) | https://appleseeds.org/Rohn_New-Road.htm | yes (high) |
+| P-34 | "What the Olympics Can Teach You About Achieving Your Dreams" by Jim Rohn (14 Aug 2016) | https://appleseeds.org/Rohn_Olympics-Achieving-Dreams.htm | no (secondary) |
+| P-35 | "Wherever You Are, Be There" by Jim Rohn (2000) | https://appleseeds.org/rohn_be-there.htm | yes (high) |
+| P-36 | "Mr. Shoaff's Simple Strategies to Success" Jim Rohn (not shown) | https://appleseeds.org/Rohn_High-Shelf.htm | yes (high) |
+| P-37 | Read All The Books by Jim Rohn (not shown) | https://appleseeds.org/rohn_read.htm | yes (high) |
+| P-38 | "A Thankful Thanksgiving" Jim Rohn (not shown) | https://appleseeds.org/Rohn_Thanksgiving.htm | yes (medium) |
+| P-39 | "America" by Jim Rohn (2001) | https://appleseeds.org/rohn-america.htm | yes (high) |
+| E-01 | Just Do It (byline: Robert J. McGarvey) (1996-01-01) | https://www.entrepreneur.com/business-news/entrepreneur-personal-development-just-do-it/29016 | yes (high) |
+| E-02 | 20 Quotes From Jim Rohn Putting Success and Life Into Perspective (byline: John Rampton) (2016-03-04) | https://www.entrepreneur.com/living/20-quotes-from-jim-rohn-putting-success-and-life-into/271873 | no (secondary) |
+| E-03 | Jim Rohn's Top Piece of Financial Advice You Can Use Right Now (byline: John Rampton) (2023-05-14) | https://www.entrepreneur.com/finance/jim-rohns-top-piece-of-financial-advice-you-can-use/452123 | no (secondary) |
+| E-04 | 4 Money Habits That Separate Building Wealth From Just Making a Living (byline: Deep Patel) (2017-06-16) | https://www.entrepreneur.com/money-finance/4-money-habits-that-separate-building-wealth-from-just/295024 | no (secondary) |
+| E-05 | You Are the Secret to Your Own Prosperity (byline: Peter Voogd) (2014-09-02) | https://www.entrepreneur.com/leadership/you-are-the-secret-to-your-own-prosperity/236807 | no (secondary) |
+| E-06 | To Achieve Your Goals You Must Become Attractive On the Inside (byline: Meiko Patton) (2016-08-15) | https://www.entrepreneur.com/leadership/to-achieve-your-goals-you-must-become-attractive-on-the/279399 | no (secondary) |
+| E-07 | Why the 5 People Around You Are Crucial to Your Success (byline: Kai Sato) (2014-05-09) | https://www.entrepreneur.com/leadership/why-the-5-people-around-you-are-crucial-to-your-success/233444 | no (secondary) |
+| E-08 | Keeping a Daily Journal Can Give You Tremendous Power (byline: Matt Mayberry) (2015-01-09) | https://www.entrepreneur.com/living/keeping-a-daily-journal-can-give-you-tremendous-power/241280 | no (secondary) |
+| E-09 | Why Continuous Learning Is Critical for Entrepreneurs and Their Teams (byline: Aytekin Tank) (2019-05-08) | https://www.entrepreneur.com/leadership/why-continuous-learning-is-critical-for-entrepreneurs-and/331900 | no (secondary) |
+| E-10 | Who's in Your Inner Circle? How Your Closest Connections Shape Your Success (byline: Jason Zickerman) (2025-02-06) | https://www.entrepreneur.com/growing-a-business/whos-in-your-inner-circle-how-your-connections-influence/485880 | no (secondary) |
 
-## 4. Kept out of knowledge.md on purpose
+### Quote pages used (each names its source)
 
-**Names and labels that point to him:** his name; his mentor Earl Shoaff; his company and seminars; his book and
-programme titles (The Five Major Pieces to the Life Puzzle, 7 Strategies for Wealth and Happiness, The Seasons of Life,
-Leading an Inspired Life, My Philosophy for Successful Living, Twelve Pillars, The Art of Exceptional Living, The
-Challenge to Succeed, Take Charge of Your Life, Cultivating an Unshakable Character, How to Have Your Best Year Ever,
-The Treasury of Quotes); his coined labels (law of diminishing intent, the ant philosophy, the five major pieces, the
-seasons of life, the four emotions, the five abilities, active and passive capital).
+| Slug | Named source | Used for |
+|---|---|---|
+| https://www.jimrohn.com/wisdom/quotes/kids-can-start-becoming-financially-independent | The Treasury of Quotes | Z2 |
+| https://www.jimrohn.com/wisdom/quotes/a-child-says-i-need-10-f8mnr | Weekend Seminar (live lecture) | not used (its sentence was removed from Z2; the line is R98) |
+| https://www.jimrohn.com/wisdom/quotes/mind-body-work-together-take-care-of-body | The Treasury of Quotes | C6 |
+| https://www.jimrohn.com/wisdom/quotes/outside-reflects-the-inside | The Treasury of Quotes | C6 |
+| https://www.jimrohn.com/wisdom/quotes/happiness-is-something-you-design | The Treasury of Quotes | O1 |
+| https://www.jimrohn.com/wisdom/quotes/happiness-design-for-present | The Treasury of Quotes, p62 | O1 |
+| https://www.jimrohn.com/wisdom/quotes/measure-your-emotions-dont-overreact | The Treasury of Quotes | M2 |
+| https://www.jimrohn.com/wisdom/quotes/educate-your-emotions-not-just-intellect | The Treasury of Quotes | M2 |
+| https://www.jimrohn.com/wisdom/quotes/turn-frustration-into-fascination | The Treasury of Quotes | J6 (idea only; the line is famous and kept out) |
+| https://www.jimrohn.com/wisdom/quotes/fascinated-people-want-to-learn-how-it-works | The Treasury of Quotes | J6 |
+| https://www.jimrohn.com/wisdom/quotes/heres-what-we-have-to-do-d2r5b | Weekend Seminar (live lecture) | J6 |
+| https://www.jimrohn.com/wisdom/quotes/your-family-and-your-love-must-p5y38 | The Treasury of Quotes | N1 (idea only; the garden image is kept out) |
+| https://www.jimrohn.com/wisdom/quotes/calamity-comes-but-finish-what-you-start | The Treasury of Quotes | U3 |
+| https://www.jimrohn.com/wisdom/quotes/average-of-five-people | site marks it unverified | not used (V1 keeps clear of it) |
+| https://www.jimrohn.com/wisdom/quotes/spend-time-right-people | site marks it unverified | not used |
 
-**Stories:** broke at 25 and the blame list; the mentor's questions; the cookie seller at the door; the breakfast goal
-list and bank-balance guess; his first part-time target; the child paying tax on sweets; the student who wanted more
-income. Only the lesson pattern of each is used.
+## What could not be read
 
-**Famous lines (described, not quoted), none reused even reworded:** working harder on yourself than on your job;
-the average of the people you spend most time with; discipline weighing ounces and regret tons, and the pain of
-discipline or regret; failure as errors of judgement repeated daily, and success as simple disciplines practised
-daily; failure not being a single cataclysmic event; easy to do being easy not to do; wishing it were easier versus
-wishing you were better; profits better than wages and the living-versus-fortune line; formal education versus
-self-education; designing your own life plan or falling into someone else's; running the day or the day running you;
-majors and minors; finishing the day on paper; time more valuable than money; happiness not postponed; being happy with
-what you have while pursuing what you want; what a goal makes of you, and the value of who you become; success
-attracted by the person you become; the same wind and the set of the sail; changing yourself because you can't change
-the seasons; planting in spring or begging in the fall; thinking winter all summer; the past as a school, not a club;
-reasons first, answers second; 20 percent knowledge, 80 percent feeling; motivation starts, habit keeps you going;
-your body as the only place you have to live; casualness leading to casualties; wherever you are, be there; the gift
-of your attention; don't join an easy crowd; strong but not rude and the other paired leadership lines; income seldom
-exceeding personal development; bring your skill, not your need; paid for the value you bring to the hour; the
-push-ups line; don't trust your memory; life responds to deserve, not need; asking with a teaspoon at the ocean; some
-will, some won't; stand guard at the door of your mind; character not being like fingerprints; doing ordinary things
-extraordinarily well; one customer worth more than a sum of advertising.
+- Nine concept pages on jimrohn.com behind an account wall (sowing and reaping, discipline, self-education, setting goals, time management, financial independence, communication, leadership, lifestyle). Only a one-line teaser each (saved as J-95a to J-95i). No account was created.
+- The jimrohn.com audio library (about 202 recordings) and video archive need an account; the one open sample has no transcript.
+- One jimrohn.com post ("10 Unforgettable Quotes", 2019-09-13) is served with empty content.
+- His books (The Five Major Pieces, 7 Strategies for Wealth and Happiness, The Seasons of Life, The Treasury of Quotes, Leading an Inspired Life) are not online; only excerpts inside posts and the quote pages were read.
+- success.com video talks (S-88 to S-94) are video only with no transcript; only the staff descriptions were read.
+- www.appleseeds.org (with www) is refused by the session proxy; the same pages were read from appleseeds.org.
+- entrepreneur.com has no index page for him (404) and no article with his byline; E-01 (the January 1996 interview) is the only piece in his own words there.
+- spreadgreatideas.org shows automated readers a challenge page; skipped.
+- Read but not analysed: about 18 legacy jimrohn.com posts that are business or communication only (outside the scope), 16 modern 2026 posts in his voice with no source line, and the 205 Team posts (secondary).
 
-**Removed in the verification round (close paraphrases and echoes, findings OR-01 to OR-65):** the people you spend
-the most time with; what a goal makes of you; reasons before methods; more skills, not fewer problems; chasing versus
-attracting customers; small tasks piling up for or against you, and easy to skip; neglect as an uncleaned cut and the
-crisis that is not one event; paid for the result, not the hours; need showing at the counter; hours with a ceiling;
-firm but not harsh; meeting people where they are; be fully where you are and full attention; doing the basics
-unusually well; setbacks come to all, the response counts; success as steady progress; other people's priorities
-filling your days; save first, spend what is left, and pay your future first; getting starts with asking; sales
-trace to belief, not the market; the same road and the same power cut; the owner's skill as the roof; better results
-need you to change; the weakening pull of an idea; a full day not a productive one; habits feeding one another;
-mistakes to learn from, not to punish; experience teaching only when examined; a designed plan, not someone else's;
-a day eaten by others' emergencies; guarding time like cash; being a person of quality; everything good being
-tested; planting returning multiplied; character keeping success; private self becoming public; gratitude and
-ambition as partners; earning and living well as two skills, and not waiting until you have made it; the three
-association moves; the problem being inside you; the blame list's punchline; the sower's three reasons; the nine
-things worth more than capital; the cookie story's details; the seven areas in order; the goal workshop's prompts,
-year marks and sixteen goals; the four feelings with their count; the harvest without complaint or apology; all you
-can; practise at every chance; give every dollar a job; everyone sells; train, teach, inspire; the five moves of
-learning; learning after school ends; producing more than you need; the 10 percent giving slice as the default.
+## Checks run on knowledge.FINAL.md
 
-**Left out as unsupported or unsafe:** "sort, not convert" (credited to another author); the story of the twelve and
-the one who betrayed (no source found); the archive.org text of 7 Strategies (looks like an unauthorised upload, not
-opened, not used); his savings-into-investments advice (K-97).
+Run after the final review (scripts in `check/` and `check/final/`; `check/final/apply_final.py` and `check/propose.py` hold every rewrite).
 
-## 5. What could not be reached (for the owner)
+- 26 themes A to Z; each under 5,000 characters (largest C at 4,912, then K at 4,708); base 5,676, 5,811 with the real app's packaging line, under 6,000.
+- 129 principles, each with idea, how and a "Conroy might say" line; codes single-digit; 52 topic-finder rows, every code named exists and every principle is reachable from at least one row.
+- No run of 6 or more words shared with any saved source page (1,115 files: raw pages, extracted text and the article index); no run of 5 or more words shared with any of the 366 quote pages.
+- No 4-word run from any of the 115 famous lines (R01 to R98, O01 to O17; the four new rows are in `check/final/originality.plus.md`), in the real app's clause view or the stricter whole-line view. The two 3-word echoes left ("by selling something", "someone else to") are common phrases.
+- The real app's `checkReply` (Node 24, vitest probe `check/lines.probe.test.ts`): all 129 might-say lines pass as Conroy's own reply and as a draft; the only row-level hit is rule 10 of the base quoting the banned offer phrase, as before; `namesAdviceSource` is false for the whole knowledge.
+- No name from the list below; no coined label; no word for a zero price, no emoji, no "AI", no "Want me to" outside rule 10, no self-reference; no asset words in the money theme (K-97). No email address or key anywhere.
 
-1. **No page could be opened.** WebFetch could not resolve www.jimrohn.com, spreadgreatideas.org or readingraphics.com
-   because they are outside this session's network allowlist, so the researchers stopped fetching. Everything rests on
-   search-engine summaries; no principle was checked against his own words. To read the pages, these hosts would need
-   allowing: www.jimrohn.com, jimrohn.com, spreadgreatideas.org, www.success.com, appleseeds.org, meaningring.com,
-   www.nightingale.com, heroic.us, sive.rs, www.entrepreneur.com, propertyupdate.com.au, www.getmotivation.com.
-2. **The richest free primary source, the "How to Have Your Best Year Ever" seminar transcript** (spreadgreatideas.org,
-   chapter by chapter, including the full money talk and its stories), was blocked. Without it, the goal-setting
-   "two keys", the five abilities beyond the first two, and the exact four-part attitude list could not be checked.
-3. **Paid books were not read** (summaries, listings and reviews only): The Five Major Pieces to the Life Puzzle,
-   7 Strategies for Wealth and Happiness, The Seasons of Life, Leading an Inspired Life, My Philosophy for Successful
-   Living, Twelve Pillars, The Treasury of Quotes, Cultivating an Unshakable Character, The Art of Exceptional Living,
-   The Challenge to Succeed.
-4. **Paid audio and video programmes were not reached**, and no free official transcript was found: The Art of
-   Exceptional Living, The Challenge to Succeed, Take Charge of Your Life, Cultivating an Unshakable Character,
-   Building Your Network Marketing Business, Leading an Inspired Life (audio), How to Have Your Best Year Ever (DVD
-   set), the Goal Setting workshop, the 2004 Weekend Leadership event, and YouTube or Dailymotion uploads.
-5. **Lists only partly seen:** the twelve character pillars (only "courage" confirmed); 7 Strategies (detail for
-   strategies 5 and 6 only in summaries); Leading an Inspired Life key ideas 2 to 6 (paywall); 7 tips for a personal
-   philosophy (2 of 7 confirmed); 6 steps to plan your success (steps 3 and 6); 4 ways to change a bad habit (steps 1
-   and 2); 3 keys to becoming wealthy, 5 money principles and 3 money habits (fragments); 7 traits of a great leader
-   (traits not shown in summaries); 5 tips for using time (tip 1 missing); the six essentials of a good life (sixth item
-   varies); the three questions on associations (one confirmed word for word).
-6. **Little on selling method.** Nothing reliable was found on his closing steps, objection handling or sales talks;
-   only the ratio idea, the sower lesson, asking well, everyone sells, and preparing your mind. An unofficial selling
-   text on Scribd was not used.
-7. **Stories not fully confirmed:** the cookie story (two summaries describe it, one researcher could not confirm it);
-   the twelve-and-the-traitor story (not found); the sower talk's exact wording (no primary source).
-8. **Members-only or paywalled material:** the jimrohn.com membership (audio, video, courses), individual weekly letter
-   issues, paywalled parts of SUCCESS articles, Blinkist, Shortform and SuperSummary full summaries, Scribd documents.
-9. **Authorship caution:** many 2025 and 2026 jimrohn.com articles are labelled as written by his estate's team based on
-   his teachings. They were used only as secondary support and are marked (E) above.
-10. **Weak support:** the "law of use" (C5) rests on a podcast listing ("Ambition Unused Declines", a real episode by
-    him on the law of use) and the phrase is also credited to Charles "Tremendous" Jones; O7 rests on thin sources;
-    N6 was not found in any of his texts or talks and is kept only as general good practice; Q8 rests on one estate
-    piece; E9 on one summary; V3 on the verifier's search summaries.
-11. **24 December 2026, second check: the same block.** The verification round tried again to open his pages:
-    www.jimrohn.com, www.success.com and appleseeds.org returned ENOTFOUND (not on the network allowlist). Its 82
-    principle checks rest on search summaries and official-site snippets only. To check against his own text, allow at
-    least www.jimrohn.com, jimrohn.com, www.success.com, appleseeds.org and spreadgreatideas.org, then re-check N6, C5,
-    Q8, E9, O7, K9, E4 and the four-attitudes transcript.
+## Names the app never says
+
+One entry a line, lower case, words joined by one space (the output check's name view).
+
+```text
+rohn
+rhon
+shoaff
+shoaf
+jimrohn
+jim ron
+seven strategies for wealth
+7 strategies for wealth
+art of exceptional living
+leading an inspired life
+philosophy for successful living
+five major pieces
+treasury of quotes
+the day that turns your life around
+twelve pillars
+cultivating an unshakeable character
+cultivating an unshakable character
+vitamins for the mind
+nightingale conant
+diminishing intent
+ant philosophy
+jim rohn
+e james rohn
+emanuel james rohn
+jim rhon
+earl shoaff
+```
+
+The full name, the full given names and the mentor's full name were added on 24 December 2026 (review R4): in a
+draft for the person (a caption or a letter), a surname alone is allowed, because it could be a customer's, so only a
+whole name, a title or a label is refused there.
+
+## One-word names a draft never carries either
+
+Entries of the list above that are never a customer's surname, so they are refused in a draft too (the output check's
+`SOURCE_NAME_WHOLE`; `apps/server/tests/ai/advice.test.ts` checks these hashes against this list).
+
+```text
+shoaff
+jimrohn
+```

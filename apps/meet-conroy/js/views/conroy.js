@@ -36,7 +36,7 @@ import * as brain from '../brain.js';
 import { t } from '../i18n.js';
 import { hasOwnName, get as getBusiness } from '../business.js';
 import { BLOCKS } from '../house-style.js';
-import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, planWhich, planQuoteFrom, planTopic, portalAnswer, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, planFeatureAsk, planFeatureAnswer, namesStorefront, productOf, takeArmedAsk, guidanceAsk, guidanceStrong, guidanceAnswer, adviceThemes, loadWisdom } from '../advice.js';
+import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, planWhich, planQuoteFrom, planTopic, portalAnswer, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, planFeatureAsk, planFeatureAnswer, namesStorefront, productOf, takeArmedAsk, guidanceAsk, guidanceMixed, guidanceAnswer, guidanceLead, adviceThemes, loadWisdom } from '../advice.js';
 import { hasStorefront } from '../plans.js';
 import * as crm from '../crm.js';
 import * as AQ from '../ask.js';
@@ -175,19 +175,17 @@ function jobOf(raw) {
   if (planFeatureAsk(raw)) return null;                    // "Which plan has …?": the plan facts, never a job's questions
   if (websiteAsk(tx)) return 'build.website';
   const rj = researchJob(tx); if (rj) return rj;
-  // a message that asks for advice is no job (the owner, 24 December 2026): no job keys, in the same order as the local
-  // replies: care and debt first, then tax, loans and registering, then a plain ask for advice; a feeling or a wish to
-  // grow ("I'm stuck") only after the post, follow-up and price words (review P1), so with none of them it gets no keys
+  // personal development is no job (the owner, 24 December 2026, and her clarification: personal development only): no
+  // job keys. A mixed message ("Sales are slow and I feel like quitting") keeps the business part's job, as before
   const gd = guidanceAsk(raw);
-  if (gd === 'care' || gd === 'debt') return null;
+  if (gd === 'care' || (gd && !guidanceMixed(raw))) return null;
   const adv = adviceIntent(tx);
   if (adv === 'tax') return 'legal.advice';
   if (adv === 'capital') return 'fin.capital';
   const sell = salesIntent(tx);
-  if (sell === 'register') return 'legal.advice';
-  if (gd && guidanceStrong(raw)) return null;
   if (sell === 'objection') return 'sales.objection';
   if (sell === 'online') return 'sales.plan';
+  if (sell === 'register') return 'legal.advice';
   if (sell) return 'sales.message';
   if (/\b(quote|estimate)\b/.test(tx)) return 'sales.quote';
   if (/\bfollow[ -]?up\b/.test(tx)) return 'sales.follow_up';
@@ -351,16 +349,22 @@ function salesIntent(tx) {
 }
 const SAMPLE_PROFILE = () => getBusiness('sample') || { id: 'sample', sample: true, name: DEMO.business.name };
 /**
- * Conroy's local answer to a message that asks for advice (js/advice.js guidanceAsk and guidanceAnswer; the owner, 24
- * December 2026): one idea and one step, no memory line in front. 'care' (the person sounds unsafe) comes before
- * everything, with no chips and nothing kept in Conroy's Brain. Order in the local replies (review P1): care first; debt
- * after the portal answer; a plain ask for advice (guidanceStrong: "Any advice?", "What should I do?") after the plan
- * price, tax, loans and registering and before the sales words; a feeling or a wish to grow ("I'm stuck", "How do I stay
- * disciplined?") only after the sales words, posts, invoices and prices, and before the daily target, what's slowing the
- * business, the customers answer and the first steps. (A message about money owed or an invoice is never advice.)
+ * Conroy's local answer to a personal development message (js/advice.js guidanceAsk and guidanceAnswer; the owner, 24
+ * December 2026, personal development only): one idea and one step for the person's own growth, no memory line in front,
+ * no chips. 'care' (the person sounds unsafe) comes before everything, with nothing kept in Conroy's Brain. In the local
+ * replies a personal message is answered first, right after care (it carries no business words, so no business answer
+ * is lost); a business question never reaches it and gets the answer it had before the advice work.
  */
-function adviceReply(key, chips = []) {
-  return { text: guidanceAnswer(key), chips: key === 'care' ? [] : chips, plain: true, noLearn: key === 'care' };
+function adviceReply(key) {
+  return { text: guidanceAnswer(key), chips: [], plain: true, noLearn: key === 'care' };
+}
+/**
+ * A mixed message ("Sales are slow and I feel like quitting", guidanceMixed): the business part keeps its usual answer,
+ * and the personal answer's first line goes in front of it (reply() puts r.lead first, before any memory line).
+ */
+function withLead(key, r) {
+  const lead = guidanceLead(key);
+  return r && lead ? { ...r, lead } : r;
 }
 /** A plain benefit line for a kind of business (local replies; never a review, a result or a number). */
 function benefitFor(hay) {
@@ -515,16 +519,20 @@ async function numberReply(k) {
   L.push([n.goal != null ? t('Goal: {goal}', { goal: V(n.goal) }) + '.' : '', numberSentence(n, M).text].filter(Boolean).join(' '));
   return { text: L.join('\n\n'), links: [{ label: t('Your numbers'), href: '#run?view=numbers', icon: 'chart' }], plain: true, noLearn: true };
 }
-function sampleReply(raw, S) {
+function sampleReply(raw, S, bizOnly = false) {
+  // personal development (the owner, 24 December 2026): someone who sounds unsafe gets care first, before anything else;
+  // a personal message gets its local answer; a mixed one gets the usual business answer with the personal line in front
+  if (!bizOnly) {
+    const gd = guidanceAsk(raw);
+    if (gd === 'care' || (gd && !guidanceMixed(raw))) return adviceReply(gd);
+    if (gd) return withLead(gd, sampleReply(raw, S, true));
+  }
   const tx = ` ${String(raw).toLowerCase().replace(/[’`]/g, "'")} `;
   const owner = DEMO.business.owner;
   const lastC = [...S.thread].reverse().find(m => m.from === 'conroy' && m.status !== 'thinking');
   const lastCap = [...S.thread].reverse().flatMap(m => (m.drafts || []).filter(d => d.kind === 'caption').slice(-1)).find(Boolean);
   const yes = YES.test(tx);
   const B = S.build;
-  // advice (the owner, 24 December 2026): someone who sounds unsafe gets care first, before anything else
-  const gd = guidanceAsk(raw);
-  if (gd === 'care') return adviceReply(gd);
 
   // follow-ups on the last thing Conroy offered
   if (yes && lastC?.ask) {
@@ -577,7 +585,6 @@ function sampleReply(raw, S) {
   // advice first: Meet Conroy's own plan price, filing tax, loans and equipment (CHANGES 2026-12-12 §R3.3, §R3.5)
   // signing in or submitting on a tax website: the person does it, never Conroy (review F2), before the tax answer
   if (portalAsk(tx)) { const r = portalAnswer(SAMPLE_PROFILE(), tx); return { text: r.text, links: [...r.links, { label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }], chips: ['Who owe mi money?'], plain: true, noLearn: true }; }
-  if (gd === 'debt') return adviceReply(gd);                            // before a loan word takes it to the capital answer
   const adv = adviceIntent(tx);
   // a price question, not a fact to keep: no memory line in front, nothing saved to Conroy's Brain (review F7)
   if (adv === 'plan') { const org = crm.get('sample'); const r = planPriceAnswer(SAMPLE_PROFILE(), org ? crm.bill(org) : null, planWhich(tx, !!org), planQuoteFrom(tx), planTopic(tx), tx); return { text: `${r.text}\n\n${t('(Sample salon: the team is sample.)')}`, links: r.links, chips: ['Write a sales message that fills my chairs'], plain: true, noLearn: true }; }
@@ -586,9 +593,6 @@ function sampleReply(raw, S) {
   // selling: the words that close, the price objection, new clients online, registering (CHANGES 2026-12-12 §R3.3)
   const sell = salesIntent(tx);
   if (sell === 'register') { const r = registerAnswer(SAMPLE_PROFILE()); return { text: `${r.text}\n\n${t('(Sample salon: the steps are real for Jamaica, the business is sample.)')}`, links: r.links, chips: ['Write a sales message that fills my chairs'] }; }
-  // advice asked for plainly: one idea and one step (before the sales words and posts); a feeling comes after the prices
-  const gdChips = gd === 'slow' || gd === 'rejection' ? ['Write a sales message that fills my chairs'] : [];
-  if (gd && guidanceStrong(raw)) return adviceReply(gd, gdChips);
   if (sell === 'objection') {
     const sp = svc('silk-press'), ws = svc('wash-set');
     return { text: t("When someone says it's too expensive, don't drop the price. Agree, show what they get, then give them an easier yes. Here's a reply you can send (sample prices):"),
@@ -646,10 +650,6 @@ function sampleReply(raw, S) {
     if (B) return { text: `Your price list (sample):\n\n${list}\n\nBuild mode is on, so here's a price post too. People ask before they book, so this saves you replies.`, drafts: [{ kind: 'caption', label: 'Price list', caption: priceListCaption() }] };
     return { text: `Your price list (sample):\n\n${list}\n\nWant a price list post? People ask the price before they book.`, ask: 'price-post', chips: ['Yes, make a price post', 'Make an invoice'] };
   }
-
-  // advice said as a feeling, a struggle or a wish to grow ("I'm stuck", "Nobody is buying"): after the posts, invoices and
-  // prices, before the target and what's slowing the business (review P1)
-  if (gd) return adviceReply(gd, gdChips);
 
   // daily target
   if (/\b(target|sales|mek today|make today|made today|how (mi|me|i|wi|we) (a |deh |doing|do)|how am i doing|how's business|how is business|money today)\b/.test(tx)) {
@@ -1590,7 +1590,8 @@ export function mount(root, ctx) {
         if (feeAsk(` ${String(text).toLowerCase().replace(/[’`]/g, "'")} `)) await cm.ready().catch(() => null);
         // asking before guessing (part B): a fact this job needs is missing → the question card, from the bank
         const plan = !card && !numK && localAsk(text);
-        if (plan) { Object.assign(msg, { demo: true, live: false, text: '', card: { ...plan, done: false, answers: {} }, drafts: [], partialDraft: null }); noLearn = true; throw ASKED; }
+        // (a mixed message: the personal answer's first line above the business part's card)
+        if (plan) { Object.assign(msg, { demo: true, live: false, text: guidanceMixed(text) ? guidanceLead(guidanceAsk(text)) : '', card: { ...plan, done: false, answers: {} }, drafts: [], partialDraft: null }); noLearn = true; throw ASKED; }
         // the card's answers (with the profile, for the facts saved before); a job done at once ("just do it", a caption,
         // a goal said in the message) still says what it used (B-08, B-11, B-12)
         const used = card ? { ...card, profile: prof() } : directCard(text);
@@ -1604,7 +1605,7 @@ export function mount(root, ctx) {
         if (card) { r = { ...r, based: r.based || AQ.usedFrom(card.plan, card.answers), plain: true }; }
         if (r.noLearn) noLearn = true;
         const mem = r.plain ? { before: '', after: '', memo: [] } : memoryLines(g);
-        const full = [mem.before, r.text, mem.after].filter(Boolean).join('\n\n');
+        const full = [r.lead, mem.before, r.text, mem.after].filter(Boolean).join('\n\n');
         msg.demo = true; msg.live = false; msg.text = ''; msg.drafts = []; msg.partialDraft = null;
         begin(); V().update(msg);
         await revealText(full, tx => { const v = V(), pin = v.nearBottom(); msg.text = tx; v.update(msg); v.pulse(); if (pin) v.toEnd(false); }, ctl.signal);
@@ -1808,8 +1809,8 @@ export function mount(root, ctx) {
     if (websiteAsk(tx)) return need('build.website');
     if (feeAsk(tx)) return null;
     if (portalAsk(tx)) return null;                                         // review F2: the portal answer, at once
-    const gd = guidanceAsk(raw);                                            // advice is answered at once, with no card (24 December 2026)
-    if (gd === 'care' || gd === 'debt') return null;
+    const gd = guidanceAsk(raw);                                            // personal development: answered at once, no card (24 December 2026)
+    if (gd === 'care' || (gd && !guidanceMixed(raw))) return null;          // (a mixed message: the business part's card, as before)
     if (smallJob(tx)) return null;                                          // a caption: done at once, with "Based on" (B-08)
     const rj = researchJob(tx);
     if (rj) return need(rj, { keys: researchKeys(rj, tx) });
@@ -1819,7 +1820,6 @@ export function mount(root, ctx) {
     // B12: money to start or grow, only when the message does not say what it is for (a machine, a shop, stock …)
     if (adv === 'capital') return /\b(machine|machines|machinery|equipment|shop|store|space|place|kitchen|unit|stock|van|truck|car)\b/.test(tx) ? null : need('fin.capital');
     const sell = salesIntent(tx);
-    if (gd && sell !== 'register' && guidanceStrong(raw)) return null;      // a plain ask for advice: answered at once
     if (sample) {
       // the sample salon knows almost everything (js/data.js DEMO.facts): it asks only the day, where it used to assume Sunday
       const who = DEMO.clients.find(c => tx.includes(` ${firstName(c.name).toLowerCase()}`));
@@ -1859,7 +1859,6 @@ export function mount(root, ctx) {
       return need('mkt.post', { keys: [offer ? 'po.offer' : 'po.about', 'offer.price', 'biz.post_where'], vars: pvars });
     }
     if (/\b(price|prices|pricing|how much|charge|cost|costs|rate|rates|menu)\b/.test(tx)) return knownPrice(raw, null, S.thread) ? null : need('sales.pricing');
-    if (gd) return null;                                                    // a feeling or a wish to grow: the advice, at once (review P1)
     if (/\b(customer|customers|client|clients|regular|regulars|students|sell more|more sales|grow|get more|jobs|repeat|coming back)\b/.test(tx)) return need('sales.plan', { keys: ['biz.best_customer', 'biz.channels'] });
     if (/\b(first|start|begin|steps|what do i do|where do i)\b/.test(tx) && !(ai().firstSteps || []).length && !(ai().focus || []).length)
       return need('plan.five_things', { keys: ['biz.start_budget', 'biz.hours_week'] });
@@ -2118,7 +2117,14 @@ export function mount(root, ctx) {
       links: [{ label: t('Open Quotes & Invoices'), href: `#invoice?id=${encodeURIComponent(o.id)}`, icon: 'receipt' }] };
   }
 
-  function starterReply(raw, S2, g = null) {
+  function starterReply(raw, S2, g = null, bizOnly = false) {
+    // personal development (the owner, 24 December 2026): care first; a personal message gets its local answer; a mixed
+    // one gets the usual business answer with the personal line in front (as in sampleReply)
+    if (!bizOnly) {
+      const gd = guidanceAsk(raw);
+      if (gd === 'care' || (gd && !guidanceMixed(raw))) return adviceReply(gd);
+      if (gd) return withLead(gd, starterReply(raw, S2, g, true));
+    }
     const tx = ` ${String(raw).toLowerCase().replace(/[’`]/g, "'")} `;
     const ai = biz.ai || {};
     const focus = ai.focus || [], steps = ai.firstSteps || [], matches = (ai.matches || []).filter(m => m.name);
@@ -2171,9 +2177,6 @@ export function mount(root, ctx) {
         t('Ask for the sale: “Reply YES and I’ll put you down for one.”')].map(x => `- ${x}`).join('\n'),
       t('Come back and tell me how it went. I’ll remember.')].join('\n\n');
 
-    // advice (the owner, 24 December 2026): someone who sounds unsafe gets care first, before anything else
-    const gd = guidanceAsk(raw);
-    if (gd === 'care') return adviceReply(gd);
     // B1: "What do you want this to get you?" answered → the one thing that gets them there
     if (CARD?.plan?.job === 'chat.unclear' && !S2._goal) {
       const goal = cardA('goal.result')?.id || 'orders', S3 = { ...S2, thread: [], _goal: true };
@@ -2249,7 +2252,6 @@ export function mount(root, ctx) {
       const r = portalAnswer(biz, tx), org = crm.get(biz.id);
       return { text: r.text, links: [...r.links, ...(org ? [{ label: t('Open CRM & Accounting'), href: '#crm?tab=accounting', icon: 'org' }] : [])], chips: biz.kind === 'crm' ? ['Set my sales tax rate'] : ['Write a sales message that closes'], plain: true, noLearn: true };
     }
-    if (gd === 'debt') return adviceReply(gd);                          // before a loan word takes it to the capital answer
     const adv = adviceIntent(tx);
     if (adv === 'plan') {
       // a price question, not a fact to keep: no memory line in front, nothing saved to Conroy's Brain (review F7)
@@ -2270,9 +2272,6 @@ export function mount(root, ctx) {
     // selling: the words that close, the price objection, the first customers online, pre-orders, registering (§R3.3)
     const sell = salesIntent(tx);
     if (sell === 'register') { const r = registerAnswer(biz); return { text: `${r.text}${legalUsed(raw)}`, links: r.links, chips: ['Write a sales message that closes'], based: legalBased(raw) }; }
-    // advice asked for plainly: one idea and one step (before the sales words); a feeling comes after the prices (review P1)
-    const gdChips = gd === 'slow' ? ['Write a sales message that closes', 'Get my first 10 customers online'] : gd === 'rejection' ? [OBJECTION] : [];
-    if (gd && guidanceStrong(raw)) return adviceReply(gd, gdChips);
     if (sell && biz.stage === 'exploring' && !biz.does) return { text: `Let's pick the business first, then I'll write the words that sell it. Start with the one you could test this weekend for very little money.`, chips: matches.slice(0, 3).map(x => t('Tell me more about {name}', { name: x.name })) };
     if (sell) {
       const pr = priceOf({ loose: true });
@@ -2384,9 +2383,6 @@ export function mount(root, ctx) {
       }
       return { text: `I don't know your prices yet, so I won't guess. Tell me two things:\n\n- what one costs you to make or do (materials, packaging, travel)\n- how long it takes you\n\nThen I'll work out a price with room for profit. A simple start: charge at least double what it costs you, then adjust.`, chips: ['Write a post for this week'] };
     }
-    // advice said as a feeling, a struggle or a wish to grow: after the sales words, follow-ups, posts and prices, before
-    // the customers answer and the first steps (review P1; money owed is never advice)
-    if (gd) return adviceReply(gd, gdChips);
     // customers / growth
     if (/\b(customer|customers|client|clients|regular|regulars|students|sell more|more sales|grow|get more|jobs|repeat|coming back)\b/.test(tx)) {
       return { text: `Four things that bring customers without spending much:\n\n- Today, send a short offer to 30 people in your phone on WhatsApp: what it is, the price, how to buy.\n- Post three times a week, always with a price and "Reply to ${verb}".\n- Ask your happiest customers to share a post or bring a friend.\n- Follow up within a day with everyone who asks, and ask for the sale.\n\n${t('Here’s the message to send today:')}`,
