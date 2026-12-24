@@ -20,3 +20,34 @@ How the lead reads it:
   Conroy's own.
 - **Fits the house rules:** plain, short words; one finished answer with a next step; no "Want me to"; "Smart", never
   the other word; no emoji; no trading or investment tips (K-97); not presented as a person.
+
+## Owner's clarification (24 December 2026), word for word
+
+Two messages, sent while the first version was being saved:
+
+```text
+But you understand that this is not just any advice. This is just personal development advice that I want, right?
+```
+
+```text
+Use other IQ knowledge for other information
+```
+
+How the lead reads it (this replaces the "What" line above):
+
+- **Scope: personal development only.** The knowledge is used when someone asks about growing themselves: mindset,
+  motivation, discipline, habits, goals, attitude, confidence, fear, setbacks and not giving up, learning and reading,
+  time and focus, character, the people around them, balance and family, and their own money habits (saving, spending,
+  discipline with money).
+- **Everything else uses Conroy's other knowledge** ("other IQ knowledge"): pricing, posts, marketing, selling tactics,
+  customers, invoices, legal, tax, registering a business and every other business question. Those never get this
+  knowledge, even when they're phrased as "any advice?".
+- A business problem gets this knowledge only when the person speaks about themselves (for example "Sales are slow and
+  I feel like quitting"): the personal part gets a personal development answer, and the business part is handled the
+  usual way.
+- Unchanged: never named in the app, in Conroy's own words, no trading or investment tips, the care rule for distress.
+
+Primary sources: on 24 December 2026 the owner allowed jimrohn.com, www.jimrohn.com, spreadgreatideas.org,
+www.success.com, appleseeds.org and www.entrepreneur.com in the session's network, so the principles are being checked
+against his own published words. spreadgreatideas.org answers automated readers with a Cloudflare challenge (HTTP 403,
+cf-mitigated: challenge), so it can't be read from here whatever the network allows.
