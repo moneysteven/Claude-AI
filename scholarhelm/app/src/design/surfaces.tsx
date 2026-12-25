@@ -98,8 +98,9 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
     </>
   );
   const cls = 'flex min-h-14 w-full items-center gap-3 py-2.5 text-left no-underline hover:no-underline';
-  if (to) return <Link to={to} className={cls}>{inner}</Link>;
-  if (onClick) return <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+  // Stage 3, rule 4: a row you can tap goes grey while pressed (sh-row); it does not shrink.
+  if (to) return <Link to={to} className={`sh-row ${cls}`}>{inner}</Link>;
+  if (onClick) return <button type="button" onClick={onClick} className={`sh-row ${cls}`}>{inner}</button>;
   return <div className={cls}>{inner}</div>;
 }
 
@@ -131,6 +132,69 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 /** The look of a sheet (dialogs and pop-up panels). */
 export const sheetClass = 'sh-card rounded-sheet border border-transparent bg-white p-6 text-ink shadow-dialog';
 
+/**
+ * Stage 3, rule 6: on a phone a sheet can be swiped down to close, from its handle or title bar. It
+ * follows the finger (transform); let go past a quarter of its height (or 140 px) and it slides away,
+ * otherwise it settles back with --ease.
+ */
+function useSwipeDown(ref: { current: HTMLDialogElement | null }, onClose: () => void) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    let on = false;
+    let id = -1;
+    let y0 = 0;
+    let dy = 0;
+    const phone = () => window.matchMedia('(max-width: 639.98px)').matches;
+    const down = (e: PointerEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t || !phone() || e.button > 0 || !t.closest('.sh-sheet-grab, .sh-sheet-bar') || d.hasAttribute('data-closing')) return;
+      on = true; id = e.pointerId; y0 = e.clientY; dy = 0;
+    };
+    const move = (e: PointerEvent) => {
+      if (!on || e.pointerId !== id) return;
+      dy = Math.max(0, e.clientY - y0);
+      if (dy > 6 || d.hasAttribute('data-dragging')) {
+        d.setAttribute('data-dragging', '');
+        d.style.transform = `translateY(${dy}px)`;
+        e.preventDefault();
+      }
+    };
+    const up = (e: PointerEvent) => {
+      if (!on || e.pointerId !== id) return;
+      on = false;
+      if (!d.hasAttribute('data-dragging')) return;
+      d.removeAttribute('data-dragging');
+      // A drag is not a tap: the button under the finger must not fire.
+      const eat = (c: Event) => { c.stopPropagation(); c.preventDefault(); };
+      window.addEventListener('click', eat, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 0);
+      if (e.type !== 'pointercancel' && dy > Math.min(140, d.offsetHeight * 0.25)) {
+        close.current();
+        // If the screen keeps the sheet open, it settles back.
+        window.setTimeout(() => { if (d.open && !d.hasAttribute('data-closing')) settle(); }, 60);
+      } else settle();
+    };
+    const settle = () => {
+      d.setAttribute('data-settling', '');
+      requestAnimationFrame(() => { d.style.transform = ''; });
+      window.setTimeout(() => d.removeAttribute('data-settling'), 320);
+    };
+    d.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      d.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [ref]);
+}
+
 /** A confirm dialog using the browser's own <dialog> (traps focus, Esc closes). */
 export function Dialog({ open, title, children, onClose, actions, back = false }:
   { open: boolean; title: string; children: ReactNode; onClose: () => void; actions: ReactNode; back?: boolean }) {
@@ -149,18 +213,21 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
       d.setAttribute('data-closing', '');
       const t = window.setTimeout(() => {
         d.removeAttribute('data-closing');
+        d.style.transform = '';
         d.close();
-      }, quick ? 0 : 200);
+      }, quick ? 0 : 300);
       return () => window.clearTimeout(t);
     }
   }, [open]);
+  useSwipeDown(ref, onClose);
   return (
     <dialog
       ref={ref}
       aria-labelledby={id}
       onClose={onClose}
-      className={`${sheetClass} m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-black/40`}
+      className={`${sheetClass} sh-sheet m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-black/40`}
     >
+      <span className="sh-sheet-grab" aria-hidden="true" />
       {back ? (
         // V20: a sheet that only has "Done" also gets the round back button (it does what Done does).
         <div className="sh-sheet-bar sh-frost sh-sheet-bar-back">

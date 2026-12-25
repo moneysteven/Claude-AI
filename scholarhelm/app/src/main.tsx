@@ -11,6 +11,7 @@ import { applyPrefs, loadPrefs } from './lib/prefs';
 import { watchReady } from './lib/ready';
 import { clearAllPhoneSecrets } from './lib/rememberedPhone';
 import { watchBrowserBack } from './shell/zoomNav';
+import { installMotion } from './lib/motion';
 
 // Step 3: the old driver remembered-phone secret is not kept on any device.
 clearAllPhoneSecrets();
@@ -18,6 +19,8 @@ applyPrefs(loadPrefs());
 watchReady();
 // V20: before the router, so going back can shrink the screen being left.
 watchBrowserBack();
+// Stage 3: Reduce Motion reacts live; nothing moves while the app is in the background.
+installMotion();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('No #root element');

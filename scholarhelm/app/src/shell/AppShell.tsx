@@ -3,7 +3,7 @@
 // left, the school name or a child switcher in the middle and the bell on
 // the right; the demo label under it; a side bar on computers and a flat
 // tab bar on phones (at most 5 tabs). No glass.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
 import { BrandMark } from '../design';
@@ -22,9 +22,10 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { TabBar } from './TabBar';
 import { BackButton } from './BackButton';
 import { createZoomNav, isTabRoot, parentOf, type ZoomNav } from './zoomNav';
+import { markScreenSeen, screenSeen } from '../lib/motion';
 
-// Which way the new screen comes in: deeper slides from the right, back from
-// the left, another tab rises in place.
+// Which way the new screen comes in. Stage 3: a new screen fades and rises in;
+// going back up ("pop", or the browser's back) it settles down instead.
 function useDirection(pathname: string): 'push' | 'pop' | 'fade' {
   const prev = useRef(pathname);
   const dir = useRef<'push' | 'pop' | 'fade'>('fade');
@@ -57,6 +58,25 @@ function useUnreadCount(userId: string | undefined, pathname: string): number {
     };
   }, [userId, pathname]);
   return n;
+}
+
+/**
+ * Stage 3: one screen. It fades and rises in (or, going back, settles down); its parts arrive 50 ms
+ * apart. Once that is over the delays go (data-entered), so a later tap never waits. Bars, rings and
+ * numbers draw only the first time a screen shows in this visit (data-seen next time).
+ */
+function Page({ path, back, children }: { path: string; back: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen] = useState(() => screenSeen(path));
+  useEffect(() => {
+    const t = window.setTimeout(() => ref.current?.setAttribute('data-entered', ''), 600);
+    return () => { window.clearTimeout(t); markScreenSeen(path); };
+  }, [path]);
+  return (
+    <div ref={ref} className="sh-page" data-dir={back ? 'back' : 'new'} data-seen={seen ? '' : undefined}>
+      {children}
+    </div>
+  );
 }
 
 export function AppShell() {
@@ -227,9 +247,9 @@ export function AppShell() {
             <DemoBanner />
           </AppStatusContext.Provider>
           <ErrorBoundary resetKey={location.pathname}>
-            <div key={location.pathname} className="sh-page" data-dir={dir}>
+            <Page key={location.pathname} path={location.pathname} back={dir === 'pop' || navType === 'POP'}>
               <Outlet />
-            </div>
+            </Page>
           </ErrorBoundary>
         </main>
       </div>

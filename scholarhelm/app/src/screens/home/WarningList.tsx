@@ -20,7 +20,7 @@ export function WarningList({ data, max = 4 }: { data: { students: WarningStuden
             const low = s.attendance_percent != null && s.attendance_percent < data.threshold;
             return (
               <li key={s.student_id}>
-                <Link to="/early-warning" className="flex min-h-[68px] items-center gap-3 py-2.5 text-ink no-underline hover:no-underline">
+                <Link to="/early-warning" className="sh-row flex min-h-[68px] items-center gap-3 py-2.5 text-ink no-underline hover:no-underline">
                   <Ring pct={s.attendance_percent} size={44} tone={low ? 'red' : 'green'}>
                     <span aria-hidden="true" className="sh-display text-subhead">{s.name.slice(0, 1)}</span>
                   </Ring>

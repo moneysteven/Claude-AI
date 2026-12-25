@@ -11,7 +11,7 @@
 // Closing: go back by any route (the round back button, the browser's back,
 // an in-page back link) to a screen we opened out of, and the screen you are
 // leaving shrinks back into the card it came from, on the screen you left,
-// scrolled where you were. The card glows for a moment.
+// scrolled where you were. The card settles with a small spring.
 //
 // Transform, opacity and clip-path only. Nothing here takes taps: every layer
 // is pointer-events: none and is removed when the movement ends. Reduce
@@ -19,6 +19,7 @@
 // button stays. The pure parts (the path stack, keys, parent routes) are at
 // the top and unit tested; the DOM part is below.
 
+import { EASE as MOTION_EASE } from '../lib/motion';
 import { prefersReducedMotion } from '../lib/prefs';
 
 export interface Rect { top: number; left: number; width: number; height: number }
@@ -41,7 +42,8 @@ export type ZoomDecision =
 export const STACK_MAX = 12;
 export const OPEN_MS = 640;
 export const CLOSE_MS = 560;
-export const EASE = 'cubic-bezier(.22,.9,.24,1)';
+// Stage 3 (25 December 2026): the app's movement curve, --ease (src/lib/motion.ts).
+export const EASE = MOTION_EASE;
 /** A tap counts for a screen change that follows within this time. */
 export const TAP_WINDOW_MS = 1000;
 /** Smaller than this (in square points) is a control, not a card. */

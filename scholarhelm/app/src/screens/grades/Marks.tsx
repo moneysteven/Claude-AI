@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, TrendingDown, TrendingUp } from 'lucide-react';
 import { ErrorState, PageHeader, Skeleton } from '../../design';
-import { EmptyIllustrated, Hero, HeroBar, HeroNumber, Section } from '../../design/bold';
+import { CountUp, EmptyIllustrated, Hero, HeroBar, HeroNumber, Section } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay } from '../../lib/format';
 import { setSelectedChild, useSelectedChild } from '../../lib/child';
@@ -89,7 +89,7 @@ function KidMarks({ kid, rows, scales, named }: { kid: Kid; rows: MarkRow[]; sca
             return (
               <li key={subject} className="sh-chunky overflow-hidden">
                 <button type="button" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : subject)}
-                  className="flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left">
+                  className="sh-row flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left">
                   <span aria-hidden="true" className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><Icon className="size-[22px]" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="sh-display block text-row leading-snug">{subject}</span>
@@ -101,7 +101,7 @@ function KidMarks({ kid, rows, scales, named }: { kid: Kid; rows: MarkRow[]; sca
                   </span>
                   {lpc == null ? <span className="shrink-0 text-meta text-ink-600">{t('marks.notMarked')}</span> : (
                     <span className="shrink-0 text-right tabular-nums">
-                      <span className="sh-display sh-area-num block text-title-sm leading-tight">{`${lpc}%`}</span>
+                      <span className="sh-display sh-area-num block text-title-sm leading-tight"><CountUp value={lpc} unit="%" /></span>
                       {gradeText(lpc, scales.get(latest!.school_id)).includes(' · ') && (
                         <span className="block text-caption text-ink-600">{t('marks.grade', { grade: gradeText(lpc, scales.get(latest!.school_id)).split(' · ')[1]! })}</span>
                       )}

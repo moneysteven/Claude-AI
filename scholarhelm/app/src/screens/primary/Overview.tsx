@@ -82,7 +82,7 @@ export default function Overview() {
                 return (
                   <li key={c.id} className="sh-chunky overflow-hidden">
                     <button type="button" aria-expanded={isOpen} onClick={() => { setOpenClass(isOpen ? null : c.id); setOpenKid(null); }}
-                      className="flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
+                      className="sh-row flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
                       <Ring pct={c.attendance_percent} size={52} tone={ringTone(c.attendance_percent)}>
                         <span aria-hidden="true" className="text-caption font-semibold tabular-nums">{pc(c.attendance_percent)}</span>
                       </Ring>
@@ -103,7 +103,7 @@ export default function Overview() {
                           {c.students.map((k, j) => (
                             <li key={k.id} className={j ? 'border-t border-line' : ''}>
                               <button type="button" aria-expanded={openKid === k.id} onClick={() => setOpenKid(openKid === k.id ? null : k.id)}
-                                className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left">
+                                className="sh-row flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left">
                                 <span className="flex-1">{k.name}</span>
                                 <span className={`text-subhead tabular-nums ${tone(k.attendance_percent, 85)}`}>{pc(k.attendance_percent)}</span>
                                 <span className={`w-12 text-right text-subhead tabular-nums ${tone(k.average_mark, 50)}`}>{pc(k.average_mark)}</span>

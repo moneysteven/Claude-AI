@@ -100,8 +100,8 @@ export default function CalendarPage() {
                     return (
                       <td key={di} className="p-0.5">
                         <button type="button" onClick={() => setDay(selected ? null : d)} aria-pressed={selected} aria-label={label}
-                          data-day={d} data-has-events={n > 0 ? '' : undefined}
-                          className={`relative mx-auto flex size-11 flex-col items-center justify-center rounded-full text-body transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                          data-flip="" data-day={d} data-has-events={n > 0 ? '' : undefined}
+                          className={`relative mx-auto flex size-11 flex-col items-center justify-center rounded-full text-body focus-visible:outline-2 focus-visible:outline-offset-2 ${
                             selected ? 'sh-area-selected font-bold' : d === today ? 'font-bold text-helm' : ''}`}>
                           <span aria-hidden="true">{Number(d.slice(8))}</span>
                           {/* The little green dot the owner asked for: the brand green (6.9:1 by Day, 10:1 by Night on the card). */}
@@ -115,8 +115,8 @@ export default function CalendarPage() {
             </tbody>
           </table>
           {state.loading && !state.data && <Skeleton lines={2} />}
-          {/* The chosen day slides open. */}
-          <div className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${day ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+          {/* The chosen day opens: it fades and rises in, and what is below slides down to make room (src/lib/motion.ts). */}
+          <div className={`sh-expand grid ${day ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} data-open={day ? '' : undefined}>
             <div className="overflow-hidden">
               {day && (
                 <section className="mt-3 border-t border-line pt-3" aria-label={formatDay(day)} data-day-panel="">

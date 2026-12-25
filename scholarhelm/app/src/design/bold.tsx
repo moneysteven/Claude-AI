@@ -11,6 +11,7 @@ import { t } from '../lib/i18n';
 import { setSelectedChild } from '../lib/child';
 import { areaOf } from '../lib/area';
 import { prefersReducedMotion } from '../lib/prefs';
+import { COUNT_MS, EASE, easeAt, shouldDraw } from '../lib/motion';
 import type { SchoolRef } from '../lib/types';
 
 const reduceMotion = prefersReducedMotion;
@@ -68,27 +69,52 @@ export function Hero({ label, aside, children, title, heading = false }:
   );
 }
 
-/** The one 48 px number. It counts up when it appears (not with reduce motion). */
-export function HeroNumber({ value, unit }: { value: number | null; unit?: string }) {
-  const decimals = value != null && !Number.isInteger(value) ? 1 : 0;
-  const [shown, setShown] = useState<number | null>(() => (value == null || reduceMotion() ? value : 0));
+/**
+ * A number that counts up once, over 0.6 s on the --ease curve, the first time its screen shows in
+ * this visit (Stage 3, rule 5). It always ends on the exact number. With Reduce Motion, on a second
+ * visit, or when the number changes later, it shows the number straight away.
+ */
+export function useCountUp(value: number | null): number | null {
+  const [shown, setShown] = useState<number | null>(() => (value == null || !shouldDraw() ? value : 0));
+  const counted = useRef(false);
   useEffect(() => {
-    if (value == null || reduceMotion()) return setShown(value);
+    if (value == null || counted.current || !shouldDraw()) { setShown(value); return; }
     let raf = 0;
     const start = performance.now();
     const step = (now: number) => {
-      const k = Math.min(1, (now - start) / 600);
-      setShown(value * (1 - (1 - k) ** 3));
-      if (k < 1) raf = requestAnimationFrame(step);
+      const k = Math.min(1, (now - start) / COUNT_MS);
+      if (k >= 1 || reduceMotion()) { counted.current = true; setShown(value); return; }
+      setShown(value * easeAt(k));
+      raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [value]);
+  return shown;
+}
+
+/** A number (and its unit) that counts up once; screen readers hear only the final number. */
+export function CountUp({ value, unit = '', decimals }: { value: number; unit?: string; decimals?: number }) {
+  const d = decimals ?? (Number.isInteger(value) ? 0 : 1);
+  const shown = useCountUp(value) ?? value;
+  const text = (n: number) => n.toFixed(d).replace(/\.0$/, '');
+  return (
+    <>
+      <span className="sr-only">{`${text(value)}${unit}`}</span>
+      <span aria-hidden="true" data-count={text(value)}>{`${text(shown)}${unit}`}</span>
+    </>
+  );
+}
+
+/** The one 48 px number. It counts up once when it first appears (not with reduce motion). */
+export function HeroNumber({ value, unit }: { value: number | null; unit?: string }) {
+  const decimals = value != null && !Number.isInteger(value) ? 1 : 0;
+  const shown = useCountUp(value);
   if (value == null) return <p className="sh-hero-num mt-4">{t('common.noData')}</p>;
   return (
     <p className="sh-hero-num mt-4">
       <span className="sr-only">{`${value.toFixed(decimals).replace(/\.0$/, '')}${unit ?? ''}`}</span>
-      <span aria-hidden="true">{(shown ?? 0).toFixed(decimals).replace(/\.0$/, '')}</span>
+      <span aria-hidden="true" data-count={value.toFixed(decimals).replace(/\.0$/, '')}>{(shown ?? 0).toFixed(decimals).replace(/\.0$/, '')}</span>
       {unit && <small aria-hidden="true" className="ml-0.5 text-title-sm font-semibold">{unit}</small>}
     </p>
   );
@@ -212,18 +238,60 @@ export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false 
 }
 
 /* ------------------------------------------------------------ rings (C) */
+let ringIds = 0;
 export function Ring({ pct, size = 76, tone, children }: { pct: number | null; size?: number; tone: 'red' | 'orange' | 'green'; children?: ReactNode }) {
   const stroke = size >= 60 ? 7 : 4;
   const r = (size - stroke - 1) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, pct ?? 0));
+  // Stage 3, rule 5: the ring draws once, the first time its screen shows. Two half masks turn
+  // (transform only) to uncover the arc; the arc itself never changes. The total turn follows --ease.
+  const [id] = useState(() => `sh-ring-${++ringIds}`);
+  const [draw, setDraw] = useState(() => v > 0.5 && shouldDraw());
+  const a = useRef<SVGRectElement>(null);
+  const b = useRef<SVGRectElement>(null);
+  useEffect(() => {
+    if (!draw) return;
+    const deg = 3.6 * v;
+    const s = Math.min(1, 180 / deg);
+    const opt: KeyframeAnimationOptions = { duration: 800, delay: 80, easing: EASE, fill: 'backwards' };
+    const first = a.current?.animate(deg <= 180
+      ? [{ transform: 'rotate(0deg)' }, { transform: `rotate(${deg}deg)` }]
+      : [{ transform: 'rotate(0deg)', offset: 0 }, { transform: 'rotate(180deg)', offset: s }, { transform: 'rotate(180deg)', offset: 1 }], opt);
+    const second = deg > 180
+      ? b.current?.animate([{ transform: 'rotate(0deg)', offset: 0 }, { transform: 'rotate(0deg)', offset: s }, { transform: `rotate(${deg - 180}deg)`, offset: 1 }], opt)
+      : undefined;
+    const done = () => setDraw(false);
+    if (first) first.finished.then(done, done); else done();
+    return () => { first?.cancel(); second?.cancel(); };
+  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  const m = size / 2;
+  const R = r + stroke + 2;
   return (
     <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="absolute inset-0">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="sh-ring-bg" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-          className={`sh-ring sh-ring-${tone}`} strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
-          style={{ ['--dash' as string]: String(c) }} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        {draw && (
+          <defs>
+            <clipPath id={`${id}-l`} clipPathUnits="userSpaceOnUse"><rect x={m - R} y={m} width={2 * R} height={R} /></clipPath>
+            <clipPath id={`${id}-u`} clipPathUnits="userSpaceOnUse"><rect x={m - R} y={m - R} width={2 * R} height={R} /></clipPath>
+            <mask id={id} maskUnits="userSpaceOnUse" x={m - R} y={m - R} width={2 * R} height={2 * R}>
+              <g transform={`rotate(-90 ${m} ${m})`}>
+                <g clipPath={`url(#${id}-l)`}>
+                  <rect ref={a} x={m - R} y={m - R} width={2 * R} height={R} fill="white" style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} />
+                </g>
+                <g clipPath={`url(#${id}-u)`}>
+                  <rect ref={b} x={m - R} y={m} width={2 * R} height={R} fill="white" style={{ transformBox: 'fill-box', transformOrigin: '50% 0%' }} />
+                </g>
+              </g>
+            </mask>
+          </defs>
+        )}
+        <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} className="sh-ring-bg" />
+        <g mask={draw ? `url(#${id})` : undefined}>
+          <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
+            className={`sh-ring sh-ring-${tone}`} strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
+            transform={`rotate(-90 ${m} ${m})`} />
+        </g>
       </svg>
       {children}
     </span>

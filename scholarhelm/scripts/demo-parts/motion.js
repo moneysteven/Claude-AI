@@ -34,7 +34,8 @@
         return moDiff([...o.children], [...n.children], depth + 1, budget);
       }
       budget.n--;
-      n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: MO_EASE, delay: Math.min(6, 24 - budget.n) * 18, fill: "backwards" });
+      // V24 (Stage 3, rule 3): no delay on a change after a tap, so nothing waits.
+      n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: MO_EASE, fill: "backwards" });
     });
   }
   function moAnimateChange(container, oldKids) {
@@ -46,16 +47,15 @@
     const tn = [...el.childNodes].find((n) => n.nodeType === 3 && /^\s*\d/.test(n.nodeValue)); if (!tn) return;
     const m = tn.nodeValue.match(/^(\s*)(\d{1,6})([\s\S]*)$/); if (!m) return;
     const to = Number(m[2]); if (to < 3) return;
-    const t0 = performance.now(), dur = 700;
-    const step = (t) => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); tn.nodeValue = m[1] + (p < 1 ? Math.round(to * e) : to) + m[3]; if (p < 1 && tn.isConnected) requestAnimationFrame(step); };
-    tn.nodeValue = m[1] + "0" + m[3]; requestAnimationFrame(step);
+    // V24 (Stage 3, rule 5): 0.6 s on the --ease curve, ending on the number's own text.
+    v24Count(el, to, (n) => { tn.nodeValue = m[1] + n + m[3]; });
   }
   function moLife(root) {
     if (!moOK()) return;
     $$(".gr-big, .stat-value, .pd-tile > b, .adm-stat > b, .acad-big > b, .brief > b, .cxc-card b", root).slice(0, 12).forEach(moCount);
-    $$(".gr-ring-bar, .ring .bar", root).forEach((c) => { const full = c.getAttribute("stroke-dasharray"), off = c.getAttribute("stroke-dashoffset"); if (!full || off == null) return;
-      c.animate([{ strokeDashoffset: full }, { strokeDashoffset: off }], { duration: 900, easing: MO_EASE, delay: 120, fill: "backwards" }); });
-    $$(".acad-row .bar i, .gr-bar i", root).forEach((b, i) => b.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 650, easing: MO_EASE, delay: 80 + i * 30, fill: "backwards" }));
+    // V24 (Stage 3, rules 5 and 7): rings are revealed by a turning mask (transform), not by animating their length.
+    $$(".gr-ring-bar, .ring .bar", root).forEach(v24Sweep);
+    $$(".acad-row .bar i, .gr-bar i, .pr-bar i", root).forEach(v24Bar);
   }
   // Wrap render(): same screen re-rendered = animate the change; new screen = life.
   const moRender0 = render;
@@ -93,8 +93,10 @@
   document.addEventListener("pointerdown", (e) => {
     if (!moOK() || e.button !== 0) return;
     const el = e.target.closest(MO_PRESS); if (!el || el.disabled || el.closest("#tabbar") || el.matches("input, select, textarea")) return;
+    // V24 (Stage 3, rule 4): rows go grey instead (v24.css), buttons press to 0.97 in 0.12 s.
+    if (el.matches(V24_ROWS) || el.closest(".z-freeze")) return;
     moPressed = el; el.style.scale = "0.97";
-    el.animate([{ scale: "1" }, { scale: "0.97" }], { duration: 140, easing: "cubic-bezier(.2,.8,.2,1)" });
+    el.animate([{ scale: "1" }, { scale: "0.97" }], { duration: 120, easing: MO_EASE });
   }, true);
   ["pointerup", "pointercancel", "dragstart"].forEach((t) => document.addEventListener(t, moRelease, true));
   document.addEventListener("pointermove", (e) => { if (moPressed && !moPressed.contains(document.elementFromPoint(e.clientX, e.clientY))) moRelease(); }, { passive: true, capture: true });

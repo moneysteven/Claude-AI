@@ -468,10 +468,6 @@
     const key = `${S.role}|${S.tab}|${S.ttMode || ""}|${S.curKid || ""}`;
     if (key === v13LastKey || v13Reduced()) { v13LastKey = key; return; }
     v13LastKey = key;
-    v.classList.add("v13-draw"); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove("v13-draw")));
-    v.querySelectorAll(".v13-hero-num[data-n]").forEach((el) => {
-      const to = Number(el.dataset.n), small = el.querySelector("small"), unit = small ? small.outerHTML : "", t0 = performance.now(), dur = 600;
-      const step = (t) => { const p = Math.min(1, (t - t0) / dur), e2 = 1 - Math.pow(1 - p, 3); el.innerHTML = Math.round(to * e2) + unit; if (p < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    });
+    // V24 (Stage 3): once per screen per visit, on the --ease curve, rings and bars with transform only.
+    v24Draw(v, key);
   };

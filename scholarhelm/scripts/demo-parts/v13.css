@@ -230,8 +230,7 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 .v13-brk { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 0; color: var(--v13-sub); font-size: 15px; line-height: 20px; }
 
 /* Motion: bars, rings and numbers draw in when a tab opens */
-#view.v13-draw .v13-hero-bar i, #view.v13-draw .v13-lbar i { width: 0 !important; transition: none !important; }
-#view.v13-draw .v13-ring-fg { stroke-dasharray: 0 999 !important; transition: none !important; }
+/* V24 (Stage 3): rings and bars now draw with transform (v24.js v24Draw), not by animating their width or length. */
 @media (prefers-reduced-motion: reduce) {
   .v13-hero-bar i, .v13-lbar i, .v13-ring-fg, .v13-q .v13-qc, .v13-task, .v13-les, .v13-kid, .v13-day, .v13-btn, .v13-switch { transition: none !important; }
   .v13-menu { animation: none !important; }

@@ -11,7 +11,7 @@ type Size = 'normal' | 'driver';
 
 const base =
   'sh-control relative inline-flex items-center justify-center gap-2 rounded-2xl font-semibold select-none text-center ' +
-  'transition-colors disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden';
+  'disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden';
 const variants: Record<Variant, string> = {
   // The one accent (owner, 14 December 2026): main call-to-action buttons only.
   // Step 2b: the green button has a darker bottom edge and presses down (direction C).

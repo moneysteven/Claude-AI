@@ -879,3 +879,10 @@ Give me:
 3. The parish -> school -> map -> bus -> attendance -> parent view check for at least three schools in three different parishes (for example Little London High in Westmoreland, a Kingston school and a St. Ann school).
 4. What is still needed from me: Apple Developer and Google Play accounts, Supabase, Resend, Cloudflare Turnstile keys, privacy policy URL, attorney review.
 ```
+
+## Friday 25 December 2026: Stage 3 go-ahead ("start")
+The owner's words, exactly: "start".
+
+How I read it: start Stage 3 of the master prompt above, "MOTION AND MICRO-INTERACTIONS", and only Stage 3. Stage 4 and later wait for the owner to say "next". The look of Stage 2 (flat page, one green accent, neutral badges, the real logo), the layout, navigation and sign-in flow stay as they are. As always, every change goes into the real app as well as the preview (decision 109).
+
+Done: `CHANGES-2026-12-25-stage3.md`; decisions 134 to 144 in `OWNER-DECISIONS.md`; frame pictures in `design/v24/`.

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, MessageSquare, Send, Users } from 'lucide-react';
 import { Alert, Button, ButtonLink, Dialog, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design';
+import { CountUp } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay } from '../../lib/format';
 import { DEFAULT_SCALE, letterFor, type GradeBand } from '../../lib/grades';
@@ -29,7 +30,7 @@ export function ReportView({ r, bands }: { r: Report; bands: GradeBand[] }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.attendance_percent ?? '–'}{s.attendance_percent != null && '%'}</p><p className="text-caption text-ink-600">{t('sProgress.atSchool')}</p></div>
+        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.attendance_percent == null ? '–' : <CountUp value={Number(s.attendance_percent)} unit="%" />}</p><p className="text-caption text-ink-600">{t('sProgress.atSchool')}</p></div>
         <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_absent ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysAbsent')}</p></div>
         <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_late ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysLate')}</p></div>
       </div>
@@ -132,7 +133,7 @@ function ParentProgress() {
             {mine.slice(1).map((r, i) => (
               <li key={r.id} className={i ? 'border-t border-line' : ''}>
                 <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}
-                  className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
+                  className="sh-row flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
                   <span className="flex-1">{formatDay(r.created_at)}<span className="block text-caption text-ink-600">{r.teacher_name} · {r.class_name}</span></span>
                   <ChevronRight aria-hidden="true" className={`size-5 text-ink-600 transition-transform duration-300 ${open === r.id ? 'rotate-90' : ''}`} />
                 </button>

@@ -9,7 +9,8 @@
   // (3) Every inner screen gets one round back button at the top left of the bar.
   // Reduce Motion (phone or Settings) skips the movement; the back button stays.
   const Z = { t: 0, pend: null, stack: [], busy: false, last: null };
-  const Z_EASE = "cubic-bezier(.22,.9,.24,1)", Z_OPEN = 640, Z_CLOSE = 560;
+  // V24 (Stage 3, rule 1): the --ease curve (was cubic-bezier(.22,.9,.24,1)).
+  const Z_EASE = "cubic-bezier(0.32, 0.72, 0, 1)", Z_OPEN = 640, Z_CLOSE = 560;
   const zOK = () => !reduced && typeof Element.prototype.animate === "function";
   // Where you are: the parts of the state that make a different screen.
   function zSig() {
@@ -88,11 +89,12 @@
     const sx = end.width / p.rect.width, sy = end.height / p.rect.height;
     const a1 = v.animate([{ clipPath: from, opacity: .25 }, { clipPath: to, opacity: 1, offset: .9 }, { clipPath: to, opacity: 1 }], { duration: Z_OPEN, easing: Z_EASE });
     v.animate([{ transform: `translate(${(p.rect.left + p.rect.width / 2 - W / 2) * .35}px, ${(p.rect.top + p.rect.height / 2 - (end.top + end.height / 2)) * .35}px) scale(.94)` }, { transform: "none" }], { duration: Z_OPEN, easing: Z_EASE });
-    ghost.animate([{ transform: "none", borderRadius: p.radius + "px", opacity: 1 },
-      { transform: `translate(${end.left - p.rect.left}px, ${end.top - p.rect.top}px) scale(${sx}, ${sy})`, borderRadius: "0px", opacity: 1, offset: .85 },
-      { transform: `translate(${end.left - p.rect.left}px, ${end.top - p.rect.top}px) scale(${sx}, ${sy})`, borderRadius: "0px", opacity: 0 }], { duration: Z_OPEN, easing: Z_EASE, fill: "forwards" });
+    // V24 (Stage 3, rule 7): transform and opacity only (the corner no longer animates; the surface fades as it fills the screen).
+    ghost.animate([{ transform: "none", opacity: 1 },
+      { transform: `translate(${end.left - p.rect.left}px, ${end.top - p.rect.top}px) scale(${sx}, ${sy})`, opacity: 1, offset: .85 },
+      { transform: `translate(${end.left - p.rect.left}px, ${end.top - p.rect.top}px) scale(${sx}, ${sy})`, opacity: 0 }], { duration: Z_OPEN, easing: Z_EASE, fill: "forwards" });
     ghost.style.transformOrigin = "0 0";
-    frozen.animate([{ transform: "none", opacity: 1, filter: "none" }, { transform: "scale(.92)", opacity: 0, filter: "blur(2px)" }], { duration: Z_OPEN * .8, easing: Z_EASE, fill: "forwards" });
+    frozen.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.92)", opacity: 0 }], { duration: Z_OPEN * .8, easing: Z_EASE, fill: "forwards" });
     a1.finished.then(() => zCleanup([frozen, ghost], v), () => zCleanup([frozen, ghost], v));
   }
   // Closing: the screen you're leaving shrinks back into the card it came from.
@@ -109,8 +111,9 @@
     const a = frozen.animate([{ clipPath: full, opacity: 1 }, { clipPath: small, opacity: 1, offset: .8 }, { clipPath: small, opacity: 0 }], { duration: Z_CLOSE, easing: Z_EASE, fill: "forwards" });
     const fc = frozen.firstChild;
     if (fc) fc.animate([{ transform: "none" }, { transform: `translate(${(r.left + r.width / 2 - W / 2) * .5}px, ${(r.top + r.height / 2 - H / 2) * .5}px) scale(.9)` }], { duration: Z_CLOSE, easing: Z_EASE, fill: "forwards" });
-    v.animate([{ transform: "scale(.94)", opacity: .35, filter: "blur(1.5px)" }, { transform: "none", opacity: 1, filter: "none" }], { duration: Z_CLOSE, easing: Z_EASE });
-    if (el) el.animate([{ boxShadow: "0 0 0 0 rgba(60,207,142,0)" }, { boxShadow: "0 0 0 3px var(--v16-accent-muted, rgba(60,207,142,.3))", offset: .85 }, { boxShadow: "0 0 0 0 rgba(60,207,142,0)" }], { duration: Z_CLOSE + 500, easing: "ease-out" });
+    v.animate([{ transform: "scale(.94)", opacity: .35 }, { transform: "none", opacity: 1 }], { duration: Z_CLOSE, easing: Z_EASE });
+    // V24 (Stage 3, rules 1 and 7): the card you came back to settles with a small spring (was a glow of its shadow).
+    if (el) el.animate([{ scale: "1" }, { scale: "0.97", offset: .75 }, { scale: "1" }], { duration: Z_CLOSE + 200, easing: "cubic-bezier(0.34, 1.36, 0.64, 1)" });
     a.finished.then(() => zCleanup([frozen], v), () => zCleanup([frozen], v));
   }
   // Wrap render(): when a tap changes the screen, open from the card or close back into it.

@@ -1,0 +1,126 @@
+/* ===================================================================
+   V24, Stage 3 of the owner's master prompt (25 December 2026):
+   "MOTION AND MICRO-INTERACTIONS. Make motion feel smooth and expensive,
+   never busy." The very last layer of the stylesheet. The build
+   (scripts/demo-v24-patches.py) has already put every transition and
+   animation on the two curves below and taken out transitions of anything
+   but transform and opacity; this layer redraws the colour changes people
+   see most as layers that fade, and sets the screen, list, press and sheet
+   motion. Code: scripts/demo-parts/v24.js.
+   =================================================================== */
+:root {
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);    /* movement and fades */
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* small pops: tab icon, checkmarks, badges */
+  --press: #d1d1d6;
+}
+:root[data-theme="dark"] { --press: #3a3a3c; }
+
+/* ---------- Rule 2 and 3: a new screen fades and rises 8 px over 0.3 s; going back it settles
+   down 8 px instead (the reverse). The screen's parts (cards, groups) rise in order, 50 ms apart,
+   at most 6 staggered, and the rows of its lists fade in the same way. The movement is on the
+   parts, not on #view itself, so nothing pinned to the screen inside it (the message box) moves
+   off. v24.js takes the class (and so every delay) off as soon as the entrance ends, so later
+   taps are never delayed. */
+@keyframes v24Screen { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes v24ScreenBack { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes v24Item { from { opacity: 0; } to { opacity: 1; } }
+#view.view.enter > * { animation: v24Screen .3s var(--ease) both; animation-delay: 0ms; }
+#view.view.enter.v24-back > * { animation-name: v24ScreenBack; }
+#view.view.enter .card.list > .row:nth-child(-n+6) { animation: v24Item .3s var(--ease) both; animation-delay: 0ms; }
+#view.view.enter > :nth-child(2), #view.view.enter .card.list > .row:nth-child(2) { animation-delay: 50ms; }
+#view.view.enter > :nth-child(3), #view.view.enter .card.list > .row:nth-child(3) { animation-delay: 100ms; }
+#view.view.enter > :nth-child(4), #view.view.enter .card.list > .row:nth-child(4) { animation-delay: 150ms; }
+#view.view.enter > :nth-child(5), #view.view.enter .card.list > .row:nth-child(5) { animation-delay: 200ms; }
+#view.view.enter > :nth-child(n+6), #view.view.enter .card.list > .row:nth-child(6) { animation-delay: 250ms; }
+/* Screens opened another way (the welcome screen, sign-in) use the V12 rise: the same move, 50 ms
+   apart, at most 6 staggered. The older entrances (V14 rise, the view cross-fade) step aside. */
+html .v12-in { animation: v24Screen .3s var(--ease) both; animation-delay: calc(min(var(--v12-i, 0), 5) * 50ms); }
+#view.v14-enter:not(.enter) > * { animation: none; }
+body.z-moving #view.view.enter > *, body.z-moving #view.view.enter .card.list > .row { animation: none !important; }
+
+/* ---------- Rule 4: rows highlight grey while pressed (no shrinking). The grey is a layer
+   under the row's text that fades in fast and out softly, so the row's colour never jumps. */
+:is(.row.tap, a.row, button.row, .pick .row, .convo, .sheet-btn, .ios-alert button, .pk-row, .v12-row, .v12-les, .v13-row, .v13-menu button,
+  .kid-card, .home-bus, .pb-summary, .pd-tile, .ts2-row, .tday-row, #reg-list .reg2-row) { position: relative; isolation: isolate; }
+:is(.row.tap, a.row, button.row, .pick .row, .convo, .sheet-btn, .ios-alert button, .pk-row, .v12-row, .v12-les, .v13-row, .v13-menu button,
+  .kid-card, .home-bus, .pb-summary, .pd-tile, .ts2-row, .tday-row, #reg-list .reg2-row)::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--press); opacity: 0; transition: opacity .28s var(--ease);
+}
+:is(.row.tap, a.row, button.row, .pick .row, .convo, .sheet-btn, .ios-alert button, .pk-row, .v12-row, .v12-les, .v13-row, .v13-menu button,
+  .kid-card, .home-bus, .pb-summary, .pd-tile, .ts2-row, .tday-row, #reg-list .reg2-row):active::after { opacity: 1; transition-duration: .06s; }
+@media (hover: hover) {
+  :is(.pk-row, .v13-menu button):hover::after { opacity: .5; }
+}
+
+/* ---------- Switches: the green fades in under the knob (opacity), the knob slides (transform). */
+.switch::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #34c759; opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
+:root[data-theme="dark"] .switch::before { background: #30d158; }
+.switch:checked::before { opacity: 1; }
+html:root .switch.switch:checked, html:root[data-theme="dark"] .switch.switch:checked { background: var(--fill2) !important; }
+
+/* ---------- Chips chosen in place inside a sheet: the accent fades in under the label. */
+.sso-box .chips .chip { position: relative; isolation: isolate; }
+.sso-box .chips .chip::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--tint); opacity: 0; transition: opacity .25s var(--ease); pointer-events: none; }
+.sso-box .chips .chip[aria-pressed="true"]::before { opacity: 1; }
+html .sso-box .chips .chip[aria-pressed="true"] { background: var(--fill); }
+
+/* ---------- Rule 6: sheets slide up from the bottom with --ease and the dim fades in.
+   The action sheet's dim is a layer that fades (it was a background colour). */
+.sheet-wrap { background: transparent !important; }
+.sheet-wrap::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, .32); opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
+.sheet-wrap.show::before { opacity: 1; }
+.sso-sheet .sso-box, .sheet, .panel { transition: transform .42s var(--ease); }
+.sso-sheet:not(.show) .sso-box, .panel:not(.show) { transition-duration: .32s; }
+/* A sheet never grows past the screen: it scrolls inside, its Cancel stays in reach at the
+   bottom, and it can be swiped down from its top (v24.js). Fixes the admin's long
+   "Directory problems" sheet, whose Cancel was 1,000 px below the screen. */
+.sso-sheet .sso-box { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.sso-sheet .sso-box > .sso-cancel { position: sticky; bottom: 0; z-index: 2; }
+.sso-sheet .sso-box > .sso-cancel::before { content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: -22px -24px calc(-20px - env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent, var(--v24-sheet-bg, var(--card)) 16px); }
+.sso-sheet .sso-box.v24-dragging, .panel.v24-dragging, .pk-sheet.v24-dragging { transition: none !important; }
+/* The dim behind a full-screen tool fades (it was already opacity), with the curve. */
+body.sheet-open::after { animation: sheetDim .35s var(--ease) both; }
+
+/* ---------- Rule 8: safe areas. Sheets, banners, the tab bar and toasts keep clear of the
+   notch and the home bar (most layers already did; these are the ones that did not). */
+.bio-sheet { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.pk-sheet { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+#tabbar { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+
+/* ---------- Rings and bars that draw once (v24.js): the sweep layers. */
+.v24-sweep { position: absolute; pointer-events: none; overflow: hidden; }
+.v24-sweep > i { position: absolute; display: block; overflow: hidden; }
+.v24-sweep > i > i { position: absolute; display: block; }
+.v24-sweep svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.v24-ring-hide { opacity: 0 !important; }
+
+/* ---------- Things that drew themselves with lengths now draw with transform or opacity. */
+/* The grades chart line fades and rises (it drew with stroke-dashoffset). */
+@keyframes v24Line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.gr-line { stroke-dashoffset: 0 !important; animation: v24Line .6s var(--ease) .1s both; }
+/* The "Progress sent" tick pops with the spring (it drew with stroke-dashoffset). */
+@keyframes v24Tick { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+.pr-done-tick svg { stroke-dashoffset: 0 !important; animation: v24Tick .45s var(--spring) .2s both; }
+/* The bus driver's Start button and the voice-note microphone pulse with a ring that grows and fades. */
+.start-ring { box-shadow: none !important; animation: none !important; }
+.start-ring::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .45); animation: v24Pulse 2.2s var(--ease) infinite; }
+@keyframes v24Pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.08); } }
+.mic-btn.on { animation: none !important; position: relative; }
+.mic-btn.on::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 4px solid color-mix(in srgb, var(--red) 25%, transparent); animation: v24Pulse 1.2s var(--ease) infinite; pointer-events: none; }
+
+/* ---------- Rule 9: Reduce Motion (the phone OR Settings): final states at once, nothing
+   loops, layout where it belongs. One rule for every layer above and below. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
+}
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after {
+  animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important;
+}
+:root[data-motion="reduce"] .v24-sweep, :root[data-motion="reduce"] .start-ring::after, :root[data-motion="reduce"] .mic-btn.on::after { display: none; }
+:root[data-motion="reduce"] .v24-ring-hide { opacity: 1 !important; }
+
+/* ---------- Rule 10: in the background nothing moves. v24.js sets this class while the page
+   is hidden; Web Animations are paused there too. */
+:root.v24-hidden *, :root.v24-hidden *::before, :root.v24-hidden *::after { animation-play-state: paused !important; transition: none !important; }

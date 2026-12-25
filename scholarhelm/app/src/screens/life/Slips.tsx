@@ -162,7 +162,7 @@ function StaffSlips() {
                 <ul className="divide-y divide-line">
                   {d.slips.map((s) => (
                     <li key={s.id}>
-                      <button type="button" onClick={() => setOpen(s)} className="flex min-h-14 w-full flex-col justify-center py-2 text-left focus-visible:outline-2">
+                      <button type="button" onClick={() => setOpen(s)} className="sh-row flex min-h-14 w-full flex-col justify-center py-2 text-left focus-visible:outline-2">
                         <span className="font-semibold">{s.title} · {s.class}</span>
                         <span className="text-caption text-ink-600">
                           {t('slips.counts', { date: formatDay(s.event_on), yes: s.yes, no: s.no, waiting: s.pupils - s.yes - s.no })}
