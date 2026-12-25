@@ -45,7 +45,7 @@ Preview (rebuilt with `python3 scripts/build-polished-demo.py`, 280 patches):
 - Motion checks (20, all passed): stagger delays 0 to 250 ms during the entrance and none after; going back uses the reverse; the hero number counts up once and ends on its value; rings swept and bars drawn by transform; the "Directory problems" sheet fits (top 24 px, bottom 844 px, Cancel at 826 px), closes by a swipe down and springs back after a short drag; full-screen panels close by dragging their bar; a pressed row is grey `#d1d1d6` and does not shrink; a pressed button is at 0.97 and returns on `--spring`; Reduce Motion from the phone, from Settings, and turned on and off while open: nothing moving, full opacity; hidden: loops paused, running again after; fix (a): the next tab tap works straight after sending.
 - Every curve in the built file was listed: none other than the two (`linear` appears only in gradients).
 
-CI after the push: RESULT_CI.
+CI after the push (commit `299e3d0`): all three jobs passed (App: types, unit tests, build, package audit; Database, API and browser tests; Every screen at six sizes, Day and Night).
 
 ## Not done, and why
 
