@@ -239,7 +239,7 @@ function Section<T>({ title, icon, items, empty, render }:
 export default function AlertsHome() {
   const { active } = useAuth();
   const state = useRpc<AdminAlerts>(active?.school ? 'admin_alerts' : null, { p_school: active?.school?.id });
-  // Primary schools have no school bus, so no Bus SOS section (decision 117).
+  // Primary schools have no school bus, so no Bus SOS section (decision 118).
   const noBus = useSchoolKind(active?.school?.id) === 'primary';
   return (
     <>

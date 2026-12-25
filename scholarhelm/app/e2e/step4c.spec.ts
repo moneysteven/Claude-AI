@@ -22,7 +22,9 @@ const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((
 
 async function dotColours(page: Page) {
   return page.evaluate(() => {
-    const dot = document.querySelector('[data-day="2026-12-25"] [data-dot]') as HTMLElement;
+    // 17 December (the concert): a day with a dot that is not today, so not the selected day,
+    // whose dot is drawn white on the green circle.
+    const dot = document.querySelector('[data-day="2026-12-17"] [data-dot]') as HTMLElement;
     let el: HTMLElement | null = dot.parentElement;
     let bg = 'rgba(0, 0, 0, 0)';
     while (el && /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) { bg = getComputedStyle(el).backgroundColor; el = el.parentElement; }
@@ -42,7 +44,7 @@ test.describe('step 4c calendar', () => {
       await signInAsStudent(page, 'DHS', 'DHS-0001');
       await getThrough(page);
       await page.goto('/calendar');
-      await expect(page.locator('[data-day="2026-12-25"] [data-dot]')).toBeVisible();
+      await expect(page.locator('[data-day="2026-12-17"] [data-dot]')).toBeVisible();
       const c = await dotColours(page);
       expect(c.dot).toBe(c.accent);
       // Green, not grey: more green than red or blue.

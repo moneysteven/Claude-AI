@@ -44,7 +44,9 @@ test.describe.serial('step 4b calendar', () => {
     await expect(page.locator('[data-day="2026-12-17"] [data-dot]')).toBeVisible();
     await expect(page.locator('[data-day="2026-12-15"] [data-dot]')).toHaveCount(0);
     await expect(page.locator('[data-day="2026-12-25"]')).toHaveAttribute('aria-label', /Friday 25 December 2026, 2 things/);
-    await page.locator('[data-day="2026-12-25"]').click();
+    // On 25 December itself the day is already open (it is today), so only tap it if it is not.
+    const xmas = page.locator('[data-day="2026-12-25"]');
+    if ((await xmas.getAttribute('aria-pressed')) !== 'true') await xmas.click();
     await expect(page.locator('[data-day-panel]')).toContainText('Christmas Day');
     await page.getByRole('button', { name: 'Next month' }).click();
     await expect(page.getByRole('heading', { name: 'January 2027', exact: true })).toBeVisible();
