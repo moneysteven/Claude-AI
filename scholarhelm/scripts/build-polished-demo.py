@@ -827,12 +827,23 @@ if "</script" in _js.lower() or "</style" in _css.lower():
 # (with no role the screen was forced back to "Who are you?"). Settings now opens before a role is picked.
 rep("v19 settings before a role", '    if (!S.role) S.tab = "role";', '    if (!S.role && S.tab !== "settings") S.tab = "role";')
 # The artifact host asks every page for a short description of itself after the <title>.
-rep("v20 search meta", "<title>ScholarHelm JA</title>", "<title>ScholarHelm JA</title>\n<meta name=\"claude:search\" content=\"An interactive demo of ScholarHelm JA, a school app for Jamaican parents, students, teachers and school admins. Pick who you are, sign in with a demo account, and try the timetable, grades, attendance, messages, calendar and a bus map. Frosted-glass cards over soft drifting colour, with Day and Night modes, in the style of an iPhone app. All names and records are invented demo data.\">")
+rep("v20 search meta", "<title>ScholarHelm JA</title>", "<title>ScholarHelm JA</title>\n<meta name=\"claude:search\" content=\"An interactive demo of ScholarHelm JA, a school app for Jamaican parents, students, teachers and school admins. Pick who you are, sign in with a demo account, and try the timetable, grades, attendance, messages, calendar and a bus map. Frosted-glass cards on a calm, flat background, with Day and Night modes, in the style of an iPhone app. All names and records are invented demo data.\">")
 rep("r5 parts JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
 rep("r5 parts CSS", "\n</style>\n\n<header", "\n" + _css + "</style>\n\n<header")
 
 # ---- V18 map (owner, 16 Dec): the map looks like a modern phone map (own file, parts last).
 exec(open(os.path.join(HERE, "demo-map18-patches.py"), encoding="utf-8").read())
+
+# ---- V23, Stage 2 of the owner's master prompt (25 December 2026): "clean, professional design".
+# One flat page (no drifting colour blobs behind the sign-in screens), one neutral style for every
+# parish badge, one accent. v23.css is the very last layer of the stylesheet, after the map's.
+rep("v23 no colour blobs", '<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>\n', "")
+rep("v23 neutral parish badges", "  const parishColor = (code) => PARISH_COLORS[PARISHES.findIndex((x) => x.code === code)];",
+    '  const parishColor = (code) => "var(--v23-badge)"; // V23: one neutral style for all 14 parishes (was PARISH_COLORS)')
+_v23_css = open(os.path.join(PARTS, "v23.css"), encoding="utf-8").read()
+if "</style" in _v23_css.lower():
+    fail("[v23 CSS] the part closes its own tag")
+rep("v23 CSS", "\n</style>\n\n<header", "\n" + _v23_css + "</style>\n\n<header")
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,

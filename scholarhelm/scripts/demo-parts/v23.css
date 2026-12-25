@@ -1,0 +1,149 @@
+/* ===================================================================
+   V23, Stage 2 of the owner's master prompt of 25 December 2026, "clean,
+   professional design": the same screens, logo, layout and sign-in flow,
+   with a calm finish. The last layer of the stylesheet.
+   - One flat, slightly warm page: #f5f5f3 by Day, #0f1412 by Night (the
+     V19 coloured light, its drift and grain are gone: v19.css). The
+     drifting colour blobs behind the sign-in screens are removed from the
+     page (build-polished-demo.py).
+   - Parish badges: one neutral style for all 14 parishes, soft grey with
+     ink text.
+   - One accent, the brand green (#0b6b4f by Day, #3ccf8e by Night): role
+     icons, round shortcuts on Home, icon chips, links, primary buttons,
+     the selected tab and focus rings. Small labels and big numbers are
+     neutral. Status colours keep their meaning only: green good or
+     present, orange late or warning, red absent or urgent.
+   - No decorative gradients, glows or sheens: the hero card is one flat
+     dark colour, the tab bar loses its white sheen, stat tiles are plain
+     glass cards. The map keeps its own colours (routes, zones, pins).
+   =================================================================== */
+:root {
+  --v23-page: #f5f5f3;
+  --v23-on-accent: #ffffff;
+  --v23-accent-pill: #d3e8de;
+  --v23-badge: #e7e7e4;
+  --v23-badge-ink: #14161a;
+  --v23-hero-label: #c2c6cb;
+  --v23-hero-rim: rgba(255, 255, 255, .1);
+  --v23-dash: rgba(20, 22, 26, .28);
+  --v23-field-edge: #858a91;
+  --v23-label2: #5f6670;
+  --v23-badge-red: #d70015;
+  --v23-quiet: #4d545d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --v23-page: #0f1412;
+    --v23-on-accent: #0c1a13;
+    --v23-accent-pill: #18392a;
+    --v23-badge: #272c2a;
+    --v23-badge-ink: #f2efe8;
+    --v23-dash: rgba(255, 255, 255, .28);
+    --v23-field-edge: #6b7278;
+    --v23-label2: #9a9fa6;
+    --v23-quiet: #9a9fa6;
+  }
+}
+:root[data-theme="dark"] {
+  --v23-page: #0f1412;
+  --v23-on-accent: #0c1a13;
+  --v23-accent-pill: #18392a;
+  --v23-badge: #272c2a;
+  --v23-badge-ink: #f2efe8;
+  --v23-dash: rgba(255, 255, 255, .28);
+  --v23-field-edge: #6b7278;
+  --v23-label2: #9a9fa6;
+  --v23-quiet: #9a9fa6;
+}
+
+/* ---------- 1. One flat page (the older page tokens all point at it) ---------- */
+:root {
+  --v19-canvas: var(--v23-page) !important;
+  --v16-canvas: var(--v23-page) !important;
+  --v14-page: var(--v23-page) !important;
+  --v17-wash-header: var(--v23-page) !important;
+}
+body.auth-screen { background: transparent !important; }
+.aurora { display: none !important; }
+
+/* ---------- 2. Parish badges: one neutral style ---------- */
+.parish-badge { background: var(--v23-badge) !important; color: var(--v23-badge-ink) !important; }
+
+/* ---------- 3. One accent: icons and shortcuts ---------- */
+/* The area hues of V16 and V17 are retired: every area reads as the accent or neutral. */
+* {
+  --v16-ink: var(--v16-text-secondary) !important;
+  --v16-tint: var(--v23-accent-pill) !important;
+  --v17-chip: var(--v23-accent-pill) !important;
+  --v17-solid: var(--v16-accent) !important;
+  --v17-wash: var(--v19-glass) !important;
+}
+/* "Who are you?": every role icon is the accent with a white (Day) or ink (Night) glyph. */
+.role-card[data-role] .role-ico { background: var(--v16-accent) !important; }
+.role-card[data-role] .role-ico, .role-card[data-role] .role-ico svg { color: var(--v23-on-accent) !important; }
+/* Round shortcuts on Home. */
+.v13-qc { background: var(--v16-accent) !important; color: var(--v23-on-accent) !important; }
+/* Icon chips and child initials: the accent on its pale pill. */
+.v13-tic, .v13-kav { background: var(--v23-accent-pill) !important; color: var(--v16-accent) !important; }
+.v13-les.now .v13-tic, .v13-les.done .v13-tic { background: var(--v23-accent-pill) !important; }
+/* The picked school's initials on the welcome screen. */
+.lv-crest { background: var(--v23-accent-pill) !important; color: var(--v16-accent) !important; }
+/* Small uppercase labels are neutral grey, not an area hue. */
+.group-head .group-title { color: var(--v23-quiet) !important; }
+/* Summary cards on Home: plain glass, no area wash. */
+.v13-kid, .v13-mini[data-tool="merits"] { background: var(--v19-glass) !important; }
+/* Grades: green good, neutral middle, orange and red for concern (no blue or teal). */
+.g-A, .g-B { --sc: var(--green) !important; }
+.g-C { --sc: var(--v16-text-secondary) !important; }
+.g-D { --sc: var(--orange) !important; }
+.g-E, .g-F { --sc: var(--red) !important; }
+
+/* ---------- 4. Links are the accent ---------- */
+.link-btn, .auth a:not(.btn), .footnote a { color: var(--v16-accent) !important; }
+
+/* ---------- 5. No decorative gradients, glows or sheens ---------- */
+/* The hero: one flat dark colour with a neutral hairline; its label is neutral, not gold. */
+:root {
+  --v14-gold: var(--v16-text-secondary) !important;
+  --v14-gold-hero: var(--v23-hero-label) !important;
+  --v14-gold-soft: var(--v23-hero-rim) !important;
+}
+.v13-hero { background: var(--v14-hero) !important; }
+.v13-hero::after { content: none !important; background: none !important; }
+.v13-empty { border-color: var(--v23-dash) !important; }
+/* The tab bar keeps its subtle frost, without the white sheen along its rim. */
+#tabbar::before { content: none !important; background: none !important; }
+/* The student ID card: no white glow in its corner. */
+.idcard::after { content: none !important; background: none !important; }
+/* Stat tiles: plain glass cards (the small icon keeps its status colour). */
+#view .stats .stat { background: var(--v19-glass) !important; box-shadow: var(--v19-glass-shadow) !important; border: 1px solid var(--v19-glass-edge); }
+/* The welcome screen shows the real logo as it is: nothing behind or around it. */
+.app-icon.brand { background-color: transparent !important; }
+
+/* ---------- 6. Contrast (measured on the flat page, Day and Night) ---------- */
+/* Grey text: 4.5:1 or better on the page and on cards (Night was 3.7:1 on cards, 4.1:1 on the page). */
+:root { --label2: var(--v23-label2) !important; }
+.gb-release .sub, .fee-sum span { color: var(--label2) !important; }
+/* The primary-school greeting's date and line under it were faded to 75%: full strength now. */
+.home-hero :is(.hh-date, .hh-sub) { opacity: 1 !important; }
+/* Status colours as text: a step deeper by Day so the words read at 4.5:1 or better (they still mean only status). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --green: #0a7d52 !important; --orange: #b45309 !important; --red: #c41f52 !important; --orange-ink: #9a4a07 !important; --green-ink: #17692f !important; }
+}
+:root[data-theme="light"] { --green: #0a7d52 !important; --orange: #b45309 !important; --red: #c41f52 !important; --orange-ink: #9a4a07 !important; --green-ink: #17692f !important; }
+/* Count badges: white on a deeper red (5.4:1), Day and Night. */
+:is(.badge, .tile-badge), body.v13-on #tabbar .tab span.badge { background: var(--v23-badge-red) !important; color: #ffffff !important; }
+/* The settings avatar: the accent on its pale pill (white on the Night ink was 1.2:1). */
+.set-av { background: var(--v23-accent-pill) !important; color: var(--v16-accent) !important; }
+/* The bars stay frosted but nearly solid, so their labels read over any card scrolling beneath. */
+#navbar, #tabbar { background: color-mix(in srgb, var(--v19-canvas) 90%, transparent) !important; }
+/* Tab names that are not selected: a step deeper by Day (7:1 on the bar). */
+:root { --v13-tabi: var(--v23-quiet) !important; }
+:root { --v16-bar: color-mix(in srgb, var(--v23-page) 90%, transparent) !important; }
+/* Text boxes, lists to choose from and text areas: a visible edge, 3:1 or better against the card or page. */
+:is(#view, .sso-sheet, #panel) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"], [type="color"]), select, textarea) {
+  border: 1px solid var(--v23-field-edge) !important;
+}
+/* The ring beside "Your homework": a little larger, so its percentage sits inside the ring and never on its stroke. */
+.tool-ring .ring { width: 48px; height: 48px; }
+.tool-ring b { font-size: 12px; }

@@ -668,3 +668,214 @@ How I read it:
 - Every function in the owner's spec files and the real app should work in the preview the way it will in the live app.
 
 Done and not done, function by function: `DEMO-COVERAGE.md`. Changes: `CHANGES-2026-12-25.md`.
+
+## Friday 25 December 2026: the master prompt for the App Store and Google Play, Stage 1 answers and Stage 2
+The owner sent a new master prompt, `scholarhelm-master-prompt-dec25.txt`, with the words "MAKE NO MISTAKE". It works in stages (0 to 9) and asks for a stop after each one. The full text, word for word, is at the end of this section.
+
+Owner's answers to the two Stage 1 questions, exactly:
+
+"1. Keep Bus Driver and Gate Security hidden on "Who are you?" for launch.
+2. Keep "Ideas not in the app yet" hidden for launch.
+3. Keep my real logo on the welcome screen, and make sure the other helper finishes cleanly before you edit so nothing clashes. Go ahead with Stage 2."
+
+How I read it:
+- Bus Driver and Gate Security stay hidden on "Who are you?" in the preview and in the real app (decision 123).
+- The preview-only tools stay behind the one Settings row "Ideas not in the app yet"; none of them is in the real app (decision 124).
+- The welcome screen keeps the real ScholarHelm JA logo picture as it is, with nothing painted behind it (decision 125).
+- "The other helper finishes cleanly": before any edit I checked that no other session was still changing the repository (no uncommitted changes, no running test or build) and started from the last pushed commit.
+- Stage 2 only ("Clean, professional design"). Stage 3 and later wait for the owner to say "next".
+- Stage 2 replaces the V19 moving colour light the owner asked for on 16 December (decisions 103 to 107 and the demo's V19 layer): the page is now one flat colour. The frosted cards, the glass tab bar and the V20 open-and-close motion stay.
+- As always, every change goes into the real app as well as the preview (decision 109).
+
+Done: `CHANGES-2026-12-25-stage2.md`; decisions 123 to 133 in `OWNER-DECISIONS.md`; pictures in `design/v23/`.
+
+The master prompt, word for word:
+
+```text
+SCHOLARHELM JA - MASTER PROMPT (25 DECEMBER 2026)
+Make the attached ScholarHelm JA app launch-ready for the Apple App Store and Google Play.
+
+HOW TO USE THIS PROMPT
+- Attach the ScholarHelm JA file (the single 11 MB .html file titled "ScholarHelm JA") together with this prompt.
+- Work through the stages in order. At the end of each stage, stop, list what you changed and what you tested, and wait for me to say "next" before starting the next stage. Do not skip stages and do not half-build a stage.
+- If you cannot finish a stage in one reply, stop at a clean point, say exactly where you stopped, and continue from there in the next reply.
+
+======================================================================
+STAGE 0 - READ THIS FIRST: WHAT THE FILE IS, AND THE RULES
+======================================================================
+
+WHAT THE FILE IS
+The attached file is a single-file web app (plain HTML, CSS and vanilla JavaScript, no framework, no build step). It is the ScholarHelm JA preview, latest version (its code has sections marked V20, V21 dated 25 December 2026 and V22). It is NOT an Expo, React Native or Capacitor project yet. Everything lives in one file:
+- one main <style> block (about 405 KB of CSS) holding the design tokens;
+- one early <script> (the bundled QR-code library "qrcode-generator 1.4.4");
+- six embedded JSON data blocks:
+  - <script type="application/json" id="d-SCHOOL_DIRECTORY">  - 346 schools from OpenStreetMap (name, parish, type, lat, lng);
+  - <script type="application/json" id="d-JM_GEO">            - Jamaica coastline and the 14 parish borders (geoBoundaries, CC BY 4.0);
+  - <script type="application/json" id="d-NE_HIGHWAYS">       - main highways (Natural Earth, public domain);
+  - <script type="application/json" id="d-OSM_ROADS">         - every road in all 14 parishes from OpenStreetMap;
+  - <script type="application/json" id="d-STREET_LABELS">     - street names with positions;
+  - <script type="application/json" id="d-ROAD_ROUTES">       - bus route shapes along real roads;
+- one main <script> (about 14,400 lines) holding all app logic and demo data.
+The page body is only: <header>, <div class="aurora">, <main id="view" class="view">, <nav class="tabbar" id="tabbar">, <div class="banners" id="banners">. Every screen is drawn by JavaScript into #view.
+
+Key names in the code you will work with (use these exact names, do not invent new files or paths):
+PARISHES, PARISH_ISO, SCHOOLS, SCHOOL_DIRECTORY, EXTRA_SCHOOLS, MOE_WML, WML_CONFIRMED, CONFIRMED, HOME ("dhs"), PRIM_SCHOOL ("dps"), "DWH", schoolById(), lvApply(), lvLL(), lvBuildRoutes(), lvRoutesFor(), lvSetMain(), buses, ROAD_ROUTES, makeMap(), map18Prep(), JM_GEO, OSM_ROADS, ROLES, tabsFor(), views, securityHtml(), devicesHtml(), reverify(), idleLimit(), AU_PW, auHash(), auPwOk(), auSession(), auTotp(), auTotpOk(), auAfterPassword(), bioName(), navigator.credentials (passkeys), V22_IDEAS, myDataExport().
+
+RULES YOU MUST FOLLOW (these are my decisions; do not change them)
+1. Free tools only. No Higgsfield, no paid map services, no paid APIs, no paid Supabase plan. Do not sign up for, buy or register anything.
+2. No real student data until a Jamaican attorney has reviewed the app. Use only the invented demo data already in the file, and keep the visible "Demo data - not real" label.
+3. Keep my app's identity: the ScholarHelm JA name, the logo, the screen layout, the navigation and the sign-in flow stay. Improve the finish and fix functions; do not replace the app with a different design.
+4. Design must be simple, professional, clean and excellent. No "AI slop": no multi-colour gradient backgrounds, no rainbow badges, no glowing blobs.
+5. Map privacy (my decision of 10 December): a parent sees only their own child's school or schools on the map; a student sees only their own school; staff, drivers and gate officers see only their own school. Never show all schools at once.
+6. Everything must correspond: parish -> school -> the school's real position on the Jamaica map -> that school's bus routes -> attendance -> teacher reports -> what the parent sees.
+7. Sign-in and security (my decisions of 15 December):
+   - People stay signed in on a device until they tap Sign Out. No inactivity sign-out, no time-boxed sessions.
+   - The authenticator code is asked only on the first sign-in on a new device.
+   - Face ID or fingerprint unlock uses the phone's passkeys, falling back to the phone's passcode.
+   - Settings has "Devices signed in" and "Sign out of all devices".
+   - Authenticator app (TOTP, e.g. Google Authenticator) is required for staff and admins, optional for parents.
+   - Password reset by email through Supabase Auth with Resend SMTP (free).
+   - Cloudflare Turnstile robot check (free) on sign-in, sign-up and password reset.
+   - Lockout after 5 wrong passwords in 15 minutes, built in the app; an admin can unlock the account.
+8. Never invent facts, school coordinates, registration numbers or legal claims. Anything unknown is written as [Owner to fill in: ...].
+9. ScholarHelm is meant to be a real native app on phones, not only a web page. Keep the web app as the single source, and prepare a native wrapper (Stage 8).
+
+======================================================================
+STAGE 1 - AUDIT AND CONFIRM (change nothing yet)
+======================================================================
+Open the attached file and confirm or correct each finding below. Reply with a numbered list: "confirmed", "not found", or "different: ...". Do not edit the file in this stage.
+
+Already found by inspection (25 December 2026):
+A. Stack: single-file HTML/CSS/JS preview. No package.json, no native project, no app icons for stores, no splash screen, no bundle ID.
+B. Roles: Parent, Student, Teacher, Bus Driver, School Admin, Gate Security, plus primary-school versions (pparent, pteacher, padmin). The "Who are you?" screen hides Bus Driver and Gate Security with this CSS rule: .role-card[data-role="driver"], .role-card[data-role="security"] { display: none !important; }. The Test Accounts sheet only offers parent, student, teacher and admin.
+C. Schools: after the lists are merged, 1,328 schools are visible across all 14 parishes (St. Andrew 216, St. Catherine 171, Clarendon 126, St. James 110, St. Elizabeth 103, St. Ann 101, Manchester 92, Westmoreland 81, St. Mary 70, St. Thomas 62, Portland 56, Kingston 51, Hanover 46, Trelawny 43). Sources: OpenStreetMap directory (346), Ministry of Education Westmoreland list (MOE_WML), EXTRA_SCHOOLS (52), WML_CONFIRMED and CONFIRMED.
+D. Coordinates: 1,325 of the visible schools have lat/lng. Two Westmoreland primaries have no pin: "Cairn Curran Primary" and "Chantilly Primary". 136 schools are marked approximate (approx: true). Some names are messy, e.g. "port Antonio infant", "Pre-School", "time and patience basic school". 24 entries have type "unknown" (institutes, special schools, a school of architecture).
+E. Map: a real map of Jamaica drawn on a <canvas> from the bundled coastline, parish borders and OpenStreetMap roads (makeMap(), map18Prep()). It is not Google Maps, Leaflet or map tiles, it works offline, and it costs nothing. Tested: choosing Westmoreland -> High school -> Little London High shows Little London High at its real position (18.25863, -78.21751) with its streets and route. Only the child's own school is drawn (the code that would draw other schools is disabled).
+F. School slots: the demo people belong to three slot schools, HOME "dhs", PRIM_SCHOOL "dps" and "DWH". lvApply() copies the picked real school's name, parish and position into the slot, and lvBuildRoutes() builds bus routes along real roads into that school. Tested: both Little London High routes end at the school's coordinates.
+G. Bus stop names are generated and can read badly, e.g. "Little London square", "Little London (3)", "No.51b, 2C, St. Pauls, Little London".
+H. Student ID numbers do not follow the picked school: with Little London High (Westmoreland) picked, the demo students still have IDs starting "STA-001-26-..." (St. Andrew). The school code shown at sign-in is correct ("LLH-WML").
+I. Parent home lists a child "Tia, Grade 9, Not on the app yet", but the Bus tab shows "Bus 9 - Tia", and the Attendance tab shows Tia Williams 9A with attendance. These disagree.
+J. Sign-in is simulated on the phone only (localStorage). There is no server. Passwords are kept with a weak non-cryptographic hash: auHash() is a djb2-style hash. Every test account uses one password written in the code: AU_PW = "ScholarHelm-2027-JA".
+K. Already working in the preview: email + password sign-in, Show/Hide, Caps Lock warning, "Shared computer, don't save", lock after 5 wrong tries for 15 minutes, admin "Locked accounts" with "Remove the Lock", forgot password by emailed link (a "Test Inbox" stands in for real email; link works once for 15 minutes), set-up codes, real TOTP authenticator with QR code and 10 backup codes, stay signed in until Sign Out, "Devices signed in", Face ID / fingerprint via passkeys (simulated in the preview), re-check before counselling and child-protection records.
+L. Missing for launch: Cloudflare Turnstile (not in the code), real reset emails (Resend), a real backend (Supabase), push notifications, in-app account deletion (there is "Ask to delete my information" and myDataExport(), but no delete-account action), a hosted privacy policy page.
+M. Design: the page background is a multi-colour wash. html::before paints four radial glows: --v19-glow-green rgba(38,140,92,.49), --v19-glow-gold rgba(232,172,60,.58), --v19-glow-teal rgba(40,136,150,.40), --v19-glow-clay rgba(204,112,72,.34) over --v19-canvas #ece6db, slowly drifting (v19-drift, 70s). .aurora adds three more drifting colour blobs on sign-in screens (blue tint, purple #af52de, orange #ff9f0a). Parish badges each have a different colour (PARISH_COLORS, 14 colours). Role icons and home shortcut circles use different colours (orange, teal, dark, gold).
+N. V22 moved many tools into Settings > "Ideas not in the app yet" (Assistant, Brain Break games, Past papers, Front gate for admins, Billing, Transport and others), labelled "the real app does not have them".
+
+Then ask me nothing except these two questions at the end of Stage 1:
+1. Should Bus Driver and Gate Security be shown again on "Who are you?" (I asked for a digital gate system before), or stay hidden?
+2. Should the tools under "Ideas not in the app yet" stay hidden for launch?
+
+======================================================================
+STAGE 2 - CLEAN, PROFESSIONAL DESIGN (keep layout, logo and flow)
+======================================================================
+Goal: the same screens, logo, layout and sign-in flow, with a calm, premium finish. Remove the multi-colour backgrounds.
+
+Keep these existing tokens and patterns (they already look like a well-made phone app):
+- Type: --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; rounded numerals with --font-round; --mono for codes. Large titles 34px bold, section titles 22px, body 17px, footnotes 13px. Letter-spacing -0.01em.
+- Neutrals now used by the later design layers: ink #0f1419, secondary text #536471, tertiary #8b98a5, lines #eff3f4, grouped background #f7f9f9; dark mode ink #e7e9ea.
+- Brand green already in the file: --v13-accent #0b6b4f (dark mode #3ccf8e). Use this ONE accent for primary buttons, selected tabs, links and focus rings. Status colours only for meaning: green = present/good, orange = late/warning, red = absent/urgent.
+- Cards: inset grouped lists, .card radius 12px (later layers use --r-card 20px on large cards), rows min-height 48px, 0.5px separators var(--sep), pressed rows turn grey (var(--press) #d1d1d6, dark #3a3a3c) with no shrinking.
+- Glass only where it helps: the floating tab bar (.tabbar, backdrop-filter saturate(180%) blur(24px), radius 999px) and the scrolled top bar. Keep it subtle.
+- Motion tokens already in the file: --ease: cubic-bezier(0.32, 0.72, 0, 1); --spring: cubic-bezier(0.34, 1.36, 0.64, 1). Durations mostly 0.15s to 0.5s. Tab thumb slides with 0.5s var(--spring). Entrances: fadeUp, rise, rowIn, pop.
+
+Changes:
+1. Replace the multi-colour page background (html::before glows) with one flat, slightly warm neutral: light #f5f5f3, dark #0f1412. Remove the v19-drift animation.
+2. Remove the .aurora drifting colour blobs on the sign-in and welcome screens. Use the same flat background.
+3. Parish badges: one neutral style for all 14 parishes (soft grey fill, ink text), not 14 colours.
+4. Role icons and home shortcut circles: one accent (the brand green) or neutral, not a different colour per item. Keep each icon's meaning.
+5. The app icon on the welcome screen: no blue-to-purple gradient behind it; show the real ScholarHelm JA logo as it is.
+6. Keep Day and Night modes and Automatic. Check contrast: body text at least 4.5:1, large text and control borders at least 3:1.
+7. Do not add decorative gradients, glows, particles or 3D effects.
+
+======================================================================
+STAGE 3 - MOTION AND MICRO-INTERACTIONS
+======================================================================
+Make motion feel smooth and expensive, never busy. Use the motion rules below on every screen:
+1. Nothing snaps. Every appearance, hover, press and state change eases. Use only the two curves: --ease cubic-bezier(0.32, 0.72, 0, 1) for movement and fades, --spring cubic-bezier(0.34, 1.36, 0.64, 1) for small pops (tab thumb, checkmarks, badges).
+2. Screen changes: the new screen fades and rises 8-10px over about 0.3s with --ease; going back reverses it. Keep the current "screens open from what you tapped, and close back into it" behaviour (V20).
+3. Lists and cards on first open: children arrive in order with 40-60ms stagger, max 6 items staggered. After the entrance finishes, remove the stagger delays so later taps are not delayed.
+4. Press feedback: rows highlight grey while pressed; buttons scale to 0.97 over 0.12s and return with --spring.
+5. Numbers (attendance %, marks): count up once over about 0.6s when first shown. Rings and progress bars draw once.
+6. Sheets slide up from the bottom with --ease and the dim fades in; swipe down to close.
+7. Animate only transform and opacity.
+8. Bottom sheets, banners and the tab bar must respect the phone's safe areas.
+9. Reduced motion: when the phone asks for reduced motion, or Settings > Reduce Motion is on, show final states at once, stop looping animations, and keep layout positions correct. React live if the setting changes.
+10. Pause looping animations when the app is in the background.
+
+======================================================================
+STAGE 4 - PARISH, SCHOOL AND THE REAL JAMAICA MAP
+======================================================================
+1. Keep the bundled real Jamaica map (canvas drawn from d-JM_GEO coastline and parish borders, d-OSM_ROADS roads, d-STREET_LABELS names). It is free, works offline and needs no Google Maps billing. Do not add Google Maps.
+2. If you add a tile map instead, use only free options: MapLibre GL JS (open source) with OpenFreeMap tiles, or Leaflet with OpenStreetMap tiles, always showing "© OpenStreetMap contributors". Keep the offline drawn map as the fallback when there is no signal. Ask me before switching.
+3. Flow: "Find your school" -> parish -> Primary or High school -> school. The chosen school becomes the school everywhere: header, home, attendance, reports, messages, bus.
+4. Map: when a parent, student or staff member opens the map, it opens centred on their own school's real coordinates, at street zoom, with that school's name. Pinch to zoom out shows the parish and then the island. Only that school is shown (rule 5 in Stage 0). A parent with children at two schools can switch between those two schools only.
+5. Parish selection must match: the school list for a parish shows only schools whose parish is that parish (Kingston and St. Andrew together only where the data already treats them as the Corporate Area). Choosing a parish never shows a school from another parish.
+6. Coordinates clean-up, without inventing positions:
+   - List the schools with no pin (Cairn Curran Primary, Chantilly Primary) and show them in the list without a map pin, marked "Location not confirmed". Do not guess a position.
+   - Mark approximate pins (approx: true) as "Approximate location" on the map.
+   - Fix capitalisation and spelling of messy names only when the correct name is clear; otherwise list them for me.
+   - Hide entries with type "unknown" that are not schools (for example "Caribbean School Of Architecture", "Institute of Management Science") from parent and student school pickers, and list them for me.
+7. Keep the map credits: "Roads © OpenStreetMap", "Borders: geoBoundaries (CC BY 4.0)", "School list and locations © OpenStreetMap contributors and the Ministry of Education school list."
+
+======================================================================
+STAGE 5 - BUS ROUTES
+======================================================================
+1. Bus routes belong to one school. Every route shown to a parent, student or driver must be a route of that person's school, in that school's parish, ending at that school's coordinates.
+2. Keep lvBuildRoutes(), which routes along real roads into the school. Make sure routes never jump across water or cut through blocks; if a generated route does, rebuild it from the road graph.
+3. Stop names must be readable: use the road or place name and the district, e.g. "Little London Main Road, Little London". Remove generated names like "Little London square", "Little London (3)" and address fragments like "No.51b, 2C, St. Pauls, Little London". If no good name exists, use "Stop 1", "Stop 2" and so on.
+4. Driver: Start run, tick students on and off, report delay, end run. Parents of children on that bus see the bus move along the route and get the on-board, off-board and arrived alerts. In the preview the bus may still move by itself, clearly labelled as demo.
+5. A child with no bus sees no Bus tab and no bus information.
+
+======================================================================
+STAGE 6 - ATTENDANCE, REPORTS, MESSAGES AND NOTIFICATIONS MUST AGREE
+======================================================================
+1. One source of truth: a teacher's register (present, late, absent) updates the student's attendance, the parent's Attendance tab and home card, the admin's attendance figures and early warnings. Check the numbers match on every screen for the same child and day.
+2. Teacher marks, SBAs and term reports: when a teacher releases a report, the parent and (high school) student see the same marks. Unreleased reports stay hidden.
+3. Absence notes: a parent sends a note, the form teacher approves or declines, and the attendance record and the parent's view update.
+4. Fix finding I: a child marked "Not on the app yet" must not show a bus or attendance. Either link Tia properly to her school record or remove her bus and attendance entries. Make the rule general for any child.
+5. Fix finding H: student ID numbers must start with the picked school's parish code and school number (for Little London High, WML), keeping the Luhn check digit valid. Update every place an ID is shown or used to sign in.
+6. Messages: a parent message reaches the right teacher; teacher messages reach the right parents; admin notices reach the chosen audience. Unread counts match the lists.
+7. Notifications: in-app banners and the Notifications list show the same events. Real push notifications come in Stage 7 with the backend; until then label them as demo.
+8. Primary schools: no student sign-in; parents and class teachers use the app. High schools: students sign in. Keep this rule.
+9. Go through every button, tab, link and form in every role. Each must do what it says, show a clear empty state, or be removed. No dead buttons, no "Coming later" on main screens, no crashes.
+
+======================================================================
+STAGE 7 - SIGN-IN, SECURITY AND BACKEND
+======================================================================
+Keep the current sign-in screens and flow. Make them real and safe:
+1. Backend: Supabase free plan for accounts and data. Each school's data is separated (row-level security so a user only reads their own school's records, and parents only their own children). Put the Supabase URL and public anon key in config; never put secret keys in the app.
+2. Passwords: handled only by Supabase Auth. Remove the weak auHash() password storage and the shared AU_PW from any build meant for the stores. Test accounts for store review are created in Supabase and given to the reviewer in the review notes, not shown inside the app.
+3. Stay signed in: keep the session on the device until the person taps Sign Out. No inactivity sign-out.
+4. New device: ask for the authenticator code (staff/admin always; parents only if they turned it on) only the first time on a new device. Then the device is remembered.
+5. Face ID / fingerprint: after first sign-in, offer to lock the app with the phone's Face ID or fingerprint (passkeys / device biometrics), falling back to the phone's passcode. Label it correctly per phone (bioName()).
+6. Settings > Security: "Devices signed in" list and "Sign out of all devices". Password reset signs out other devices.
+7. Authenticator app: TOTP set-up with QR code, set-up key and backup codes. Required for staff and admins, optional for parents.
+8. Password reset: Supabase Auth reset email sent through Resend SMTP (free). Replace the "Test Inbox" in store builds.
+9. Cloudflare Turnstile on sign-in, account set-up and password reset.
+10. Lockout: 5 wrong passwords within 15 minutes locks the account; admin sees it under People and accounts > Locked accounts and taps "Remove the Lock".
+11. Gate Security: school business must not live on guards' personal phones; gate officers use the school's gate device and see only gate information for their own school.
+12. Privacy: keep the privacy notice and consent screens. Add "Delete my account" in Settings (needed by the stores), which sends a deletion request and signs the person out. Data export stays.
+13. Until the attorney review is done, the backend holds invented demo data only.
+
+======================================================================
+STAGE 8 - APP STORE AND GOOGLE PLAY READINESS
+======================================================================
+1. Wrap the finished web app as a native app with Capacitor (free, open source). Create the native projects, set the app name "ScholarHelm JA" and bundle ID [Owner to fill in: e.g. com.stevenscalesolutions.scholarhelmja].
+2. Icons: iOS 1024x1024 app icon and Android adaptive icon, made from the ScholarHelm JA logo. Splash screen: logo on the flat background (#f5f5f3 light, #0f1412 dark).
+3. Permissions: ask only for what is used, each with a clear reason text: location (bus driver sharing the bus position during a run; optional "find my parish"), camera (only if a feature uses it), notifications, Face ID. No permission prompts on first launch without explanation.
+4. iOS builds need a Mac with Xcode, or a cloud build service. Android builds an .aab for Google Play. Give exact commands.
+5. Store listings: app description, keywords, screenshots for required phone sizes, support URL, privacy policy URL (a public web page, e.g. on stevenscalesolutions.com) [Owner to fill in: URL].
+6. Apple privacy details and Google Play Data safety form: list what the app collects (account email, student records, attendance, bus location) truthfully.
+7. Review notes: demo sign-in details for each role, and a note that all data is invented.
+8. Test on a real iPhone and a real Android phone: first launch, parish -> school, every role, map, bus, attendance, sign-out, Face ID, offline.
+9. No crashes, no placeholder text, no broken images, no dead buttons.
+
+======================================================================
+STAGE 9 - FINAL REPORT
+======================================================================
+Give me:
+1. A list of every change, by stage.
+2. A test table: each role, each main screen, pass or fail.
+3. The parish -> school -> map -> bus -> attendance -> parent view check for at least three schools in three different parishes (for example Little London High in Westmoreland, a Kingston school and a St. Ann school).
+4. What is still needed from me: Apple Developer and Google Play accounts, Supabase, Resend, Cloudflare Turnstile keys, privacy policy URL, attorney review.
+```

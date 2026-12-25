@@ -49,12 +49,13 @@ describe('areaOf (V16 colour layer)', () => {
     }
   });
 
+  // Stage 2 (master prompt, 25 December 2026): one flat, slightly warm neutral page, Day #f5f5f3 and Night #0f1412.
   it('the canvas is never pure black or pure white', () => {
     const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf8');
     const pages = [...css.matchAll(/--color-page: (#[0-9a-f]{6});/g)].map((m) => m[1]);
     // Day and Night; high contrast is the one place a pure white page is allowed.
     const [day, , night] = pages;
-    expect(day).toBe('#f4f2ee');
-    expect(night).toBe('#0e100f');
+    expect(day).toBe('#f5f5f3');
+    expect(night).toBe('#0f1412');
   });
 });

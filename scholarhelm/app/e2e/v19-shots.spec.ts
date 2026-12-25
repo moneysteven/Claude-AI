@@ -5,6 +5,10 @@
 // device scale 2, Day and Night. Runs only with V19_SHOTS=1 (otherwise
 // skipped). Fake demo accounts only; nothing is changed.
 //
+// 25 December 2026: Stage 2 of the owner's master prompt removed the V19 light (the page is
+// flat now); e2e/v23-shots.spec.ts is the current picture and contrast check. This one still
+// runs, and text is measured only where a scrolling or clipping box lets it show.
+//
 // The contrast check looks at what is really painted: every line of text on
 // the screen is measured against the pixels behind it (the light, the grain,
 // the glass), with the drifting light stopped at eight points of its path,
@@ -67,8 +71,16 @@ async function textRuns(page: Page): Promise<Run[]> {
       range.selectNodeContents(n);
       for (const rc of range.getClientRects()) {
         const inBar = el.closest('.sh-topbar,.sh-tabbar');
-        const x0 = Math.max(0, rc.left); const y0 = Math.max(inBar ? 0 : top, rc.top);
-        const x1 = Math.min(vw, rc.right); const y1 = Math.min(inBar ? innerHeight : vh, rc.bottom);
+        let x0 = Math.max(0, rc.left); let y0 = Math.max(inBar ? 0 : top, rc.top);
+        let x1 = Math.min(vw, rc.right); let y1 = Math.min(inBar ? innerHeight : vh, rc.bottom);
+        // Only the part a scrolling or clipping box lets show (a row that scrolls sideways, hidden screen-reader text).
+        for (let c: Element | null = el; c && c !== document.body; c = c.parentElement) {
+          const s = getComputedStyle(c);
+          if (s.overflowX !== 'visible' || s.overflowY !== 'visible') {
+            const b = c.getBoundingClientRect();
+            x0 = Math.max(x0, b.left); y0 = Math.max(y0, b.top); x1 = Math.min(x1, b.right); y1 = Math.min(y1, b.bottom);
+          }
+        }
         if (x1 - x0 < 3 || y1 - y0 < 6) continue;
         const hit = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
         if (!hit || !(hit === el || el.contains(hit) || hit.contains(el))) continue;
