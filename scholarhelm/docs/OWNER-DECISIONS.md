@@ -200,6 +200,19 @@ The owner approved V20 in the demo and said "Add to real app", then "EVERYTHING 
 | 108 | The route line and bus on the real map | Not added. The real Bus tab is "map only for now" (owner, 14 December) and decision 48 keeps the live bus off until the buses have GPS trackers, so there is no route or bus position to draw. The demo keeps them as a picture of what is coming. | Claude default, 23 Dec | Say "show the routes on the real map" (needs the route stops opened to families) or "trackers are in". |
 | 109 | **Standing rule: the real app and the demo together** | Every change the owner asks for goes into the real app as well as the demo, in the same round, unless the owner says it is for the demo only. Anything that cannot go into the real app yet is written down with the reason. | Owner, 23 Dec ("EVERYTHING IM DOING YOU ADD TO THE APP") | Tell Claude. |
 
+## N. The preview at the school you pick (Friday 25 December 2026)
+
+The owner asked for the preview to "function as if the app is live" at the school the student picked, with the bus mapped in that school's parish. Details: `CHANGES-2026-12-25.md`; checklist: `DEMO-COVERAGE.md`; pictures: `design/v21-live/`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 110 | The preview opens on "Find your school"; every role then uses that real school | The internal school records take the real school's name, crest initials, parish, address and level. The other school of the same level is the nearest one in that parish. Invented people belong to the picked school. This replaces the earlier rule that real schools carry no invented people, for the preview only | Owner, 25 Dec | Tell Claude. |
+| 111 | The live bus in the preview | Routes are built from the bundled OpenStreetMap roads inside the school's parish and end at the school. The moving bus, My zone and the zone alert are on in the preview. This overrides "map only until GPS" for the preview only; the real app stays map only (decision 108) | Owner, 25 Dec | Tell Claude. |
+| 112 | Sign-in in the preview matches the real app | Email or school code + student number, a password (15+ characters), a Test Inbox for links, set-up codes and an authenticator for staff. Every test account uses the password ScholarHelm-2027-JA. No automatic sign-out | Claude, from the audit, 25 Dec | Tell Claude. |
+| 113 | Privacy notice in the preview | Shown as a "Before you start" card on Home until read, rather than blocking the app as the real app does, so testers can move between accounts | Claude default, 25 Dec | Tell Claude to block the preview as the real app does. |
+| 114 | Tabs in the preview | Kept as they are for now (they differ from the real app's); the real app's screens are reached from Overview, Home and Settings. Changing the tab bars is next | Claude default, 25 Dec | Tell Claude. |
+| 115 | The real app | No change: it already uses the person's own school and opens the map there | Claude, 25 Dec | – |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.

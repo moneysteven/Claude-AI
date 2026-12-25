@@ -500,16 +500,16 @@ APP_JS = r'''
     const code = (t) => `<code>${esc(t)}</code>`;
     const rows = [
       // v10: one tap, no PINs or passwords shown (Part 4, A2).
-      ["parent", "Parent", par ? `${par.name}, Demo High School` : "", "Two children at Demo High: Shanique (11B) and Jaden (7A)."],
-      ["parent2", "Parent (Demo Westmoreland High)", par2 ? par2.name : "", "Two children: Daniel (11B) and Danielle (9A)."],
-      ["student", "Student", tj ? `${tj.name}, Demo High School` : "", "Grade 11, on Bus 12."],
-      ["student2", "Student (Demo Westmoreland High)", dn ? dn.name : "", "Grade 11, on Bus 9."],
-      ["teacher", "Teacher", c ? `${c.teacher}, form teacher of ${c.name}` : "", "Demo High School."],
-      ["dean", "Dean of Discipline", STAFF_SPECIAL["DHS-DEAN"][1], "Demo High School."],
-      ["guide", "Guidance Counsellor", STAFF_SPECIAL["DHS-GUIDE"][1], "Demo High School."],
-      ["driver", "Bus Driver", `${b.driver}, ${b.number}`, "Demo High School."],
-      ["admin", "School Admin", adm ? `${adm.name}, ${adm.title}` : "", "Demo High School."],
-      ["security", "Gate Security", g.name, "Demo High School, front gate."],
+      ["parent", "Parent", par ? `${par.name}, ${HOME.name}` : "", `Two children at ${HOME.short || HOME.name}: Shanique (11B) and Jaden (7A).`],
+      ["parent2", `Parent (${schoolById("DWH").short || schoolById("DWH").name})`, par2 ? par2.name : "", "Two children: Daniel (11B) and Danielle (9A)."],
+      ["student", "Student", tj ? `${tj.name}, ${HOME.name}` : "", "Grade 11, on Bus 12."],
+      ["student2", `Student (${schoolById("DWH").short || schoolById("DWH").name})`, dn ? dn.name : "", "Grade 11, on Bus 9."],
+      ["teacher", "Teacher", c ? `${c.teacher}, form teacher of ${c.name}` : "", `${HOME.name}.`],
+      ["dean", "Dean of Discipline", STAFF_SPECIAL["DHS-DEAN"][1], `${HOME.name}.`],
+      ["guide", "Guidance Counsellor", STAFF_SPECIAL["DHS-GUIDE"][1], `${HOME.name}.`],
+      ["driver", "Bus Driver", `${b.driver}, ${b.number}`, `${HOME.name}.`],
+      ["admin", "School Admin", adm ? `${adm.name}, ${adm.title}` : "", `${HOME.name}.`],
+      ["security", "Gate Security", g.name, `${HOME.name}, front gate.`],
       ["ministry", "Ministry Reports", "A tool inside School Admin", "Sign in as School Admin, then Overview, Principal's tools, Ministry reports. Totals only, never names."],
     ];
     const el = sheet(`<b>Demo accounts</b><span class="demo-acc-warn">${I.warn}Invented demo logins — not real</span>
@@ -813,11 +813,12 @@ rep("r7 student: change role", '    return `<div class="auth">${authHero("Sign I
 # ---- v10 master prompt, Stage 1 patches (own file).
 exec(open(os.path.join(HERE, "demo-v10-patches.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "demo-v11-patches.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "demo-v21-patches.py"), encoding="utf-8").read())
 
 # ---- Parts: JS goes in just before start-up (inside the app's closure), CSS last in the stylesheet.
 PARTS = os.path.join(HERE, "demo-parts")
-R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js", "schoolpick.js", "v10.js", "fees.js", "home-today.js", "extras.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v20.js"]
-R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css", "picker.css", "primary.css", "schoolpick.css", "home-today.css", "extras.css", "v11.css", "v12.css", "v13.css", "v14.css", "v15.css", "v16.css", "v17.css", "v19.css", "v20.css"]
+R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js", "schoolpick.js", "v10.js", "fees.js", "home-today.js", "extras.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v20.js", "live.js", "v21auth.js", "v21more.js", "v21admin.js"]
+R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css", "picker.css", "primary.css", "schoolpick.css", "home-today.css", "extras.css", "v11.css", "v12.css", "v13.css", "v14.css", "v15.css", "v16.css", "v17.css", "v19.css", "v20.css", "live.css"]
 _js = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_JS)
 _css = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_CSS)
 if "</script" in _js.lower() or "</style" in _css.lower():
@@ -832,6 +833,30 @@ rep("r5 parts CSS", "\n</style>\n\n<header", "\n" + _css + "</style>\n\n<header"
 
 # ---- V18 map (owner, 16 Dec): the map looks like a modern phone map (own file, parts last).
 exec(open(os.path.join(HERE, "demo-map18-patches.py"), encoding="utf-8").read())
+
+# ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
+# longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
+# applied outside the stylesheets and the bundled data blocks.
+V21_WORDS = [
+    (r"Low-data mode", "Data saver"), (r"\(Demo: ", "(Testing: "), (r"Demo: (\w)", lambda m: m.group(1).upper()), (r" \(demo\)", ""), (r" \(demo history\)", ""), (r"\(demo, not saved\)", "(test, not saved)"),
+    (r"this demo file", "this preview"), (r"In this demo\b", "In this preview"), (r"in this demo\b", "in this preview"), (r"This demo\b", "This preview"), (r"\bthe demo\b", "this preview"),
+    (r"Use the \$\{esc\(role\)\} demo account", "Use the ${esc(role)} test account"), (r"\bdemo account", "test account"), (r"Demo accounts", "Test Accounts"),
+    (r"Reset Demo", "Reset Test Data"), (r"Run the Demo Again", "Run It Again"), (r"Demo only:", "Testing only:"), (r"Demo controls", "Test controls"),
+    (r"Demo reset", "Test data reset"), (r"Demo contact details", "Sample contact details"), (r"Demo amounts only", "Sample amounts only"),
+    (r"Demo route", "Sample route"), (r"Demo speed", "Test speed"), (r"the Demo Bus", "the Test Bus"), (r"the Demo Trip", "the Test Trip"), (r"\bdemo trip", "test trip"),
+    (r"This is a demo", "This is a preview"), (r"Your demo details", "Your test details"), (r"invented demo data", "invented data"), (r"demo logins", "test logins"),
+    (r"\(the demo child\)", ""), (r"in this demo yet", "here yet"), (r"Invented demo report", "Sample report"), (r" · demo school", ""), (r"linked to the demo school", "linked to the school"),
+    (r"registered at other schools in this demo", "registered at other schools"), (r"to try the demo", "to try it"),
+]
+_keep = []
+def _hide(m):
+    _keep.append(m.group(0)); return f"\x00{len(_keep) - 1}\x00"
+_body = re.sub(r'<script type="application/json"[\s\S]*?</script>|<style>[\s\S]*?</style>|<meta name="claude:search"[^>]*>', _hide, html)
+_v21n = 0
+for _pat, _rep in V21_WORDS:
+    _body, _n = re.subn(_pat, _rep, _body); _v21n += _n
+html = re.sub("\x00(\\d+)\x00", lambda m: _keep[int(m.group(1))], _body)
+log.append(f"v21 words: {_v21n} changes")
 
 # =====================================================================
 open(OUT, "w", encoding="utf-8").write(html)

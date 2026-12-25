@@ -1,0 +1,78 @@
+/* ---------- V21 (owner, 25 December 2026): the school picked on this phone, everywhere ---------- */
+.lv-crest { flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--accent, #0a84ff); background: color-mix(in srgb, var(--accent, #0a84ff) 14%, transparent); }
+.lv-school-card { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.lv-sc-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.lv-sc-main b { font-size: 17px; overflow-wrap: anywhere; }
+.lv-sc-main span { font-size: 14px; color: var(--label2); }
+.lv-acc-school { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; text-align: left; }
+.lv-acc-school > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.lv-acc-school b { font-size: 16px; overflow-wrap: anywhere; } .lv-acc-school small { font-size: 13px; color: var(--label2); }
+.lv-set-card .row { gap: 12px; align-items: center; }
+.lv-set-card .main { min-width: 0; }
+.lv-find .fs-seg { margin: 10px 0 12px; }
+.lv-find .search { margin-bottom: 10px; }
+.v13-crest-svg .c-tx { fill: var(--v13-ink); font: 700 9px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; letter-spacing: 0.02em; }
+/* ---------- V21 sign-in as in the real app ---------- */
+.au-pw-wrap { position: relative; display: block; }
+.au-pw-wrap .big-input { padding-right: 72px; }
+.au-show { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; font-weight: 600; min-height: 44px; }
+.au-caps { margin: -4px 0 0; font-size: 14px; color: var(--orange-ink, #954200); font-weight: 600; }
+.au-check { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 44px; }
+.au-check input { width: 22px; height: 22px; accent-color: var(--tint); }
+.au-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.au-links .link-btn, .au-qr .link-btn, #au-code .link-btn, #au-tfa-setup .link-btn { min-height: 44px; }
+.au-rule { margin: 0; font-size: 14px; color: var(--label2); }
+.au-qr { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.au-qr-img { width: 176px; height: 176px; padding: 8px; border-radius: 16px; background: #fff; }
+.au-qr-img svg { width: 100%; height: 100%; display: block; }
+.au-qr p { margin: 0; font-size: 15px; color: var(--label2); }
+.au-key { font-size: 17px; letter-spacing: 0.06em; overflow-wrap: anywhere; }
+.au-peek { margin: 0; font-size: 14px; color: var(--label2); min-height: 1em; }
+.au-codes { columns: 2; gap: 16px; margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.9; }
+.au-code-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.au-mail p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
+.au-acc-pw code, .au-acc-mail code { overflow-wrap: anywhere; }
+.au-lock { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 24px; background: var(--v19-canvas, var(--bg, #f2f2f7)); }
+.au-lock-in { width: min(360px, 100%); display: grid; gap: 12px; justify-items: center; text-align: center; }
+.au-lock-in .app-icon { width: 76px; height: 76px; border-radius: 18px; }
+.au-lock-in h1 { margin: 6px 0 0; font-size: 26px; } .au-lock-in p { margin: 0; color: var(--label2); }
+.au-lock-in .btn, .au-lock-in form { width: 100%; }
+
+/* V21: absence-note approval, take back, study undo, week by week */
+.v21-note .v21-note-btns { display: flex; gap: 8px; flex-basis: 100%; padding-top: 6px; }
+.v21-note .v21-full { flex-basis: 100%; }
+.v21-thumb { border: 0; background: none; padding: 0; }
+.v21-undo { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.v21-weeknav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+.v21-weeknav span { font-size: 13px; color: var(--text2, inherit); text-align: center; flex: 1; min-width: 0; }
+.v13-link { border: 0; background: none; color: var(--accent, var(--green)); font: inherit; font-size: 14px; font-weight: 600; padding: 8px 0; min-height: 44px; }
+.v21-rc-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.v21-print { display: grid; gap: 14px; }
+.v21-paper { background: #fff; color: #111; border-radius: 6px; padding: 18px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.18); aspect-ratio: 1 / 1.414; overflow: hidden; font-size: 12px; }
+.v21-paper .rc, .v21-paper .rc * { color: #111 !important; }
+@media print { body > *:not(#panel) { display: none !important; } #panel .v21-paper { box-shadow: none; aspect-ratio: auto; } }
+/* V21 admin */
+.v21-scale-row { display: grid; grid-template-columns: 64px auto 64px auto; gap: 8px; align-items: center; justify-content: start; }
+.v21-days { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.v21-days label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+.v21-crest-card { display: grid; gap: 10px; justify-items: start; }
+.v21-crest-img { width: 72px; height: 72px; object-fit: contain; border-radius: 12px; }
+.v13-crest { position: relative; }
+.v13-crest .v21-crest-top { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: contain; border-radius: 8px; background: var(--card, #fff); }
+.v21-bcast-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-bottom: 14px; }
+.v21-bcast-card .main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.v21-sos { display: grid; gap: 6px; margin-bottom: 10px; }
+.v21-bc-head, .v21-urgent { display: grid; gap: 6px; }
+.v21-urgent { border: 2px solid var(--red, #d70015); margin-bottom: 14px; }
+.v21-urgent .btn { justify-self: start; }
+.v21-code-card { display: grid; gap: 6px; margin-bottom: 14px; }
+.v21-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; letter-spacing: .12em; overflow-wrap: anywhere; }
+.v21-slip pre { white-space: pre-wrap; font: 14px/1.5 ui-monospace, Menlo, monospace; margin: 0; }
+.v21-paper.v21-slip { aspect-ratio: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.v21-closed { display: grid; gap: 4px; margin: 8px 0; }
+.composer.v21-off { opacity: .55; }
+.v21-msg-note .link-btn { display: inline; padding: 0; min-height: 0; }
+.v21-notice { display: grid; gap: 8px; }
+.v21-notice .btn { justify-self: start; }
+.v21-notice-card { display: grid; gap: 4px; width: 100%; text-align: left; margin-bottom: 14px; border: 1.5px solid var(--accent, var(--green)); }

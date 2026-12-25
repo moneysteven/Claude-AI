@@ -6,7 +6,7 @@
   if (!isFinite(HOME.lat)) Object.assign(HOME, { lat: 18.01206, lng: -76.79674, exact: true, demoPin: true }); // R6
   {
     const b1 = buses.find((b) => b.id === "bus1");
-    if (b1 && b1.crossParish == null) Object.assign(b1, { crossParish: true, crossApprovedBy: "Principal, Demo High School (demo)" });
+    if (b1 && b1.crossParish == null) Object.assign(b1, { crossParish: true, crossApprovedBy: "the Principal" });
   }
   const V10_PARISH_CACHE = new Map();
   const stopParish = (s) => { const k = s.lat + "," + s.lng; if (!V10_PARISH_CACHE.has(k)) V10_PARISH_CACHE.set(k, parishAt(s.lat, s.lng)); return V10_PARISH_CACHE.get(k); };

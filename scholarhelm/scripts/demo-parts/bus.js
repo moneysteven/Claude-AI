@@ -83,7 +83,7 @@
         <div class="bz-upd" id="bz-upd">Updated just now</div>
         <section class="bz-zone"><h3>My zone</h3><div id="bz-zone-body"></div></section>
         ${bzOwn(b) ? "" : `<p class="footnote bz-note">${esc(sc.short || sc.name)}'s bus. You aren't on a route list yet; ask the school office to add you.</p>`}
-        <p class="footnote bz-note">Demo: the bus is simulated and moves faster than a real one. Your zone is kept on this device only.</p>
+        <p class="footnote bz-note">The bus here is simulated and moves faster than a real one. Your zone is kept on this device only.</p>
       </div>`;
   }
   function bzZoneUi() {
@@ -138,6 +138,7 @@
   }
   // V12 (owner, 14 Dec): no GPS trackers on the buses yet, so no live bus. The tab is the map,
   // opened on your parish with your school and your bus's route; the live bus comes later.
+  const BZ_MAP_ONLY = false;
   function bzMapOnlyHtml(b) {
     const sc = schoolById(b.schoolId), routes = bzList();
     return `<div class="map" id="bz-map"></div>
@@ -149,7 +150,9 @@
       </div>`;
   }
   function bzMount() {
-    const real = bzBus();
+    // Owner, 25 December 2026: the demo must show everything, so the simulated bus and
+    // "My zone" run in the demo again (clearly marked). The map-only view stays for reference.
+    const real = BZ_MAP_ONLY ? bzBus() : null;
     if (real) {
       if (!BZ.el) { BZ.el = document.createElement("div"); BZ.el.className = "bz"; BZ.el.id = "bz"; BZ.el.hidden = true; document.body.insertBefore(BZ.el, $("#tabbar")); }
       if (BZ.map && BZ.busId === real.id && BZ.el.querySelector("#bz-map")) return;
@@ -172,6 +175,7 @@
     BZ.busId = b.id; BZ.zone = b.none ? null : bzLoad(); BZ.placing = false;
     bzRoute(b);
     BZ.el.innerHTML = bzHtml(b);
+    { const fb = $("#bz-follow", BZ.el); if (fb) BZ.el.appendChild(fb); } // V21: outside the sheet, so the sheet can scroll
     if (b.none) {
       const host0 = $("#bz-map", BZ.el); host0.classList.add("full", "bz-map", "bz-nozone");
       const ll = bzSchoolLL(schoolById(b.schoolId));
@@ -221,6 +225,7 @@
     BZ.sheet = state; sh.dataset.state = state; sh.style.transform = "";
     const t = $("#bz-toggle"); if (t) { t.setAttribute("aria-expanded", String(state === "half")); t.textContent = state === "half" ? "Show less" : "Show more"; }
     BZ.sheetOff = state === "half" ? sh.offsetHeight * 0.25 : 60;
+    if (BZ.el) BZ.el.style.setProperty("--bz-vis", Math.round(state === "half" ? sh.offsetHeight : parseFloat(getComputedStyle(sh).getPropertyValue("--peek")) || 196) + "px");
   }
   function bzSheetDrag() {
     const sh = $("#bz-sheet"), grab = $("#bz-grab"); if (!sh || !grab) return;
@@ -247,9 +252,11 @@
   function bzSync() {
     const on = bzActive();
     document.body.classList.toggle("bz-on", on);
+    if (on) { const tb = $("#tabbar"), h = tb && !tb.hidden ? Math.round(window.innerHeight - tb.getBoundingClientRect().top) : 0; document.body.style.setProperty("--bz-tabh", Math.max(0, Math.min(140, h)) + "px"); }
     if (on) { bzMount(); BZ.el.hidden = false; if (!BZ.raf) BZ.raf = requestAnimationFrame(bzTick); if (BZ.map) requestAnimationFrame(() => BZ.map && BZ.map.recolor()); }
     else if (BZ.el) { BZ.el.hidden = true; cancelAnimationFrame(BZ.raf); BZ.raf = 0; if (!(S.role === "parent" || S.role === "student") || !signedIn(S.role)) { if (BZ.map) BZ.map.destroy(); BZ.map = null; BZ.el.innerHTML = ""; BZ.busId = null; } }
   }
+  window.addEventListener("resize", () => { if (document.body.classList.contains("bz-on")) bzSync(); });
   const bzBusView0 = views.bus;
   views.bus = () => (S.role === "parent" || S.role === "student") && signedIn(S.role) && bzSchoolId()
     ? `<div class="bz-spacer" aria-hidden="true"></div><h1 class="vh">Bus</h1>`

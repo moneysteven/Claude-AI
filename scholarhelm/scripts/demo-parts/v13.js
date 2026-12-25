@@ -46,7 +46,9 @@
     note: '<path d="M6 3.5h9l4.5 4.5v12.5H6z"/><path d="M14.5 3.5V8h5M9 12h7M9 15.5h5"/>',
   };
   const v13Ic = (n, s = 22) => `<svg class="v13-ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${V13_IC[n] || V13_IC.book}</svg>`;
-  const v13Crest = () => `<svg class="v13-crest-svg" width="22" height="25" viewBox="0 0 28 32" aria-hidden="true"><path class="c-sh" d="M14 1.5 25.5 5v10.2c0 7.3-4.9 12.6-11.5 15.3C7.4 27.8 2.5 22.5 2.5 15.2V5z"/><path class="c-mk" d="M8.5 10.5h4.2c3.6 0 5.8 2.2 5.8 5.5s-2.2 5.5-5.8 5.5H8.5z"/><path class="c-ln" d="M8.5 25.2c3.5-1.4 7.5-1.4 11 0"/></svg>`;
+  const v13Crest = () => `<svg class="v13-crest-svg" width="22" height="25" viewBox="0 0 28 32" aria-hidden="true"><path class="c-sh" d="M14 1.5 25.5 5v10.2c0 7.3-4.9 12.6-11.5 15.3C7.4 27.8 2.5 22.5 2.5 15.2V5z"/>${v13CrestText()}<path class="c-ln" d="M8.5 25.2c3.5-1.4 7.5-1.4 11 0"/></svg>`;
+  // V21: the crest carries the picked school's initials.
+  function v13CrestText(name) { const t = lvInitials(name || v13School()); return `<text class="c-tx" x="14" y="18.6" text-anchor="middle" style="font-size:${t.length > 2 ? 7.4 : 9.5}px">${esc(t)}</text>`; }
   const v13T = (n) => `${hhmm(n)} ${n < 720 ? "am" : "pm"}`;
   const v13Range = (a, b) => ((a < 720) === (b < 720) ? `${hhmm(a)} to ${v13T(b)}` : `${v13T(a)} to ${v13T(b)}`);
   // Titles without a full stop, British style: "Mr Lewis", "Mrs Brown".

@@ -20,14 +20,18 @@ body.bz-on .navbar .nav-title { opacity: 1; transform: none; }
 .bz .busmk { transition: none; }
 .bz .busmk::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 10px solid var(--tint);
   transform: translate(-50%, -50%) rotate(var(--head, 0deg)) translateY(-27px); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
-.bz-sheet { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 560px; --peek: 232px; height: min(560px, max(56vh, 440px)); box-sizing: border-box;
-  padding: 6px 20px calc(100px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; display: grid; align-content: start; gap: 10px; z-index: 2;
+/* V21: the sheet rests on top of the tab bar (--bz-tabh, measured), so every control in it can be tapped. */
+.bz-sheet { position: absolute; left: 0; right: 0; bottom: var(--bz-tabh, 84px); margin: 0 auto; max-width: 560px; --peek: 196px; height: min(520px, calc(100% - var(--bz-tabh, 84px) - 112px - env(safe-area-inset-top, 0px))); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px 20px 18px; border-radius: 24px 24px 0 0; display: grid; align-content: start; gap: 10px; z-index: 2;
   background: var(--lg-sheet); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
   box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 .5px var(--lg-rim), 0 -10px 30px -12px rgba(15, 23, 42, .3);
   transform: translateY(calc(100% - var(--peek))); transition: transform .55s var(--spring); will-change: transform; }
 .bz-sheet[data-state="half"] { transform: none; }
 .bz-sheet.dragging { transition: none; }
-.bz-grab { display: grid; place-items: center; height: 18px; cursor: grab; touch-action: none; }
+.bz-grab { position: relative; display: grid; place-items: center; height: 22px; cursor: grab; touch-action: none; }
+/* "Show more" covers the handle, so tapping the handle (or the button with a keyboard) opens the sheet. */
+.bz-grab #bz-toggle.vh-btn { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; clip: auto !important; clip-path: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0; background: transparent; cursor: pointer; overflow: hidden; }
+.bz-grab #bz-toggle.vh-btn:focus-visible { opacity: 1; outline: 2px solid var(--tint); outline-offset: -2px; border-radius: 10px; color: transparent; }
 .bz-grab > span { width: 38px; height: 5px; border-radius: 3px; background: var(--label3, rgba(60, 60, 67, .3)); }
 .bz-head, .bz-eta, .bz-upd { touch-action: none; }
 .bz-head { display: flex; align-items: center; gap: 12px; }
@@ -54,3 +58,7 @@ body.bz-on .navbar .nav-title { opacity: 1; transform: none; }
 .bz-where dd { margin: 2px 0 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--label); overflow-wrap: normal; word-break: normal; } /* v10 S4: parish names never truncate, and words break only between words */
 .bz-map:not(.zoomed) .plbl:not(.mine) { opacity: 0.35; }
 @media (max-width: 359px) { .bz-where { grid-template-columns: 1fr 1fr; } .bz-where > div:first-child { grid-column: 1 / -1; } }
+
+/* V21: "Follow bus" sits just above the sheet, outside it (the sheet scrolls when it is taller than the screen). */
+.bz > .bz-follow { top: auto; bottom: calc(var(--bz-tabh, 84px) + var(--bz-vis, 196px) + 12px); z-index: 3; transition: bottom .55s var(--spring), background .2s, color .2s; }
+@media (prefers-reduced-motion: reduce) { .bz > .bz-follow { transition: none; } }

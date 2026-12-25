@@ -49,7 +49,7 @@
     Object.entries(T).forEach(([key, tname], i) => {
       const [g, col] = key.split("-"), id = `p${g}${col[0].toLowerCase()}`, tid = "pt" + (i + 1);
       classes.push({ id, grade: Number(g), name: `${g} ${col}`, teacherId: tid });
-      teachers.push({ id: tid, name: tname, staffId: `DPS-${g}${col[0]}`, email: `${tname.replace(/^(Mr|Mrs|Ms|Miss)\.?\s+/, "").toLowerCase().replace(/[^a-z]+/g, ".")}@demoprimary.example` });
+      teachers.push({ id: tid, name: tname, staffId: `DPS-${g}${col[0]}`, email: `${tname.replace(/^(Mr|Mrs|Ms|Miss)\.?\s+/, "").toLowerCase().replace(/[^a-z]+/g, ".")}@${lvDomain("dps")}` });
     });
     const addParent = (name, phone, email) => { const p = { id: "pp" + (parents.length + 1), name, phone: phone || pool.shift() || "876-555-0199", email: email || `${name.replace(/^(Mr|Mrs|Ms|Miss)\.?\s+/, "").toLowerCase().replace(/[^a-z]+/g, ".")}@example.com` }; parents.push(p); return p; };
     const addKid = (name, classId, parentIds, base) => { const k = { id: "pk" + (kids.length + 1), name, classId, parentIds, base: base == null ? 58 + Math.round(rnd() * 36) : base }; kids.push(k); return k; };
@@ -71,7 +71,7 @@
       }
     });
     const st = { seq: 100, classes, teachers, kids, parents, marks: {}, comments: {}, overall: {}, att: {}, today: {}, reports: [], notes: [], msgs: [], sends: [], regSaved: {},
-      admin: { id: "pa1", name: "Mrs. Hyacinth Barrett", title: "Principal", adminId: "ADM-DPS-01", phone: "876-555-0161", email: "principal@demoprimary.example" } };
+      admin: { id: "pa1", name: "Mrs. Hyacinth Barrett", title: "Principal", adminId: "ADM-DPS-01", phone: "876-555-0161", email: `principal@${lvDomain("dps")}` } };
     const he = (k) => /^(Kemar|Javari|Daniel|Jaden|Romaine|Tyrese|Rushane|Akeem|Joshua|Dwayne|Malik|Shamar|Nathan|Jordan|Ackeem|Rajay|Kevaughn|Isaiah|Jaheim)\b/.test(k.name);
     kids.forEach((k) => {
       st.marks[k.id] = {}; st.comments[k.id] = {};
@@ -243,7 +243,7 @@
       <div class="card list pr-subs">${r.subjects.map((s) => `<div class="row pr-sub"><span class="main"><span class="pr-sub-top"><span class="title">${esc(s.sub)}</span>${prGradePill(s.mark, true)}</span><span class="detail pr-com">${esc(s.comment)}</span></span></div>`).join("")}</div>
       <div class="card pad pr-quote big"><span class="pr-cap">The teacher's comment</span><p>${esc(r.comment)}</p></div>
       ${viewer && te ? `<button type="button" class="btn tinted" data-pr="thread:${viewer.id}|${te.id}">${I.texts}Reply to ${esc(prShortT(te.name))}</button>` : ""}
-      <p class="footnote">Invented demo report. In the real app it also goes by text or WhatsApp to parents who chose that.</p>
+      <p class="footnote">It also goes by text or WhatsApp to parents who chose that.</p>
     </div>`;
   }
   function prOpenReport(id) {
@@ -319,7 +319,7 @@
         <div class="card list">${kids.map((k) => { const t = prTeacherOf(k); return t ? `<button type="button" class="row tap" data-pr="thread:${p.id}|${t.id}"><span class="lbl">${prAv(t.name)}<span class="main"><span class="title">${esc(t.name)}</span><span class="detail">${esc(first(k.name))} · ${esc(prKidLabel(k))}</span></span></span><span class="pr-row-act">Message${I.chev}</span></button>` : ""; }).join("")}</div></section>
       <section class="group"><div class="group-head"><span class="group-title">Coming up</span></div>
         <div class="card list">${PR.notices.map(([d, t, body]) => `<div class="row pr-notice"><span class="pr-date"><b>${esc(new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z")))}</b><span>${esc(new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z")))}</span></span><span class="main"><span class="title">${esc(t)}</span><span class="detail">${esc(fmtDate(d, true))} · ${esc(body)}</span></span></div>`).join("")}</div></section>
-      <p class="footnote">The school's phone number and email are invented for this demo.</p>
+      <p class="footnote">Sample contact details for testing; the school sets its own in Settings.</p>
       <div class="tab-space"></div>`;
   };
 
@@ -483,7 +483,7 @@
         <div class="card list">${cs.map((x) => { const t = prTeacher(x.teacherId), n = prKidsIn(x.id).length;
           return `<button type="button" class="row tap pr-name-row" data-pr="name:${x.id}"><span class="main"><span class="title">${esc(x.name)}</span><span class="detail">Shows as “${esc(prLabel(x))}” · ${esc(t ? t.name : "no class teacher")} · ${prPl(n, "child", "children")}</span></span><span class="pr-row-act">${I.pencil}Rename</span></button>`; }).join("")}
           <button type="button" class="row tap pr-add-row" data-pr="add:${g}">${PR_IC.plus}<span class="title">Add a class to Grade ${g}</span></button></div></section>`; }).join("")}
-      <p class="footnote">Demo: the class names are kept on this device, so they stay after a reload. Reset Demo in Settings puts them back.</p>
+      <p class="footnote">The class names are kept on this device, so they stay after a reload. Reset Test Data in Settings puts them back.</p>
       <div class="tab-space"></div>`;
   const PR_COLOURS = ["Blue", "Yellow", "Red", "Green", "Purple", "Orange"];
   function prNameSheet(id, grade) {
@@ -586,11 +586,11 @@
     const list = $(".demo-acc-sheet .demo-acc-list"); if (!list) return;
     const kp = PR.parents.find((p) => p.phone === "876-555-0170"), t = PR.teachers.find((x) => x.staffId === "DPS-3B"), code = (x) => `<code>${esc(x)}</code>`;
     const rows = [
-      ["prim-parent", "Parent · Demo Primary", `${kp.name}, mother of Amani (${prLabel(prCls("p3b") || PR.classes[0])}) and Jaheim`, `Phone ${code(kp.phone)}, then the code shown on screen.`],
-      ["prim-teacher", "Teacher · Demo Primary", `${t.name}, class teacher`, "Demo Primary School."],
-      ["prim-admin", "Admin · Demo Primary", `${PR.admin.name}, ${PR.admin.title}`, "Demo Primary School."],
+      ["prim-parent", "Parent", `${kp.name}, mother of Amani (${prLabel(prCls("p3b") || PR.classes[0])}) and Jaheim`, `Phone ${code(kp.phone)}, then the code shown on screen.`],
+      ["prim-teacher", "Teacher", `${t.name}, class teacher`, `${PRIM_SCHOOL.name}.`],
+      ["prim-admin", "School Admin", `${PR.admin.name}, ${PR.admin.title}`, `${PRIM_SCHOOL.name}.`],
     ];
-    list.insertAdjacentHTML("afterend", `<div class="list-caption pr-acc-cap">Demo Primary School · grades 1 to 6</div><span class="sub pr-small">Primary children don't sign in. Parents, class teachers and the school admin do.</span>
+    list.insertAdjacentHTML("afterend", `<div class="list-caption pr-acc-cap">${esc(PRIM_SCHOOL.name)} · grades 1 to 6</div><span class="sub pr-small">Primary children don't sign in. Parents, class teachers and the school admin do.</span>
       <div class="card list demo-acc-list">${rows.map(([k, role, who, how]) => `<div class="row demo-acc-row"><span class="main"><span class="title">${esc(role)}</span><span class="detail">${esc(who)}</span><span class="detail">${how}</span></span><button type="button" class="btn tinted small" data-demo-acc="${k}" aria-label="Use the ${esc(role)} demo account">Use</button></div>`).join("")}</div>`);
   };
   const prUseDemo0 = useDemo;

@@ -656,3 +656,15 @@ How I read it: keep our own map of Jamaica (the demo's drawing from the bundled 
 Owner's words, exactly: "Okay, so for the animation part, you can use the file that I sent as a reference. But I want one, for example, when you click the parent and you click back, it doesn't just go back automatically. When it goes back, it shows where I was coming from. For example, it would just zoom back out, and the parent would just like it will just look good for all of them. So, like for example, if I click student, it will show the student expand and just cover the whole screen. And when I click back, oh no, I need a back button for all rows. So do all of that for me." Then, after seeing it in the demo: "Add to real app", and "EVERYTHING IM DOING YOU ADD TO THE APP".
 
 How I read it: a card you tap grows into its screen, and going back by any route shrinks the screen back into that card on the screen you came from, scrolled where you were; "a back button for all rows" means a back button on every inner screen (I heard "rows" as "screens"). Reduce Motion skips the movement and keeps the button. "Everything I'm doing" means every change made in the demo also goes into the real app: here V20, and the V19 light that was paused half-way. Details: `docs/CHANGES-2026-12-23.md`; decisions 103 to 109.
+
+## Friday 25 December 2026: "function as if the app is live", at the school you pick
+Owner's words, exactly: "I need everything to function as if the app is live. So I don't need to see no demo high school or anything. I need to see the school that the student has selected that they attend, and the the parent sees let's say bus road. So like if the students like they're from Westmoreland, the bus route automatically should just uh, map out to Westmoreland. Simple, like use your brain, use the file that I send for everything that an app will need, every function, everything that this app will need. Just do it and stop fucking around."
+
+Earlier the same day: "How am I supposed to know that it's the way that it should be if I can't see everything I needed on the demo app now, so I can change it before the app goes live".
+
+How I read it:
+- The preview shows no made-up school. Every role uses the real school picked in "Find your school".
+- The bus routes are built on real roads in that school's parish.
+- Every function in the owner's spec files and the real app should work in the preview the way it will in the live app.
+
+Done and not done, function by function: `DEMO-COVERAGE.md`. Changes: `CHANGES-2026-12-25.md`.

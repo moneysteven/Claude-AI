@@ -2,8 +2,7 @@
   // A green dot marks every date with something on it. Tapping a date opens it
   // underneath with a soft spring; tapping it again closes it. Swipe or use the
   // arrows to change month. Same items, wording and reminder bells as before.
-  // Weeks start on Sunday, as on an iPhone set to Jamaica (GUESS: the owner's
-  // phone may be set to Monday).
+  // V21 (25 December 2026): weeks start on Monday, as in the real app's calendar.
   let CAL = { byDay: {}, canRemind: false };
   const calLong = (iso) => fmtDate(iso, true);
   const calWhen = (iso) => { const du = daysUntil(iso); return du === 0 ? "Today" : du === 1 ? "Tomorrow" : du < 0 ? "" : `In ${du} days`; };
@@ -19,7 +18,7 @@
       ${list.length ? `<div class="card list cal-list">${list.map(calRowHtml).join("")}</div>` : `<div class="card cal-list"><div class="empty">Nothing on this day.</div></div>`}`;
   }
   function calMonthHtml(ym, dir) {
-    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), first = new Date(Date.UTC(y, m - 1, 1)), lead = first.getUTCDay();
+    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), first = new Date(Date.UTC(y, m - 1, 1)), lead = (first.getUTCDay() + 6) % 7;
     const days = new Date(Date.UTC(y, m, 0)).getUTCDate(), today = todayISO(), cells = [];
     for (let i = 0; i < lead; i++) cells.push(`<span class="cal-d blank" aria-hidden="true"></span>`);
     for (let d = 1; d <= days; d++) {
@@ -32,7 +31,7 @@
         <h2 class="cal-title" aria-live="polite">${monthName(m, true)} <span>${y}</span></h2>
         <button class="cal-today ${isNow && S.calSel === today ? "hide" : ""}" data-cal-today="1">Today</button>
         <button class="cal-nav next" data-cal-nav="1" aria-label="Next month">${I.chev}</button></div>
-      <div class="cal-wk" aria-hidden="true">${["S", "M", "T", "W", "T", "F", "S"].map((w) => `<span>${w}</span>`).join("")}</div>
+      <div class="cal-wk" aria-hidden="true">${["M", "T", "W", "T", "F", "S", "S"].map((w) => `<span>${w}</span>`).join("")}</div>
       <div class="cal-grid ${dir ? "slide-" + dir : ""}">${cells.join("")}</div>`;
   }
   function calendarView(people) {

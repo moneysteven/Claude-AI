@@ -6,10 +6,10 @@
   // Receipts are numbered in order per school. No card payments in the app.
   // [Owner to fill in: payment provider]
   const FEE_ITEMS = [
-    { id: "fee-sch", schoolId: "dhs", label: "School fee 2026–27 (demo)", cents: 1200000, due: "2026-10-02", who: "all" },
-    { id: "fee-csec", schoolId: "dhs", label: "CSEC exam fee (demo)", cents: 850050, due: "2027-01-15", who: "grade:11" },
-    { id: "fee-trip", schoolId: "dhs", label: "Field trip: Hope Gardens (demo)", cents: 150000, due: "2026-12-15", who: "class:c11b" },
-    { id: "fee-dwh", schoolId: "DWH", label: "School fee 2026–27 (demo)", cents: 1100000, due: "2026-10-02", who: "all" },
+    { id: "fee-sch", schoolId: "dhs", label: "School fee 2026–27", cents: 1200000, due: "2026-10-02", who: "all" },
+    { id: "fee-csec", schoolId: "dhs", label: "CSEC exam fee", cents: 850050, due: "2027-01-15", who: "grade:11" },
+    { id: "fee-trip", schoolId: "dhs", label: "Field trip", cents: 150000, due: "2026-12-15", who: "class:c11b" },
+    { id: "fee-dwh", schoolId: "DWH", label: "School fee 2026–27", cents: 1100000, due: "2026-10-02", who: "all" },
   ];
   const FEE_PREFIX = { dhs: "DHS", DWH: "DWH" };
   const FEE_METHODS = [["cash", "Cash"], ["bank", "Bank transfer"], ["cheque", "Cheque"], ["card_office", "Card, at the school office"]];
@@ -29,7 +29,7 @@
       while ([0, 6].includes(new Date(date + "T12:00:00Z").getUTCDay())) date = addDays(date, -1);
       rows.push({ k, it, cents, date });
     }));
-    rows.sort((a, c) => a.date.localeCompare(c.date) || a.k.id.localeCompare(c.k.id)).forEach((x) => feeRecord(x.k, x.it, x.cents, x.date, "cash", "Bursary (demo)", true));
+    rows.sort((a, c) => a.date.localeCompare(c.date) || a.k.id.localeCompare(c.k.id)).forEach((x) => feeRecord(x.k, x.it, x.cents, x.date, "cash", "Bursary", true));
     return st;
   }
   function feeRecord(k, it, cents, date, method, by, quiet) {
