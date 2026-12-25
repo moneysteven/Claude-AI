@@ -11,6 +11,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
+import { useSchoolKind } from '../../lib/schoolKind';
 import { t } from '../../lib/i18n';
 
 export interface Sos {
@@ -238,6 +239,8 @@ function Section<T>({ title, icon, items, empty, render }:
 export default function AlertsHome() {
   const { active } = useAuth();
   const state = useRpc<AdminAlerts>(active?.school ? 'admin_alerts' : null, { p_school: active?.school?.id });
+  // Primary schools have no school bus, so no Bus SOS section (decision 117).
+  const noBus = useSchoolKind(active?.school?.id) === 'primary';
   return (
     <>
       <PageHeader title={t('shell.alerts')} subtitle="Everything waiting for you"
@@ -245,11 +248,13 @@ export default function AlertsHome() {
       <Loadable state={state} lines={4}>
         {(d) => (
           <div className="space-y-6">
-            {d.sos.length > 0 && (
+            {!noBus && d.sos.length > 0 && (
               <Alert tone="error" title={`Bus SOS: ${d.sos.length} open`}>{t('sAlerts.dealWithTheseFirst')}</Alert>
             )}
-            <Section title={t('sAlerts.busSos')} icon={Siren} items={d.sos} empty="No SOS open"
-              render={(s) => <SosItem key={s.id} s={s} onDone={state.reload} />} />
+            {!noBus && (
+              <Section title={t('sAlerts.busSos')} icon={Siren} items={d.sos} empty="No SOS open"
+                render={(s) => <SosItem key={s.id} s={s} onDone={state.reload} />} />
+            )}
             <Section title={t('sAlerts.reportedMessages')} icon={Flag} items={d.reports} empty="No reported messages"
               render={(r) => <ReportItem key={r.report_id} r={r} onDone={state.reload} />} />
             <Section title={t('sAlerts.dataRequests')} icon={ShieldQuestion} items={d.data_requests} empty="No open data requests"
