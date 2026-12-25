@@ -103,18 +103,20 @@
 
   // ---------- SBA stages ----------
   const SBA_STAGES = ["Plan and topic", "Collect information", "First draft", "Final copy"];
-  const stageDue = (c, i) => x11Weekday(addDays(c.due, -14 * (SBA_STAGES.length - 1 - i)));
+  // V22: a teacher can make an SBA with its own stages (up to 8) and add stages later; others keep the four.
+  const sbaStagesOf = (c) => (c && Array.isArray(c.stages) && c.stages.length ? c.stages.map((x) => x.title) : SBA_STAGES);
+  const stageDue = (c, i) => (c.stages && c.stages[i] && c.stages[i].due) || x11Weekday(addDays(c.due, -14 * (sbaStagesOf(c).length - 1 - i)));
   function stageOf(c, k) {
-    const key = c.id + "|" + k.id, p = S.progress[key] || "not_started", st = (S.sbaStage || {})[key];
-    if (p === "submitted") return 4;
+    const key = c.id + "|" + k.id, p = S.progress[key] || "not_started", st = (S.sbaStage || {})[key], N = sbaStagesOf(c).length;
+    if (p === "submitted") return N;
     if (p === "not_started") return 0;
-    return st >= 1 && st <= 3 ? st : 1 + Math.floor(x11h(key + "stg") * 2);
+    return st >= 1 && st <= N - 1 ? st : Math.max(0, Math.min(N - 1, 1 + Math.floor(x11h(key + "stg") * 2)));
   }
-  const stageLine = (c, k) => { const n = stageOf(c, k); if (n >= 4) return "All 4 stages done"; const d = stageDue(c, n); return `Stage ${n + 1} of 4: ${SBA_STAGES[n]}, due ${fmtDate(d)}`; };
-  const stageBar = (n) => `<span class="x11-stagebar" aria-label="${n} of 4 stages done">${SBA_STAGES.map((_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
+  const stageLine = (c, k) => { const n = stageOf(c, k), N = sbaStagesOf(c).length; if (n >= N) return `All ${N} stages done`; const d = stageDue(c, n); return `Stage ${n + 1} of ${N}: ${sbaStagesOf(c)[n]}, due ${fmtDate(d)}`; };
+  const stageBar = (n, N = 4) => `<span class="x11-stagebar" aria-label="${n} of ${N} stages done">${Array.from({ length: N }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
   sbaRow = function (c, k) {
     const [label, tone] = SBA_STATUS[S.progress[c.id + "|" + k.id] || "not_started"], d = daysUntil(c.due), n = stageOf(c, k);
-    return `<div class="row sba-row"><div class="main"><span class="title" style="font-weight:600">${esc(c.subject)}</span><span class="detail">${esc(c.title)} · <span class="due ${dueClass(d)}">${dueLabel(d)}</span></span><span class="detail x11-stage-line">${stageBar(n)}${esc(stageLine(c, k))}</span></div><span class="pill ${tone}">${label}</span></div>`;
+    return `<div class="row sba-row"><div class="main"><span class="title" style="font-weight:600">${esc(c.subject)}</span><span class="detail">${esc(c.title)} · <span class="due ${dueClass(d)}">${dueLabel(d)}</span></span><span class="detail x11-stage-line">${stageBar(n, sbaStagesOf(c).length)}${esc(stageLine(c, k))}</span></div><span class="pill ${tone}">${label}</span></div>`;
   };
   sbaBody = function () {
     const list = S.sbas.filter((c) => !S.sbaClass || c.classId === S.sbaClass).sort((a, b) => a.due.localeCompare(b.due));
@@ -132,10 +134,10 @@
               <span class="due ${dueClass(d)}">${dueLabel(d)}</span>${I.chev}
             </button>
             <div class="expand ${open ? "open" : ""}"><div><div class="expand-inner">
-              <div class="x11-stages">${SBA_STAGES.map((s, i) => `<span><b>${i + 1}. ${s}</b><em>${fmtDate(stageDue(c, i))}</em></span>`).join("")}</div>
+              <div class="x11-stages">${sbaStagesOf(c).map((s, i) => `<span><b>${i + 1}. ${esc(s)}</b><em>${fmtDate(stageDue(c, i))}</em></span>`).join("")}</div>
               ${studs.map((s) => { const n = stageOf(c, s); return `
               <div class="row x11-stu"><span class="title" style="font-size:15px">${esc(s.name)}</span>
-                <span class="x11-steps" role="group" aria-label="Stages done for ${esc(s.name)}">${SBA_STAGES.map((st, i) => `<button type="button" class="${i < n ? "on" : ""}" data-x11-stage="${c.id}|${s.id}|${i + 1 === n ? i : i + 1}" aria-pressed="${i < n}" title="${esc(st)}">${i + 1}</button>`).join("")}</span></div>`; }).join("")}
+                <span class="x11-steps" role="group" aria-label="Stages done for ${esc(s.name)}">${sbaStagesOf(c).map((st, i) => `<button type="button" class="${i < n ? "on" : ""}" data-x11-stage="${c.id}|${s.id}|${i + 1 === n ? i : i + 1}" aria-pressed="${i < n}" title="${esc(st)}">${i + 1}</button>`).join("")}</span></div>`; }).join("")}
               <p class="footnote">Tap a stage when the student finishes it. Parents and the student see the stage straight away.</p></div></div></div>
           </div>`;
         }).join("")}</div>
@@ -146,8 +148,8 @@
     e.preventDefault(); e.stopPropagation();
     const [cid, kid, nS] = b.dataset.x11Stage.split("|"), n = Number(nS), key = cid + "|" + kid;
     (S.sbaStage || (S.sbaStage = {}))[key] = n;
-    S.progress[key] = n === 0 ? "not_started" : n >= 4 ? "submitted" : "in_progress";
-    const k = findStudent(kid), c = S.sbas.find((x) => x.id === cid);
-    if (k && c) audit(`SBA ${c.subject}: ${k.name} at stage ${n} of 4`);
+    const c = S.sbas.find((x) => x.id === cid), k = findStudent(kid), N = c ? sbaStagesOf(c).length : 4;
+    S.progress[key] = n === 0 ? "not_started" : n >= N ? "submitted" : "in_progress";
+    if (k && c) audit(`SBA ${c.subject}: ${k.name} at stage ${n} of ${N}`);
     rerenderKeepScroll(); if (S.tool) refreshTool();
   }, true);

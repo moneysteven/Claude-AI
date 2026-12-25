@@ -171,7 +171,7 @@
       if (n >= 4) return;
       let due = c.due; try { due = stageDue(c, n); } catch (_) { due = c.due; }
       const d = daysUntil(due); if (d > 14) return;
-      out.push({ rank: d < 0 ? 0 : 2, icon: "flask", title: `${c.subject} SBA`, sub: `${you ? "" : first(k.name) + " · "}stage ${n + 1}, ${(SBA_STAGES[n] || c.title).toLowerCase()}`, pill: v13DuePill(d, due), attrs: you ? `data-go="mysba"` : `data-go="child" data-kid="${k.id}"` });
+      out.push({ rank: d < 0 ? 0 : 2, icon: "flask", title: `${c.subject} SBA`, sub: `${you ? "" : first(k.name) + " · "}stage ${n + 1}, ${(sbaStagesOf(c)[n] || c.title).toLowerCase()}`, pill: v13DuePill(d, due), attrs: you ? `data-go="mysba"` : `data-go="child" data-kid="${k.id}"` });
     }));
     if (you) kids.forEach((k) => v11Study().filter((it) => it.classId === k.classId && daysUntil(it.date) >= 0 && daysUntil(it.date) <= 7).forEach((it) => {
       out.push({ rank: 2, icon: "target", title: `Revise for the ${it.title.charAt(0).toLowerCase() + it.title.slice(1)}`, sub: (it.topics || []).slice(0, 2).join(", "), pill: v13DuePill(daysUntil(it.date), it.date), attrs: `data-tool="study"` });

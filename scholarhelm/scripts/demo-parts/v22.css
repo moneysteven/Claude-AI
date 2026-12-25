@@ -1,0 +1,25 @@
+/* V22: pieces that match the real app (SBA stages, slips, report release, opened by, messages, primary). */
+.v22-stage { display: block; min-width: 0; border-top: 0.5px solid var(--sep, rgba(60,60,67,.18)); }
+.v22-stage > .btn.plain { display: block; margin: 0 12px 6px auto; }
+.v22-sba-new { margin: 0 0 10px; }
+.v22-opened { margin: 6px 0 0; font-size: 13px; color: var(--label2); }
+span.v22-opened { margin: 0; }
+.v22-rc-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.v22-rc-pill { flex: none; }
+.v22-tconv .group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.composer.inline { position: static; margin: 10px 0 0; }
+.composer.inline .composer-row { display: flex; gap: 8px; align-items: flex-end; }
+.composer.inline textarea { flex: 1; min-width: 0; }
+/* Screens built from a tool's own HTML: never wider than the phone. */
+.v22-embed, .v22-att, #view > section.group { min-width: 0; }
+.v22-embed .frow input:not([type=date]), .v22-stage .frow input:not([type=date]) { width: 0; }
+.v22-att { display: grid; gap: 6px; }
+.v22-att-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.v22-att-top b { font-size: 34px; letter-spacing: -0.02em; flex: none; }
+.v22-att-top b small { font-size: 20px; }
+.v22-att-top span { min-width: 0; color: var(--label2); font-size: 15px; }
+.v22-att-counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+.v22-att-counts .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.v22-att-counts .dot.r { background: var(--red); } .v22-att-counts .dot.o { background: var(--orange); } .v22-att-counts .dot.g { background: var(--green); }
+/* The written-out date under a date box takes its own line (it was squeezed beside the box). */
+.frow > span.date-words { width: auto; flex: 1 0 100%; margin: -8px 0 8px; }

@@ -213,6 +213,20 @@ The owner asked for the preview to "function as if the app is live" at the schoo
 | 114 | Tabs in the preview | Kept as they are for now (they differ from the real app's); the real app's screens are reached from Overview, Home and Settings. Changing the tab bars is next | Claude default, 25 Dec | Tell Claude. |
 | 115 | The real app | No change: it already uses the person's own school and opens the map there | Claude, 25 Dec | – |
 
+## O. The missing pieces, in the preview and the app (Saturday 26 December 2026)
+
+The owner asked: "Build missing pieces". Details: `CHANGES-2026-12-26.md`; checklist: `DEMO-COVERAGE.md`; pictures: `design/v22/`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 116 | Tabs in the preview now match the real app | Parent: Today, Attendance, Bus, Messages, More. Student: Today, Timetable, Homework, Bus, Me. Teacher: Today, Register, Classes, Messages, More. Admin: Today, Attendance, People, Alerts, More. Primary parent: Today, Progress, Attendance, Messages, More. Primary teacher: Today, Register, Progress, Messages, More. Primary admin: Today, Overview, People, Alerts, More. Replaces decision 114 | Owner's request, Claude's layout, 26 Dec | Tell Claude. |
+| 117 | Students keep a Bus tab in the preview | The real app's student tabs are Today, Timetable, Homework, Notices, Me. The coordinator asked to keep a Bus tab for high-school students, so in the preview Bus takes the Notices place and Notices moves into Me. The real app is unchanged | Owner's request, 26 Dec | Tell Claude to put Notices back as a tab (the preview), or to add Bus to the real app's student tabs. |
+| 118 | Primary schools have no bus, so primary Alerts has no Bus SOS | Real app: the Alerts screen leaves out the Bus SOS section at primary schools. Preview: primary Alerts shows reported messages, data requests and absence notes waiting; the emergency broadcast goes to parents and staff only | Claude, from decision "primary has no bus", 26 Dec | Tell Claude. |
+| 119 | Ideas not in the app yet | Billing, Transport, Gate, the Assistant, Brain Break and the other preview-only tools are no longer on the main tabs or Home. They are kept in the code and open from Settings, "Ideas not in the app yet" | Owner's request, 26 Dec | Tell Claude which idea to bring back onto a tab. |
+| 120 | Term reports in the preview start in three states | In the form class of the teacher test account (11B), reports start as Released, Draft or Not started. The test family's children start Released, so the report PDF can still be opened. Every other class starts Released | Claude default, 26 Dec | Tell Claude. |
+| 121 | "Opened by" in the preview | Counts the opens on the testing phone, plus the other families' opens as their phones would report them (a simulated share that grows over the first hours). Labelled as people or families, never names | Claude default, 26 Dec | Tell Claude. |
+| 122 | Robot check (Turnstile) | The real app has the code, switched on only when `VITE_TURNSTILE_SITE_KEY` is set (open question 35). With no key it is off, and the preview does not pretend to show it | Claude, 26 Dec | Create the free Cloudflare key and give it to whoever hosts the app. |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.
