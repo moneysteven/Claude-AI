@@ -7,6 +7,8 @@ import { prefersReducedMotion } from '../lib/prefs';
 import {
   Check, ChevronRight, CircleAlert, CircleCheck, Clock, Info, TriangleAlert, X, type LucideIcon,
 } from 'lucide-react';
+import { registrationColour, type GradeKind } from '../lib/gradeColour';
+import { useGradeColour } from '../lib/cutoffs';
 
 /**
  * A group (V12 brief, rules 3 and 5): one plain surface with a hairline
@@ -75,8 +77,10 @@ const badgeStyle: Record<BadgeKind, { cls: string; icon: LucideIcon | null }> = 
 /** A status is always an icon and a word, never colour alone. */
 export function Badge({ kind, children }: { kind: BadgeKind; children: ReactNode }) {
   const { cls, icon: Icon } = badgeStyle[kind];
+  // Registration colours come from the one shared function (Checkpoint 2): Present green, Late orange, Absent red.
+  const reg = kind === 'present' || kind === 'late' || kind === 'absent' ? registrationColour(kind) : null;
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-caption font-semibold ${cls}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-caption font-semibold ${reg ? '' : cls}`} style={reg ? { color: reg.ink } : undefined} data-band={reg?.band}>
       {Icon && <Icon aria-hidden="true" className="size-4" />}
       {children}
     </span>
@@ -104,12 +108,17 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
   return <div className={cls}>{inner}</div>;
 }
 
-export function Stat({ label, value, detail, tone }: { label: string; value: ReactNode; detail?: ReactNode; tone?: 'danger' | 'warn' | 'ok' }) {
-  const colour = tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-good' : 'text-ink';
+/** A number on a card. Give `pct` (and `kind`) for a mark or attendance rate: its colour and word then come from the
+ *  shared grading function (Checkpoint 2) instead of a tone picked on the screen. */
+export function Stat({ label, value, detail, tone, pct, kind = 'grade' }:
+  { label: string; value: ReactNode; detail?: ReactNode; tone?: 'danger' | 'warn' | 'ok'; pct?: number | null; kind?: GradeKind }) {
+  const g = useGradeColour(pct, kind);
+  const colour = g ? '' : tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-good' : 'text-ink';
   return (
     <div className="sh-card rounded-card border border-transparent bg-white p-4 shadow-card">
       <p className="text-caption font-medium text-ink-600">{label}</p>
-      <p className={`text-display font-bold ${colour}`}>{value}</p>
+      <p className={`sh-num text-display font-bold ${colour}`} style={g ? { color: g.ink } : undefined} data-band={g?.band}>{value}</p>
+      {g && <p className="text-caption font-semibold" style={{ color: g.ink }}>{g.word}</p>}
       {detail && <p className="text-caption text-ink-600">{detail}</p>}
     </div>
   );

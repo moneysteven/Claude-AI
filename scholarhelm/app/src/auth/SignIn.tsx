@@ -5,6 +5,7 @@
 // code and student number. Accounts are created by the school only.
 // The remembered role only changes the wording on this screen: what a
 // person can see is decided by the server from their account, never by this.
+import { tap } from '../lib/haptics';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, MapPin, ScanFace, School, Users } from 'lucide-react';
@@ -197,6 +198,7 @@ export function SignIn() {
     setSharedDevice(false);
     const { error: err } = await supabase.auth.signInWithPasskey();
     setBioBusy(false);
+    if (!err) void tap('signed-in');
     if (err && !wasCancelled(err)) {
       setError(t('auth.bioFailed', { method: capital(bioWord) }));
     }
@@ -252,7 +254,10 @@ export function SignIn() {
     const r = await passwordSignIn(loginEmail, password, captchaToken);
     robot.reset(); // each answer works once
     setBusy(false);
-    if (r.ok) void recordRight(loginEmail);
+    if (r.ok) {
+      void tap('signed-in'); // Checkpoint 2: a light haptic on sign-in success
+      void recordRight(loginEmail);
+    }
     else {
       const next = r.error === 'wrong' ? await recordWrong(loginEmail) : 0;
       setLocked(null);

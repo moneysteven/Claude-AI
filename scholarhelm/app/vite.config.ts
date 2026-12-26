@@ -12,7 +12,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // this text by its fingerprint (hash), and no other inline style.
 const BOOT_CSS =
   'body{margin:0}.boot{display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;' +
-  'gap:.5rem;background:#f5f5f3;color:#0f1419;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;' +
+  'gap:.5rem;background:#faf8f3;color:#131614;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",sans-serif;' +
   'text-align:center;padding:1.5rem}.boot p{margin:0}.boot-name{font-size:1.5rem;font-weight:700}.boot-small{font-size:.875rem}';
 const BOOT_HASH = `'sha256-${createHash('sha256').update(BOOT_CSS).digest('base64')}'`;
 
@@ -147,8 +147,8 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           scope: '/',
           display: 'standalone',
-          background_color: '#F5F5F3',
-          theme_color: '#F5F5F3',
+          background_color: '#FAF8F3',
+          theme_color: '#FAF8F3',
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

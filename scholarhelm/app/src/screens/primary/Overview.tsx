@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, Pencil } from 'lucide-react';
 import { ButtonLink, ErrorState, PageHeader, Skeleton } from '../../design';
-import { Crest, EmptyIllustrated, Hero, HeroBar, HeroNumber, Ring, Section } from '../../design/bold';
+import { BandWord, Crest, EmptyIllustrated, GradeNum, Hero, HeroBar, HeroNumber, Ring, Section } from '../../design/bold';
 import { t, tn } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -17,8 +17,6 @@ interface ClassInfo { id: string; name: string; grade_level: number; teacher: st
 interface Data { classes: ClassInfo[]; needs_attention: { id: string; name: string; class: string; attendance_percent: number | null; average_mark: number | null }[] }
 
 const pc = (n: number | null | undefined) => (n == null ? '–' : `${Math.round(Number(n))}%`);
-const tone = (n: number | null | undefined, low: number) => (n != null && Number(n) < low ? 'text-danger font-semibold' : '');
-const ringTone = (n: number | null | undefined) => (n == null ? 'green' : Number(n) < 85 ? 'red' : Number(n) < 90 ? 'orange' : 'green');
 
 export default function Overview() {
   const { active } = useAuth();
@@ -50,7 +48,7 @@ export default function Overview() {
           <Hero title={t('overview.heroTitle')} label={t('overview.heroLabel')} aside={<><Crest school={active?.school} size={18} />{tn('overview.children', all.length)}</>}>
             <HeroNumber value={here == null ? null : Math.round(here * 10) / 10} unit="%" />
             <p className="sh-hero-sub text-subhead">{t('overview.heroLine', { classes: tn('overview.classes', data.classes.length), marks: pc(marks) })}</p>
-            <HeroBar pct={here ?? 0} tone={here != null && here < 85 ? 'red' : 'green'} label={t('overview.heroLabel')} />
+            <HeroBar pct={here ?? 0} kind="attendance" label={t('overview.heroLabel')} />
           </Hero>
 
           {data.needs_attention.length > 0 && (
@@ -58,7 +56,7 @@ export default function Overview() {
               <ul className="space-y-3">
                 {data.needs_attention.map((k) => (
                   <li key={k.id} className="sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3">
-                    <Ring pct={k.attendance_percent} size={48} tone={ringTone(k.attendance_percent)}>
+                    <Ring pct={k.attendance_percent} size={48} kind="attendance">
                       <span aria-hidden="true" className="sh-display text-subhead">{k.name.slice(0, 1)}</span>
                     </Ring>
                     <span className="min-w-0 flex-1">
@@ -66,8 +64,8 @@ export default function Overview() {
                       <span className="block text-meta text-ink-600">{k.class}</span>
                     </span>
                     <span className="shrink-0 text-right text-subhead tabular-nums">
-                      <span className={`block ${tone(k.attendance_percent, 85)}`}>{t('overview.atSchool', { pc: pc(k.attendance_percent) })}</span>
-                      <span className={`block ${tone(k.average_mark, 50)}`}>{t('overview.marks', { pc: pc(k.average_mark) })}</span>
+                      <span className="block">{t('overview.atSchool', { pc: pc(k.attendance_percent) })} <BandWord pct={k.attendance_percent} kind="attendance" className="text-caption" /></span>
+                      <span className="block">{t('overview.marks', { pc: pc(k.average_mark) })} <BandWord pct={k.average_mark} className="text-caption" /></span>
                     </span>
                   </li>
                 ))}
@@ -83,7 +81,7 @@ export default function Overview() {
                   <li key={c.id} className="sh-chunky overflow-hidden">
                     <button type="button" aria-expanded={isOpen} onClick={() => { setOpenClass(isOpen ? null : c.id); setOpenKid(null); }}
                       className="sh-row flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
-                      <Ring pct={c.attendance_percent} size={52} tone={ringTone(c.attendance_percent)}>
+                      <Ring pct={c.attendance_percent} size={52} kind="attendance">
                         <span aria-hidden="true" className="text-caption font-semibold tabular-nums">{pc(c.attendance_percent)}</span>
                       </Ring>
                       <span className="min-w-0 flex-1">
@@ -91,8 +89,8 @@ export default function Overview() {
                         <span className="block text-meta text-ink-600">{`${c.teacher ?? t('overview.noTeacher')} · ${tn('overview.children', c.children)}`}</span>
                       </span>
                       <span className="shrink-0 text-right text-subhead tabular-nums text-ink-600">
-                        <span className={`block ${tone(c.attendance_percent, 85)}`}>{t('overview.atSchool', { pc: pc(c.attendance_percent) })}</span>
-                        <span className={`block ${tone(c.average_mark, 50)}`}>{t('overview.marks', { pc: pc(c.average_mark) })}</span>
+                        <GradeNum pct={c.attendance_percent} kind="attendance" className="!flex">{t('overview.atSchool', { pc: pc(c.attendance_percent) })}</GradeNum>
+                        <GradeNum pct={c.average_mark} className="!flex">{t('overview.marks', { pc: pc(c.average_mark) })}</GradeNum>
                       </span>
                       <ChevronDown aria-hidden="true" className={`size-5 shrink-0 text-ink-600 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
                     </button>
@@ -105,15 +103,15 @@ export default function Overview() {
                               <button type="button" aria-expanded={openKid === k.id} onClick={() => setOpenKid(openKid === k.id ? null : k.id)}
                                 className="sh-row flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left">
                                 <span className="flex-1">{k.name}</span>
-                                <span className={`text-subhead tabular-nums ${tone(k.attendance_percent, 85)}`}>{pc(k.attendance_percent)}</span>
-                                <span className={`w-12 text-right text-subhead tabular-nums ${tone(k.average_mark, 50)}`}>{pc(k.average_mark)}</span>
+                                <GradeNum pct={k.attendance_percent} kind="attendance" className="text-subhead">{pc(k.attendance_percent)}</GradeNum>
+                                <GradeNum pct={k.average_mark} className="w-16 text-subhead">{pc(k.average_mark)}</GradeNum>
                               </button>
                               {openKid === k.id && (
                                 <ul className="px-3.5 pb-3 text-subhead">
                                   {k.subjects.length === 0 && <li className="text-ink-600">{t('overview.noMarks')}</li>}
                                   {k.subjects.map((s) => (
                                     <li key={s.name} className="py-1">
-                                      <span className="flex justify-between gap-3"><span>{s.name}</span><span className="tabular-nums">{pc(s.percent)}</span></span>
+                                      <span className="flex justify-between gap-3"><span>{s.name}</span><GradeNum pct={s.percent}>{pc(s.percent)}</GradeNum></span>
                                       {s.comment && <span className="block text-caption text-ink-600">{t('overview.quote', { text: s.comment })}</span>}
                                     </li>
                                   ))}

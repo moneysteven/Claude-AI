@@ -20,6 +20,7 @@ import { AppStatusContext, DemoBanner } from './DemoBanner';
 import { OfflineStrip } from './OfflineStrip';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TabBar } from './TabBar';
+import { useActiveSchoolCutoffs } from '../lib/cutoffs';
 import { BackButton } from './BackButton';
 import { createZoomNav, isTabRoot, parentOf, type ZoomNav } from './zoomNav';
 import { markScreenSeen, screenSeen } from '../lib/motion';
@@ -158,6 +159,7 @@ export function AppShell() {
     };
   }, [location.pathname]);
 
+  useActiveSchoolCutoffs(active?.school?.id);
   if (!active) return null;
   const tabs = navFor(active.role, kind);
   const many = (ctx?.memberships.length ?? 0) > 1;

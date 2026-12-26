@@ -71,7 +71,7 @@ function KidMarks({ kid, rows, scales, named }: { kid: Kid; rows: MarkRow[]; sca
         <p className="sh-hero-sub text-subhead">
           {letter ? t('marks.gradeAcross', { grade: letter, subjects: tn('marks.subjects', groups.length) }) : tn('marks.subjects', groups.length)}
         </p>
-        <HeroBar pct={avg ?? 0} tone={avg != null && avg < 50 ? 'red' : 'green'} label={t('marks.average')} />
+        <HeroBar pct={avg ?? 0} kind="grade" label={t('marks.average')} />
       </Hero>
 
       <Section title={t('marks.subjectsTitle')} count={groups.length}>

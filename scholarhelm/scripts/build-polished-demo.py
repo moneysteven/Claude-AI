@@ -817,7 +817,7 @@ exec(open(os.path.join(HERE, "demo-v21-patches.py"), encoding="utf-8").read())
 
 # ---- Parts: JS goes in just before start-up (inside the app's closure), CSS last in the stylesheet.
 PARTS = os.path.join(HERE, "demo-parts")
-R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js", "schoolpick.js", "v10.js", "fees.js", "home-today.js", "extras.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v20.js", "live.js", "v21auth.js", "v21more.js", "v21admin.js", "v22.js", "v24.js", "v25.js"]
+R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js", "schoolpick.js", "v10.js", "fees.js", "home-today.js", "extras.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v20.js", "live.js", "v21auth.js", "v21more.js", "v21admin.js", "v22.js", "v24.js", "v25.js", "v26.js"]
 R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css", "picker.css", "primary.css", "schoolpick.css", "home-today.css", "extras.css", "v11.css", "v12.css", "v13.css", "v14.css", "v15.css", "v16.css", "v17.css", "v19.css", "v20.css", "live.css", "v22.css"]
 _js = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_JS)
 _css = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_CSS)
@@ -854,6 +854,10 @@ exec(open(os.path.join(HERE, "demo-v24-patches.py"), encoding="utf-8").read())
 # (own file): the school list clean-up, every map opening on the person's own school at street zoom,
 # the exact credits, and v25.css as the very last layer.
 exec(open(os.path.join(HERE, "demo-v25-patches.py"), encoding="utf-8").read())
+
+# ---- V26, Checkpoint 2 of the FINAL LOCKED DESIGN prompt (26 December 2026): Apple fonts, the locked
+# tokens, solid grading colours, the Liquid Glass dock, haptics (own file). v26.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v26-patches.py"), encoding="utf-8").read())
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,

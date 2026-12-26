@@ -49,13 +49,14 @@ describe('areaOf (V16 colour layer)', () => {
     }
   });
 
-  // Stage 2 (master prompt, 25 December 2026): one flat, slightly warm neutral page, Day #f5f5f3 and Night #0f1412.
+  // Checkpoint 2 (final locked design prompt, 26 December 2026) replaces Stage 2's #f5f5f3 / #0f1412:
+  // the warm ivory canvas #FAF8F3 by Day and #0B0D0F by Night.
   it('the canvas is never pure black or pure white', () => {
     const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf8');
     const pages = [...css.matchAll(/--color-page: (#[0-9a-f]{6});/g)].map((m) => m[1]);
     // Day and Night; high contrast is the one place a pure white page is allowed.
     const [day, , night] = pages;
-    expect(day).toBe('#f5f5f3');
-    expect(night).toBe('#0f1412');
+    expect(day).toBe('#faf8f3');
+    expect(night).toBe('#0b0d0f');
   });
 });

@@ -11,7 +11,9 @@ import { t } from '../lib/i18n';
 import { setSelectedChild } from '../lib/child';
 import { areaOf } from '../lib/area';
 import { prefersReducedMotion } from '../lib/prefs';
-import { COUNT_MS, EASE, easeAt, shouldDraw } from '../lib/motion';
+import { COUNT_MS, SPRING, easeAt, shouldDraw } from '../lib/motion';
+import { useGradeColour } from '../lib/cutoffs';
+import type { GradeKind } from '../lib/gradeColour';
 import type { SchoolRef } from '../lib/types';
 
 const reduceMotion = prefersReducedMotion;
@@ -120,14 +122,57 @@ export function HeroNumber({ value, unit }: { value: number | null; unit?: strin
   );
 }
 
-/** A thin bar inside the hero card, with an optional target mark. */
-export function HeroBar({ pct, target, tone, label }: { pct: number; target?: number | null; tone: 'red' | 'green'; label: string }) {
+/** A thin bar inside the hero card, with an optional target mark. Its one solid colour comes from the
+ *  shared grading function (Checkpoint 2): Good green, Watch orange, Support red, never a gradient. */
+export function HeroBar({ pct, target, kind = 'grade', label }: { pct: number; target?: number | null; kind?: GradeKind | 'time'; label: string }) {
   const v = Math.max(0, Math.min(100, pct));
+  // Time through a lesson is not a grade: it is the one solid status green, like the School Day Arc.
+  const time = kind === 'time';
+  const g = useGradeColour(time ? 100 : v, time ? 'grade' : kind)!;
   return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} className="sh-hero-track relative my-4 h-1.5 rounded-full">
-      <i className={`sh-bar-fill absolute inset-y-0 left-0 rounded-full ${tone === 'red' ? 'sh-hero-fill-red' : 'sh-hero-fill-green'}`} style={{ width: `${v}%` }} />
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} aria-valuetext={time ? undefined : `${Math.round(v)}%, ${g.word}`}
+      data-band={g.band} className={`sh-hero-track relative h-1.5 rounded-full ${time ? 'my-4' : 'mb-10 mt-4'}`}>
+      <i className="sh-bar-fill sh-grade-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: g.colour }} />
       {target != null && <b aria-hidden="true" className="sh-hero-mark absolute -top-[3px] h-3 w-0.5 rounded-sm" style={{ left: `${target}%` }} />}
+      {!time && <span data-band-word="" className="absolute left-0 top-3 inline-flex items-center gap-1.5 text-caption font-semibold" style={{ color: g.ink }}>
+        <span aria-hidden="true" className="size-2 rounded-full" style={{ background: g.colour }} />{g.word}</span>}
     </div>
+  );
+}
+
+/** A small dot and the word (Good / Watch / Support, or Present / Late / Absent), so colour is never the only signal. */
+export function BandWord({ pct, kind = 'grade', className = '' }: { pct: number | null | undefined; kind?: GradeKind; className?: string }) {
+  const g = useGradeColour(pct, kind);
+  if (!g) return null;
+  return (
+    <span data-band={g.band} className={`inline-flex items-center gap-1 whitespace-nowrap font-semibold ${className}`}>
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: g.colour }} />
+      {g.word}
+    </span>
+  );
+}
+
+/** A pill for a mark or an attendance rate: a solid dot in the shared grading colour, the number and the word. */
+export function GradePill({ pct, kind = 'grade', children }: { pct: number | null | undefined; kind?: GradeKind; children: ReactNode }) {
+  const g = useGradeColour(pct, kind);
+  return (
+    <span data-band={g?.band} className="sh-grade-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold">
+      {g && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: g.colour }} />}
+      <span className="sh-num">{children}</span>
+      {g && <span style={{ color: g.ink }}>{`· ${g.word}`}</span>}
+    </span>
+  );
+}
+
+/** A number in a tight row: a solid dot in the shared grading colour and the number; the word is read out. */
+export function GradeNum({ pct, kind = 'grade', children, className = '' }: { pct: number | null | undefined; kind?: GradeKind; children: ReactNode; className?: string }) {
+  const g = useGradeColour(pct, kind);
+  return (
+    <span data-band={g?.band} className={`sh-num inline-flex items-center justify-end gap-1.5 ${className}`}>
+      {g && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: g.colour }} />}
+      {children}
+      {g && <span className="sr-only">{`, ${g.word}`}</span>}
+    </span>
   );
 }
 
@@ -138,7 +183,7 @@ export function HeroLesson({ subject, meta, progress, next }:
     <>
       <p className="sh-display mt-4 text-large">{subject}</p>
       <p className="sh-hero-sub text-subhead">{meta}</p>
-      {progress != null ? <HeroBar pct={progress} tone="green" label={t('timetable.lessonProgress')} /> : <div className="h-4" />}
+      {progress != null ? <HeroBar pct={progress} kind="time" label={t('timetable.lessonProgress')} /> : <div className="h-4" />}
       {next && (
         <div className="sh-hero-line flex items-baseline justify-between gap-3 border-t pt-3.5">
           <span className="sh-hero-sub shrink-0 whitespace-nowrap text-caption">{next.when}</span>
@@ -239,11 +284,14 @@ export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false 
 
 /* ------------------------------------------------------------ rings (C) */
 let ringIds = 0;
-export function Ring({ pct, size = 76, tone, children }: { pct: number | null; size?: number; tone: 'red' | 'orange' | 'green'; children?: ReactNode }) {
+/** A ring for a percentage. Its one solid colour comes from the shared grading function (Checkpoint 2),
+ *  with a lighter highlight line along the stroke (the same colour, no gradient) on a recessed track. */
+export function Ring({ pct, size = 76, kind = 'grade', children }: { pct: number | null; size?: number; kind?: GradeKind; children?: ReactNode }) {
   const stroke = size >= 60 ? 7 : 4;
   const r = (size - stroke - 1) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, pct ?? 0));
+  const g = useGradeColour(pct, kind);
   // Stage 3, rule 5: the ring draws once, the first time its screen shows. Two half masks turn
   // (transform only) to uncover the arc; the arc itself never changes. The total turn follows --ease.
   const [id] = useState(() => `sh-ring-${++ringIds}`);
@@ -254,7 +302,8 @@ export function Ring({ pct, size = 76, tone, children }: { pct: number | null; s
     if (!draw) return;
     const deg = 3.6 * v;
     const s = Math.min(1, 180 / deg);
-    const opt: KeyframeAnimationOptions = { duration: 800, delay: 80, easing: EASE, fill: 'backwards' };
+    // Checkpoint 2: the ring fills once on open with the spring.
+    const opt: KeyframeAnimationOptions = { duration: 900, delay: 80, easing: SPRING, fill: 'backwards' };
     const first = a.current?.animate(deg <= 180
       ? [{ transform: 'rotate(0deg)' }, { transform: `rotate(${deg}deg)` }]
       : [{ transform: 'rotate(0deg)', offset: 0 }, { transform: 'rotate(180deg)', offset: s }, { transform: 'rotate(180deg)', offset: 1 }], opt);
@@ -268,7 +317,7 @@ export function Ring({ pct, size = 76, tone, children }: { pct: number | null; s
   const m = size / 2;
   const R = r + stroke + 2;
   return (
-    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+    <span className="relative grid shrink-0 place-items-center" data-band={g?.band} style={{ width: size, height: size, ['--ring' as string]: g?.colour ?? 'transparent' }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="absolute inset-0">
         {draw && (
           <defs>
@@ -289,8 +338,11 @@ export function Ring({ pct, size = 76, tone, children }: { pct: number | null; s
         <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} className="sh-ring-bg" />
         <g mask={draw ? `url(#${id})` : undefined}>
           <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-            className={`sh-ring sh-ring-${tone}`} strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
+            className="sh-ring sh-ring-fill" strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
             transform={`rotate(-90 ${m} ${m})`} />
+          {v > 0.5 && <circle cx={m} cy={m} r={r} fill="none" strokeWidth={Math.max(1, stroke / 5)} strokeLinecap="round"
+            className="sh-ring-shine" strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
+            transform={`rotate(-90 ${m} ${m})`} />}
         </g>
       </svg>
       {children}
@@ -384,7 +436,7 @@ export function SwitcherPill({ label, value, options, onChange }:
   return (
     <span className="sh-switch relative inline-flex">
       <select aria-label={label} value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
-        className="min-h-11 max-w-[11rem] cursor-pointer appearance-none truncate rounded-full border-0 bg-fill pl-4 pr-9 text-body font-semibold text-ink">
+        className="sh-glass min-h-11 max-w-[11rem] cursor-pointer appearance-none truncate rounded-full pl-4 pr-9 text-body font-semibold text-ink">
         {options.map((o) => <option key={o.value} value={o.value}>{o.text}</option>)}
       </select>
       <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-ink" />

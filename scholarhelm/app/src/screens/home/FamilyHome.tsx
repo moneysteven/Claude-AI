@@ -12,7 +12,7 @@ import { Bell, CalendarDays, FileText, FlaskConical, MessageCircle, NotebookPen,
 import { EmptyState, Loadable } from '../../design';
 import {
   EmptyIllustrated, Greeting, Hero, HeroBar, HeroButton, HeroNumber, QuickActions, Ring, Section, StatusPill,
-  ChildSwitcher, TaskCard, Crest,
+  ChildSwitcher, TaskCard, Crest, GradePill,
 } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatPercent, greeting, relativeTime, todayJm } from '../../lib/format';
@@ -161,13 +161,13 @@ export function FamilyHome() {
                   label={d.children.length > 1 ? t('family.heroLabelNamed', { name: kid.first_name }) : t('family.heroLabel')}
                   aside={<><Crest school={active?.school} size={18} />{kid.class ?? ''}</>}>
                   <HeroNumber value={kid.attendance_rate} unit="%" />
-                  <p className={`text-subhead ${low ? 'sh-hero-red' : 'sh-hero-sub'}`}>
+                  <p className="sh-hero-sub text-subhead">
                     {alertAt == null ? todayText(kid)
                       : low ? t('family.belowTarget', { target: formatPercent(alertAt) })
                         : t('family.onTarget', { target: formatPercent(alertAt) })}
                   </p>
                   {alertAt != null && <p className="sh-hero-sub text-caption">{todayText(kid)}</p>}
-                  <HeroBar pct={kid.attendance_rate ?? 0} target={alertAt} tone={low ? 'red' : 'green'} label={t('family.heroBar')} />
+                  <HeroBar pct={kid.attendance_rate ?? 0} target={alertAt} kind="attendance" label={t('family.heroBar')} />
                   <HeroButton to="/attendance" icon={Send}>{t('family.sendNote')}</HeroButton>
                 </Hero>
                 <QuickActions items={[
@@ -208,16 +208,15 @@ export function FamilyHome() {
               <Section title={d.children.length === 1 ? t('family.yourChild') : t('family.yourChildren')}>
                 <div className="grid grid-cols-2 gap-4">
                   {d.children.map((c) => {
-                    const r = isLow(c, fallback);
                     return (
                       <Link key={c.id} to="/attendance" onClick={() => setSelectedChild(c.id)} data-area="attendance"
                         className="sh-chunky sh-area-card flex flex-col items-center gap-0.5 px-3 pb-4 pt-5 text-center text-ink no-underline hover:no-underline">
-                        <Ring pct={c.attendance_rate} tone={r.low ? 'red' : 'green'}>
+                        <Ring pct={c.attendance_rate} kind="attendance">
                           <span aria-hidden="true" className="sh-area-chip sh-display grid size-[50px] place-items-center rounded-full text-title-sm">{c.first_name.slice(0, 1)}</span>
                         </Ring>
                         <span className="sh-display mt-2.5 text-row">{c.first_name}<span className="sr-only"> {c.last_name}</span></span>
                         <span className="text-caption text-ink-600">{c.class ?? ''}</span>
-                        <span className="mt-2.5"><StatusPill tone={r.low ? 'overdue' : 'done'}>{t('family.attendancePct', { pct: formatPercent(c.attendance_rate) })}</StatusPill></span>
+                        <span className="mt-2.5"><GradePill pct={c.attendance_rate} kind="attendance">{t('family.attendancePct', { pct: formatPercent(c.attendance_rate) })}</GradePill></span>
                       </Link>
                     );
                   })}

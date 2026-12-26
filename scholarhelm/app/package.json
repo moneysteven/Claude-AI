@@ -23,6 +23,8 @@
     "checks:report": "node scripts/write-check-report.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "9.2.1",
+    "@capacitor/haptics": "9.0.0",
     "@supabase/auth-js": "2.120.0",
     "@supabase/postgrest-js": "2.120.0",
     "fflate": "0.8.3",

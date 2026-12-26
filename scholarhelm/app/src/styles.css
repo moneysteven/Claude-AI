@@ -14,29 +14,29 @@
      accent-hover, accent-muted, text-primary, text-secondary), one quiet hue per area for small
      icon chips and small labels, never a pure black or pure white canvas. */
   --color-*: initial;
-  --color-white: #fffdfa;       /* a card or sheet surface, a warm near-white (turns #181a19 at night) */
+  --color-white: #fffdf8;       /* Checkpoint 2: a cream card or sheet surface (turns #14171b at night) */
   --color-black: #000000;
   --color-transparent: transparent;
   --color-helm: #0f1419;        /* ink accent: links, active tab, focus ring */
   --color-helm-dark: #000000;   /* pressed */
   --color-tint: #536471;        /* quiet grey for decoration */
   --color-deep: #1c1c1e;        /* near-black */
-  --color-flag: #34c759;        /* green dot: decoration only, never text */
-  --color-ok-50: #ebe8e2;       /* selected rows and tabs */
-  --color-good: #186a31;        /* green text: present, paid, done (V20 real app: a step deeper, 5.4:1 on the bare canvas under the light) */
-  --color-good-50: #e8f6ec;
+  --color-flag: #168a5f;        /* green dot: decoration only, never text (Checkpoint 2: Apple green) */
+  --color-ok-50: #f1ece2;       /* selected rows and tabs */
+  --color-good: #127a53;        /* green text: present, paid, done (V20 real app: a step deeper, 5.4:1 on the bare canvas under the light) */
+  --color-good-50: #e7f0ec;
   --color-gold: #fff4c2;        /* demo label */
   --color-gold-ink: #6b4f00;
   --color-gold-50: #fff4c2;
-  --color-ink: #14161a;         /* main text */
-  --color-ink-600: #4d545d;     /* secondary text (V19: 4.7:1 or better over the light, 7.1:1 on the ivory page) */
-  --color-ink-500: #858a91;     /* input borders, chevrons (Stage 2: 3:1 or better on the flat page and on cards) */
-  --color-line: rgba(20, 22, 26, 0.09); /* hairlines */
-  --color-page: #f5f5f3;        /* Stage 2 (25 December 2026): one flat, slightly warm neutral page */
-  --color-accent: #0b6b4f;      /* the one accent: the main button on a screen */
-  --color-accent-edge: #064a36; /* the darker bottom edge of the green button */
-  --color-accent-hover: #095c44; /* the accent's hover and pressed state */
-  --color-accent-muted: rgba(11, 107, 79, 0.16); /* the accent at whisper level: card hover edge (V17: the tab pill is --color-accent-pill) */
+  --color-ink: #131614;         /* main text (Checkpoint 2) */
+  --color-ink-600: #6b665b;     /* secondary text (V19: 4.7:1 or better over the light, 7.1:1 on the ivory page) */
+  --color-ink-500: #8a8272;     /* input borders, chevrons (Stage 2: 3:1 or better on the flat page and on cards) */
+  --color-line: rgba(60, 48, 20, 0.07); /* hairlines (Checkpoint 2) */
+  --color-page: #faf8f3;        /* Checkpoint 2 (26 December 2026): the warm ivory canvas */
+  --color-accent: #0d5c43;      /* brand emerald: buttons, pins, selected route, active tab (Checkpoint 2) */
+  --color-accent-edge: #08402f; /* the darker bottom edge of the green button */
+  --color-accent-hover: #0a4d38; /* the accent's hover and pressed state */
+  --color-accent-muted: rgba(13, 92, 67, 0.16); /* the accent at whisper level: card hover edge (V17: the tab pill is --color-accent-pill) */
   /* V16 named roles. They point at the tokens above, so Day, Night and high contrast follow. */
   --color-canvas: var(--color-page);
   --color-panel: var(--color-white);
@@ -79,18 +79,18 @@
   --color-area-calendar-wash: #f2ece1;
   --color-solid-neutral: #2c3036; /* round actions with no area (Fees, Invite): graphite, white glyph 13:1 */
   --color-on-solid: #ffffff;      /* the glyph on a solid chip */
-  --color-wash-header: #f5f5f3;   /* Stage 2: no wash behind the logo on sign-in screens; the flat page itself */
-  --color-accent-pill: #d3e8de;   /* the selected tab's pill (accent icon on it 5.1:1) */
+  --color-wash-header: #faf8f3;   /* Stage 2: no wash behind the logo on sign-in screens; the flat page itself */
+  --color-accent-pill: #e7f0ec;   /* soft sage: the selected tab's pill and pale strips (emerald on it 6.9:1) */
   --color-on-accent: #ffffff;
-  --color-fill: #ebe8e2;        /* round icons, chips, search bars, segmented controls */
-  --color-track: #e4e1da;       /* empty part of bars and rings */
-  --color-danger: #ad251b;      /* red text (V20 real app: a step deeper, 5.3:1 on the bare canvas under the light) */
+  --color-fill: #f1ece2;        /* round icons, chips, search bars, segmented controls */
+  --color-track: #e9e1d2;       /* empty part of bars and rings: a warm beige groove */
+  --color-danger: #c42f25;      /* red text (V20 real app: a step deeper, 5.3:1 on the bare canvas under the light) */
   --color-danger-50: #fdecea;
-  --color-warn: #954200;        /* orange text (V20 real app: a step deeper, 5.5:1 on the bare canvas under the light) */
+  --color-warn: #a8580c;        /* orange text (V20 real app: a step deeper, 5.5:1 on the bare canvas under the light) */
   --color-warn-50: #fff1e0;
-  --color-dot-green: #34c759;
-  --color-dot-orange: #ff9500;
-  --color-dot-red: #e5372c;     /* red bars, rings and dots */
+  --color-dot-green: #168a5f;
+  --color-dot-orange: #e07a16;
+  --color-dot-red: #d6362b;     /* red dots */
   /* The hero card: deep ink in Day and Night (V14), a champagne rim and label. */
   --color-hero: #121417;
   --color-hero-ink: #f6f3ec;
@@ -98,22 +98,43 @@
   --color-hero-track: rgba(255, 255, 255, 0.14);
   --color-hero-red: #ff9b8f;
   --color-hero-bar: #ff7a6e;
-  --color-hero-btn: #3ccf8e;
-  --color-hero-on: #0c1a13;
+  --color-hero-btn: #34d399;   /* Checkpoint 2: the Night emerald on the deep hero */
+  --color-hero-on: #0b0d0f;
   --color-hero-gold: #c2c6cb;   /* small uppercase label on the hero; Stage 2: neutral, not gold (10.9:1) */
   --color-hero-rim: rgba(255, 255, 255, 0.1); /* Stage 2: a neutral hairline, no champagne rim, sheen or glow */
   --color-gold-label: #4d545d;  /* small uppercase label on the page; Stage 2: the secondary grey, not gold (7.1:1) */
-  --color-bar: rgba(247, 245, 241, 0.78); /* frosted top bar, tab bar and sheet bar */
-  --color-switch: #34c759;      /* iOS switch, on */
+  --color-bar: rgba(250, 248, 243, 0.78); /* frosted top bar and sheet bar */
+  --color-switch: #168a5f;      /* iOS switch, on */
   --color-shadow-a: rgba(20, 22, 26, 0.04);
   --color-shadow-b: rgba(20, 22, 26, 0.16);
   --color-shadow-c: rgba(20, 22, 26, 0.24);
   --color-scrim: rgba(15, 20, 25, 0.4); /* behind sheets */
+  /* Checkpoint 2 (owner's final locked design prompt, 26 December 2026): the solid grading colours.
+     One colour per percentage, from src/lib/gradeColour.ts: Good, Watch, Support. The fills are the
+     owner's exact hex; the -ink shades are for words and numbers on the page (Day: a step deeper so
+     they read at 4.5:1 or better; Night: the same as the fill). */
+  --color-grade-good: #168a5f;
+  --color-grade-watch: #e07a16;
+  --color-grade-support: #d6362b;
+  --color-grade-good-ink: #127a53;
+  --color-grade-watch-ink: #a8580c;
+  --color-grade-support-ink: #c42f25;
+  --color-ring-shine: rgba(255, 255, 255, 0.38); /* the lighter highlight line along a ring or bar (same colour, no gradient) */
+  /* Gold: decoration only, never a grade colour (rings around avatars, note accent bar, arc ticks, sun orb). */
+  --color-gold-accent: #c9973a;
+  --color-gold-soft: #d9b25a;
+  --color-sage: #e7f0ec;
+  --color-canvas-progress: #f8f5ee; /* the Progress screen's canvas (Checkpoint 5) */
+  /* Morning sunlight at the top of Home (Checkpoint 3): #F6DFB0 fading through #FBF4E4 into the canvas. */
+  --color-sun-1: #f6dfb0;
+  --color-sun-2: #fbf4e4;
+  --color-sun-3: #faf8f3;
 
   /* iOS display face for titles and big numbers (V14), the system font for reading. No downloads. */
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, Roboto, "Segoe UI", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, system-ui, sans-serif;
+  /* Checkpoint 2: ONLY the Apple system font stack, everywhere. No other font family. */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+  --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
 
   /* Two weights only: regular and semibold. */
   --font-weight-medium: 400;
@@ -153,11 +174,11 @@
   /* Corners: 12 rows and controls, 20 cards; pills fully round. */
   --radius-chip: 8px;
   --radius-control: 12px;
-  --radius-card: 22px;
-  --radius-sheet: 24px;
+  --radius-card: 24px;          /* Checkpoint 2: cards 24 to 26 px */
+  --radius-sheet: 32px;         /* Checkpoint 2: sheets 32 to 34 px */
 
   /* Soft iOS elevations (V14): cards, lifted (the current lesson, a chosen day), sheets. */
-  --shadow-card: 0 0.5px 0 var(--color-shadow-a), 0 1px 2px var(--color-shadow-a), 0 10px 28px -14px var(--color-shadow-b);
+  --shadow-card: var(--ck2-card-shadow); /* Checkpoint 2: the owner's exact card shadow (below) */
   --shadow-lift: 0 1px 2px var(--color-shadow-a), 0 18px 40px -16px var(--color-shadow-c);
   --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.16);
 
@@ -208,26 +229,26 @@ html[data-contrast="high"] {
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
     color-scheme: dark;
-    --color-white: #181a19;
-    --color-helm: #e7e9ea;
+    --color-white: #14171b;
+    --color-helm: #f3f5f7;
     --color-helm-dark: #ffffff;
     --color-tint: #8b98a5;
     --color-deep: #2f3336;
-    --color-ok-50: #232524;
-    --color-good: #00ba7c;
-    --color-good-50: #0d2219;
+    --color-ok-50: #1c2025;
+    --color-good: #30d158;
+    --color-good-50: #12261d;
     --color-gold: #2b2405;
     --color-gold-ink: #f5c400;
     --color-gold-50: #2b2405;
-    --color-ink: #f2efe8;
-    --color-ink-600: #9a9fa6;
-    --color-ink-500: #6b7278;   /* Stage 2: text box edges 3:1 or better on Night cards and the page */
+    --color-ink: #f3f5f7;
+    --color-ink-600: #8b949e;
+    --color-ink-500: #6e7781;   /* text box edges 3:1 or better on Night cards and the page */
     --color-line: rgba(255, 255, 255, 0.09);
-    --color-page: #0f1412;      /* Stage 2: the flat Night page */
-    --color-accent: #3ccf8e;
-    --color-accent-edge: #1f8a5b;
-    --color-accent-hover: #62dba4;
-    --color-accent-muted: rgba(60, 207, 142, 0.16);
+    --color-page: #0b0d0f;      /* Checkpoint 2: the Night canvas */
+    --color-accent: #34d399;
+    --color-accent-edge: #1f9d6f;
+    --color-accent-hover: #6ee0b5;
+    --color-accent-muted: rgba(52, 211, 153, 0.16);
     --color-area-marks: #d8b46a;
     --color-area-marks-50: #2a2416;
     --color-area-attendance: #8ec29e;
@@ -255,20 +276,35 @@ html[data-contrast="high"] {
     --color-area-calendar-wash: #25221b;
     --color-solid-neutral: #3a3e3d;
     --color-on-solid: #fffaf2;
-    --color-wash-header: #0f1412;
-    --color-accent-pill: #18392a;
-    --color-on-accent: #0f1419;
-    --color-fill: #232524;
-    --color-track: #2d302f;
-    --color-danger: #ff6b6b;
+    --color-wash-header: #0b0d0f;
+    --color-accent-pill: #15392b;
+    --color-on-accent: #0b0d0f;
+    --color-fill: #1c2025;
+    --color-track: #262b31;
+    --color-danger: #ff453a;
     --color-danger-50: #2a1214;
-    --color-warn: #ffad1f;
+    --color-warn: #ff9f0a;
     --color-warn-50: #2a1f0a;
-    --color-dot-red: #ff5a52;
+    --color-dot-red: #ff453a;
+    --color-dot-green: #30d158;
+    --color-dot-orange: #ff9f0a;
+    --color-flag: #30d158;
+    --color-grade-good: #30d158;
+    --color-grade-watch: #ff9f0a;
+    --color-grade-support: #ff453a;
+    --color-grade-good-ink: #30d158;
+    --color-grade-watch-ink: #ff9f0a;
+    --color-grade-support-ink: #ff453a;
+    --color-ring-shine: rgba(255, 255, 255, 0.22);
+    --color-sage: #15392b;
+    --color-canvas-progress: #0b0d0f;
+    --color-sun-1: #0b0d0f;
+    --color-sun-2: #0b0d0f;
+    --color-sun-3: #0b0d0f;
     --color-hero: #1a1a1d;
     --color-hero-sub: #a8a398;
     --color-gold-label: #9a9fa6;
-    --color-bar: rgba(20, 22, 21, 0.74);
+    --color-bar: rgba(11, 13, 15, 0.78);
     --color-switch: #30d158;
     --color-shadow-a: rgba(255, 255, 255, 0.06);
     --color-shadow-b: rgba(0, 0, 0, 0);
@@ -446,7 +482,7 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.24s var(--ease) reverse fo
 @media (max-width: 639.98px) {
   dialog.sh-sheet.sh-card[open] {
     margin: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain;
-    border-radius: 24px 24px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px));
     animation: sh-sheet-in 0.42s var(--ease);
   }
@@ -486,17 +522,17 @@ html[data-contrast="high"] .sh-topbar { background: var(--color-white); border-c
 
 /* A group: one plain surface with a hairline edge. */
 /* V14: every card is an iOS card: no outline, a soft shadow, 22 px corners. */
-[data-shell] .sh-card.bg-white, .sh-card.bg-white { background: var(--color-white); border: 0; border-radius: 22px; box-shadow: var(--shadow-card); }
+[data-shell] .sh-card.bg-white, .sh-card.bg-white { background: var(--color-white); border: 0; border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .sh-btn-quiet { box-shadow: var(--shadow-card); border-color: transparent !important; }
-dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(--color-page); border: 0; border-radius: 14px; box-shadow: var(--shadow-dialog); padding-top: 0; overflow: hidden; }
+dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(--color-page); border: 0; border-radius: var(--radius-sheet); box-shadow: var(--shadow-dialog); padding-top: 0; overflow: hidden; }
 /* The sheet's title sits in a frosted bar, as in iOS. */
 .sh-sheet-bar { margin: 0 -24px 16px; padding: 14px 24px; box-shadow: 0 0.5px 0 var(--color-line);
   font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 /* Grouped lists: a small uppercase grey label above the group, as in iOS Settings. */
 .sh-group-title { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--area-ink, var(--color-ink-600)); }
 /* iOS large titles. */
-.sh-large-title { font-family: var(--font-display); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.03em; }
-.sh-greeting-title { font-family: var(--font-display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.028em; }
+.sh-large-title { font-family: var(--font-display); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); }
+.sh-greeting-title { font-family: var(--font-display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); }
 /* A small uppercase gold label (school name under the greeting). */
 .sh-gold-label { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-gold-label); }
 
@@ -505,9 +541,10 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
    cards, pills, rings, day chips and lesson cards (C).
    =================================================================== */
 .sh-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; }
-.sh-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.sh-mono { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0; } /* Checkpoint 2: no monospace font, the Apple stack with tabular figures */
+.sh-num { font-variant-numeric: tabular-nums; }
 
-.sh-hero-card { position: relative; overflow: hidden; color: var(--color-hero-ink); border-radius: 28px; padding: 24px 22px;
+.sh-hero-card { position: relative; overflow: hidden; color: var(--color-hero-ink); border-radius: 26px; padding: 24px 22px;
   background: var(--color-hero);
   box-shadow: inset 0 0 0 1px var(--color-hero-rim), var(--shadow-lift); }
 .sh-hero-card .sh-hero-tag { color: var(--color-hero-gold); letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; line-height: 16px; }
@@ -515,18 +552,16 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
 .sh-hero-card .sh-hero-sub { color: var(--color-hero-sub); }
 .sh-hero-card .sh-hero-red { color: var(--color-hero-red); }
 .sh-hero-card .sh-hero-track { background: var(--color-hero-track); }
-.sh-hero-card .sh-hero-fill-red { background: var(--color-hero-bar); }
-.sh-hero-card .sh-hero-fill-green { background: var(--color-hero-btn); }
 .sh-hero-card .sh-hero-mark { background: var(--color-hero-ink); }
 .sh-hero-card .sh-hero-line { border-color: var(--color-hero-track); }
 .sh-hero-card :focus-visible { outline-color: var(--color-hero-ink); }
 .sh-hero-btn { background: var(--color-hero-btn); color: var(--color-hero-on); border-radius: 16px; min-height: 52px; letter-spacing: -0.01em; }
 .sh-hero-pill { background: var(--color-hero-btn); color: var(--color-hero-on); }
-.sh-hero-num { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.sh-hero-num { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); font-variant-numeric: tabular-nums; }
 .sh-hero-num small { font-weight: 400; color: var(--color-hero-sub); }
 
 /* V14 cards (the class keeps its step 2b name): no outline, a soft shadow; press = a slight shrink and dim. */
-.sh-chunky { background: var(--color-white); border: 0; border-radius: 22px; box-shadow: var(--shadow-card); }
+.sh-chunky { background: var(--color-white); border: 0; border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 /* Cards press like buttons (0.97, spring back): the press rule in the motion block. */
 .sh-chunky-done { background: transparent; box-shadow: none; }
 .sh-chunky-now { box-shadow: inset 0 0 0 1.5px var(--color-accent), var(--shadow-lift); }
@@ -554,9 +589,11 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
 [role="progressbar"] > *, [role="meter"] > .sh-bar-fill { transform-origin: left center; }
 .sh-page:not([data-seen]) :is([role="progressbar"] > *, [role="meter"] > .sh-bar-fill) { animation: sh-grow 0.6s 0.1s var(--ease) backwards; }
 .sh-ring-bg { stroke: var(--color-track); }
-.sh-ring-red { stroke: var(--color-dot-red); }
-.sh-ring-orange { stroke: var(--color-dot-orange); }
-.sh-ring-green { stroke: var(--color-good); }
+/* Checkpoint 2: a ring's one solid colour comes from src/lib/gradeColour.ts (set as --ring on the ring);
+   a thin lighter line of the same colour runs along it. No gradient on any ring, arc or bar. */
+.sh-ring-fill { stroke: var(--ring, var(--color-grade-good)); }
+.sh-ring-shine { stroke: var(--color-ring-shine); }
+.sh-grade-fill { box-shadow: inset 0 1px 0 var(--color-ring-shine); }
 
 /* Timetable week grid: neutral. */
 .sh-week-cell { background: var(--color-fill); color: var(--color-ink); }
@@ -755,25 +792,25 @@ html[data-contrast="high"] .sh-auth-wash, html[data-contrast="high"] .sh-auth-fa
    subtle frost. High contrast keeps the plain white page and solid cards.
    =================================================================== */
 :root {
-  --color-backdrop: #f5f5f3;    /* the flat page (Day) */
-  --color-glass: rgba(255, 255, 255, 0.82);
-  --color-glass-edge: rgba(20, 22, 26, 0.07);
+  --color-backdrop: #faf8f3;    /* the ivory canvas (Day, Checkpoint 2) */
+  --color-glass: #fffdf8;       /* Checkpoint 2: cards are cream, with the owner's card shadow */
+  --color-glass-edge: rgba(60, 48, 20, 0.07);
   --color-glass-shine: rgba(255, 255, 255, 0.6);
   --color-glass-shadow: rgba(20, 22, 26, 0.16);
   --color-glass-shadow-near: rgba(20, 22, 26, 0.06);
-  --color-bar-glass: rgba(245, 245, 243, 0.82); /* the page at 82%: top bar and tab bar */
-  --shadow-glass: 0 1px 0 var(--color-glass-shine) inset, 0 10px 30px -12px var(--color-glass-shadow), 0 2px 6px -2px var(--color-glass-shadow-near);
+  --color-bar-glass: rgba(250, 248, 243, 0.82); /* the canvas at 82%: the top bar */
+  --shadow-glass: var(--ck2-card-shadow);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
-    --color-backdrop: #0f1412;  /* the flat page (Night) */
-    --color-glass: rgba(28, 33, 31, 0.8);
+    --color-backdrop: #0b0d0f;  /* the Night canvas */
+    --color-glass: #14171b;     /* Night surfaces */
     --color-glass-edge: rgba(255, 255, 255, 0.08);
     --color-glass-shine: rgba(255, 255, 255, 0.06);
     --color-glass-shadow: rgba(0, 0, 0, 0.7);
     --color-glass-shadow-near: rgba(0, 0, 0, 0);
-    --color-bar-glass: rgba(15, 20, 18, 0.82);
-    --shadow-glass: 0 1px 0 var(--color-glass-shine) inset, 0 12px 32px -14px var(--color-glass-shadow);
+    --color-bar-glass: rgba(11, 13, 15, 0.82);
+    --shadow-glass: var(--ck2-card-shadow);
   }
 }
 html[data-contrast="high"] {
@@ -806,12 +843,12 @@ body { background-color: var(--color-backdrop); isolation: isolate; }
    round frosted back button on every inner screen (BackButton.tsx).
    =================================================================== */
 :root {
-  --color-zoom-glow: rgba(11, 107, 79, 0.32);    /* the card you came back to, for a moment (Day) */
+  --color-zoom-glow: rgba(13, 92, 67, 0.32);    /* the card you came back to, for a moment (Day) */
   --color-zoom-ghost-edge: rgba(255, 255, 255, 0.75);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
-    --color-zoom-glow: rgba(60, 207, 142, 0.32); /* Night */
+    --color-zoom-glow: rgba(52, 211, 153, 0.32); /* Night */
     --color-zoom-ghost-edge: rgba(255, 255, 255, 0.08);
   }
 }
@@ -897,3 +934,84 @@ html.sh-hidden *, html.sh-hidden *::before, html.sh-hidden *::after { animation-
 :root:not([data-contrast="high"]) .sh-area-num { color: var(--color-ink); }
 :root:not([data-contrast="high"]) :is(.sh-quick, .sh-solid-chip, .sh-area-selected) { background: var(--color-accent); color: var(--color-on-accent); }
 :root:not([data-contrast="high"]) .sh-area-selected [data-dot] { background: var(--color-on-accent); }
+
+/* ===================================================================
+   Checkpoint 2 of the owner's FINAL LOCKED DESIGN prompt (Saturday 26
+   December 2026): Apple fonts, the locked design tokens, solid grading
+   colours, the Liquid Glass dock, light and dark mode, Apple motion.
+   It replaces the Stage 2 "no glass, no gold, flat page" decisions: the
+   canvas is warm ivory, cards are cream with the owner's exact card
+   shadow, the dock and top pills are Liquid Glass (the owner's exact
+   recipe). Reference: docs/design/reference/*.png.
+   =================================================================== */
+:root {
+  /* Headlines: SF Pro Display 700, tracking -1.2 px to -2.6 px, scaling with the size (-0.042em). */
+  --ck2-headline-tracking: clamp(-2.6px, -0.042em, -1.2px);
+  /* The owner's card shadow, exactly. */
+  --ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 22px 46px rgba(90, 66, 20, 0.14), 0 4px 10px rgba(70, 56, 24, 0.06);
+  /* The owner's Liquid Glass, exactly (dock, top pills, map sheet). */
+  --ck2-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 252, 244, 0.40));
+  --ck2-glass-edge: rgba(255, 255, 255, 0.75);
+  --ck2-glass-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.35), 0 18px 40px rgba(60, 44, 14, 0.18), 0 3px 8px rgba(60, 44, 14, 0.08);
+  /* The active tab: a soft translucent emerald capsule. */
+  --ck2-capsule: rgba(13, 92, 67, 0.12);
+  --ck2-capsule-edge: rgba(13, 92, 67, 0.10);
+}
+/* Night keeps the same layout. The prompt gives no Night glass or shadow, so these are the same recipe
+   on the Night surface (docs/OWNER-DECISIONS.md, Checkpoint 2). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    --ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 46px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3);
+    --ck2-glass-bg: linear-gradient(180deg, rgba(36, 40, 46, 0.66), rgba(20, 23, 27, 0.52));
+    --ck2-glass-edge: rgba(255, 255, 255, 0.12);
+    --ck2-glass-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.04), inset 0 0 18px rgba(255, 255, 255, 0.03), 0 18px 40px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
+    --ck2-capsule: rgba(52, 211, 153, 0.16);
+    --ck2-capsule-edge: rgba(52, 211, 153, 0.14);
+  }
+}
+
+/* Headlines: h1 everywhere in the Apple display face, bold and tight. */
+h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: var(--ck2-headline-tracking); }
+
+/* Liquid Glass: one rule, used by the dock, the top pills and (Checkpoint 4) the map sheet. */
+.sh-glass {
+  background: var(--ck2-glass-bg); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7);
+  border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-glass-shadow);
+}
+html[data-contrast="high"] .sh-glass { background: var(--color-white); -webkit-backdrop-filter: none; backdrop-filter: none; border: 2px solid var(--color-black); box-shadow: none; }
+
+/* Top pills (glass): "Little London High" with the small emerald crest, and the avatar pill with a thin gold ring. */
+.sh-top-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 6px 14px 6px 8px; border-radius: 999px; color: var(--color-ink); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.sh-top-pill-crest { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--color-accent); color: var(--color-on-accent); flex: none; }
+.sh-avatar-gold { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3.5px var(--color-gold-accent); flex: none; }
+.sh-sunlight { background: linear-gradient(180deg, var(--color-sun-1), var(--color-sun-2) 45%, var(--color-sun-3)); }
+
+/* The dock: a floating glass pill above the home indicator, clear of the side edges. */
+.sh-dock-wrap { pointer-events: none; padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.sh-tabbar.sh-dock { pointer-events: auto; max-width: 440px; padding: 5px 6px; border-radius: 999px; border-top-width: 1px; }
+.sh-dock .sh-dock-tab { border-radius: 999px; letter-spacing: 0; }
+.sh-dock .sh-tab-icon::before { inset: -4px -16px; background: var(--ck2-capsule); box-shadow: inset 0 0 0 1px var(--ck2-capsule-edge); }
+html[data-contrast="high"] .sh-tabbar.sh-dock { border: 2px solid var(--color-black); }
+
+/* A pill for a mark or attendance rate: neutral fill, a solid dot, the number and the word. */
+.sh-grade-pill { background: var(--color-fill); color: var(--color-ink); }
+
+/* Cards: cream with the owner's shadow, 24 px corners (the Stage 2 glass-card rule now draws this). */
+:root:not([data-contrast="high"]) :is(.sh-chunky:not(.sh-chunky-done), .sh-card.bg-white:not(dialog)) { border-radius: var(--radius-card); }
+
+/* The hero card is deep in Day and Night, so its rings and bars use the Night grading colours. */
+.sh-hero-card {
+  --color-grade-good: #30d158;
+  --color-grade-watch: #ff9f0a;
+  --color-grade-support: #ff453a;
+  --color-grade-good-ink: #30d158;
+  --color-grade-watch-ink: #ff9f0a;
+  --color-grade-support-ink: #ff453a;
+  --color-ring-shine: rgba(255, 255, 255, 0.22);
+}
+html[data-contrast="high"] .sh-hero-card {
+  --color-grade-good-ink: var(--color-hero-ink);
+  --color-grade-watch-ink: var(--color-hero-ink);
+  --color-grade-support-ink: var(--color-hero-ink);
+}
+.sh-switch select.sh-glass { background: var(--ck2-glass-bg); }

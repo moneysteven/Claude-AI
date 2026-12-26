@@ -92,30 +92,37 @@ test.describe('design', () => {
     expect(r.status, r.stdout).toBe(0);
   });
 
-  test('no glass blur left', async ({ page }) => {
-    // The glass cards and lens of V12 are gone. The one blur allowed is the
-    // iOS frosted bar the owner asked for on 15 December 2026 (V14): the top
-    // bar once scrolled, the tab bar and a sheet's title bar, all from the one
-    // rule in styles.css. No card, sheet body or picture may be blurred.
+  test('blur only in the frosted bar and the Liquid Glass', async ({ page }) => {
+    // Checkpoint 2 (owner's final locked design prompt, 26 December 2026) brings back Liquid Glass for
+    // the dock, the top pills and the map sheet, with the owner's exact recipe (blur 26 px, saturate 1.7),
+    // replacing the Stage 2 "one blur only" rule. Two rules in styles.css may blur: the iOS frosted bar
+    // (the top bar once scrolled, a sheet's title bar) and the one .sh-glass rule. No card, sheet body or
+    // picture may be blurred.
     const found: string[] = [];
     for (const f of sourceFiles(path.join(APP, 'src'))) {
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
         if (/backdrop-filter|backdropFilter|blur\(|backdrop-blur/.test(line)) found.push(`${path.relative(APP, f)}:${i + 1}`);
       });
     }
-    const allowed = readFileSync(path.join(APP, 'src', 'styles.css'), 'utf8').split('\n')
-      .map((line, i) => ({ line, at: `src/styles.css:${i + 1}` }))
-      .filter(({ line }) => /^\s+background: var\(--color-bar\); -webkit-backdrop-filter: saturate\(180%\) blur\(22px\); backdrop-filter: saturate\(180%\) blur\(22px\);$/.test(line))
-      .map(({ at }) => at);
-    expect(allowed.length, 'the one frosted-bar rule').toBe(1);
-    expect(found.filter((f) => !allowed.includes(f)), 'blur in the source').toEqual([]);
+    const lines = readFileSync(path.join(APP, 'src', 'styles.css'), 'utf8').split('\n').map((line, i) => ({ line, at: `src/styles.css:${i + 1}` }));
+    const bar = lines.filter(({ line }) => /^\s+background: var\(--color-bar\); -webkit-backdrop-filter: saturate\(180%\) blur\(22px\); backdrop-filter: saturate\(180%\) blur\(22px\);$/.test(line)).map(({ at }) => at);
+    const glass = lines.filter(({ line }) => /^\s+background: var\(--ck2-glass-bg\); -webkit-backdrop-filter: blur\(26px\) saturate\(1\.7\); backdrop-filter: blur\(26px\) saturate\(1\.7\);$/.test(line)).map(({ at }) => at);
+    const glassOff = lines.filter(({ line }) => /^html\[data-contrast="high"\] \.sh-glass \{.*backdrop-filter: none;/.test(line)).map(({ at }) => at);
+    expect(bar.length, 'the one frosted-bar rule').toBe(1);
+    expect(glass.length, 'the one Liquid Glass rule').toBe(1);
+    expect(found.filter((f) => ![...bar, ...glass, ...glassOff].includes(f)), 'blur in the source').toEqual([]);
     await signIn(page, 'parent');
     await homeReady(page);
     const blurred = await page.evaluate(() => [...document.querySelectorAll('*')]
       .filter((el) => { const s = getComputedStyle(el); return (s.backdropFilter && s.backdropFilter !== 'none') || /blur/.test(s.filter); })
-      .filter((el) => !el.matches('.sh-tabbar, .sh-topbar, .sh-frost'))
+      .filter((el) => !el.matches('.sh-tabbar, .sh-topbar, .sh-frost, .sh-glass'))
       .map((el) => el.tagName.toLowerCase() + (el.className ? `.${String(el.className).split(' ')[0]}` : '')));
     expect(blurred, 'elements drawn with blur').toEqual([]);
+    // The dock is the Liquid Glass pill.
+    const dock = await page.evaluate(() => { const d = document.querySelector('.sh-tabbar')!; const s = getComputedStyle(d); return { bf: s.backdropFilter, r: parseFloat(s.borderTopLeftRadius), img: s.backgroundImage }; });
+    expect(dock.bf).toContain('blur(26px)');
+    expect(dock.r).toBeGreaterThan(20);
+    expect(dock.img).toContain('linear-gradient');
   });
 
   test('crest shown in top bar', async ({ page }) => {

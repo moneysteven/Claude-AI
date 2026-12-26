@@ -1,0 +1,231 @@
+/* ===================================================================
+   V26, Checkpoint 2 of the owner's FINAL LOCKED DESIGN prompt (Saturday
+   26 December 2026): Apple fonts, the locked design tokens, solid
+   grading colours, the Liquid Glass dock, light and dark mode, Apple
+   motion and haptics. The very last layer of the stylesheet. It replaces
+   the V23 (Stage 2) flat #f5f5f3 / #0f1412 page, the one green #0b6b4f
+   and the "no glass, no gold" decisions. Code: scripts/demo-parts/v26.js.
+   Reference images: docs/design/reference/*.png.
+   =================================================================== */
+:root:root {
+  /* ---------- Fonts: ONLY the Apple system stack ---------- */
+  --ck2-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+  --ck2-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+  --font: var(--ck2-text) !important;
+  --font-round: var(--ck2-display) !important;
+  --mono: var(--ck2-text) !important;
+  --v12-display: var(--ck2-display) !important;
+  --v12-mono: var(--ck2-text) !important;
+  --v13-sans: var(--ck2-text) !important;
+  --v13-round: var(--ck2-display) !important;
+  --v14-display: var(--ck2-display) !important;
+  --ck2-tracking: clamp(-2.6px, -0.042em, -1.2px);
+
+  /* ---------- Light tokens (locked) ---------- */
+  --ck2-canvas: #faf8f3;
+  --ck2-canvas-progress: #f8f5ee;
+  --ck2-sun-1: #f6dfb0;
+  --ck2-sun-2: #fbf4e4;
+  --ck2-surface: #fffdf8;
+  --ck2-ink: #131614;
+  --ck2-ink2: #6b665b;
+  --ck2-ink3: #8a8272;
+  --ck2-emerald: #0d5c43;
+  --ck2-on-emerald: #ffffff;
+  --ck2-gold: #c9973a;
+  --ck2-gold-soft: #d9b25a;
+  --ck2-sage: #e7f0ec;
+  --ck2-hair: rgba(60, 48, 20, 0.07);
+  --ck2-fill: #f1ece2;
+  --ck2-track: #e9e1d2;
+  --ck2-shine: rgba(255, 255, 255, 0.38);
+  /* Solid grading colours: fills are the owner's exact hex; -ink is the shade for words on the page (4.5:1). */
+  --ck2-good: #168a5f;
+  --ck2-watch: #e07a16;
+  --ck2-support: #d6362b;
+  --ck2-good-ink: #127a53;
+  --ck2-watch-ink: #a8580c;
+  --ck2-support-ink: #c42f25;
+  --ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 22px 46px rgba(90, 66, 20, 0.14), 0 4px 10px rgba(70, 56, 24, 0.06);
+  --ck2-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 252, 244, 0.40));
+  --ck2-glass-edge: rgba(255, 255, 255, 0.75);
+  --ck2-glass-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.35), 0 18px 40px rgba(60, 44, 14, 0.18), 0 3px 8px rgba(60, 44, 14, 0.08);
+  --ck2-capsule: rgba(13, 92, 67, 0.12);
+  --ck2-capsule-edge: rgba(13, 92, 67, 0.10);
+
+  /* ---------- The older layers' tokens point at them ---------- */
+  --v23-page: var(--ck2-canvas) !important;
+  --v19-canvas: var(--ck2-canvas) !important;
+  --v16-canvas: var(--ck2-canvas) !important;
+  --v14-page: var(--ck2-canvas) !important;
+  --v13-page: var(--ck2-canvas) !important;
+  --v17-wash-header: var(--ck2-canvas) !important;
+  --bg: var(--ck2-canvas) !important;
+  --bg-solid: var(--ck2-canvas) !important;
+  --card2: var(--ck2-canvas) !important;
+  --card: var(--ck2-surface) !important;
+  --card-solid: var(--ck2-surface) !important;
+  --v13-card: var(--ck2-surface) !important;
+  --v14-card: var(--ck2-surface) !important;
+  --v19-glass: var(--ck2-surface) !important;
+  --v19-glass-edge: var(--ck2-hair) !important;
+  --v19-glass-shadow: var(--ck2-card-shadow) !important;
+  --label: var(--ck2-ink) !important;
+  --tint: var(--ck2-ink) !important;
+  --v13-ink: var(--ck2-ink) !important;
+  --v14-ink: var(--ck2-ink) !important;
+  --label2: var(--ck2-ink2) !important;
+  --v13-sub: var(--ck2-ink2) !important;
+  --v16-text-secondary: var(--ck2-ink2) !important;
+  --v23-label2: var(--ck2-ink2) !important;
+  --v23-quiet: var(--ck2-ink2) !important;
+  --v13-tabi: var(--ck2-ink2) !important;
+  --sep: var(--ck2-hair) !important;
+  --v13-line: var(--ck2-hair) !important;
+  --v14-line: var(--ck2-hair) !important;
+  --tint-soft: var(--ck2-fill) !important;
+  --v13-fill: var(--ck2-fill) !important;
+  --v14-fill: var(--ck2-fill) !important;
+  --v16-accent: var(--ck2-emerald) !important;
+  --v13-accent: var(--ck2-emerald) !important;
+  --v13-onaccent: var(--ck2-on-emerald) !important;
+  --v23-on-accent: var(--ck2-on-emerald) !important;
+  --v23-accent-pill: var(--ck2-sage) !important;
+  --v23-page-bar: color-mix(in srgb, var(--ck2-canvas) 90%, transparent);
+  --green: var(--ck2-good-ink) !important;
+  --orange: var(--ck2-watch-ink) !important;
+  --red: var(--ck2-support-ink) !important;
+  --green-ink: var(--ck2-good-ink) !important;
+  --orange-ink: var(--ck2-watch-ink) !important;
+  --red-ink: var(--ck2-support-ink) !important;
+  --v13-hero-btn: #34d399 !important;
+  --v13-hero-on: #0b0d0f !important;
+}
+/* ---------- Night (same layout): the phone's setting, or Settings > Appearance ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:root:not([data-theme="light"]) {
+    --ck2-canvas: #0b0d0f;
+    --ck2-canvas-progress: #0b0d0f;
+    --ck2-sun-1: #0b0d0f;
+    --ck2-sun-2: #0b0d0f;
+    --ck2-surface: #14171b;
+    --ck2-ink: #f3f5f7;
+    --ck2-ink2: #8b949e;
+    --ck2-ink3: #8b949e;
+    --ck2-emerald: #34d399;
+    --ck2-on-emerald: #0b0d0f;
+    --ck2-gold: #d9b25a;
+    --ck2-sage: #15392b;
+    --ck2-hair: rgba(255, 255, 255, 0.08);
+    --ck2-fill: #1c2025;
+    --ck2-track: #262b31;
+    --ck2-shine: rgba(255, 255, 255, 0.22);
+    --ck2-good: #30d158;
+    --ck2-watch: #ff9f0a;
+    --ck2-support: #ff453a;
+    --ck2-good-ink: #30d158;
+    --ck2-watch-ink: #ff9f0a;
+    --ck2-support-ink: #ff453a;
+    --ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 46px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3);
+    --ck2-glass-bg: linear-gradient(180deg, rgba(36, 40, 46, 0.66), rgba(20, 23, 27, 0.52));
+    --ck2-glass-edge: rgba(255, 255, 255, 0.12);
+    --ck2-glass-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.04), inset 0 0 18px rgba(255, 255, 255, 0.03), 0 18px 40px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
+    --ck2-capsule: rgba(52, 211, 153, 0.16);
+    --ck2-capsule-edge: rgba(52, 211, 153, 0.14);
+  }
+}
+:root:root[data-theme="dark"] {
+  --ck2-canvas: #0b0d0f;
+  --ck2-canvas-progress: #0b0d0f;
+  --ck2-sun-1: #0b0d0f;
+  --ck2-sun-2: #0b0d0f;
+  --ck2-surface: #14171b;
+  --ck2-ink: #f3f5f7;
+  --ck2-ink2: #8b949e;
+  --ck2-ink3: #8b949e;
+  --ck2-emerald: #34d399;
+  --ck2-on-emerald: #0b0d0f;
+  --ck2-gold: #d9b25a;
+  --ck2-sage: #15392b;
+  --ck2-hair: rgba(255, 255, 255, 0.08);
+  --ck2-fill: #1c2025;
+  --ck2-track: #262b31;
+  --ck2-shine: rgba(255, 255, 255, 0.22);
+  --ck2-good: #30d158;
+  --ck2-watch: #ff9f0a;
+  --ck2-support: #ff453a;
+  --ck2-good-ink: #30d158;
+  --ck2-watch-ink: #ff9f0a;
+  --ck2-support-ink: #ff453a;
+  --ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 46px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3);
+  --ck2-glass-bg: linear-gradient(180deg, rgba(36, 40, 46, 0.66), rgba(20, 23, 27, 0.52));
+  --ck2-glass-edge: rgba(255, 255, 255, 0.12);
+  --ck2-glass-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.04), inset 0 0 18px rgba(255, 255, 255, 0.03), 0 18px 40px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
+  --ck2-capsule: rgba(52, 211, 153, 0.16);
+  --ck2-capsule-edge: rgba(52, 211, 153, 0.14);
+}
+
+/* ---------- 1. Fonts everywhere; headlines bold and tight; numbers in tabular figures ---------- */
+html, body, button, input, select, textarea { font-family: var(--ck2-text) !important; }
+body { font-variant-numeric: tabular-nums; background-color: var(--ck2-canvas); }
+.cover-code b, .qp-text, .v21-code, .v21-slip pre, code, kbd, samp, pre { font-family: var(--ck2-text) !important; font-variant-numeric: tabular-nums; }
+html body :is(h1, .lt-title, .v13-hero-num, .largetitle h1, .v13-greet h1, .hh-title, .gr-big, .large-title, .home-hero h1) { font-family: var(--ck2-display) !important; font-weight: 700 !important; letter-spacing: var(--ck2-tracking) !important; }
+.v13-hero-num, .gr-big, .stat-value, .adm-stat > b, .acad-big > b, .pd-tile > b, .tool-ring b, .ring + b, .rrow b, .bar-row b { font-variant-numeric: tabular-nums; }
+
+/* ---------- 2. Cards cream with the owner's shadow and 24 px corners; sheets 32 px ---------- */
+#view .card:not(.v13-empty), #view .v13-card, #view .v13-kid, #view .v13-mini { border-radius: 24px !important; }
+#view .card:not(.list .card) { box-shadow: var(--ck2-card-shadow); }
+.sso-sheet .sso-box, #panel .panel, .panel { border-top-left-radius: 32px !important; border-top-right-radius: 32px !important; }
+
+/* ---------- 3. The Liquid Glass dock: a floating pill, the active tab in a soft emerald capsule ---------- */
+html body.v13-on #tabbar.tabbar {
+  left: max(16px, env(safe-area-inset-left, 0px)) !important; right: max(16px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important; max-width: 440px !important; margin: 0 auto !important;
+  padding: 6px 6px !important; border-radius: 999px !important;
+  background: var(--ck2-glass-bg) !important; -webkit-backdrop-filter: blur(26px) saturate(1.7) !important; backdrop-filter: blur(26px) saturate(1.7) !important;
+  border: 1px solid var(--ck2-glass-edge) !important; box-shadow: var(--ck2-glass-shadow) !important;
+}
+html body.v13-on #tabbar .tab { min-height: 56px; color: var(--ck2-ink2) !important; font-weight: 500 !important; }
+html body.v13-on #tabbar .tab[aria-selected="true"] { color: var(--ck2-emerald) !important; }
+html body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 700 !important; }
+html body.v13-on #tabbar .tab svg { width: 24px !important; height: 24px !important; padding: 4px 16px; margin: -4px -16px; }
+html body.v13-on #tabbar .tab[aria-selected="true"] svg { background: var(--ck2-capsule) !important; box-shadow: inset 0 0 0 1px var(--ck2-capsule-edge); }
+html.hc body.v13-on #tabbar.tabbar { background: var(--ck2-surface) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 2px solid var(--ck2-ink) !important; }
+
+/* ---------- 4. Glass top pills (the child switcher today; the Home header in Checkpoint 3) ---------- */
+.v26-glass, #navbar .kid-switch, #navbar .v13-kidpick { background: var(--ck2-glass-bg) !important; -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); border: 1px solid var(--ck2-glass-edge) !important; box-shadow: var(--ck2-glass-shadow) !important; }
+.v26-avatar-gold { box-shadow: 0 0 0 2px var(--ck2-surface), 0 0 0 3.5px var(--ck2-gold) !important; }
+.v26-sunlight { background: linear-gradient(180deg, var(--ck2-sun-1), var(--ck2-sun-2) 45%, var(--ck2-canvas)); }
+
+/* ---------- 5. Rings and bars: one solid colour (set by v26Paint from v26Grade), recessed warm track ---------- */
+.v13-ring-bg, .ring .track, .gr-ring-track { stroke: var(--ck2-track) !important; }
+.v13-hero .v13-hero-bar, .v13-lbar, .sip-bar, .rbar, .bar-track, .pr-bar, .tday-prog, .acad-row .bar, .gr-bar, .bar { background-color: var(--ck2-track); background-image: none; }
+.v13-hero .v13-hero-bar { background-color: rgba(255, 255, 255, 0.14); }
+[data-v26band] { background-image: none !important; }
+i[data-v26band] { box-shadow: inset 0 1px 0 var(--ck2-shine); }
+.v26-word { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+.v26-word i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.v13-hero .v26-word { color: var(--v26-hero-ink, inherit); }
+.v26-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.v26-legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--ck2-fill); color: var(--ck2-ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.v26-legend li i { width: 8px; height: 8px; border-radius: 50%; }
+/* The deep hero card uses the Night grading colours in Day and Night. */
+.v13-hero { --ck2-good: #30d158; --ck2-watch: #ff9f0a; --ck2-support: #ff453a; --ck2-good-ink: #30d158; --ck2-watch-ink: #ff9f0a; --ck2-support-ink: #ff453a; --ck2-shine: rgba(255, 255, 255, 0.22); }
+/* Letter chips coloured by their percentage (gcls adds the band). */
+.v26-b-good { --sc: var(--ck2-good-ink) !important; }
+.v26-b-watch { --sc: var(--ck2-watch-ink) !important; }
+.v26-b-support { --sc: var(--ck2-support-ink) !important; }
+.v26-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Letter chips no longer carry their own colours: the colour comes from the percentage beside them. */
+.g-A, .g-B, .g-C, .g-D, .g-E, .g-F { --sc: var(--ck2-ink2) !important; }
+/* Registration chips (painted by v26Paint): Present / On time green, Late orange, Absent red. */
+[data-v26band][style*="--v26-reg"] { color: var(--v26-reg) !important; }
+/* Counts, not percentages: poll answers and the weekday chart keep one neutral colour. */
+.sa-card .bar-track i, .wd-bar i { background: var(--ck2-emerald) !important; background-image: none !important; }
+.wd-bar i.l { opacity: .45; }
+.v26-fs { border: 0; margin: 0; padding: 8px 0 12px; min-width: 0; }
+.v26-fs-title { padding: 0 16px; margin: 8px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--ck2-ink2); }
+.v26-fs .v26-legend { padding: 0 16px; }
+.v26-cut-intro { margin: 12px 16px 4px; }
+.gr-val .v26-gw { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 12px; font-weight: 600; }
+.gr-val .v26-gw i { width: 7px; height: 7px; border-radius: 50%; }

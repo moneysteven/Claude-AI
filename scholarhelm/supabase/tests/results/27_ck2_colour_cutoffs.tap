@@ -1,0 +1,33 @@
+ok 1 - cut-offs › defaults: no school has a row until its admin saves one (the app uses 75 and 55)
+ok 2 - cut-offs: row level security is on
+ok 3 - cut-offs: a signed-out visitor cannot read them
+ok 4 - cut-offs: nobody writes the table directly
+ok 5 - cut-offs: nobody updates the table directly
+ok 6 - cut-offs: a signed-out visitor cannot call the setter
+
+ok 7 - cut-offs › only the admin: a teacher cannot change them
+
+ok 8 - cut-offs: a parent cannot change them
+
+ok 9 - cut-offs: another school's admin cannot change them
+
+ok 10 - cut-offs: the admin saves marks 80 / 60 and separate attendance cut-offs 90 / 80
+ok 11 - cut-offs: saving again replaces the row (decimals kept)
+ok 12 - cut-offs › checked: Good must start above Watch (marks)
+ok 13 - cut-offs: Good must start above Watch (attendance, equal refused)
+ok 14 - cut-offs: over 100 refused
+ok 15 - cut-offs: under 0 refused
+ok 16 - cut-offs: a missing value refused
+
+ok 17 - cut-offs › who reads them: a parent at the school
+
+ok 18 - cut-offs: a student at the school
+
+ok 19 - cut-offs: a teacher at the school
+
+ok 20 - cut-offs: a parent at another school sees nothing
+
+ok 21 - cut-offs: someone with no school sees nothing
+ok 22 - cut-offs › recorded: the change is in the audit log
+ok 23 - cut-offs: who changed them is kept
+1..23

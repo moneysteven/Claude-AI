@@ -60,7 +60,7 @@ function FamilyStudy({ student }: { student: boolean }) {
                 return (
                   <section key={`${kid.student_id}:${l.id}`} aria-label={t('study.testTitle', { subject: l.subject })} className="sh-chunky px-4 pb-2 pt-4">
                     <div className="flex items-center gap-3.5">
-                      <Ring pct={pct} size={60} tone="green">
+                      <Ring pct={pct} size={60}>
                         <span className="sh-display text-row tabular-nums" aria-hidden="true">{`${done}/${topics.length}`}</span>
                       </Ring>
                       <div className="min-w-0 flex-1">

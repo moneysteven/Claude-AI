@@ -1085,3 +1085,10 @@ CHECKPOINTS
 
 After each checkpoint: run tests, show iPhone screenshots, list anything you could not do, and wait for "next".
 ```
+
+## Saturday 26 December 2026: Checkpoint 2 go-ahead ("start", then "Go ahead with Checkpoint 2")
+The owner's words, exactly: "start". Then, with the four reference images (screen-1-home.png, screen-2-map.png, screen-3-progress.png, scholarhelm-final-design.png, kept in `design/reference/`): "Go ahead with Checkpoint 2." The owner also sent two Westmoreland pins (Cairn Curran Primary 18.22804, -78.01220; Chantilly Primary and Infant, Lennox Bigwoods 18.21392, -77.97214, both approximate community coordinates until a school admin sets the exact gate pin); they are kept for Checkpoint 6 and not applied yet.
+
+How I read it: do Checkpoint 2 of the final locked design prompt above (Apple fonts, design tokens, solid grading colours, Liquid Glass dock, light and dark mode, Apple motion and haptics), in the real app and the preview, then stop. Checkpoint 3 waits for "next".
+
+Done: `CHANGES-2026-12-26-checkpoint2.md`; decisions 157 to 168 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck2/`.

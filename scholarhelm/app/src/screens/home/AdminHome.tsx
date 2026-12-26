@@ -61,7 +61,6 @@ export function AdminHome({ school }: { school: string | null }) {
           const rate = marked ? ((d.present + d.late) / marked) * 100 : null;
           const missing = d.classes_without_register;
           const target = active?.settings?.attendance_alert_percent ?? null;
-          const low = rate != null && target != null && rate < target;
           const waiting = [
             { to: '/register', n: missing.length, icon: ClipboardList, title: tn('admin.registersMissing', missing.length), detail: missing.map((c) => c.name).join(', '), pill: 'waiting' as const },
             { to: '/attendance', n: d.absence_notes_waiting, icon: FileWarning, title: tn('admin.notes', d.absence_notes_waiting), pill: 'waiting' as const },
@@ -81,11 +80,11 @@ export function AdminHome({ school }: { school: string | null }) {
               <div className="space-y-6">
                 <Hero title={t('admin.hereToday')} label={t('admin.hereToday')} aside={t('admin.onRoll', { n: d.students })}>
                   {rate == null ? <p className="sh-display mb-1 mt-4 text-huge">{t('admin.waiting')}</p> : <HeroNumber value={Math.round(rate * 10) / 10} unit="%" />}
-                  <p className={`text-subhead ${low ? 'sh-hero-red' : 'sh-hero-sub'}`}>
+                  <p className="sh-hero-sub text-subhead">
                     {marked ? t('admin.marked', { here: d.present + d.late, n: marked }) : t('admin.noRegisters')}
                     {' · '}{t('admin.registersOf', { taken: d.registers_taken, n: d.classes })}
                   </p>
-                  <HeroBar pct={rate ?? 0} target={target} tone={low ? 'red' : 'green'} label={t('admin.hereToday')} />
+                  <HeroBar pct={rate ?? 0} target={target} kind="attendance" label={t('admin.hereToday')} />
                   {missing.length > 0 ? (
                     <HeroButton to="/register" icon={ClipboardList}>{tn('admin.chase', missing.length)}</HeroButton>
                   ) : (

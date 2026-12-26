@@ -166,7 +166,7 @@ export const EN = {
   'overview.noChildren': 'No children in this class.',
   'overview.noMarks': 'No released marks yet.',
   'overview.quote': '“{text}”',
-  'overview.footnote': '“At school” is attendance this term. Marks are the average of released work. Red means below the school\'s target or under 50%.',
+  'overview.footnote': '“At school” is attendance this term. Marks are the average of released work. Green is Good, orange is Watch and red is Support, using the cut-offs in School settings.',
   'marks.title': 'Marks',
   'marks.heroTitle': 'Average so far',
   'marks.average': 'Average so far',

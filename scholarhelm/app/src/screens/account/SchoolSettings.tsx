@@ -10,6 +10,8 @@ import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/grades';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useSchoolKind } from '../../lib/schoolKind';
+import { cutoffError, cutoffsFromRow, DEFAULT_CUTOFFS, legend, type SchoolCutoffs } from '../../lib/gradeColour';
+import { rememberCutoffs } from '../../lib/cutoffs';
 
 interface BandDraft { min_percent: string; letter: string; label: string }
 type Result = { tone: 'success' | 'error'; text: string } | null;
@@ -79,6 +81,88 @@ function GradingScale({ school }: { school: string }) {
         {problem && <Alert tone="warning" title={t('sSchoolSettings.checkTheScale')}>{problem}</Alert>}
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
         <Button full icon={Save} busy={busy} disabled={Boolean(problem)} onClick={save}>{t('sSchoolSettings.saveGradingScale')}</Button>
+      </div>
+    </Card>
+  );
+}
+
+interface CutoffDraft { gg: string; gw: string; ag: string; aw: string }
+const draftOf = (c: SchoolCutoffs): CutoffDraft => ({ gg: String(c.grade.good), gw: String(c.grade.watch), ag: String(c.attendance.good), aw: String(c.attendance.watch) });
+
+/** Checkpoint 2: where Good (green), Watch (orange) and Support (red) start, with separate cut-offs for attendance. */
+function ColourCutoffs({ school }: { school: string }) {
+  const ensureFresh = useContext(FreshContext);
+  const [draft, setDraft] = useState<CutoffDraft | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result>(null);
+  const load = useCallback(async () => {
+    setError(null);
+    const { data, error: e } = await supabase.from('grade_colour_cutoffs')
+      .select('grade_good_from, grade_watch_from, attendance_good_from, attendance_watch_from').eq('school_id', school).maybeSingle();
+    if (e) return setError(friendlyError(e));
+    setDraft(draftOf(cutoffsFromRow(data as Parameters<typeof cutoffsFromRow>[0])));
+  }, [school]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (error) return <Card title={t('sSchoolSettings.colourCutoffs')}><ErrorState message={error} onRetry={load} /></Card>;
+  if (!draft) return <Card title={t('sSchoolSettings.colourCutoffs')}><Skeleton lines={4} /></Card>;
+
+  const problem = cutoffError(draft.gg, draft.gw, 'marks') ?? cutoffError(draft.ag, draft.aw, 'attendance');
+  const set = (patch: Partial<CutoffDraft>) => { setDraft({ ...draft, ...patch }); setResult(null); };
+  const cut: SchoolCutoffs | null = problem ? null : {
+    grade: { good: Number(draft.gg), watch: Number(draft.gw) },
+    attendance: { good: Number(draft.ag), watch: Number(draft.aw) },
+  };
+
+  async function save() {
+    if (!cut || !(await ensureFresh())) return;
+    setBusy(true);
+    setResult(null);
+    const { data, error: e } = await supabase.rpc('set_colour_cutoffs', {
+      p_school: school, p_grade_good: cut.grade.good, p_grade_watch: cut.grade.watch,
+      p_attendance_good: cut.attendance.good, p_attendance_watch: cut.attendance.watch,
+    });
+    setBusy(false);
+    if (e) return setResult({ tone: 'error', text: friendlyError(e) });
+    const saved = cutoffsFromRow(data as Parameters<typeof cutoffsFromRow>[0]);
+    rememberCutoffs(school, saved);
+    setDraft(draftOf(saved));
+    setResult({ tone: 'success', text: t('sSchoolSettings.coloursSaved') });
+  }
+
+  const pair = (title: string, good: keyof CutoffDraft, watch: keyof CutoffDraft, kind: 'grade' | 'attendance') => (
+    <fieldset className="space-y-3 border-b border-line pb-4">
+      <legend className="sh-group-title mb-2">{title}</legend>
+      <div className="grid grid-cols-2 items-end gap-3">
+        <TextField label={t('sSchoolSettings.goodFrom')} inputMode="decimal" value={draft[good]} onChange={(e) => set({ [good]: e.target.value })} />
+        <TextField label={t('sSchoolSettings.watchFrom')} inputMode="decimal" value={draft[watch]} onChange={(e) => set({ [watch]: e.target.value })} />
+      </div>
+      {cut && (
+        <ul className="flex flex-wrap gap-2" aria-label={`${t('sSchoolSettings.colourPreview')}: ${title}`}>
+          {legend(cut[kind]).map((l) => (
+            <li key={l.band} data-band={l.band} className="sh-grade-pill sh-num inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-caption font-semibold">
+              <span aria-hidden="true" className="size-2 rounded-full" style={{ background: `var(--color-grade-${l.band})` }} />{l.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
+  );
+
+  return (
+    <Card title={t('sSchoolSettings.colourCutoffs')}>
+      <div id="colour-cutoffs" className="space-y-4">
+        <p className="text-ink-600">{t('sSchoolSettings.colourCutoffsBody')}</p>
+        {pair(t('sSchoolSettings.colourMarks'), 'gg', 'gw', 'grade')}
+        {pair(t('sSchoolSettings.colourAttendance'), 'ag', 'aw', 'attendance')}
+        <p className="text-caption text-ink-600">{t('sSchoolSettings.colourDefaults')}</p>
+        {problem && <Alert tone="warning" title={t('sSchoolSettings.checkCutoffs')}>{problem}</Alert>}
+        {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
+        <Button variant="secondary" onClick={() => set(draftOf(DEFAULT_CUTOFFS))}>{t('sSchoolSettings.useStandard')}</Button>
+        <Button full icon={Save} busy={busy} disabled={Boolean(problem)} onClick={save}>{t('sSchoolSettings.saveColours')}</Button>
       </div>
     </Card>
   );
@@ -344,6 +428,7 @@ export default function SchoolSettings() {
       <div className="space-y-4">
         <ClassNames school={active.school.id} primary={kind === 'primary'} />
         <GradingScale school={active.school.id} />
+        <ColourCutoffs school={active.school.id} />
         <IncidentTypes school={active.school.id} />
         <AbsencePhotos school={active.school.id} />
         <SchoolCrest school={active.school.id} />

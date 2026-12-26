@@ -165,7 +165,7 @@ function ChildAttendance({ child }: { child: Child }) {
       <Loadable state={summary} lines={1}>
         {(s) => (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label={`Last ${WINDOW_DAYS} days`} value={formatPercent(s.attendance_percent)} tone={s.at_risk ? 'danger' : 'ok'}
+            <Stat label={`Last ${WINDOW_DAYS} days`} value={formatPercent(s.attendance_percent)} pct={s.attendance_percent} kind="attendance"
               detail={s.alert_percent != null ? `School target ${formatPercent(s.alert_percent)}` : undefined} />
             <Stat label={t('admin.absent')} value={s.absent} tone={s.absent ? 'warn' : undefined} />
             <Stat label={t('admin.late')} value={s.late} />

@@ -176,7 +176,7 @@ The owner said it "still looks like" a plain website, and on 14 December that th
 - `design › before and after pictures for every redesigned screen` (in the step 1 report)
 - `design › home above the fold has at most one hero and four groups` (at 375 px and 390 px)
 - `design › tokens are the only source of colour` (`app/scripts/check-tokens.mjs`)
-- `design › no glass blur left`
+- `design › blur only in the frosted bar and the Liquid Glass` (Checkpoint 2; was "no glass blur left")
 - `design › crest shown in top bar`
 - `design › computer layout uses side bar at 1440px`
 - `design › reduce motion turns animations off`
