@@ -17,3 +17,13 @@ Another thing. I want you to put at the bottom, all over the app, powered by Ste
   website is not live yet, it becomes plain text until it is.
 - **Order:** built right after the "How did you hear about us?" build that is running, together with the added
   "Steven's live stream" option, so the two builds never edit the same files at once.
+
+## Owner's answer (26 December 2026), word for word
+
+```text
+Stevenscalesolutions.com is live as a website. Also I already have hostinger account so the ClamAV won't be a price right?
+```
+
+- The website is live, so "StevenScaleSolutions.com" in the footer is a link to https://stevenscalesolutions.com
+  (new tab, `rel="noopener noreferrer"`), not plain text.
+- The ClamAV question is answered in chat and recorded in the real app's docs/requests/2026-12-26-owner-setup-summary.md.
