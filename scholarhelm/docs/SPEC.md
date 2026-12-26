@@ -893,3 +893,195 @@ The owner's words, exactly: "next".
 How I read it: start Stage 4 of the master prompt above, "PARISH, SCHOOL AND THE REAL JAMAICA MAP", and only Stage 4. Stage 5 (bus routes and stop names) waits for the owner to say "next". The bundled offline map stays (no Google Maps, no switch to tiles). The Stage 2 look and Stage 3 motion, the layout, navigation and sign-in flow stay as they are. As always, every change goes into the real app as well as the preview (decision 109).
 
 Done: `CHANGES-2026-12-26-stage4.md`; decisions 145 to 156 in `OWNER-DECISIONS.md`; pictures in `design/v25/`.
+
+## Saturday 26 December 2026: the final locked design prompt (replaces the master prompt from Stage 4 on)
+
+The owner sent this prompt with the words "follow this to the end". It is kept here word for word. The four reference images it names (screen-1-home.png, screen-2-map.png, screen-3-progress.png, scholarhelm-final-design.png) were not attached yet.
+
+```text
+SCHOLARHELM JA — FINAL LOCKED DESIGN + BUILD PROMPT (updated 25 Dec 2026)
+
+You are finishing ScholarHelm JA, the Jamaican school app in my GitHub project. I have approved the final visual direction. Build exactly this design. Do not invent a new look, do not bring back old styles, and do not redesign anything that is not listed here. I do not want to redo this, so follow every rule below exactly.
+
+Reference images (I will attach them): screen-1-home.png, screen-2-map.png, screen-3-progress.png, and scholarhelm-final-design.png. These images and this text match. If you ever think they disagree, stop and ask me before changing anything.
+
+======================================================================
+HOW TO WORK
+======================================================================
+- Work in checkpoints. Do ONE checkpoint, run the existing tests and GitHub checks, show me screenshots of what changed, then STOP and wait for me to say "next".
+- Never break existing features or tests. If a change would break a test, fix the code, not the test, unless the test checks an old design or role I replaced here.
+- Before Checkpoint 1, make sure any helper work already in progress is finished or merged so nothing clashes.
+- Use free tools only. No Higgsfield. No paid services.
+- Use demo data only. No real student data until an attorney has reviewed the app.
+- Never invent facts, school data, or numbers. If something is unknown, leave a clear TODO and tell me.
+
+======================================================================
+CHECKPOINT 1 — AUDIT (check only, change nothing)
+======================================================================
+List what the real app already has and what is missing against this prompt: Apple fonts, design tokens, the three parent screens, solid grading colours, registration status, grade tracking, the Apple Maps-style flight-tracker bus map, My Bus Zone adjustable radius alert, Settings bus toggle, and bus_positions, map privacy, missing pins, bus stop names, student IDs, Tia status, Delete my account, privacy policy page, Capacitor iOS/Android setup. Then stop.
+
+======================================================================
+APPLE FIRST: FONTS, MOTION, FEEL
+======================================================================
+- Platform: Apple / iPhone first, for Apple users and Apple distribution. Android must match.
+- Fonts: use ONLY the Apple system font stack everywhere:
+  -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif
+  NO serif fonts anywhere (no Fraunces, no Newsreader, no Georgia).
+- Headlines ("Safe in class", "3:15 PM", "82%"): SF Pro Display, font-weight 700, tight tracking (-1.2px to -2.6px).
+- Body and labels: SF Pro Text, weights 400–600.
+- Numbers, times and percentages: tabular figures (font-variant-numeric: tabular-nums).
+- Motion: Apple-style spring physics and smooth iOS transitions, easing cubic-bezier(0.32, 0.72, 0, 1). Sheets slide up like iOS sheets. Arcs and rings fill once on open with a spring. Respect Reduce Motion.
+- Haptics: use Capacitor Haptics for light feedback on key taps (tab changes, selecting a bus, "Notify me", sign in success).
+- Safe areas: respect env(safe-area-inset-top/bottom), the Dynamic Island and the home indicator on every screen. 44pt minimum touch targets. iOS-style sheets and switches.
+
+======================================================================
+DESIGN TOKENS (locked)
+======================================================================
+Light mode colours
+- Warm ivory canvas: #FAF8F3 (Progress uses #F8F5EE)
+- Morning sunlight at top of Home: #F6DFB0, fading through #FBF4E4 into #FAF8F3
+- Ink (main text): #131614
+- Secondary text: #6B665B to #8A8272
+- Brand emerald (buttons, pins, selected route, active tab): #0D5C43
+- Status green (Apple green): #168A5F
+- Warm gold accent: #C9973A / #D9B25A (rings around avatars, note accent bar, arc ticks, sun orb). Gold is decoration only, never a grade colour.
+- Soft sage: #E7F0EC
+- Hairlines: rgba(60,48,20,0.07)
+
+Dark mode colours (keep the same layout)
+- Canvas #0B0D0F, surfaces #14171B, ink #F3F5F7, secondary #8B949E, brand emerald #34D399, gold stays #D9B25A.
+
+Shape and depth
+- Cards: radius 24–26px. Sheets: radius 32–34px. Pills: fully rounded.
+- Card shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 22px 46px rgba(90,66,20,0.14), 0 4px 10px rgba(70,56,24,0.06)
+- Liquid Glass (dock, top pills, map sheet):
+  background: linear-gradient(180deg, rgba(255,255,255,0.62), rgba(255,252,244,0.40));
+  backdrop-filter: blur(26px) saturate(1.7);
+  border: 1px solid rgba(255,255,255,0.75);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(255,255,255,0.45), inset 0 0 18px rgba(255,255,255,0.35), 0 18px 40px rgba(60,44,14,0.18), 0 3px 8px rgba(60,44,14,0.08);
+
+Never use: multicolour or neon purple/blue gradients, glowing background blobs, rainbow parish badges, stacked 5-box dashboards, badges and pills everywhere, gradients on any progress ring, arc or grade bar.
+
+======================================================================
+SOLID COLOUR GRADING RULE (Green → Orange → Red, NO gradients)
+======================================================================
+Whatever percentage a ring, arc or bar is at decides its ONE solid colour. No green-to-yellow or any other gradient on rings, arcs or bars.
+
+Default bands (school admins can change the percentage cutoffs in school settings):
+- 75%–100% = Good: solid Apple Green, #168A5F light / #30D158 dark
+- 55%–74% = Watch: solid Apple Orange, #E07A16 light / #FF9F0A dark
+- Under 55% = Support: solid Apple Red, #D6362B light / #FF453A dark
+
+Use one shared function for every grade, average, ring, bar and status colour. Never hardcode colours per screen.
+
+Apply consistently to:
+- The Progress ring (its colour = the colour of the percentage shown inside it) and subject bars, for parents and students
+- Teacher gradebook and mark entry
+- Weak-area flags and "needs support" lists
+- Report cards
+- Attendance health: same three bands on attendance percentage (admins can set separate attendance cutoffs)
+
+Registration status colours:
+- Present / On time = Green
+- Late = Orange
+- Absent = Red
+
+Always show the number and, where helpful, a word (Good / Watch / Support, or Present / Late / Absent) next to the colour, so colour-blind users can still read it.
+
+======================================================================
+ONE LIVING CENTREPIECE PER SCREEN
+======================================================================
+Every screen has ONE main visual, lots of open space, and hides secondary detail until tapped.
+
+SCREEN 1 — PARENT HOME: "The Living School Day" + live registration
+- Background: warm Jamaican morning sunlight at the top (#F6DFB0) melting into ivory, with very faint leaf silhouettes behind the arc.
+- Header: small glass pill "Little London High" on the left; glass pill with avatar "JR" (gold ring around the avatar) and "Jayden · Gr 10" on the right.
+- Centrepiece: the School Day Arc, a semicircle from 7:48 AM (left) to 3:15 PM (right), with small gold/ivory ticks and a recessed groove track. The progress part of the arc is ONE solid Apple green #168A5F up to the current time. A tactile golden sun orb with a soft halo sits at the current time, labelled with the time (e.g. 10:15 AM).
+- Inside the arc: a small pill "● PRESENT · ON TIME · 7:48 AM" in green, then "Safe in class" in large bold SF Pro, then "Mathematics · Room 12", then "All clear today". The headline must never touch the arc.
+- Live registration status on Home, always clear:
+  - Present / On time: green pill, with check-in time
+  - Late: orange pill, with arrival time
+  - Absent: red pill
+  - Before arrival, checked out, and no school today: calm neutral states
+  Each state changes the pill, the headline and the arc calmly.
+- One floating glass card near the bottom: gold left bar, "Ms. Brown · English", time, the note text; footer row "Bus 9 · Departs 3:15 PM · On time ›" on a pale emerald strip.
+- Bottom dock: floating Liquid Glass pill with 4 tabs: Home, Map, Progress, Notes. Active tab in a soft translucent emerald capsule.
+
+SCREEN 2 — LIVE MAP: flight-tracker style school buses (NO separate Bus Driver app)
+- There is no Bus Driver app and no Bus Driver role. Buses will carry hardware GPS trackers (supplied by government/schools) that send live coordinates to the app.
+- Store live positions in a Supabase table bus_positions (bus id, route, latitude, longitude, heading, speed, updated_at) and stream updates with Supabase Realtime. In demo mode, show realistic moving Jamaican school buses travelling along the real OSM roads.
+- The Map tab looks and feels like Apple Maps (clean daylight and dark cartography: warm cream land, crisp white roads with soft casings, gentle terrain, zero clutter) and works like a flight tracker (e.g. Flightradar24): it shows all active school buses across Jamaica on the real bundled OpenStreetMap roads.
+- MY BUS ZONE (adjustable pickup radius alert — built for Jamaica's lanes, schemes and districts, instead of fixed bus stops):
+  - Parents can drop a private pin where they live or where their child catches the bus (their lane, scheme or main road) and adjust a pickup radius circle with a smooth iOS slider (e.g. 500 m, 1 km, 2 km, 3 km), shown as a soft translucent emerald circle on the map.
+  - The moment their selected school bus touches or enters that radius zone, the app triggers an alert ("Bus 9 just entered your zone — time to head out") so parents and students can walk out on time without waiting in the sun or rain.
+  - Zone privacy: each family's home/pickup pin and radius belong strictly to their own account (protected by Supabase RLS — never shown to any other parent, student or staff member).
+- EASY OFF SWITCH IN SETTINGS:
+  - Add a clean iOS toggle in Settings: "School Bus Tracking & Zone Alerts". Families who do not use the school bus can switch it off in one tap, which turns off bus alerts and hides the bus footer row on Home.
+- Other active buses appear as smaller, subtle grey bus markers with a small label (e.g. "Bus 4", "Bus 12", "Bus 7").
+- Tapping any bus selects it: its marker turns emerald with soft ripple rings, its route is highlighted as an emerald ribbon with a white edge and soft ground shadow, and the bottom sheet shows its live location, stops and ETA.
+- Default selected bus in the reference image: Bus 9, route from Little London High to Little London Square.
+- School pins follow the Dec 10 map privacy rule: parents see only their child's own school or schools, staff see only their own school. The selected child's school is the deep emerald crest pin with soft halo (Little London High). The destination stop is a small ring (Little London Square).
+- Student privacy: never show student names or which child is on which bus to anyone else. Bus markers show only the bus number/route.
+- Top: floating Liquid Glass pill "● Bus 9 · Live" with a "Westmoreland" tag.
+- One Liquid Glass bottom sheet: large "3:15 PM", "School dismissal · 12 min ride home", route timeline "Little London High" (emerald dot) → "Little London Square" (gold dot), and one solid deep emerald button "Notify me when Bus 9 leaves".
+- The dock floats above, Map active.
+
+SCREEN 3 — PROGRESS: grades live, so no surprises on report day
+- Purpose: parents and students can track every subject and coursework grade continuously, so they are never surprised on report day, and can see weak subjects and topics (orange/red) and target that material before it is too late.
+- Header: "Term 2 · Jayden Reid" left, "Little London High" right.
+- Centrepiece: sculpted Term Momentum Ring with recessed track, warm halo behind. Large bold "82%" with "Term average · 6 subjects" underneath. The ring is ONE solid colour based on its percentage: 82% = solid Apple Green #168A5F. No gradient.
+- Under the ring: one small legend pill: "● Good · 75%+" (green), "● Watch · 55–74%" (orange), "● Support · under 55%" (red).
+- Line: "Up 4% this term · 96% attendance".
+- Subject list, no boxes, one rounded bar each, bar and percentage in ONE solid grading colour:
+  Mathematics 89% green, English 68% orange, Chemistry 48% red. Tapping a subject opens its coursework, topics and grades, with weak topics flagged in orange/red. Show all 6 subjects on scroll, same style.
+- Teacher Spotlight card: cream glass-paper card, round "MB" avatar with gold ring and small gold quote badge, "Jayden led today's class discussion with real confidence." — "Ms. Brown, English".
+- Dock, Progress active.
+
+======================================================================
+KEEP EVERYTHING ALREADY BUILT AND ALREADY DECIDED
+======================================================================
+- Keep the real Supabase backend, with each school's records separate and parents seeing only their own children.
+- Keep the lock after 5 wrong passwords in 15 minutes, with admin unlock.
+- Keep the TOTP authenticator app (required for staff and admins, optional for parents). The code is asked only on the first sign-in on a new device.
+- Keep password reset emails through Supabase + Resend.
+- Keep the Cloudflare Turnstile robot check.
+- Stay signed in: users stay signed in on a device until they tap Sign out. No inactivity sign-out and no time-boxed sessions.
+- Face ID / fingerprint unlock through the phone's passkeys, falling back to the phone's passcode.
+- Settings keeps "Devices signed in" and "Sign out of all devices".
+- Keep my real ScholarHelm logo on the Welcome screen.
+- Keep Gate Security hidden on "Who are you?" for launch. Bus Driver is removed completely, because hardware GPS trackers replace it.
+- Keep "Ideas not in the app yet" hidden for launch.
+- Map privacy rule (Dec 10): maps show only the child's own school or schools, and staff see only their own school.
+
+======================================================================
+FIX THESE KNOWN BUGS
+======================================================================
+- Add the 2 missing Westmoreland school pins: Cairn Curran Primary and Chantilly Primary. Tighten the approximate pins where real coordinates exist.
+- Bus stop names: replace messy generated names such as "Little London square", "Little London (3)" and "No.51b, 2C, St. Pauls, Little London" with clean, readable stop names.
+- Student ID bug: with Little London High picked, students still show St. Andrew IDs like STA-001-26-0001-1. IDs must use the picked school's code.
+- Tia status mismatch: Home says "Not on the app yet" while Bus and Attendance show her as active. Make her status the same everywhere.
+
+======================================================================
+APP STORE (iPhone first) AND GOOGLE PLAY
+======================================================================
+- Wrap the app with Capacitor (free), iOS first, then Android.
+- Respect iPhone safe areas, Dynamic Island and home indicator on every screen.
+- Add a "Delete my account" flow in Settings (Apple requires it).
+- Add a hosted Privacy Policy page/route and link it in the app and store listing.
+- App icons and launch screen from my real logo.
+- Demo accounts for store review. Demo data only until attorney review.
+
+======================================================================
+CHECKPOINTS
+======================================================================
+1. Audit only (above). Stop.
+2. Apple fonts, design tokens, solid grading colours, Liquid Glass dock, light + dark mode, Apple motion and haptics. Stop.
+3. Parent Home with the School Day Arc and live registration states (Present / On time, Late, Absent). Stop.
+4. Flight-tracker Live Map: all active buses, tap to select, bus_positions + Supabase Realtime, demo moving buses, map privacy rule, no student names; remove the Bus Driver role. Stop.
+5. Progress with the solid-colour ring, legend, and Green/Orange/Red subject bars; subject detail with weak topics; apply the grading system to gradebook, reports, weak areas and attendance. Stop.
+6. Known bug fixes (pins, stop names, student IDs, Tia). Stop.
+7. Delete my account, privacy policy route, safe areas. Stop.
+8. Capacitor iOS + Android setup, icons, launch screen, store checklist. Stop.
+
+After each checkpoint: run tests, show iPhone screenshots, list anything you could not do, and wait for "next".
+```
