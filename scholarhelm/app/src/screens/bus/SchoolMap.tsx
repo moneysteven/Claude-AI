@@ -9,6 +9,10 @@
 //   show my school(s), zoom in and out; a scale bar sits top left;
 // - drag with a glide when you let go, pinch or double-tap to zoom, the
 //   wheel zooms where the pointer is. Reduced motion: no glide, no easing.
+// Stage 4 (owner, 26 December 2026): the map opens centred on the person's
+// own school at street zoom (16), with the school's name; pinching out goes
+// to the parish and then the whole island (zoom 7). Only the school passed
+// in is drawn. An approximate pin says "Approximate location".
 import { useEffect, useRef, useState } from 'react';
 import { LocateFixed, Minus, Plus, School } from 'lucide-react';
 import { t } from '../../lib/i18n';
@@ -16,10 +20,11 @@ import { prefersReducedMotion } from '../../lib/prefs';
 import { fitView, project, TILE, type LatLng, type View } from '../../lib/tiles';
 import './map.css';
 
-export type MapPin = LatLng & { id: string; name: string };
+export type MapPin = LatLng & { id: string; name: string; approx?: boolean };
 
-const MIN_Z = 9;
+const MIN_Z = 7; // the whole island fits on a phone at zoom 7
 const MAX_Z = 16;
+export const STREET_Z = 16; // street names show at this zoom
 const NICE = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
 
 const reducedMotion = prefersReducedMotion;
@@ -72,10 +77,11 @@ export default function SchoolMap({ pins }: { pins: MapPin[] }) {
     return () => { ro.disconnect(); cancelAnimationFrame(glide.current); };
   }, []);
 
-  // Every school on screen. The sheet covers the bottom of the screen, so
-  // the pins sit a little above the middle.
+  // The school (or schools) on screen: one school opens at street zoom.
+  // The sheet covers the bottom of the screen, so the pins sit a little
+  // above the middle.
   function fit(): View {
-    const v = fitView(pins, size.w, size.h * 0.6, 14, MIN_Z, 64);
+    const v = fitView(pins, size.w, size.h * 0.6, pins.length === 1 ? STREET_Z : 14, MIN_Z, 64);
     return { ...v, cy: v.cy + size.h * 0.12 };
   }
   useEffect(() => {
@@ -202,7 +208,7 @@ export default function SchoolMap({ pins }: { pins: MapPin[] }) {
           return (
             <span key={p.id} className={`sh-m18-pin ${toLeft ? 'sh-m18-left' : ''}`} style={{ left: q.x, top: q.y }} aria-hidden="true">
               <span className="sh-m18-dot"><School className="size-4" strokeWidth={2.25} /></span>
-              <span className="sh-m18-name">{p.name}</span>
+              <span className="sh-m18-name">{p.name}{p.approx && <small className="sh-m18-approx">{t('bus.approx')}</small>}</span>
             </span>
           );
         })}

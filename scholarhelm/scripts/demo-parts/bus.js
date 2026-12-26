@@ -5,7 +5,7 @@
   // zone (a circle you place on the map, 100 m to 2 km); when the bus enters it you
   // get an alert, so you know when to walk out to catch it. No stops, no scanning.
   // Drivers keep their own screens. Parents and students only ever see their own bus.
-  const BZ = { el: null, map: null, busId: null, raf: 0, follow: true, placing: false, zone: null, inZone: null, s0: null, t0: 0, ping: 0, pts: null, cum: null, len: 0, sheet: "peek" };
+  const BZ = { el: null, map: null, busId: null, raf: 0, follow: false, placing: false, zone: null, inZone: null, s0: null, t0: 0, ping: 0, pts: null, cum: null, len: 0, sheet: "peek" };
   const BZ_SPEED = 32, BZ_REAL = 25000 / 3600, BZ_PAUSE = 6; // demo metres per second; real bus speed for times (25 km/h); pause at school (s)
   const bzMine = () => {
     if (S.role === "student") { const me = findStudent(S.me) || findStudent(S.stu.signedIn); return me && me.busId ? [me] : []; }
@@ -163,7 +163,7 @@
       const ll = bzSchoolLL(schoolById(real.schoolId));
       BZ.map = makeMap(h, real, null, { ...ll, r: 1 }, () => {}, null);
       BZ.map.setBus(null); BZ.sheetOff = 0;
-      requestAnimationFrame(() => BZ.map && BZ.map.setView("route", reduced ? 0 : 1200));
+      requestAnimationFrame(() => BZ.map && v25Open(BZ.map, schoolById(real.schoolId), h, 0)); // V25: on the school, at street zoom
       return;
     }
     const b = bzBus() || bzNoBus(schoolById(bzSchoolId()));
@@ -172,6 +172,7 @@
     BZ.none = !!b.none;
     if (BZ.map) { BZ.map.destroy(); BZ.map = null; }
     if (BZ.busId !== b.id) { BZ.s0 = null; BZ.inZone = null; }
+    BZ.follow = false; // V25: every map opens on the school; "Follow bus" is a tap away
     BZ.busId = b.id; BZ.zone = b.none ? null : bzLoad(); BZ.placing = false;
     bzRoute(b);
     BZ.el.innerHTML = bzHtml(b);
@@ -181,7 +182,7 @@
       const ll = bzSchoolLL(schoolById(b.schoolId));
       BZ.map = makeMap(host0, b, null, { ...ll, r: 1 }, () => {}, null);
       BZ.map.setBus(null); BZ.sheetOff = 0;
-      requestAnimationFrame(() => BZ.map && BZ.map.flyToLL(ll, 9000, 1400, 0));
+      requestAnimationFrame(() => BZ.map && v25Open(BZ.map, schoolById(b.schoolId), host0, 0)); // V25: on the school, at street zoom
       return;
     }
     const host = $("#bz-map", BZ.el); host.classList.add("full", "bz-map");
@@ -210,8 +211,9 @@
     BZ.hold = performance.now() + 2800;
     requestAnimationFrame(() => {
       if (!BZ.map) return; const st = bzAt(performance.now()); BZ.map.setBus(st.loc);
-      BZ.map.setView("route", reduced ? 0 : 1200); // first the whole route, in your parish
-      setTimeout(() => { if (BZ.map && BZ.follow && !BZ.placing) BZ.map.flyToLL(bzAt(performance.now()).loc, 4200, 1100, BZ.sheetOff || 0); }, reduced ? 0 : 2200);
+      // V25 (Stage 4, 26 December 2026): the map opens centred on your school at street zoom, with its
+      // name. Pinch out for the parish, then the island; "Follow bus" and "Show my route" are a tap away.
+      v25Open(BZ.map, schoolById(b.schoolId), host, BZ.sheetOff || 0);
     });
   }
   function bzFollow(on) {

@@ -24,6 +24,9 @@
 .sh-m18-dot::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: var(--color-map-pin); opacity: 0.16; }
 .sh-m18-dot svg { position: relative; }
 .sh-m18-name { font-size: 0.875rem; font-weight: 700; color: var(--color-map-label); }
+/* Stage 4: an approximate pin says so under the name. */
+.sh-m18-name { display: inline-grid; }
+.sh-m18-approx { font-size: 0.75rem; font-weight: 600; }
 
 /* Round glass buttons floating on the map. */
 .sh-map18 .sh-m18-btn, .sh-m18-north { width: 44px; height: 44px; border-radius: 50%; color: var(--color-map-ctrl);

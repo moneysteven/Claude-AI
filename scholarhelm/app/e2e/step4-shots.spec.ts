@@ -61,7 +61,8 @@ for (const scheme of SCHEMES) {
     await expect(dialog.getByRole('heading', { name: 'Choose your parish' })).toBeVisible();
     await shot(page, 'picker-parish', scheme);
     await dialog.getByRole('button', { name: /^St Andrew/ }).click();
-    await expect(dialog.getByRole('heading', { name: 'Choose your school in St Andrew' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'High school' }).click();
+    await expect(dialog.getByRole('heading', { name: 'High schools in St Andrew' })).toBeVisible();
     await shot(page, 'picker-school', scheme);
     await ctx.close();
   });

@@ -109,6 +109,7 @@
   function lvLabelNear(lat, lng) { let best = "", bd = 450; for (const l of STREET_LABELS) { if (Math.abs(l[1] - lat) > 0.005 || Math.abs(l[2] - lng) > 0.005) continue; const d = lvM(lat, lng, l[1], l[2]); if (d < bd && lvRoadName(l[0])) { bd = d; best = lvRoadName(l[0]); } } return best; }
   // Builds `count` routes into the school from different directions. Each: { path: [[lat,lng]...], stops: [{name,lat,lng}] }.
   function lvBuildRoutes(sc, count) {
+    if (sc.noPin) return []; // V25: no confirmed position, so no route into it
     const iso = PARISH_ISO[sc.parish], geo = JM_GEO.parishes[iso]; if (!geo) return [];
     const rings = Array.isArray(geo[0][0]) ? geo : [geo], g = lvGraph(rings); if (!g.lat.length) return [];
     const at = lvLL(sc);
@@ -174,13 +175,13 @@
     lvSlotIds().forEach((id) => {
       const slot = schoolById(id), real = a.map[id]; if (!slot) return;
       if (!real) { Object.assign(slot, LV_ORIG[id], { name: "ScholarHelm JA", short: "ScholarHelm JA" }); return; }
-      const ll = lvLL(real), dom = lvSlug(real.name);
+      const ll = lvLL(real), dom = lvSlug(real.name), np = !!real.noPin; // V25: a school with no pin is never placed
       Object.keys(slot).forEach((k) => { if (k !== "id" && k !== "num" && k !== "type") delete slot[k]; });
       Object.assign(slot, {
-        name: real.name, short: real.short || lvShort(real.name), parish: real.parish, town: real.town || lvTownNear(ll.lat, ll.lng, 12) || "",
+        name: real.name, short: real.short || lvShort(real.name), parish: real.parish, town: real.town || (np ? "" : lvTownNear(ll.lat, ll.lng, 12)) || "",
         category: real.category || (id === "dps" ? "Primary school (grades 1 to 6)" : TYPE_LABEL[real.type] || "High school"),
-        address: real.address || [real.town || lvTownNear(ll.lat, ll.lng, 12), parishName(real.parish)].filter(Boolean).join(", "),
-        phone: LV_ORIG[id].phone, email: `office@${dom}.edu.jm`, lat: ll.lat, lng: ll.lng, exact: !!real.exact || !!real.osm, liveOf: real.id,
+        address: real.address || [real.town || (np ? "" : lvTownNear(ll.lat, ll.lng, 12)), parishName(real.parish)].filter(Boolean).join(", "),
+        phone: LV_ORIG[id].phone, email: `office@${dom}.edu.jm`, lat: np ? null : ll.lat, lng: np ? null : ll.lng, noPin: np, approx: !!real.approx, exact: !!real.exact || !!real.osm, liveOf: real.id,
       });
       real.dupOf = id; lvApply.dom[id] = dom + ".edu.jm";
     });
@@ -229,7 +230,7 @@
   function lvRows() {
     const list = lvSchools(), f = LV_FINDER;
     if (!list.length) return `<div class="card"><div class="empty">${f.q ? `No school matches “${esc(f.q)}”.` : `No ${f.type === "primary" ? "primary" : "high"} schools listed in ${esc(parishName(f.parish))}.`}</div></div>`;
-    return `<div class="card list pick">${list.slice(0, 200).map((sc) => `<button class="row tap" type="button" data-lv-school="${sc.id}"><span class="main"><span class="title">${esc(sc.name)}</span><span class="detail">${esc(TYPE_LABEL[sc.type] || "School")}${sc.town ? ` · ${esc(sc.town)}` : ""}</span></span><span class="fs-chev" aria-hidden="true">${I.chev}</span></button>`).join("")}</div>`;
+    return `<div class="card list pick">${list.slice(0, 200).map((sc) => `<button class="row tap" type="button" data-lv-school="${sc.id}"><span class="main"><span class="title">${esc(sc.name)}</span><span class="detail">${esc(TYPE_LABEL[sc.type] || "School")}${sc.town ? ` · ${esc(sc.town)}` : ""}${sc.noPin ? ` · <span class="v25-noloc">Location not confirmed</span>` : ""}</span></span><span class="fs-chev" aria-hidden="true">${I.chev}</span></button>`).join("")}</div>`;
   }
   function lvFinderHtml() {
     const f = LV_FINDER, second = f.mode === "second";
@@ -246,7 +247,8 @@
       ${second ? "" : `<div class="seg lg fs-seg${t ? "" : " fs-none"}" role="radiogroup" aria-label="Type of school" style="--n:2;--i:${t === "high" ? 1 : 0}"><span class="seg-thumb" aria-hidden="true"></span>${[["primary", "Primary"], ["high", "High school"]].map(([v, l]) => `<button type="button" role="radio" aria-checked="${t === v}" data-lv-type="${v}">${l}</button>`).join("")}</div>`}
       ${t ? `<input class="search" id="lv-q" type="search" placeholder="Search ${t === "primary" ? "primary" : "high"} schools" value="${esc(f.q)}" autocomplete="off" aria-label="Search schools"><div id="lv-rows">${lvRows()}</div>`
         : `<p class="fs-hint">Tap <b>Primary</b> or <b>High school</b> to see the schools in ${esc(parishName(f.parish))}.</p>`}
-      <p class="footnote">Primary schools have grades 1 to 6 (parents, class teachers and the school admin sign in). High schools have grades 7 to 13.</p></div>`;
+      <p class="footnote">Primary schools have grades 1 to 6 (parents, class teachers and the school admin sign in). High schools have grades 7 to 13.</p>
+      <p class="footnote">School list and locations © OpenStreetMap contributors and the Ministry of Education school list.</p></div>`;
   }
   function lvOpenFinder(mode, then, kid) {
     const a = lvAssign();

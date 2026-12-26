@@ -1,0 +1,29 @@
+ok 1 - picker › one parish: St. Andrew lists exactly the St. Andrew schools
+ok 2 - picker: Kingston never lists a school from another parish (St. Andrew stays separate)
+ok 3 - picker: each school says its level
+ok 4 - picker: a school with a pin says so
+ok 5 - picker: a school with no pin says so ("Location not confirmed")
+ok 6 - picker: the browser cannot call the directory directly (only the set-up function)
+
+ok 7 - map › no pin, no position: the parent still gets their school
+ok 8 - map: the school with no pin has no position (nothing guessed)
+ok 9 - map: and no pin
+
+ok 10 - map › approximate pins: an approximate pin says so
+
+ok 11 - map: the admin places the pin on the map
+ok 12 - map: a pin the admin places is exact
+
+ok 13 - map › only your own school: a parent gets their child's school
+
+ok 14 - map: a student gets their own school only
+
+ok 15 - map: a teacher gets their own school only
+
+ok 16 - map: a Ministry viewer gets no schools
+
+ok 17 - map: someone with no school gets none
+ok 18 - map: a signed-out visitor cannot call it
+
+ok 19 - map: siblings at two schools: the parent gets exactly those two schools
+1..19

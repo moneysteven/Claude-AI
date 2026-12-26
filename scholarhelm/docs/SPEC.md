@@ -886,3 +886,10 @@ The owner's words, exactly: "start".
 How I read it: start Stage 3 of the master prompt above, "MOTION AND MICRO-INTERACTIONS", and only Stage 3. Stage 4 and later wait for the owner to say "next". The look of Stage 2 (flat page, one green accent, neutral badges, the real logo), the layout, navigation and sign-in flow stay as they are. As always, every change goes into the real app as well as the preview (decision 109).
 
 Done: `CHANGES-2026-12-25-stage3.md`; decisions 134 to 144 in `OWNER-DECISIONS.md`; frame pictures in `design/v24/`.
+
+## Saturday 26 December 2026: Stage 4 go-ahead ("next")
+The owner's words, exactly: "next".
+
+How I read it: start Stage 4 of the master prompt above, "PARISH, SCHOOL AND THE REAL JAMAICA MAP", and only Stage 4. Stage 5 (bus routes and stop names) waits for the owner to say "next". The bundled offline map stays (no Google Maps, no switch to tiles). The Stage 2 look and Stage 3 motion, the layout, navigation and sign-in flow stay as they are. As always, every change goes into the real app as well as the preview (decision 109).
+
+Done: `CHANGES-2026-12-26-stage4.md`; decisions 145 to 156 in `OWNER-DECISIONS.md`; pictures in `design/v25/`.

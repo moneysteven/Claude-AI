@@ -31,6 +31,8 @@ describe('V18 map', () => {
     expect(z.cx - w / 2 + px).toBeCloseTo(under.x * 2);
     expect(z.cy - h / 2 + py).toBeCloseTo(under.y * 2);
     expect(zoomAround({ z: 16, cx: 0, cy: 0 }, 1, 0, 0, w, h).z).toBe(16);
-    expect(zoomAround({ z: 9, cx: 0, cy: 0 }, -1, 0, 0, w, h).z).toBe(9);
+    // Stage 4 (26 December 2026): pinching out goes on to the whole island, zoom 7, and no further.
+    expect(zoomAround({ z: 9, cx: 0, cy: 0 }, -1, 0, 0, w, h).z).toBe(8);
+    expect(zoomAround({ z: 7, cx: 0, cy: 0 }, -1, 0, 0, w, h).z).toBe(7);
   });
 });

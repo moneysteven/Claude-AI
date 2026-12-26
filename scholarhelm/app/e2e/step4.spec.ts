@@ -169,6 +169,7 @@ test.describe.serial('step 4 accounts', () => {
     expect(sql(`select p.phone from public.profiles p join auth.users u on u.id = p.id where u.email = 'p1.e2e${n}@demo.example'`)).toBe(`+187655${String(n).padStart(5, '0')}`);
   });
 
+  // Stage 4 (owner, 26 December 2026): parish, then Primary or High school, then the school.
   test('picker › parish then school', async ({ page }) => {
     await page.goto('/sign-in');
     await chooseRole(page, 'Student');
@@ -177,7 +178,10 @@ test.describe.serial('step 4 accounts', () => {
     await expect(dialog.getByRole('heading', { name: 'Choose your parish' })).toBeVisible();
     await noSeriousA11yProblems(page);
     await dialog.getByRole('button', { name: /^St Andrew/ }).click();
-    await expect(dialog.getByRole('heading', { name: 'Choose your school in St Andrew' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Primary or high school?' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'High school' }).click();
+    await expect(dialog.getByRole('heading', { name: 'High schools in St Andrew' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /Demo Primary School/ })).toHaveCount(0);
     await dialog.getByRole('button', { name: /Demo High School/ }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByLabel('School code')).toHaveValue('DHS');
