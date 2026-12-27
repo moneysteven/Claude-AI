@@ -95,3 +95,8 @@ export function scoreText(score: number, max: number): string {
   const f = (n: number) => String(Number(n));
   return `${f(score)}/${f(max)}`;
 }
+
+/** The kinds of coursework and their words (shared by the teacher's screens and the subject sheet). */
+export const KINDS = [
+  ['classwork', 'Classwork'], ['homework', 'Homework'], ['test', 'Test'], ['exam', 'Exam'], ['project', 'Project'], ['sba', 'SBA'],
+] as const;

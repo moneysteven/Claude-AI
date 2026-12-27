@@ -16,9 +16,8 @@ interface Assessment { id: string; title: string; kind: string; max_score: numbe
 interface MarkRow { id: string; student_id: string; score: number | null; comment: string | null; version: number }
 interface Term { id: string; name: string; starts_on: string; ends_on: string }
 
-export const KINDS = [
-  ['classwork', 'Classwork'], ['homework', 'Homework'], ['test', 'Test'], ['exam', 'Exam'], ['project', 'Project'], ['sba', 'SBA'],
-] as const;
+import { KINDS } from '../../lib/progress';
+export { KINDS };
 const kindLabel = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? k;
 
 /** A score as a percentage, rounded to a whole number, or null. */

@@ -11,9 +11,8 @@ import { gradeColour, type SchoolCutoffs } from '../../lib/gradeColour';
 import { formatDay } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { letterFor, type GradeBand } from '../../lib/grades';
-import { flagTopics, scoreText, topicName, type ProgressSubject } from '../../lib/progress';
+import { flagTopics, KINDS, scoreText, topicName, type ProgressSubject } from '../../lib/progress';
 import { prefersReducedMotion } from '../../lib/prefs';
-import { KINDS } from '../grades/Classes';
 
 type Detent = 'half' | 'full';
 

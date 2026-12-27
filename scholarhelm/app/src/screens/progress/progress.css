@@ -5,6 +5,8 @@
    only for icon-to-label alignment). Colours are tokens (--ck5-* and
    --color-grade-* in styles.css); the ring and every bar are one solid colour. */
 .sh-prog { position: relative; isolation: isolate; padding-bottom: 24px; font-size: 16px; line-height: 1.4; }
+/* The ring's warm halo is wider than the column: clip it at the screen's edge, never a sideways scroll. */
+#main:has(.sh-prog) { overflow-x: clip; }
 /* The calm full-bleed backdrop, behind the whole screen. */
 .sh-prog-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
   background: linear-gradient(180deg, var(--ck5-sky-1) 0%, var(--ck5-sky-2) 34%, var(--ck5-canvas) 72%); }

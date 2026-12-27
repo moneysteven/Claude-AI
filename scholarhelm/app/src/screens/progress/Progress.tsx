@@ -68,20 +68,38 @@ function useScale(school: string | undefined): GradeBand[] {
   return bands;
 }
 
+/** The child to start loading before the list of children arrives (the one chosen last time), so the screen opens sooner. */
+const meKey = (user: string) => `sh.progress.me.${user}`;
+function firstGuess(role: string | undefined, user: string | undefined): string | null {
+  try {
+    if (role === 'student') return user ? localStorage.getItem(meKey(user)) : null;
+    return localStorage.getItem('sh.child');
+  } catch {
+    return null;
+  }
+}
+
 export default function Progress() {
-  const { active } = useAuth();
+  const { active, session } = useAuth();
   const { kids, error } = useKids();
-  const selected = useSelectedChild(kids?.map((k) => k.id) ?? []);
+  const chosen = useSelectedChild(kids?.map((k) => k.id) ?? []);
+  const [guess] = useState(() => firstGuess(active?.role, session?.user.id));
+  // Once the list is here it decides; until then, the remembered child (only an id, kept on this phone).
+  const selected = kids ? chosen : guess;
+  useEffect(() => {
+    if (active?.role !== 'student' || !session || !kids?.[0]) return;
+    try { localStorage.setItem(meKey(session.user.id), kids[0].id); } catch { /* private mode */ }
+  }, [active, session, kids]);
   return (
     <div className="sh-prog" data-progress="">
       <div className="sh-prog-sky" aria-hidden="true"><span className="sh-prog-glow" /></div>
-      {error ? <><h1 id="page-title" tabIndex={-1} className="sr-only">{t('sProgress.progress')}</h1><ErrorState message={error} /></> : !kids ? <ProgressSkeleton /> : !selected ? (
+      {error ? <><h1 id="page-title" tabIndex={-1} className="sr-only">{t('sProgress.progress')}</h1><ErrorState message={error} /></> : !selected && !kids ? <ProgressSkeleton /> : !selected ? (
         <>
           <h1 id="page-title" tabIndex={-1} className="sr-only">{t('ck5.noMarks')}</h1>
           <EmptyIllustrated kind="no-homework" title={t('marks.none')}>{t('marks.noneBody')}</EmptyIllustrated>
         </>
       ) : (
-        <KidProgress key={selected} id={selected} kids={active?.role === 'parent' ? kids : []} />
+        <KidProgress key={selected} id={selected} kids={active?.role === 'parent' ? kids ?? [] : []} />
       )}
     </div>
   );
