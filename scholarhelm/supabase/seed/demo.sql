@@ -420,6 +420,69 @@ begin
       end loop;
     end loop;
   end loop;
+
+  -- ---------------------------------------------------------------
+  -- Checkpoint 5 (DEMO): released coursework with topics for 7A and 9A in all six
+  -- subjects, so the Progress screen has a term average, subject bars, weak topics
+  -- (orange and red), a trend and a Teacher Spotlight to show. Every name, mark and
+  -- comment is invented demo data. The work was released before the early-warning
+  -- tests above, and each pupil's newer marks are never 5 points lower than the
+  -- older ones, so the early-warning lists stay exactly as before.
+  -- ---------------------------------------------------------------
+  update public.assessments set topic = 'Fractions' where id in (pg_temp.u('assess1'), pg_temp.u('assess2'), pg_temp.u('assess3'), pg_temp.u('assess4'));
+  update public.assessments set topic = 'Comprehension' where id in (pg_temp.u('ew2-1'), pg_temp.u('ew2-2'));
+  update public.assessments set topic = 'Cells' where id in (pg_temp.u('ew3-1'), pg_temp.u('ew3-2'));
+  declare
+    ck5_topics text[] := array[
+      'Number patterns', 'Decimals', 'Word problems',
+      'Grammar', 'Essay writing', 'Poetry',
+      'Forces', 'Mixtures', 'Energy',
+      'Map skills', 'Jamaican history', 'Government',
+      'Spreadsheets', 'Word processing', 'Internet safety',
+      'Fitness', 'Athletics', 'Team games'];
+    -- Kemar (7A) and Jaheim (9A), the demo parent's children: chosen so every band shows.
+    kemar int[] := array[40, 62, 50,  70, 84, 88,  52, 60, 72,  82, 88, 90,  86, 90, 94,  74, 80, 90];
+    jaheim int[] := array[30, 38, 38,  60, 66, 72,  50, 54, 58,  70, 76, 80,  80, 84, 88,  84, 88, 92];
+    ck5_kinds public.assessment_kind[] := array['classwork', 'homework', 'test']::public.assessment_kind[];
+    t int; pc numeric; base numeric; step numeric; cap numeric; aid uuid;
+  begin
+    for cls in 1..4 loop
+      continue when cls not in (1, 3);
+      for j in 1..6 loop
+        for t in 1..3 loop
+          aid := pg_temp.u('ck5-' || cls || '-' || j || '-' || t);
+          insert into public.assessments (id, school_id, class_subject_id, term_id, title, kind, max_score, due_on, created_by,
+                                          created_at, released_at, released_by, topic)
+          values (aid, s, pg_temp.u('cs' || cls || '-' || j), pg_temp.u('term1'),
+                  ck5_topics[(j - 1) * 3 + t] || ' ' || (array['classwork', 'homework', 'test'])[t] || ' (DEMO)', ck5_kinds[t], 50,
+                  today - (77 - (t - 1) * 20), teacher[j],
+                  now() - ((77 - (t - 1) * 20) || ' days')::interval, now() - ((75 - (t - 1) * 20) || ' days')::interval, teacher[j],
+                  ck5_topics[(j - 1) * 3 + t]);
+          for i in (cls - 1) * 10 + 1 .. cls * 10 loop
+            if i = 1 then pc := kemar[(j - 1) * 3 + t];
+            elsif i = 21 then pc := jaheim[(j - 1) * 3 + t];
+            else
+              base := 50 + floor(pg_temp.r('ck5' || i || ':' || j) * 45);
+              step := 1 + floor(pg_temp.r('ck5s' || i || ':' || j) * 5);
+              -- Mathematics already has a newer released test: stay under it plus 3 points.
+              if j = 1 then
+                select 100.0 * mk.score / 50 + 3 into cap from public.marks mk
+                 where mk.assessment_id = pg_temp.u('assess' || cls) and mk.student_id = pg_temp.u('student' || i);
+                base := least(base, coalesce(cap, base));
+              end if;
+              pc := greatest(10, base - (3 - t) * step);
+            end if;
+            insert into public.marks (school_id, assessment_id, student_id, score, comment, updated_by, updated_at)
+            values (s, aid, pg_temp.u('student' || i), round(pc / 2),
+                    case when i = 1 and j = 2 and t = 3 then 'Kemar read his poem aloud with real confidence today.'
+                         when i = 1 and j = 5 and t = 3 then 'Kemar helped two classmates set up their spreadsheets.'
+                         when i = 21 and j = 6 and t = 3 then 'Jaheim led the warm-up for the whole class today.' end,
+                    teacher[j], now() - ((75 - (t - 1) * 20) || ' days')::interval + (case when j = 2 then interval '1 hour' else interval '0' end));
+          end loop;
+        end loop;
+      end loop;
+    end loop;
+  end;
 end;
 $$;
 

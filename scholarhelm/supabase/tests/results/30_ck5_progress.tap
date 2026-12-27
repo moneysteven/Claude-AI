@@ -1,0 +1,85 @@
+ok 1 - progress › who: a signed-out visitor cannot call it
+ok 2 - progress: a signed-out visitor cannot set a topic
+ok 3 - progress: POST only (VOLATILE), so a GET cannot read it without a log entry
+ok 4 - progress: it checks the caller itself (security definer)
+ok 5 - progress: the private averaging helper cannot be called from the browser
+
+ok 6 - progress › who: another parent at the same school cannot read the child
+
+ok 7 - progress: a teacher uses the gradebook, not the family screen
+
+ok 8 - progress: a parent at another school cannot read the child
+
+ok 9 - progress: another school's admin cannot read the child
+
+ok 10 - progress: a student cannot read another student
+ok 11 - progress: a student reads their own progress
+
+ok 12 - progress: no child, no answer
+ok 13 - progress › numbers: the child's own school name (the header, right)
+ok 14 - progress: the child's first name (the header, left)
+ok 15 - progress: the school's current term ("Term 1")
+ok 16 - progress: the term average is the released work (40 / 50 = 80%)
+ok 17 - progress: one subject
+ok 18 - progress: the subject's name
+ok 19 - progress: the subject average
+ok 20 - progress: no cut-offs saved = the owner's 75 and 55 (the legend is built from these)
+not ok 21 - progress: no work from the second half of the term = no trend (nothing invented)
+# Failed test 21: "progress: no work from the second half of the term = no trend (nothing invented)"
+#         have: null
+#         want: NULL
+ok 22 - progress: attendance this term (absent on the only register day)
+
+ok 23 - progress › not released: an unreleased mark does not change the average
+ok 24 - progress: and it is not listed
+ok 25 - progress: not even its title or topic
+not ok 26 - progress: nor its comment
+# Failed test 26: "progress: nor its comment"
+#         have: null
+#         want: NULL
+
+ok 27 - progress › released: the average now counts it ((80 + 20) / 2)
+ok 28 - progress: both pieces of work are listed
+ok 29 - progress: newest work first
+ok 30 - progress: each piece has its whole-number percentage
+ok 31 - progress › trend: the term average now (50) minus the average from the first half of the term (80)
+ok 32 - progress › topics: the weakest topic comes first, with its average
+ok 33 - progress: work with no topic is grouped on its own ("Other work")
+not ok 34 - progress › spotlight: a comment on a mark under Good is not a spotlight
+# Failed test 34: "progress › spotlight: a comment on a mark under Good is not a spotlight"
+#         have: null
+#         want: NULL
+
+ok 35 - progress › spotlight: the latest comment on a Good mark
+ok 36 - progress: with its subject
+ok 37 - progress: and the teacher who wrote it
+
+ok 38 - progress › attendance: this term only, late counts as present, excused days left out
+
+ok 39 - progress › cut-offs: the admin changes them
+
+ok 40 - progress: the new cut-offs come back with the numbers
+not ok 41 - progress: 80% is no longer Good at this school, so it is not a spotlight
+# Failed test 41: "progress: 80% is no longer Good at this school, so it is not a spotlight"
+#         have: null
+#         want: NULL
+
+ok 42 - progress › term: last term's work is not counted
+
+ok 43 - topic › who: the subject's teacher names the topic
+ok 44 - topic: stored without the spaces
+ok 45 - topic: at most 80 letters
+ok 46 - topic: an empty topic clears it
+ok 47 - topic: cleared
+
+ok 48 - topic: a teacher of another class cannot set it
+
+ok 49 - topic: a parent cannot set it
+
+ok 50 - topic: another school's admin cannot set it
+
+ok 51 - topic: the school's admin can
+ok 52 - topic › stored: the table refuses a topic with spaces around it
+ok 53 - progress › logged: each read is in the audit log
+1..53
+# Looks like you failed 4 tests of 53
