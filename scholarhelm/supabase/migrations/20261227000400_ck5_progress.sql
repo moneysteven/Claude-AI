@@ -122,7 +122,8 @@ begin
   select exists (select 1 from jsonb_array_elements(v_rows) r where (r ->> 'released_on')::date >= v_mid) into v_has_late;
 
   v_out := jsonb_build_object(
-    'student', jsonb_build_object('id', v_kid.id, 'first_name', v_kid.first_name, 'last_name', v_kid.last_name, 'school', v_kid.school_name),
+    'student', jsonb_build_object('id', v_kid.id, 'first_name', v_kid.first_name, 'last_name', v_kid.last_name, 'school', v_kid.school_name,
+                                  'school_id', v_kid.school_id),
     'term', case when v_term.id is not null then jsonb_build_object('id', v_term.id, 'no', v_term.term_no, 'name', v_term.name,
               'starts_on', v_term.starts_on, 'ends_on', v_term.ends_on) end,
     'cutoffs', jsonb_build_object('grade', jsonb_build_object('good', v_cut.gg, 'watch', v_cut.gw),

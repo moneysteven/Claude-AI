@@ -34,7 +34,8 @@ const EnterMarks = lazy(() => import('./screens/grades/Classes').then((m) => ({ 
 const Homework = lazy(() => import('./screens/learning/Homework'));
 const Timetable = lazy(() => import('./screens/learning/Timetable'));
 const Notices = lazy(() => import('./screens/learning/Notices'));
-const Marks = lazy(() => import('./screens/grades/Marks'));
+// Checkpoint 5: /marks is the Progress screen (parents' Progress tab; students from Me).
+const Marks = lazy(() => import('./screens/progress/Progress'));
 const Progress = lazy(() => import('./screens/primary/Progress'));
 const Overview = lazy(() => import('./screens/primary/Overview'));
 const MessagesHome = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.MessagesHome })));

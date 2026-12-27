@@ -83,6 +83,7 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState('test');
   const [max, setMax] = useState('100');
+  const [topic, setTopic] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,7 +93,9 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
       const list = (data as Term[]) ?? [];
       setTerms(list);
       const today = todayJm();
-      setTerm((list.find((t) => t.starts_on <= today && t.ends_on >= today) ?? list[list.length - 1])?.id ?? '');
+      // The term today is in, else the latest term that has started (as the server's current term), else the first.
+      const started = list.filter((t) => t.starts_on <= today);
+      setTerm((list.find((t) => t.starts_on <= today && t.ends_on >= today) ?? started[started.length - 1] ?? list[0])?.id ?? '');
     });
   }, [open, active]);
 
@@ -100,13 +103,16 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.rpc('create_assessment', {
+    const { data: newId, error: err } = await supabase.rpc('create_assessment', {
       p_class_subject_id: classSubjectId, p_term_id: term, p_title: title, p_kind: kind, p_max_score: Number(max), p_weight_percent: null, p_due_on: null,
     });
+    // Checkpoint 5: the topic this work covers, for the families' topic breakdown (optional).
+    const topicErr = !err && topic.trim() ? (await supabase.rpc('set_assessment_topic', { p_assessment: newId, p_topic: topic })).error : null;
     setBusy(false);
-    if (err) return setError(friendlyError(err));
+    if (err || topicErr) return setError(friendlyError((err ?? topicErr)!));
     setOpen(false);
     setTitle('');
+    setTopic('');
     onCreated();
   }
 
@@ -115,6 +121,7 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
     <Card title={t('sClasses.newAssessment')}>
       <form onSubmit={create} className="space-y-4">
         <TextField label={t('sClasses.title')} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('sClasses.forExampleFractionsQuiz')} />
+        <TextField label={t('ck5.topicField')} maxLength={80} value={topic} onChange={(e) => setTopic(e.target.value)} help={t('ck5.topicHint')} />
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="na-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sClasses.type')}</label>

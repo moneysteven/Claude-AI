@@ -1254,3 +1254,89 @@ html[data-contrast="high"] {
     --lm-stale: #8e8e93;
   }
 }
+
+/* ===================================================================
+   Checkpoint 5 of the owner's final locked design prompt (27 December
+   2026): SCREEN 3, Progress (docs/design/reference/screen-3-progress.png).
+   The ring and the bars are ONE solid grading colour each (the
+   --color-grade-* tokens through src/lib/gradeColour.ts); only the calm
+   backdrop and the warm halo behind the ring are soft gradients. Layout
+   and type are in src/screens/progress/progress.css.
+   =================================================================== */
+:root {
+  --ck5-canvas: var(--color-canvas-progress);
+  --ck5-sky-1: #f6e6c2;
+  --ck5-sky-2: #faf3e3;
+  --ck5-glow: rgba(255, 238, 200, 0.9);
+  --ck5-glow-edge: rgba(255, 238, 200, 0);
+  --ck5-halo: rgba(242, 214, 150, 0.42);
+  --ck5-halo-edge: rgba(242, 214, 150, 0);
+  --ck5-disc: #fbf8f1;
+  --ck5-disc-edge: rgba(255, 255, 255, 0.92);
+  --ck5-disc-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 8px rgba(120, 96, 50, 0.07), 0 30px 60px rgba(120, 90, 30, 0.13), 0 6px 14px rgba(120, 90, 30, 0.06);
+  --ck5-face: #fdfbf6;
+  --ck5-face-shadow: inset 0 6px 16px rgba(120, 96, 50, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+  --ck5-groove: #e3d9c6;
+  --ck5-track: #efe8da;
+  --ck5-bar-track: #ebe4d6;
+  --ck5-pill: rgba(255, 253, 248, 0.86);
+  --ck5-pill-edge: rgba(255, 255, 255, 0.9);
+  --ck5-pill-shadow: 0 6px 18px rgba(90, 66, 20, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ck5-spot: #fffaf0;
+  --ck5-spot-edge: rgba(255, 255, 255, 0.9);
+  --ck5-sheet-tint: rgba(255, 246, 225, 0.55);
+  --ck5-sheet-rim: rgba(255, 255, 255, 0.75);
+  --ck5-sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 -18px 48px rgba(60, 44, 14, 0.16), 0 -2px 10px rgba(60, 44, 14, 0.06);
+  --ck5-row-weak: rgba(224, 122, 22, 0.07);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    /* Night: an obsidian canvas, smoked glass, and the luminous #30D158 / #FF9F0A / #FF453A. */
+    --ck5-sky-1: #15130e;
+    --ck5-sky-2: #0d0e10;
+    --ck5-glow: rgba(217, 178, 90, 0.10);
+    --ck5-glow-edge: rgba(217, 178, 90, 0);
+    --ck5-halo: rgba(217, 178, 90, 0.10);
+    --ck5-halo-edge: rgba(217, 178, 90, 0);
+    --ck5-disc: #15181c;
+    --ck5-disc-edge: rgba(255, 255, 255, 0.10);
+    --ck5-disc-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.35), 0 30px 60px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
+    --ck5-face: #111317;
+    --ck5-face-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    --ck5-groove: #0a0b0d;
+    --ck5-track: #22262c;
+    --ck5-bar-track: #23272d;
+    --ck5-pill: rgba(30, 33, 38, 0.72);
+    --ck5-pill-edge: rgba(255, 255, 255, 0.12);
+    --ck5-pill-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --ck5-spot: #15181b;
+    --ck5-spot-edge: rgba(255, 255, 255, 0.10);
+    --ck5-sheet-tint: rgba(28, 31, 37, 0.55);
+    --ck5-sheet-rim: rgba(255, 255, 255, 0.14);
+    --ck5-sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 -18px 48px rgba(0, 0, 0, 0.55), 0 -2px 10px rgba(0, 0, 0, 0.3);
+    --ck5-row-weak: rgba(255, 159, 10, 0.08);
+  }
+}
+html[data-contrast="high"] {
+  --ck5-sky-1: #ffffff;
+  --ck5-sky-2: #ffffff;
+  --ck5-glow: rgba(255, 255, 255, 0);
+  --ck5-glow-edge: rgba(255, 255, 255, 0);
+  --ck5-halo: rgba(255, 255, 255, 0);
+  --ck5-halo-edge: rgba(255, 255, 255, 0);
+  --ck5-disc: #ffffff;
+  --ck5-face: #ffffff;
+  --ck5-groove: #000000;
+  --ck5-track: #ffffff;
+  --ck5-bar-track: #ffffff;
+  --ck5-pill: #ffffff;
+  --ck5-spot: #ffffff;
+  --ck5-sheet-tint: #ffffff;
+  --ck5-row-weak: rgba(255, 255, 255, 0);
+}
+/* Parent's Progress tab on a phone: no top bar (the header and school sit on the backdrop), like Home. */
+@media (max-width: 1023.98px) {
+  [data-progress-page] .sh-topbar { display: none; }
+  [data-progress-page] #main { padding-top: env(safe-area-inset-top, 0px); }
+}
+.sh-ring-groove { stroke: var(--ck5-groove); }

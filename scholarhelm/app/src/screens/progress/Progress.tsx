@@ -1,0 +1,196 @@
+// Checkpoint 5 of the owner's final locked design prompt (Sunday 27 December
+// 2026), SCREEN 3 "PROGRESS: grades live, so no surprises on report day"
+// (reference: docs/design/reference/screen-3-progress.png), for parents (the
+// Progress tab) and students (/marks from Me):
+//   * header: "Term N · Name" on the left, the child's school on the right,
+//   * a calm full-bleed backdrop, and the sculpted Term Momentum Ring with a
+//     recessed track and a warm halo. The ring is ONE solid colour, the band of
+//     the term average shown inside it (src/lib/gradeColour.ts), never a gradient,
+//   * the legend pill from the school's own cut-offs, then "Up N% this term ·
+//     N% attendance" (each part only when it can be worked out),
+//   * one rounded bar per subject, bar and number in one solid band colour, with
+//     the word, every subject on scroll; tapping one opens the subject sheet,
+//   * the Teacher Spotlight: the latest teacher comment on a released Good mark.
+// Everything comes from public.family_progress: only released marks, only the
+// child's own guardians or the student. The ring draws with the spring while the
+// number counts up, then the subject rows arrive 40 ms apart; Reduce Motion shows
+// the final state at once.
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronRight, Quote } from 'lucide-react';
+import { ErrorState, Loadable, Skeleton } from '../../design';
+import { EmptyIllustrated, Ring, SwitcherPill, useCountUp } from '../../design/bold';
+import { useAuth } from '../../auth/AuthProvider';
+import { setSelectedChild, useSelectedChild } from '../../lib/child';
+import { gradeColour, type SchoolCutoffs } from '../../lib/gradeColour';
+import { tap } from '../../lib/haptics';
+import { t } from '../../lib/i18n';
+import { averageCaption, initials, legendItems, progressHeader, summaryLine, type FamilyProgress, type ProgressSubject } from '../../lib/progress';
+import { friendlyError, supabase } from '../../lib/supabase';
+import { useRpc } from '../../lib/useRpc';
+import { DEFAULT_SCALE, type GradeBand } from '../../lib/grades';
+import { SubjectSheet } from './SubjectSheet';
+import './progress.css';
+
+interface Kid { id: string; first_name: string; last_name: string }
+
+/** The children (parent) or the student themselves. */
+function useKids(): { kids: Kid[] | null; error: string | null } {
+  const { active, session } = useAuth();
+  const [kids, setKids] = useState<Kid[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!active || !session) return;
+    let live = true;
+    (async () => {
+      const r = active.role === 'student'
+        ? await supabase.from('students').select('id, first_name, last_name').eq('user_id', session.user.id).then((x) => ({ error: x.error, list: (x.data as Kid[] | null) ?? [] }))
+        : await supabase.rpc('home_family').then((x) => ({ error: x.error, list: ((x.data as { children?: Kid[] } | null)?.children ?? []) }));
+      if (!live) return;
+      if (r.error) setError(friendlyError(r.error));
+      else setKids(r.list);
+    })();
+    return () => { live = false; };
+  }, [active, session]);
+  return { kids, error };
+}
+
+/** The school's letter scale (as on the old Marks screen), or the default until it sets one. */
+function useScale(school: string | undefined): GradeBand[] {
+  const [bands, setBands] = useState<GradeBand[]>(DEFAULT_SCALE);
+  useEffect(() => {
+    if (!school) return;
+    let live = true;
+    void supabase.from('grading_bands').select('min_percent, letter, label').eq('school_id', school).then(({ data }) => {
+      if (live && data && (data as GradeBand[]).length) setBands(data as GradeBand[]);
+    });
+    return () => { live = false; };
+  }, [school]);
+  return bands;
+}
+
+export default function Progress() {
+  const { active } = useAuth();
+  const { kids, error } = useKids();
+  const selected = useSelectedChild(kids?.map((k) => k.id) ?? []);
+  return (
+    <div className="sh-prog" data-progress="">
+      <div className="sh-prog-sky" aria-hidden="true"><span className="sh-prog-glow" /></div>
+      {error ? <ErrorState message={error} /> : !kids ? <ProgressSkeleton /> : !selected ? (
+        <>
+          <h1 id="page-title" tabIndex={-1} className="sr-only">{t('ck5.noMarks')}</h1>
+          <EmptyIllustrated kind="no-homework" title={t('marks.none')}>{t('marks.noneBody')}</EmptyIllustrated>
+        </>
+      ) : (
+        <KidProgress key={selected} id={selected} kids={active?.role === 'parent' ? kids : []} />
+      )}
+    </div>
+  );
+}
+
+function ProgressSkeleton() {
+  return <div className="sh-prog-skel"><Skeleton lines={5} /></div>;
+}
+
+function KidProgress({ id, kids }: { id: string; kids: Kid[] }) {
+  const state = useRpc<FamilyProgress>('family_progress', { p_student: id });
+  return (
+    <Loadable state={state} lines={5}>
+      {(p) => <ProgressView p={p} kids={kids} />}
+    </Loadable>
+  );
+}
+
+function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgress['student'] & { school_id?: string } }; kids: Kid[] }) {
+  const cut: SchoolCutoffs = useMemo(() => ({
+    grade: { good: Number(p.cutoffs.grade.good), watch: Number(p.cutoffs.grade.watch) },
+    attendance: { good: Number(p.cutoffs.attendance.good), watch: Number(p.cutoffs.attendance.watch) },
+  }), [p.cutoffs]);
+  const scale = useScale(p.student.school_id);
+  const [open, setOpen] = useState<ProgressSubject | null>(null);
+  const avg = p.term_average;
+  const g = gradeColour(avg, 'grade', cut);
+  const shown = useCountUp(avg);
+  const line = summaryLine(p);
+  const header = progressHeader(p);
+  return (
+    <>
+      <header className="sh-prog-head">
+        <h1 id="page-title" tabIndex={-1} className="sh-prog-title" data-progress-title="">{header}</h1>
+        <p className="sh-prog-school" data-progress-school=""><span className="sr-only">{t('ck5.schoolLabel', { school: p.student.school })}</span><span aria-hidden="true">{p.student.school}</span></p>
+      </header>
+      {kids.length > 1 && (
+        <div className="sh-prog-switch">
+          <SwitcherPill label={t('ck5.child')} value={p.student.id} onChange={(v) => { void tap('child'); setSelectedChild(v); }}
+            options={kids.map((k) => ({ value: k.id, text: k.first_name }))} />
+        </div>
+      )}
+
+      {!p.term ? (
+        <div className="sh-prog-empty"><EmptyIllustrated kind="no-homework" title={t('ck5.noTerm')}>{t('ck5.noTermBody')}</EmptyIllustrated></div>
+      ) : avg == null || !g ? (
+        <div className="sh-prog-empty"><EmptyIllustrated kind="no-homework" title={t('ck5.noMarks')}>{t('ck5.noMarksBody')}</EmptyIllustrated></div>
+      ) : (
+        <>
+          <section data-hero="" className="sh-prog-hero" aria-label={t('ck5.ring', { pct: avg, word: g.word })} data-band={g.band} data-ring-pct={avg}>
+            <span className="sh-prog-halo" aria-hidden="true" />
+            <span className="sh-prog-disc" aria-hidden="true" />
+            <Ring pct={avg} size={264} stroke={15} cutoffs={cut} track="recessed">
+              <span className="sh-prog-face" aria-hidden="true" />
+              <span className="sh-prog-centre">
+                <span className="sh-hero-num sh-prog-num">
+                  <span className="sr-only">{`${avg}%`}</span>
+                  <span aria-hidden="true" data-count={avg}>{shown ?? avg}</span>
+                  <small aria-hidden="true">%</small>
+                </span>
+                <span className="sh-prog-caption">{averageCaption(p.subject_count)}</span>
+                <span className="sh-prog-word" style={{ color: g.ink }}><i aria-hidden="true" style={{ background: g.colour }} />{g.word}</span>
+              </span>
+            </Ring>
+          </section>
+
+          <ul className="sh-prog-legend" aria-label={t('ck5.legend')} data-legend="">
+            {legendItems(cut.grade).map((l) => (
+              <li key={l.band} data-band={l.band}><i aria-hidden="true" style={{ background: `var(--color-grade-${l.band})` }} />{l.text}</li>
+            ))}
+          </ul>
+          {line && <p className="sh-prog-line" data-progress-line="">{line}</p>}
+
+          <h2 className="sr-only">{t('ck5.subjects')}</h2>
+          <ul className="sh-prog-list" data-subjects="">
+            {p.subjects.map((s, i) => {
+              const sg = gradeColour(s.average, 'grade', cut)!;
+              return (
+                <li key={s.subject} className="sh-prog-row" style={{ ['--i' as string]: i }}>
+                  <button type="button" className="sh-prog-btn" data-subject={s.subject} data-band={sg.band}
+                    aria-label={t('ck5.subjectRow', { subject: s.subject, pct: s.average, word: sg.word })}
+                    onClick={() => { void tap('tab'); setOpen(s); }}>
+                    <span className="sh-prog-name">{s.subject}</span>
+                    <span className="sh-prog-track" aria-hidden="true"><i className="sh-prog-fill" style={{ width: `${Math.max(2, Math.min(100, s.average))}%`, background: sg.colour }} /></span>
+                    <span className="sh-prog-pct" aria-hidden="true" style={{ color: sg.ink }}>{s.average}%<small>{sg.word}</small></span>
+                    <ChevronRight aria-hidden="true" className="sh-prog-chev" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {p.spotlight && (
+            <figure className="sh-prog-spot" data-spotlight="">
+              <span className="sh-prog-av" aria-hidden="true">
+                {initials(p.spotlight.teacher) || 'T'}
+                <span className="sh-prog-badge"><Quote className="size-[11px]" strokeWidth={2.6} /></span>
+              </span>
+              <span className="sr-only">{t('ck5.spotlight')}: </span>
+              <span className="sh-prog-spot-text">
+                <blockquote>“{p.spotlight.text}”</blockquote>
+                <figcaption>{t('ck5.spotlightBy', { teacher: p.spotlight.teacher ?? t('ck5.spotlightTeacher'), subject: p.spotlight.subject })}</figcaption>
+              </span>
+            </figure>
+          )}
+          <p className="sh-prog-foot">{t('ck5.footnote')}</p>
+        </>
+      )}
+      <SubjectSheet subject={open} cutoffs={cut} scale={scale} kid={p.student.first_name} onClose={() => setOpen(null)} />
+    </>
+  );
+}

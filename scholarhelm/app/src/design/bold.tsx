@@ -13,7 +13,7 @@ import { areaOf } from '../lib/area';
 import { prefersReducedMotion } from '../lib/prefs';
 import { COUNT_MS, SPRING, easeAt, shouldDraw } from '../lib/motion';
 import { useGradeColour } from '../lib/cutoffs';
-import type { GradeKind } from '../lib/gradeColour';
+import { gradeColour, type GradeKind, type SchoolCutoffs } from '../lib/gradeColour';
 import type { SchoolRef } from '../lib/types';
 
 const reduceMotion = prefersReducedMotion;
@@ -286,12 +286,17 @@ export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false 
 let ringIds = 0;
 /** A ring for a percentage. Its one solid colour comes from the shared grading function (Checkpoint 2),
  *  with a lighter highlight line along the stroke (the same colour, no gradient) on a recessed track. */
-export function Ring({ pct, size = 76, kind = 'grade', children }: { pct: number | null; size?: number; kind?: GradeKind; children?: ReactNode }) {
-  const stroke = size >= 60 ? 7 : 4;
+export function Ring({ pct, size = 76, kind = 'grade', children, stroke: strokeIn, cutoffs, track }:
+  { pct: number | null; size?: number; kind?: GradeKind; children?: ReactNode;
+    /** Checkpoint 5: the Progress ring is thicker. */ stroke?: number;
+    /** Checkpoint 5: a child's own school's cut-offs (a parent with children at two schools). */ cutoffs?: SchoolCutoffs;
+    /** Checkpoint 5: draw a recessed groove under the track. */ track?: 'recessed' }) {
+  const stroke = strokeIn ?? (size >= 60 ? 7 : 4);
   const r = (size - stroke - 1) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, pct ?? 0));
-  const g = useGradeColour(pct, kind);
+  const shared = useGradeColour(pct, kind);
+  const g = cutoffs ? gradeColour(pct, kind, cutoffs) : shared;
   // Stage 3, rule 5: the ring draws once, the first time its screen shows. Two half masks turn
   // (transform only) to uncover the arc; the arc itself never changes. The total turn follows --ease.
   const [id] = useState(() => `sh-ring-${++ringIds}`);
@@ -335,6 +340,7 @@ export function Ring({ pct, size = 76, kind = 'grade', children }: { pct: number
             </mask>
           </defs>
         )}
+        {track === 'recessed' && <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke + 4} className="sh-ring-groove" />}
         <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} className="sh-ring-bg" />
         <g mask={draw ? `url(#${id})` : undefined}>
           <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"

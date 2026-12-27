@@ -7,6 +7,7 @@ import { STEP4C_EN } from './strings.step4c';
 import { SCREENS_EN } from './strings.screens';
 import { CK3_EN } from './strings.ck3';
 import { CK4_EN } from './strings.ck4';
+import { CK5_EN } from './strings.ck5';
 
 export const EN = {
   // Shared
@@ -620,4 +621,5 @@ export const EN = {
   ...STEP4C_EN,
   ...CK3_EN,
   ...CK4_EN,
+  ...CK5_EN,
 } as const;

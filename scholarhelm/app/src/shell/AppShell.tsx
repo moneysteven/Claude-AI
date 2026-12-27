@@ -171,7 +171,8 @@ export function AppShell() {
   return (
     <div className={`isolate min-h-dvh pb-28 lg:pb-0 ${inner ? 'sh-has-back' : ''}`} data-shell=""
       data-sky={active.role === 'parent' && location.pathname === '/today' ? '' : undefined}
-      data-fullmap={location.pathname === '/bus' && !inner ? '' : undefined}>
+      data-fullmap={location.pathname === '/bus' && !inner ? '' : undefined}
+      data-progress-page={active.role === 'parent' && location.pathname === '/marks' ? '' : undefined}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
         {t('shell.skip')}
       </a>
