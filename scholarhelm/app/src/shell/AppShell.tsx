@@ -169,7 +169,8 @@ export function AppShell() {
   const schoolName = active.school?.name ?? t('shell.ministryView');
 
   return (
-    <div className={`isolate min-h-dvh pb-28 lg:pb-0 ${inner ? 'sh-has-back' : ''}`} data-shell="">
+    <div className={`isolate min-h-dvh pb-28 lg:pb-0 ${inner ? 'sh-has-back' : ''}`} data-shell=""
+      data-sky={active.role === 'parent' && location.pathname === '/today' ? '' : undefined}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
         {t('shell.skip')}
       </a>

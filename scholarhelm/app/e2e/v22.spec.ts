@@ -59,7 +59,9 @@ test.describe.serial('v22 primary pieces', () => {
   test('primary › parent sends an absence note from Attendance', async ({ page }) => {
     await signInWithEmail(page, 'demo.primary.parent@demoprimary.example');
     await getThrough(page);
-    await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Attendance' }).click();
+    // Checkpoint 3: Attendance is in the family sheet behind the child pill on Home (no longer a tab).
+    await page.locator('[data-child-pill]').click();
+    await page.locator('[data-sheet-row="attendance"]').click();
     const caleb = page.getByRole('region', { name: /Caleb Primfamily/ });
     await caleb.getByLabel('Reason').fill('Tummy ache, stayed home (e2e)');
     await caleb.getByRole('button', { name: 'Send absence note' }).click();

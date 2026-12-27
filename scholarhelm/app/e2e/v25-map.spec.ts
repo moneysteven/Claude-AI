@@ -84,7 +84,7 @@ test.describe('Stage 4: parish, school and the map', () => {
     const zooms = await fakeTiles(page);
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
-    await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Bus' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Map' }).click(); // Checkpoint 3: the parent's Bus tab is now Map
     const map = page.getByTestId('bus-map');
     await expect(map).toHaveAttribute('aria-label', 'Map showing Demo High School');
     await expect(page.locator('.sh-m18-pin')).toHaveCount(1);

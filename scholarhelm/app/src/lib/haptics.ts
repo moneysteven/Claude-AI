@@ -8,13 +8,14 @@
 // up or broken by this. Reduce Motion is not a reason to skip a haptic
 // (the phone has its own setting for vibration, which it applies itself).
 //
-// Where it is used: tab changes (shell/TabBar.tsx) and sign-in success
+// Where it is used: tab changes (shell/TabBar.tsx), switching child on the
+// parent's Home (screens/home/FamilySheet.tsx, Checkpoint 3) and sign-in success
 // (auth/SignIn.tsx). Ready for later checkpoints: call tap('select-bus')
 // when a bus is selected on the Live Map, tap('notify-me') on
 // "Notify me when Bus 9 leaves".
 import { Capacitor } from '@capacitor/core';
 
-export type TapReason = 'tab' | 'signed-in' | 'select-bus' | 'notify-me';
+export type TapReason = 'tab' | 'signed-in' | 'select-bus' | 'notify-me' | 'child';
 
 let last = 0;
 

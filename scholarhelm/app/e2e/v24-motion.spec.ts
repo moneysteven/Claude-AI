@@ -120,7 +120,9 @@ test.describe('Stage 3: motion', () => {
     await expect(page.locator('#main .sh-page')).toHaveAttribute('data-dir', 'back');
   });
 
-  test('the attendance number counts up once and ends on the right number', async ({ page }) => {
+  // Checkpoint 3 (owner's final locked design): the parent's Home is the School Day Arc, with no number
+  // that counts up; the parent's big number is now the average on the Progress tab (/marks).
+  test('the hero number counts up once and ends on the right number', async ({ page }) => {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await page.evaluate(() => {
       const w = window as unknown as { __seen: string[] };
@@ -131,18 +133,19 @@ test.describe('Stage 3: motion', () => {
       }).observe(document.body, { subtree: true, childList: true, characterData: true });
     });
     await getThrough(page);
+    await page.locator('.sh-tabbar a[href="/marks"]').click();
     const num = page.locator('[data-hero] .sh-hero-num span[aria-hidden="true"]').first();
     await expect(num).toBeVisible();
     const final = await num.getAttribute('data-count');
-    test.skip(final == null, 'no attendance number for this account today');
+    test.skip(final == null, 'no average for this account');
     await expect(num).toHaveText(final!, { timeout: 2000 });
     const seen = await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
     if (Number(final) > 1) expect(new Set(seen).size, 'it counted through other numbers first').toBeGreaterThan(2);
     expect(seen.map(Number).every((v) => v <= Number(final) + 1e-9), 'it never passes the number').toBe(true);
     // A second visit does not count again.
-    await page.locator('.sh-tabbar a').nth(1).click();
-    await page.waitForTimeout(700);
     await page.locator('.sh-tabbar a').nth(0).click();
+    await page.waitForTimeout(700);
+    await page.locator('.sh-tabbar a[href="/marks"]').click();
     await expect(num).toHaveText(final!);
   });
 

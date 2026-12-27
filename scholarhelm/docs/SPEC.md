@@ -1092,3 +1092,10 @@ The owner's words, exactly: "start". Then, with the four reference images (scree
 How I read it: do Checkpoint 2 of the final locked design prompt above (Apple fonts, design tokens, solid grading colours, Liquid Glass dock, light and dark mode, Apple motion and haptics), in the real app and the preview, then stop. Checkpoint 3 waits for "next".
 
 Done: `CHANGES-2026-12-26-checkpoint2.md`; decisions 157 to 168 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck2/`.
+
+## Sunday 27 December 2026: Checkpoint 3 go-ahead ("next")
+The owner's words, exactly: "next".
+
+How I read it: do Checkpoint 3 of the final locked design prompt above (Parent Home with the School Day Arc and live registration states: Present / On time, Late, Absent), in the real app and the preview, then stop. Checkpoint 4 (the flight-tracker map) waits for the owner.
+
+Done: `CHANGES-2026-12-27-checkpoint3.md`; decisions 169 to 181 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck3/`.

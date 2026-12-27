@@ -51,3 +51,28 @@ export function prefersReducedMotion(): boolean {
   if (document.documentElement.dataset.motion === 'reduce') return true;
   return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
+
+// Checkpoint 3 hook for Checkpoint 4: Settings will get the owner's iOS switch
+// "School Bus Tracking & Zone Alerts". Families who do not use the school bus
+// turn it off in one tap, which hides the bus strip on Home. Until that switch
+// is built the strip shows whenever the child has a bus.
+// TODO(Checkpoint 4): add the Settings switch that calls setBusOnHome().
+const BUS_KEY = 'scholarhelm-bus-on-home';
+
+/** Show the bus strip on the parent's Home (default yes; only matters when the child has a bus). */
+export function busOnHome(): boolean {
+  try {
+    return localStorage.getItem(BUS_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setBusOnHome(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(BUS_KEY);
+    else localStorage.setItem(BUS_KEY, 'off');
+  } catch {
+    /* storage blocked: the strip keeps its default */
+  }
+}

@@ -1,27 +1,32 @@
-// Parent or guardian home, step 2b "B and C mixed" (docs/design/STEP2-MIX-BC.md):
-// a friendly centred greeting (C), a child switcher in the top bar and the
-// hero card with the selected child's attendance and the one green button
-// (B), round quick actions (B), "Things to do" as chunky cards with status
-// pills (C), "Your children" with attendance rings (C) and alerts from the
-// school, with a drawing when there are none (C).
-// The bus is not shown here: there is no live bus until the schools fit
-// GPS trackers (busLine is kept for when they do).
-import { useEffect, useState } from 'react';
+// Parent or guardian Home, Checkpoint 3 of the owner's final locked design
+// prompt (Sunday 27 December 2026), SCREEN 1 "The Living School Day" + live
+// registration (reference: docs/design/reference/screen-1-home.png):
+//   * warm morning sunlight at the top with faint sun rays and leaves (HomeSky),
+//   * a glass pill with the child's school on the left and a glass pill with the
+//     child's initials in a gold ring and "First name · Gr N" on the right; tapping
+//     it opens the family sheet (switch child, and every page a parent had before),
+//   * the School Day Arc from the first lesson to the last, the sun orb at the
+//     current time, the registration pill, the headline and the lesson now,
+//   * one floating card near the bottom with the latest teacher note and, only
+//     when the child rides a bus, the bus strip.
+// "Things to do" (consent, homework, SBA stages) is one quiet row that opens a sheet.
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Bell, CalendarDays, FileText, FlaskConical, MessageCircle, NotebookPen, Send, ShieldCheck, UserRound, Wallet } from 'lucide-react';
-import { EmptyState, Loadable } from '../../design';
-import {
-  EmptyIllustrated, Greeting, Hero, HeroBar, HeroButton, HeroNumber, QuickActions, Ring, Section, StatusPill,
-  ChildSwitcher, TaskCard, Crest, GradePill,
-} from '../../design/bold';
-import { useAuth } from '../../auth/AuthProvider';
-import { formatDay, formatPercent, greeting, relativeTime, todayJm } from '../../lib/format';
-import { setSelectedChild, useSelectedChild } from '../../lib/child';
-import { t, type StringKey } from '../../lib/i18n';
+import { Bus, ChevronRight, FlaskConical, GraduationCap, NotebookPen, ShieldCheck, UserRound } from 'lucide-react';
+import { Dialog, Button, EmptyState, Loadable, Skeleton } from '../../design';
+import { StatusPill, TaskCard } from '../../design/bold';
+import { formatDay, todayJm } from '../../lib/format';
+import { useSelectedChild } from '../../lib/child';
+import { t, tn } from '../../lib/i18n';
 import { supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
+import { busOnHome } from '../../lib/prefs';
+import { busWords, clock, clockAt, dayState, initialsOf, jmMinutes, type FamilyDay } from '../../lib/schoolDay';
 import { duePill } from './pills';
 import { currentStage, type FamilySba } from '../academics/shared';
+import { DayArc } from './DayArc';
+import { FamilySheet } from './FamilySheet';
+import { HomeSky } from './HomeSky';
 
 type Mark = 'present' | 'late' | 'absent' | 'excused';
 
@@ -38,7 +43,7 @@ export interface Child {
   bus: { route: string; stop: string; trip_status: string | null; last_event: { event: string; at: string } | null; delay_minutes: number | null } | null;
 }
 
-interface FamilyToday {
+export interface FamilyToday {
   today: string;
   unread: number;
   children: Child[];
@@ -58,17 +63,6 @@ export function busLine(bus: NonNullable<Child['bus']>): string {
   if (bus.trip_status === 'completed') return ev === 'dropped_off' ? 'Dropped off' : 'Route finished';
   if (bus.trip_status === 'cancelled') return 'Route cancelled today';
   return `Bus: ${bus.route}`;
-}
-
-function isLow(child: Child, fallbackAlert: number | null): { low: boolean; alertAt: number | null } {
-  const alertAt = child.alert_percent ?? fallbackAlert;
-  return { low: alertAt != null && child.attendance_rate != null && child.attendance_rate < alertAt, alertAt };
-}
-
-function todayText(c: Child): string {
-  const m = c.attendance_today;
-  if (!m) return t('family.registerNotTaken');
-  return t(`family.mark.${m.status}` as StringKey) + (m.minutes_late ? t('family.minutesLate', { n: m.minutes_late }) : '');
 }
 
 /** Homework due soon for the children's classes (families can read their children's classes). */
@@ -105,145 +99,171 @@ function useChildHomework(children: Child[] | undefined, today: string | undefin
   return rows;
 }
 
-/** The child switcher, put in the middle of the top bar (only with more than one child). */
+/** The time now, moving on every 30 seconds so the sun orb follows the clock. */
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000);
+    const wake = () => { if (document.visibilityState === 'visible') setNow(new Date()); };
+    document.addEventListener('visibilitychange', wake);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', wake); };
+  }, []);
+  return now;
+}
+
 export function FamilyHome() {
-  const { ctx, active } = useAuth();
   const state = useRpc<FamilyToday>('home_family');
-  const [busy, setBusy] = useState(false);
-  const fallback = active?.settings?.attendance_alert_percent ?? null;
-  const d = state.data;
-  const selectedId = useSelectedChild(d?.children.map((c) => c.id) ?? []);
-  const homework = useChildHomework(d?.children, d?.today);
+  return (
+    <div className="sh-home" data-home="">
+      <HomeSky />
+      <Loadable state={state}>
+        {(data) => data.children.length === 0 ? (
+          <div className="sh-chunky mt-24">
+            <h1 id="page-title" tabIndex={-1} className="sr-only">{t('family.noChildren')}</h1>
+            <EmptyState icon={UserRound} title={t('family.noChildren')}>{t('family.noChildrenBody')}</EmptyState>
+          </div>
+        ) : <ChildDay family={data} />}
+      </Loadable>
+    </div>
+  );
+}
+
+function ChildDay({ family }: { family: FamilyToday }) {
+  const now = useNow();
+  const date = todayJm(now);
+  const selectedId = useSelectedChild(family.children.map((c) => c.id));
+  const kid = family.children.find((c) => c.id === selectedId) ?? family.children[0]!;
+  const day = useRpc<FamilyDay>('family_day', { p_student: kid.id, p_date: date });
+  const [sheet, setSheet] = useState(false);
+  const [things, setThings] = useState(false);
+  const homework = useChildHomework(family.children, family.today);
   const sba = useRpc<{ student_id: string; sbas: FamilySba[] }[]>('sba_family');
 
-  async function markAllRead() {
-    setBusy(true);
-    await supabase.rpc('mark_notifications_read', { p_ids: null });
-    setBusy(false);
-    state.reload();
-  }
+  const todo = useMemo(() => {
+    const name = (id: string) => family.children.find((c) => c.id === id)?.first_name ?? '';
+    const consent = family.children.filter((c) => !c.consent_given);
+    const hw = Object.values((homework ?? []).filter((h) => !h.done).reduce<Record<string, ChildHomework & { kids: string[] }>>((acc, h) => {
+      (acc[h.id] ??= { ...h, kids: [] }).kids.push(name(h.child));
+      return acc;
+    }, {}));
+    const stages = (sba.data ?? []).flatMap((k) => k.sbas.map((s) => {
+      const list = s.stages ?? [];
+      const i = currentStage(list);
+      return i === null ? null : { kid: k.student_id, sba: s, stage: list[i]!, n: i + 1 };
+    })).filter((x): x is NonNullable<typeof x> => x !== null).slice(0, 3);
+    return { consent, hw, stages, name, count: consent.length + hw.length + stages.length };
+  }, [family.children, homework, sba.data]);
+
+  // Only the day asked for, for the child shown (never the last child's or yesterday's while the new one loads).
+  const dd = day.data && day.data.student.id === kid.id && day.data.date === date ? day.data : null;
+  const school = dd?.student.school ?? kid.school;
+  const grade = dd?.student.grade ?? null;
+  const pillText = grade ? t('day.childPill', { name: kid.first_name, grade }) : t('day.childPillNoGrade', { name: kid.first_name });
+  const st = dd ? dayState(dd, now) : null;
+  const nowLabel = clock(jmMinutes(now));
 
   return (
     <>
-      <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''} date={formatDay(d?.today ?? todayJm())} school={(d?.children.length ?? 0) > 1 ? active?.school?.name : undefined} />
-      <Loadable state={state}>
-        {(d) => {
-          if (d.children.length === 0) {
-            return (
-              <div className="sh-chunky">
-                <EmptyState icon={UserRound} title={t('family.noChildren')}>{t('family.noChildrenBody')}</EmptyState>
-              </div>
-            );
-          }
-          const kid = d.children.find((c) => c.id === selectedId) ?? d.children[0]!;
-          const { low, alertAt } = isLow(kid, fallback);
-          const consent = d.children.filter((c) => !c.consent_given);
-          const name = (id: string) => d.children.find((c) => c.id === id)?.first_name ?? '';
-          // One card per piece of homework, naming every child who still has it to do.
-          const todo = Object.values((homework ?? []).filter((h) => !h.done).reduce<Record<string, ChildHomework & { kids: string[] }>>((acc, h) => {
-            (acc[h.id] ??= { ...h, kids: [] }).kids.push(name(h.child));
-            return acc;
-          }, {}));
-          const stages = (sba.data ?? []).flatMap((k) => k.sbas.map((s) => {
-            const list = s.stages ?? [];
-            const i = currentStage(list);
-            return i === null ? null : { kid: k.student_id, sba: s, stage: list[i]!, n: i + 1 };
-          })).filter((x): x is NonNullable<typeof x> => x !== null).slice(0, 3);
-          const things = consent.length + todo.length + stages.length;
-          // At most four cards on Home; the rest are one tap away.
-          const shownTodo = todo.slice(0, Math.max(0, 4 - consent.length));
-          const shownStages = stages.slice(0, Math.max(0, 4 - consent.length - shownTodo.length));
-          return (
-            <div className="space-y-8" data-home="">
-              <ChildSwitcher kids={d.children} selected={kid.id} />
-              <div className="space-y-6">
-                <Hero title={t('family.heroTitle', { name: kid.first_name })}
-                  label={d.children.length > 1 ? t('family.heroLabelNamed', { name: kid.first_name }) : t('family.heroLabel')}
-                  aside={<><Crest school={active?.school} size={18} />{kid.class ?? ''}</>}>
-                  <HeroNumber value={kid.attendance_rate} unit="%" />
-                  <p className="sh-hero-sub text-subhead">
-                    {alertAt == null ? todayText(kid)
-                      : low ? t('family.belowTarget', { target: formatPercent(alertAt) })
-                        : t('family.onTarget', { target: formatPercent(alertAt) })}
-                  </p>
-                  {alertAt != null && <p className="sh-hero-sub text-caption">{todayText(kid)}</p>}
-                  <HeroBar pct={kid.attendance_rate ?? 0} target={alertAt} kind="attendance" label={t('family.heroBar')} />
-                  <HeroButton to="/attendance" icon={Send}>{t('family.sendNote')}</HeroButton>
-                </Hero>
-                <QuickActions items={[
-                  { to: '/messages', label: t('quick.message'), icon: MessageCircle },
-                  { to: '/marks', label: t('quick.report'), icon: FileText },
-                  { to: '/fees', label: t('quick.fees'), icon: Wallet },
-                  { to: '/timetable', label: t('quick.timetable'), icon: CalendarDays },
-                ]} />
-              </div>
+      <div className="sh-home-head">
+        <p className="sh-top-pill sh-glass sh-home-school" data-home-school="">
+          <span className="sh-top-pill-crest" aria-hidden="true"><GraduationCap className="size-[15px]" strokeWidth={2.2} /></span>
+          <span className="sr-only">{t('day.schoolPillLabel', { school })}</span>
+          <span className="truncate" aria-hidden="true" data-school-name="">{school}</span>
+        </p>
+        <button type="button" className="sh-top-pill sh-glass sh-home-kid" data-child-pill=""
+          aria-haspopup="dialog" onClick={() => setSheet(true)}>
+          {/* The name read out holds the visible words (WCAG 2.5.3), with the full name and the hint around them. */}
+          <span className="sh-avatar-gold" aria-hidden="true">{initialsOf(kid.first_name, kid.last_name)}</span>
+          <span className="sr-only">{t('day.childPillName', { name: `${kid.first_name} ${kid.last_name}` })}</span>
+          <span className="truncate">{pillText}</span>
+          <span className="sr-only">{t('day.childPillHint')}</span>
+        </button>
+      </div>
 
-              <Section title={t('family.thingsToDo')} count={consent.length + shownTodo.length + shownStages.length}>
-                {things === 0 && homework !== null ? (
-                  <EmptyIllustrated kind="no-homework" title={t('family.nothingToDo')}>{t('family.nothingToDoBody')}</EmptyIllustrated>
-                ) : (
-                  <div className="space-y-3">
-                    {consent.map((c) => (
-                      <TaskCard key={`c-${c.id}`} to="/privacy" icon={ShieldCheck} title={t('family.consentNeeded', { name: c.first_name })}
-                        detail={t('family.consentDetail', { name: c.first_name })} pill={<StatusPill tone="waiting">{t('pill.waiting')}</StatusPill>} />
-                    ))}
-                    {shownTodo.map((h) => {
-                      const p = duePill(h.due_on, d.today, h.done);
-                      return (
-                        <TaskCard key={h.id} icon={NotebookPen} title={h.title}
-                          detail={`${h.kids.join(t('common.and'))} · ${h.subject}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />
-                      );
-                    })}
-                    {shownStages.map(({ kid: k, sba: s, stage, n }) => {
-                      const p = duePill(stage.due_on, d.today, false);
-                      return (
-                        <TaskCard key={stage.id + k} to="/sba" icon={FlaskConical} title={t('family.sbaStage', { title: s.title, n })}
-                          detail={`${name(k)} · ${stage.title}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />
-                      );
-                    })}
-                  </div>
-                )}
-              </Section>
+      <div className="sh-home-body">
+        {st ? (
+          <DayArc state={st} nowLabel={nowLabel}>
+            {st.action === 'absence-note' && (
+              <Link to="/attendance" className="sh-day-action">{t('day.absentAction')}<ChevronRight aria-hidden="true" className="size-4" /></Link>
+            )}
+          </DayArc>
+        ) : day.error && !day.data ? (
+          <div className="mt-24"><Loadable state={day}>{() => null}</Loadable></div>
+        ) : (
+          <div className="sh-arc-skeleton" aria-hidden="true"><Skeleton lines={3} /></div>
+        )}
+        {!st && <h1 id="page-title" tabIndex={-1} className="sr-only">{formatDay(date)}</h1>}
 
-              <Section title={d.children.length === 1 ? t('family.yourChild') : t('family.yourChildren')}>
-                <div className="grid grid-cols-2 gap-4">
-                  {d.children.map((c) => {
-                    return (
-                      <Link key={c.id} to="/attendance" onClick={() => setSelectedChild(c.id)} data-area="attendance"
-                        className="sh-chunky sh-area-card flex flex-col items-center gap-0.5 px-3 pb-4 pt-5 text-center text-ink no-underline hover:no-underline">
-                        <Ring pct={c.attendance_rate} kind="attendance">
-                          <span aria-hidden="true" className="sh-area-chip sh-display grid size-[50px] place-items-center rounded-full text-title-sm">{c.first_name.slice(0, 1)}</span>
-                        </Ring>
-                        <span className="sh-display mt-2.5 text-row">{c.first_name}<span className="sr-only"> {c.last_name}</span></span>
-                        <span className="text-caption text-ink-600">{c.class ?? ''}</span>
-                        <span className="mt-2.5"><GradePill pct={c.attendance_rate} kind="attendance">{t('family.attendancePct', { pct: formatPercent(c.attendance_rate) })}</GradePill></span>
-                      </Link>
-                    );
-                  })}
-                </div>
-                {alertAt != null && <p className="mt-3 text-center text-caption text-ink-600">{t('family.ringNote', { target: formatPercent(alertAt) })}</p>}
-              </Section>
+        {todo.count > 0 && (
+          <button type="button" className="sh-home-quiet" onClick={() => setThings(true)} aria-haspopup="dialog" data-things="">
+            {tn('day.thingsToDo', todo.count)}<ChevronRight aria-hidden="true" className="size-4" />
+          </button>
+        )}
 
-              <Section title={t('family.alerts')} id="alerts"
-                action={d.unread > 0 ? (
-                  <button type="button" className="inline-flex min-h-11 items-center text-ink disabled:opacity-60" disabled={busy} onClick={markAllRead}>{t('family.markAllRead')}</button>
-                ) : undefined}>
-                {d.alerts.length === 0 ? (
-                  <EmptyIllustrated kind="caught-up" title={t('empty.caughtUp')}>{t('family.noAlerts', { school: active?.school?.name ?? '' })}</EmptyIllustrated>
-                ) : (
-                  <div className="space-y-3">
-                    {d.alerts.slice(0, 3).map((a) => (
-                      <TaskCard key={a.id} to={a.link ?? '/notifications'} icon={Bell} title={a.title}
-                        detail={`${a.body ? `${a.body} · ` : ''}${relativeTime(a.created_at)}`}
-                        pill={a.read ? undefined : <StatusPill tone="date">{t('pill.new')}</StatusPill>} />
-                    ))}
-                  </div>
-                )}
-              </Section>
-            </div>
-          );
-        }}
-      </Loadable>
+        {dd && <NoteCard day={dd} today={date} />}
+      </div>
+
+      <FamilySheet open={sheet} onClose={() => setSheet(false)} kids={family.children} selected={kid.id} unread={family.unread} />
+
+      <Dialog open={things} title={t('day.thingsTitle')} onClose={() => setThings(false)} back
+        actions={<Button variant="secondary" onClick={() => setThings(false)}>{t('sheet.done')}</Button>}>
+        <div className="space-y-3">
+          {todo.consent.map((c) => (
+            <TaskCard key={`c-${c.id}`} to="/privacy" icon={ShieldCheck} title={t('family.consentNeeded', { name: c.first_name })}
+              detail={t('family.consentDetail', { name: c.first_name })} pill={<StatusPill tone="waiting">{t('pill.waiting')}</StatusPill>} />
+          ))}
+          {todo.hw.map((h) => {
+            const p = duePill(h.due_on, family.today, h.done);
+            return <TaskCard key={h.id} icon={NotebookPen} title={h.title} detail={`${h.kids.join(t('common.and'))} · ${h.subject}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />;
+          })}
+          {todo.stages.map(({ kid: k, sba: s, stage, n }) => {
+            const p = duePill(stage.due_on, family.today, false);
+            return <TaskCard key={stage.id + k} to="/sba" icon={FlaskConical} title={t('family.sbaStage', { title: s.title, n })}
+              detail={`${todo.name(k)} · ${stage.title}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />;
+          })}
+        </div>
+      </Dialog>
     </>
+  );
+}
+
+/** The floating card: the latest teacher note, and the bus strip only when the child has a bus. */
+function NoteCard({ day, today }: { day: FamilyDay; today: string }) {
+  const note = day.note;
+  const showBus = !!day.bus && busOnHome();
+  const when = note ? (todayJm(new Date(note.at)) === today ? clockAt(note.at) : null) : null;
+  const words = day.bus ? busWords(day.bus) : null;
+  const busDetail = words ? [words.departs, words.status].filter(Boolean).join(' · ') : '';
+  return (
+    <div className="sh-note-card" data-note-card="">
+      <Link to="/notes" className="sh-note-main" data-note="">
+        <span className="sh-note-bar" aria-hidden="true" />
+        {note && <span className="sr-only">{t('day.notePrefix')}</span>}
+        {note ? (
+          <span className="sh-note-text">
+            <span className="sh-note-top">
+              <span className="truncate"><b>{note.teacher}</b>{note.subject && <span className="sh-note-sub"> · {note.subject}</span>}</span>
+              {when && <span className="sh-num sh-note-when">{when}</span>}
+            </span>
+            <span className="sh-note-quote">“{note.text}”</span>
+            {!when && <span className="sh-note-date">{formatDay(note.at)}</span>}
+          </span>
+        ) : (
+          <span className="sh-note-text sh-note-empty">{t('day.noNotes')}</span>
+        )}
+        <span className="sr-only">{t('day.openNotes')}</span>
+      </Link>
+      {showBus && day.bus && words && (
+        <Link to="/bus" className="sh-bus-strip" data-bus-strip="" aria-label={t('day.busLabel', { bus: day.bus.bus, detail: busDetail })}>
+          <Bus aria-hidden="true" className="size-[18px] shrink-0" />
+          <span className="min-w-0 flex-1 truncate" aria-hidden="true">
+            <b>{day.bus.bus}</b>
+            {words.departs && <span className="sh-num"> · {words.departs}</span>}
+            {words.status && <span className={`sh-bus-status sh-bus-${words.tone}`}> · {words.status}</span>}
+          </span>
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+      )}
+    </div>
   );
 }

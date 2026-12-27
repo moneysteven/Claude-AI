@@ -1,6 +1,7 @@
 // "Demo data - not real" label, shown on every screen until the owner
 // turns on live mode in the database. The app never turns it on.
 // Step 2b: a small pill centred under the top bar (direction B and C).
+// Checkpoint 3: on the parent's Home (no top bar) it is a small quiet pill under the header pills.
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { AppStatus } from '../lib/types';
@@ -47,7 +48,7 @@ export function DemoBanner() {
   // Until we know, assume demo: it is safer to show the warning than to hide it.
   if (status?.live_mode) return null;
   return (
-    <div className="relative z-40 flex justify-center pb-3 pt-1 lg:pt-3">
+    <div className="sh-demo-wrap relative z-40 flex justify-center pb-3 pt-1 lg:pt-3">
       <span className="rounded-full bg-gold px-2.5 py-[3px] text-caption font-semibold text-gold-ink" role="note">
         {status?.banner ?? t('demo.label')}
       </span>

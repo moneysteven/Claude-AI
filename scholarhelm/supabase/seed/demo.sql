@@ -286,8 +286,12 @@ begin
     values (pg_temp.u('assess' || cls), s, pg_temp.u('cs' || cls || '-1'), pg_temp.u('term1'), 'Mid-term Mathematics test', 'test', 50,
             today - 10, teacher[1], now() - interval '7 days', teacher[1]);
     for i in (cls - 1) * 10 + 1 .. cls * 10 loop
-      insert into public.marks (school_id, assessment_id, student_id, score, updated_by)
-      values (s, pg_temp.u('assess' || cls), pg_temp.u('student' || i), 18 + floor(pg_temp.r('mark' || i) * 32), teacher[1]);
+      -- Checkpoint 3: a short DEMO teacher comment for the demo parent's two children, so the
+      -- parent's Home shows the latest note from a teacher.
+      insert into public.marks (school_id, assessment_id, student_id, score, comment, updated_by)
+      values (s, pg_temp.u('assess' || cls), pg_temp.u('student' || i), 18 + floor(pg_temp.r('mark' || i) * 32),
+              case i when 1 then 'Great improvement on fractions this week. Keep showing your working.'
+                     when 21 then 'Good effort on the test. Practise long division before Friday.' end, teacher[1]);
     end loop;
   end loop;
 

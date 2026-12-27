@@ -1,0 +1,147 @@
+/* ===================================================================
+   V27, Checkpoint 3 of the owner's FINAL LOCKED DESIGN prompt (Sunday
+   27 December 2026): SCREEN 1, the parent's Home, "The Living School
+   Day" + live registration. The same design as the real app
+   (app/src/styles.css, Checkpoint 3 section). The arc, its green and the
+   orb are solid colours; the sunlight is the one gradient the prompt
+   asks for. Code: scripts/demo-parts/v27.js. The very last layer.
+   =================================================================== */
+:root:root {
+  --v27-sun-1: #f6dfb0;
+  --v27-sun-2: #fbf4e4;
+  --v27-ray: rgba(255, 255, 255, 0.42);
+  --v27-leaf: rgba(112, 146, 116, 0.13);
+  --v27-groove: #e2d8c4;
+  --v27-track: #efe8da;
+  --v27-tick: #e6d6ae;
+  --v27-guide: rgba(60, 48, 20, 0.16);
+  --v27-arc-neutral: #a99d86;
+  --v27-orb-halo: rgba(217, 178, 90, 0.20);
+  --v27-orb-halo2: rgba(255, 246, 220, 0.70);
+  --v27-orb-ring: #ffffff;
+  --v27-orb-shadow: rgba(90, 66, 20, 0.28);
+  --v27-orb-deep: rgba(201, 151, 58, 0.45);
+  --v27-orb-shine: rgba(255, 255, 255, 0.78);
+  --v27-card: #fffcf5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:not([data-theme="light"]) {
+    --v27-sun-1: #1a1610; --v27-sun-2: #0f0f0f; --v27-ray: rgba(217, 178, 90, 0.05); --v27-leaf: rgba(52, 211, 153, 0.04);
+    --v27-groove: #262a30; --v27-track: #1b1e23; --v27-tick: #4a4232; --v27-guide: rgba(255, 255, 255, 0.10); --v27-arc-neutral: #6e7781;
+    --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b;
+  }
+}
+:root:root[data-theme="dark"] {
+  --v27-sun-1: #1a1610; --v27-sun-2: #0f0f0f; --v27-ray: rgba(217, 178, 90, 0.05); --v27-leaf: rgba(52, 211, 153, 0.04);
+  --v27-groove: #262a30; --v27-track: #1b1e23; --v27-tick: #4a4232; --v27-guide: rgba(255, 255, 255, 0.10); --v27-arc-neutral: #6e7781;
+  --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b;
+}
+
+/* The page: the two glass pills take the top bar's place on Home. */
+body.v27-onhome #navbar { display: none !important; }
+body.v27-onhome #view { padding-top: env(safe-area-inset-top, 0px) !important; }
+/* The consent notice is the first item of "Things to do" on Home (it stays on every other screen). */
+body.v27-onhome #view > .v21-notice-card { display: none !important; }
+.v27-home { position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0; contain: inline-size; min-height: calc(100dvh - 120px); isolation: isolate; }
+.v27-sky { position: absolute; top: calc(-1 * env(safe-area-inset-top, 0px)); left: -20px; right: -20px; height: 660px; z-index: -1; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, var(--v27-sun-1) 0%, var(--v27-sun-2) 46%, var(--ck2-canvas) 100%); }
+.v27-sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v27-rays { -webkit-mask-image: linear-gradient(180deg, #000, transparent 62%); mask-image: linear-gradient(180deg, #000, transparent 62%); }
+.v27-rays line { stroke: var(--v27-ray); stroke-linecap: round; }
+.v27-leaves path { fill: var(--v27-leaf); }
+.v27-headrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
+.v27-top { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 6px 12px 6px 7px; border-radius: 999px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; color: var(--ck2-ink); min-width: 0; }
+.v27-school { flex: 0 1 auto; margin: 0; } /* both pills give way a little on a narrow phone, so neither hides the other */
+.v27-kid { flex: 0 1 auto; max-width: 60%; padding-left: 5px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 500; }
+.v27-sheet .group + .group { margin-top: 22px; }
+.v27-kid:focus-visible, .v27-quiet:focus-visible, .v27-note:focus-visible, .v27-bus:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 2px; }
+.v27-trunc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v27-crest { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--ck2-emerald); color: var(--ck2-on-emerald); }
+.v27-av { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ck2-emerald); color: var(--ck2-on-emerald); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+.v27-home .v27-demo { position: static !important; align-self: center; margin-top: 8px; font-size: 11px !important; line-height: 15px !important; padding: 2px 9px !important; }
+
+/* The arc */
+.v27-arc { width: min(100% + 16px, 380px); margin: clamp(48px, 10vh, 112px) max(-8px, calc((100% - 380px) / 2)) 28px; container-type: inline-size; }
+.v27-arc-box { position: relative; width: 100%; }
+.v27-arc-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v27-tick { stroke: var(--v27-tick); stroke-width: 1.6; stroke-linecap: round; }
+.v27-tick-major { stroke: var(--ck2-gold); stroke-width: 2.2; stroke-linecap: round; }
+.v27-guide { fill: none; stroke: var(--v27-guide); stroke-width: 1.2; stroke-dasharray: 1.2 5; stroke-linecap: round; }
+.v27-groove { fill: none; stroke: var(--v27-groove); stroke-linecap: round; }
+.v27-track { fill: none; stroke: var(--v27-track); stroke-linecap: round; }
+.v27-fill { fill: none; stroke-linecap: round; }
+.v27-shine { fill: none; stroke: var(--ck2-shine); stroke-width: 1.6; stroke-linecap: round; }
+.v27-fillg { animation: v27-in 0.7s var(--ease, cubic-bezier(0.32, 0.72, 0, 1)) both; }
+@keyframes v27-in { from { opacity: 0; } }
+.v27-orb { transition: transform 0.6s var(--ease, cubic-bezier(0.32, 0.72, 0, 1)); }
+.v27-orb-in { transform-box: fill-box; transform-origin: center; animation: v27-pop 0.6s var(--spring, cubic-bezier(0.34, 1.36, 0.64, 1)) 0.35s both; }
+@keyframes v27-pop { from { opacity: 0; transform: scale(0.6); } }
+.v27-orb-halo { fill: var(--v27-orb-halo); }
+.v27-orb-halo2 { fill: var(--v27-orb-halo2); }
+.v27-orb-ring { fill: var(--v27-orb-ring); }
+.v27-orb-shadow { fill: var(--v27-orb-shadow); }
+.v27-orb-body { fill: var(--ck2-gold-soft); stroke: var(--ck2-gold); stroke-width: 1; }
+.v27-orb-deep { fill: var(--v27-orb-deep); }
+.v27-orb-shine { fill: var(--v27-orb-shine); }
+[data-day-kind="absent"] .v27-orb, [data-day-kind="excused"] .v27-orb { opacity: 0.55; }
+.v27-orb-label { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 600; color: var(--ck2-ink); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.v27-arc-inner { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.v27-pill { display: inline-flex; align-items: center; gap: 0.7em; padding: 0.55em 1.1em; border-radius: 999px; font-size: 13px; line-height: 1.2; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; white-space: nowrap;
+  background: var(--ck2-glass-bg); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-glass-shadow); }
+.v27-pill[data-compact] .v27-pill-word, .v27-pill:not([data-compact]) .v27-pill-short { display: none; }
+.v27-pill-time { letter-spacing: 0.05em; color: var(--ck2-ink2); font-variant-numeric: tabular-nums; }
+.v27-pill-bar { width: 1px; height: 1.3em; background: currentColor; opacity: 0.25; }
+.v27-dot { display: inline-block; flex: none; width: 0.77em; height: 0.77em; border-radius: 50%; box-shadow: 0 0 0 0.22em color-mix(in srgb, currentColor 18%, transparent); }
+.v27-head { margin: 0 !important; font-size: clamp(30px, 11.6cqw, 46px) !important; line-height: 1.04 !important; white-space: nowrap; color: var(--ck2-ink); }
+.v27-head:focus { outline: none; }
+.v27-row { display: grid; grid-template-columns: 4.7em minmax(0, 1fr) 4.7em; align-items: start; gap: 4px; margin-top: 6px; }
+.v27-end { font-size: 15px; line-height: 24px; color: var(--ck2-ink2); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v27-line1 { margin: 0; text-align: center; font-size: 19px; line-height: 24px; font-weight: 500; color: var(--ck2-ink); text-wrap: balance; }
+@container (max-width: 340px) {
+  .v27-row { grid-template-columns: 1fr 1fr; row-gap: 2px; }
+  .v27-row > .v27-end:first-child { justify-self: start; }
+  .v27-row > .v27-end:last-child { justify-self: end; grid-column: 2; grid-row: 1; }
+  .v27-line1 { grid-column: 1 / -1; grid-row: 2; }
+}
+.v27-line2 { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; text-align: center; font-size: 17px; line-height: 22px; color: var(--ck2-ink2); }
+.v27-line2 .v27-dot { margin-right: 7px; vertical-align: 0.05em; }
+.v27-action { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px; font: inherit; font-weight: 600; color: var(--ck2-emerald); background: none; border: 0; cursor: pointer; }
+.v27-swap { animation: v27-swap 0.42s var(--ease, cubic-bezier(0.32, 0.72, 0, 1)) both; }
+@keyframes v27-swap { from { opacity: 0; transform: translateY(6px); } }
+.v27-quiet { display: inline-flex; align-self: center; align-items: center; gap: 2px; min-height: 44px; margin-top: 18px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 500; color: var(--ck2-ink2); background: none; border: 0; cursor: pointer; }
+
+/* The floating card */
+.v27-card { margin-top: auto; margin-bottom: 10px; border-radius: 26px; overflow: hidden; background: var(--v27-card); border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-card-shadow); }
+.v27-note { display: flex; gap: 14px; width: 100%; min-height: 44px; padding: 20px 20px 18px; text-align: left; font: inherit; color: var(--ck2-ink); background: none; border: 0; cursor: pointer; }
+.v27-bar { flex: none; width: 4px; border-radius: 2px; background: var(--ck2-gold); align-self: stretch; }
+.v27-note-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.v27-note-top { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; }
+.v27-note-top b { font-weight: 600; }
+.v27-sub, .v27-when, .v27-date { color: var(--ck2-ink2); }
+.v27-when { flex: none; font-variant-numeric: tabular-nums; }
+.v27-date { font-size: 13px; line-height: 18px; }
+.v27-quote { font-size: 19px; line-height: 25px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.v27-note-empty { justify-content: center; font-size: 16px; color: var(--ck2-ink2); }
+.v27-bus { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 12px 20px; border: 0; border-top: 1px solid var(--ck2-hair); background: var(--ck2-sage); color: var(--ck2-ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.v27-bus-txt { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v27-bus-txt b { font-weight: 600; }
+.v27-bus-txt span { color: var(--ck2-ink2); }
+.v27-bus-txt .v27-bus-live { color: var(--ck2-good-ink); font-weight: 600; }
+
+/* Notes and the family sheet */
+.v27-note-row { gap: 12px; align-items: stretch !important; }
+.v27-quote-s { display: block; font-size: 16px; line-height: 22px; color: var(--ck2-ink); margin: 2px 0; }
+.v27-kidseg { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.v27-kidseg .chip, .v27-test .chip { min-height: 44px; }
+.v27-sheet .v27-srow { min-height: 52px; }
+.v27-sheet .v27-av { margin-right: 10px; }
+.v27-tick-on { color: var(--ck2-emerald); flex: none; }
+.v27-test-row { display: grid; gap: 6px; padding: 6px 0; }
+.v27-test-row > span { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ck2-ink2); }
+.v27-test-row > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.v27-test .chip[aria-pressed="true"], .v27-kidseg .chip[aria-pressed="true"] { background: var(--ck2-capsule) !important; color: var(--ck2-emerald) !important; box-shadow: inset 0 0 0 1px var(--ck2-capsule-edge); }
+html.hc .v27-sky { display: none; }
+
+/* Reduce Motion: nothing moves (the page's rule covers animations; the orb's slide too). */
+@media (prefers-reduced-motion: reduce) { .v27-orb, .v27-orb-in, .v27-fillg, .v27-swap { animation: none !important; transition: none !important; } }
+:root[data-motion="reduce"] .v27-orb, :root[data-motion="reduce"] .v27-orb-in, :root[data-motion="reduce"] .v27-fillg, :root[data-motion="reduce"] .v27-swap { animation: none !important; transition: none !important; }

@@ -1015,3 +1015,169 @@ html[data-contrast="high"] .sh-hero-card {
   --color-grade-support-ink: var(--color-hero-ink);
 }
 .sh-switch select.sh-glass { background: var(--ck2-glass-bg); }
+
+/* ===================================================================
+   Checkpoint 3 of the owner's final locked design prompt (27 December
+   2026): SCREEN 1, the parent's Home. "The Living School Day" + live
+   registration (docs/design/reference/screen-1-home.png). Every colour
+   is a token; the arc, its fill and the orb are solid colours (no
+   gradients). The sunlight behind the page is the one gradient the
+   prompt asks for.
+   =================================================================== */
+:root {
+  --color-sun-ray: rgba(255, 255, 255, 0.42);
+  --color-leaf: rgba(112, 146, 116, 0.13);
+  --color-arc-groove: #e2d8c4;
+  --color-arc-track: #efe8da;
+  --color-arc-tick: #e6d6ae;
+  --color-arc-guide: rgba(60, 48, 20, 0.16);
+  --color-arc-neutral: #a99d86;
+  --color-orb-halo: rgba(217, 178, 90, 0.20);
+  --color-orb-halo2: rgba(255, 246, 220, 0.70);
+  --color-orb-ring: #ffffff;
+  --color-orb-shadow: rgba(90, 66, 20, 0.28);
+  --color-orb-deep: rgba(201, 151, 58, 0.45);
+  --color-orb-shine: rgba(255, 255, 255, 0.78);
+  --color-note-card: #fffcf5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    /* Night: the sunlight becomes a very subtle warm glow on the dark canvas. */
+    --color-sun-1: #1a1610;
+    --color-sun-2: #0f0f0f;
+    --color-sun-3: #0b0d0f;
+    --color-sun-ray: rgba(217, 178, 90, 0.05);
+    --color-leaf: rgba(52, 211, 153, 0.04);
+    --color-arc-groove: #262a30;
+    --color-arc-track: #1b1e23;
+    --color-arc-tick: #4a4232;
+    --color-arc-guide: rgba(255, 255, 255, 0.10);
+    --color-arc-neutral: #6e7781;
+    --color-orb-halo: rgba(217, 178, 90, 0.16);
+    --color-orb-halo2: rgba(217, 178, 90, 0.10);
+    --color-orb-ring: #f3e6c4;
+    --color-orb-shadow: rgba(0, 0, 0, 0.45);
+    --color-note-card: #14171b;
+  }
+}
+html[data-contrast="high"] {
+  --color-sun-1: #ffffff;
+  --color-sun-2: #ffffff;
+  --color-sun-3: #ffffff;
+  --color-sun-ray: rgba(0, 0, 0, 0);
+  --color-leaf: rgba(0, 0, 0, 0);
+  --color-arc-groove: #000000;
+  --color-arc-track: #ffffff;
+  --color-arc-neutral: #000000;
+  --color-note-card: #ffffff;
+}
+
+/* The page: no top bar on phones (the two glass pills take its place), the demo pill small and quiet under them. */
+@media (max-width: 1023.98px) {
+  [data-sky] .sh-topbar { display: none; }
+  [data-sky] #main { padding-top: env(safe-area-inset-top, 0px); }
+  [data-sky] .sh-demo-wrap { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 68px); padding: 0; pointer-events: none; }
+}
+[data-sky] .sh-demo-wrap > span { pointer-events: auto; font-size: 11px; line-height: 15px; padding: 2px 9px; }
+
+.sh-sky { position: absolute; top: 0; left: 0; right: 0; height: 660px; z-index: -1; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, var(--color-sun-1) 0%, var(--color-sun-2) 46%, var(--color-sun-3) 100%); }
+.sh-sky-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sh-sky-rays { -webkit-mask-image: linear-gradient(180deg, black, transparent 62%); mask-image: linear-gradient(180deg, black, transparent 62%); }
+.sh-sky-rays line { stroke: var(--color-sun-ray); stroke-linecap: round; }
+.sh-sky-leaves path { fill: var(--color-leaf); }
+
+.sh-home { position: relative; display: flex; flex-direction: column; min-height: calc(100dvh - 9rem - env(safe-area-inset-top, 0px)); }
+.sh-home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
+.sh-home-head .sh-top-pill { margin: 0; min-height: 48px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; gap: 6px; padding: 6px 12px 6px 7px; }
+.sh-home-school { flex: 0 1 auto; min-width: 0; }
+.sh-home-kid { flex: 0 1 auto; max-width: 60%; min-width: 0; padding-left: 6px; cursor: pointer; }
+.sh-home-kid .sh-avatar-gold { width: 32px; height: 32px; }
+.sh-home-kid:focus-visible, .sh-home-quiet:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.sh-home-body { display: flex; flex: 1; flex-direction: column; }
+
+/* The arc */
+.sh-arc { width: min(100% + 16px, 380px); margin: clamp(64px, 13vh, 132px) max(-8px, calc((100% - 380px) / 2)) 28px; container-type: inline-size; }
+.sh-arc-box { position: relative; width: 100%; }
+.sh-arc-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sh-arc-tick { stroke: var(--color-arc-tick); stroke-width: 1.6; stroke-linecap: round; }
+.sh-arc-tick-major { stroke: var(--color-gold-accent); stroke-width: 2.2; stroke-linecap: round; }
+.sh-arc-guide { fill: none; stroke: var(--color-arc-guide); stroke-width: 1.2; stroke-dasharray: 1.2 5; stroke-linecap: round; }
+.sh-arc-groove { fill: none; stroke: var(--color-arc-groove); stroke-linecap: round; }
+.sh-arc-track { fill: none; stroke: var(--color-arc-track); stroke-linecap: round; }
+.sh-arc-fill { fill: none; stroke-linecap: round; }
+.sh-arc-shine { fill: none; stroke: var(--color-ring-shine); stroke-width: 1.6; stroke-linecap: round; }
+/* Stage 3: only transform and opacity move. The green part fades in once as the screen opens. */
+.sh-arc-fillg { animation: sh-arc-in 0.7s var(--ease) both; }
+@keyframes sh-arc-in { from { opacity: 0; } }
+.sh-page[data-seen] .sh-arc-fillg { animation: none; }
+.sh-orb { transition: transform 0.6s var(--ease); }
+.sh-orb-in { transform-box: fill-box; transform-origin: center; animation: sh-orb-pop 0.6s var(--spring) 0.35s both; }
+@keyframes sh-orb-pop { from { opacity: 0; transform: scale(0.6); } }
+.sh-page[data-seen] .sh-orb-in { animation: none; }
+.sh-orb-halo { fill: var(--color-orb-halo); }
+.sh-orb-halo2 { fill: var(--color-orb-halo2); }
+.sh-orb-ring { fill: var(--color-orb-ring); }
+.sh-orb-shadow { fill: var(--color-orb-shadow); }
+.sh-orb-body { fill: var(--color-gold-soft); stroke: var(--color-gold-accent); stroke-width: 1; }
+.sh-orb-deep { fill: var(--color-orb-deep); }
+.sh-orb-shine { fill: var(--color-orb-shine); }
+[data-day-kind="absent"] .sh-orb, [data-day-kind="excused"] .sh-orb { opacity: 0.55; }
+.sh-orb-label { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 600; color: var(--color-ink); white-space: nowrap; pointer-events: none; }
+.sh-arc-inner { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; }
+.sh-arc-inner > * { pointer-events: auto; }
+.sh-day-pill { display: inline-flex; align-items: center; gap: 0.7em; padding: 0.55em 1.1em; border-radius: 999px; font-size: 13px; line-height: 1.2; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; white-space: nowrap; }
+.sh-day-pill-time { letter-spacing: 0.05em; color: var(--color-ink-600); }
+.sh-day-pill-bar { width: 1px; height: 1.3em; background: currentColor; opacity: 0.25; }
+.sh-day-dot { display: inline-block; flex: none; width: 0.72em; height: 0.72em; border-radius: 50%; box-shadow: 0 0 0 0.22em color-mix(in srgb, currentColor 18%, transparent); }
+.sh-day-pill .sh-day-dot { width: 0.77em; height: 0.77em; }
+.sh-day-pill[data-compact] .sh-day-pill-word, .sh-day-pill:not([data-compact]) .sh-day-pill-short { display: none; }
+.sh-day-head { margin: 0; font-family: var(--font-display); font-size: clamp(30px, 11.6cqw, 46px); line-height: 1.04; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); color: var(--color-ink); white-space: nowrap; }
+.sh-day-head:focus { outline: none; }
+.sh-arc-row { display: grid; grid-template-columns: 4.7em minmax(0, 1fr) 4.7em; align-items: start; gap: 4px; margin-top: 6px; }
+.sh-arc-end { font-size: 15px; line-height: 24px; color: var(--color-ink-600); text-align: center; white-space: nowrap; }
+.sh-day-line1 { margin: 0; text-align: center; font-size: 19px; line-height: 24px; font-weight: 500; color: var(--color-ink); text-wrap: balance; }
+@container (max-width: 340px) {
+  .sh-arc-row { grid-template-columns: 1fr 1fr; row-gap: 2px; }
+  .sh-arc-row > .sh-arc-end:first-child { justify-self: start; }
+  .sh-arc-row > .sh-arc-end:last-child { justify-self: end; grid-column: 2; grid-row: 1; }
+  .sh-day-line1 { grid-column: 1 / -1; grid-row: 2; }
+}
+.sh-day-line2 { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; text-align: center; font-size: 17px; line-height: 22px; color: var(--color-ink-600); }
+.sh-day-line2 .sh-day-dot { margin-right: 7px; vertical-align: 0.05em; }
+.sh-day-action { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px; font-weight: 600; color: var(--color-accent); text-decoration: none; }
+.sh-day-swap { animation: sh-day-swap 0.42s var(--ease) both; }
+@keyframes sh-day-swap { from { opacity: 0; transform: translateY(6px); } }
+.sh-arc-skeleton { margin: clamp(64px, 13vh, 132px) auto 0; width: min(100%, 380px); }
+.sh-home-quiet { display: inline-flex; align-self: center; align-items: center; gap: 2px; min-height: 44px; margin-top: 18px; padding: 0 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--color-ink-600); }
+
+/* The floating card: gold bar, the latest teacher note, and the bus strip on pale sage. */
+.sh-note-card { margin-top: auto; margin-bottom: 10px; padding-top: 0; border-radius: 26px; overflow: hidden; background: var(--color-note-card);
+  border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-card-shadow); }
+.sh-note-main { display: flex; gap: 14px; min-height: 44px; padding: 20px 20px 18px; color: var(--color-ink); text-decoration: none; }
+.sh-note-main:hover { text-decoration: none; }
+.sh-note-bar { flex: none; width: 4px; border-radius: 2px; background: var(--color-gold-accent); }
+.sh-note-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.sh-note-top { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; }
+.sh-note-top b { font-weight: 600; }
+.sh-note-sub, .sh-note-when, .sh-note-date { color: var(--color-ink-600); }
+.sh-note-when { flex: none; }
+.sh-note-date { font-size: 13px; line-height: 18px; }
+.sh-note-quote { font-size: 19px; line-height: 25px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sh-note-empty { justify-content: center; font-size: 16px; color: var(--color-ink-600); }
+.sh-bus-strip { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 12px 20px; border-top: 1px solid var(--color-line); background: var(--color-sage); color: var(--color-ink); font-size: 16px; text-decoration: none; }
+.sh-bus-strip:hover { text-decoration: none; }
+.sh-bus-strip b { font-weight: 600; }
+.sh-bus-strip > span .sh-num { color: var(--color-ink-600); }
+.sh-bus-good { color: var(--color-grade-good-ink); font-weight: 600; }
+.sh-bus-watch { color: var(--color-grade-watch-ink); font-weight: 600; }
+.sh-bus-neutral { color: var(--color-ink-600); }
+.sh-note-row { display: flex; gap: 12px; }
+
+/* The family sheet: grouped iOS rows. */
+.sh-sheet-head { margin: 0 6px 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-600); }
+.sh-sheet-list { overflow: hidden; border-radius: 16px; background: var(--color-fill); }
+.sh-sheet-list > li + li { border-top: 1px solid var(--color-line); }
+.sh-sheet-row { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 12px; padding: 6px 14px; color: var(--color-ink); font-size: 17px; }
+.sh-sheet-row:active { background: var(--color-line); }
+.sh-sheet-ico { display: grid; place-items: center; color: var(--color-accent); }

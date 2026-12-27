@@ -115,10 +115,8 @@ test.describe('journeys', () => {
 
   test('parent reads marks with keyboard only', async ({ page }) => {
     await signInWithKeyboard(page, /^Parent\b/, 'demo.parent@demohigh.example');
-    await tabTo(page, { name: /^More$/, role: /^(a|link)$/ });
-    await page.keyboard.press('Enter');
-    await expect(page.locator('[data-shell] #page-title')).toBeVisible();
-    await tabTo(page, { name: /^Marks\b/, role: /^(a|link)$/ });
+    // Checkpoint 3: the parent's marks are the Progress tab (was More, then Marks).
+    await tabTo(page, { name: /^Progress$/, role: /^(a|link)$/ });
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-shell] #page-title')).toHaveText('Marks');
     // The marks of the first child are shown; Space on the second child's tab shows theirs.

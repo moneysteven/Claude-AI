@@ -59,7 +59,7 @@ test.describe.serial('school bus', () => {
     page.on('request', (r) => { if (r.url().includes('/rpc/family_bus_location')) asked.push(r.url()); });
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
-    await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Bus' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Map' }).click(); // Checkpoint 3: the parent's Bus tab is now Map
     const sheet = page.getByRole('region', { name: 'School bus' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText("Live bus tracking will appear here once your school's buses have GPS trackers.")).toBeVisible();

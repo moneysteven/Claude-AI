@@ -1,0 +1,55 @@
+ok 1 - family day › who: a signed-out visitor cannot call it
+ok 2 - family day: a signed-out visitor cannot read the notes
+ok 3 - family day: POST only (VOLATILE), so a GET cannot read it without a log entry
+ok 4 - family day: the notes are POST only too
+ok 5 - family day: the private note reader cannot be called from the browser
+ok 6 - family day: the private school-day check cannot be called from the browser
+
+ok 7 - family day › who: another parent at the same school cannot read the child
+ok 8 - family day: nor the child's notes
+
+ok 9 - family day: a teacher uses their own screens, not the parent's
+
+ok 10 - family day: the student cannot call the parent's function
+
+ok 11 - family day: a parent at another school cannot read the child
+
+ok 12 - family day: a date more than a year away is refused
+ok 13 - family day: a missing date is refused
+ok 14 - family day › the day: the child's own school name
+ok 15 - family day: the child's grade (for "Sasha · Gr 7")
+ok 16 - family day: the child's first name
+ok 17 - family day: a Monday in term is a school day
+ok 18 - family day: both lessons that Monday
+ok 19 - family day: the arc starts at the first lesson (7:48)
+ok 20 - family day: and ends at the last (3:15)
+ok 21 - family day: the room comes from the timetable
+ok 22 - family day: no timetable on Tuesday = no times (nothing invented)
+ok 23 - family day › no school: a Saturday is the weekend
+ok 24 - family day: no lessons at the weekend
+ok 25 - family day: Christmas Day is a public holiday
+ok 26 - family day: with its name
+ok 27 - family day: after the term ends it is between terms
+ok 28 - family day: the next school day after a Friday is the Monday
+
+ok 29 - family day: a school holiday on the school calendar
+ok 30 - family day: the next school day skips the school holiday
+ok 31 - family day › register: the mark from that day's register
+ok 32 - family day: when the register was taken
+ok 33 - family day: no register that day = no mark
+
+ok 34 - family day: late, with the minutes late
+ok 35 - family day › note: the latest teacher comment
+ok 36 - family day: with its subject
+ok 37 - family day: and the teacher's name
+ok 38 - family day: a past day never shows a note written later
+ok 39 - family day: the Notes tab lists the child's notes
+
+ok 40 - family day: a comment on a mark that is not released yet stays hidden
+ok 41 - family day › bus: the child's bus
+ok 42 - family day: no trip that day = no status (never a made-up "On time")
+
+ok 43 - family day: a child with no bus has no bus row
+ok 44 - family day › logged: each read is in the audit log
+ok 45 - family day: each notes read is in the audit log
+1..45

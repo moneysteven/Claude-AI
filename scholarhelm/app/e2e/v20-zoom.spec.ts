@@ -40,26 +40,30 @@ async function settled(page: Page) {
 }
 
 test.describe('V20: open from the card, close back into it', () => {
-  test('parent: a card on Home grows into its screen and back shrinks it into the card', async ({ page }) => {
+  test('parent: a row on a tab grows into its screen and back shrinks it into the row', async ({ page }) => {
+    // Checkpoint 3 (owner's final locked design): the parent's Home has no cards that open inner screens
+    // (its note card and bus strip open the Notes and Map tabs), so this runs from the Notes tab's rows.
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
-    await expect(page).toHaveURL(/\/today$/);
+    await page.goto('/notes');
+    await expect(page).toHaveURL(/\/notes$/);
+    await expect(title(page)).toBeVisible();
     await expect(back(page)).toHaveCount(0); // a tab has no back button
-    // The consent card on Home: a big card that opens an inner screen.
-    const card = page.locator('#main .sh-page a[href="/privacy"]').first();
+    // The Notices row: it opens an inner screen.
+    const card = page.locator('#main .sh-page a[href="/notices"]').first();
     await expect(card).toBeVisible();
     const href = await card.getAttribute('href');
     await watchLayers(page);
     await card.click();
-    await expect(page).not.toHaveURL(/\/today$/);
+    await expect(page).not.toHaveURL(/\/notes$/);
     expect(await layersSeen(page), 'the screen grew out of the card').toBeGreaterThan(0);
     await expect(back(page)).toBeVisible();
     await settled(page);
 
-    // Back: the screen shrinks into the card on Home.
+    // Back: the screen shrinks into the row on Notes.
     await watchLayers(page);
     await back(page).click();
-    await expect(page).toHaveURL(/\/today$/);
+    await expect(page).toHaveURL(/\/notes$/);
     expect(await layersSeen(page), 'the screen shrank back into the card').toBeGreaterThan(0);
     await settled(page);
     await expect(back(page)).toHaveCount(0);
@@ -71,7 +75,7 @@ test.describe('V20: open from the card, close back into it', () => {
     await settled(page);
     await watchLayers(page);
     await page.goBack();
-    await expect(page).toHaveURL(/\/today$/);
+    await expect(page).toHaveURL(/\/notes$/);
     expect(await layersSeen(page)).toBeGreaterThan(0);
     await settled(page);
   });
@@ -80,11 +84,13 @@ test.describe('V20: open from the card, close back into it', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
+    await page.goto('/notes'); // Checkpoint 3: rows that open inner screens are on Notes, not Home
+    await expect(title(page)).toBeVisible();
     await watchLayers(page);
-    await page.locator('#main .sh-page a[href="/marks"]').first().click();
+    await page.locator('#main .sh-page a[href="/notices"]').first().click();
     await expect(back(page)).toBeVisible();
     await back(page).click();
-    await expect(page).toHaveURL(/\/today$/);
+    await expect(page).toHaveURL(/\/notes$/);
     expect(await layersSeen(page)).toBe(0);
     await settled(page);
   });
@@ -95,13 +101,13 @@ test.describe('V20: open from the card, close back into it', () => {
     await page.goto('/settings');
     await page.getByRole('switch', { name: /Reduce motion/ }).click();
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
-    await page.goto('/today');
+    await page.goto('/notes'); // Checkpoint 3: rows that open inner screens are on Notes, not Home
     await expect(title(page)).toBeVisible();
     await watchLayers(page);
-    await page.locator('#main .sh-page a[href="/marks"]').first().click();
+    await page.locator('#main .sh-page a[href="/notices"]').first().click();
     await expect(back(page)).toBeVisible();
     await back(page).click();
-    await expect(page).toHaveURL(/\/today$/);
+    await expect(page).toHaveURL(/\/notes$/);
     expect(await layersSeen(page)).toBe(0);
     // Put it back as it was.
     await page.goto('/settings');
@@ -151,9 +157,10 @@ test.describe('V20: open from the card, close back into it', () => {
 const INNER: Array<{ who: string; signIn: (p: Page) => Promise<void>; tabs: string[]; pages: string[] }> = [
   {
     who: 'parent', signIn: (p) => signInWithEmail(p, 'demo.parent@demohigh.example'),
-    tabs: ['/today', '/attendance', '/bus', '/messages', '/more'],
+    // Checkpoint 3: the parent's tabs are Home, Map, Progress, Notes; Attendance, Messages and More are inner screens now.
+    tabs: ['/today', '/bus', '/marks', '/notes'],
     pages: ['/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications', '/notices', '/timetable',
-      '/marks', '/fees', '/welfare', '/progress', '/sba', '/study', '/merits', '/calendar', '/summary', '/slips', '/meetings', '/report', '/messages/new'],
+      '/attendance', '/messages', '/more', '/fees', '/welfare', '/progress', '/sba', '/study', '/merits', '/calendar', '/summary', '/slips', '/meetings', '/report', '/messages/new'],
   },
   {
     who: 'student', signIn: (p) => signInAsStudent(p, 'DHS', 'DHS-0001'),
@@ -200,7 +207,10 @@ for (const role of INNER) {
     // From a tab, into a page and back by the button: the last screen, not one up the address.
     await page.goto('/today');
     await expect(title(page)).toBeVisible();
-    await page.locator('.sh-topbar a[href="/notifications"]').click();
+    if (role.who === 'parent') { // Checkpoint 3: on the parent's Home the alerts open from the family sheet
+      await page.locator('[data-child-pill]').click();
+      await page.locator('[data-sheet-row="alerts"]').click();
+    } else await page.locator('.sh-topbar a[href="/notifications"]').click();
     await expect(back(page)).toBeVisible();
     await back(page).click();
     await expect(page).toHaveURL(/\/today$/);

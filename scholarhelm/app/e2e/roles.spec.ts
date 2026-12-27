@@ -29,11 +29,15 @@ test.describe('sign in and Today, per role', () => {
   test('parent sees both children and the consent prompt', async ({ page }) => {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
-    await expect(page.getByRole('heading', { name: 'Your children' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Kemar Demofamily/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Jaheim Demofamily/ })).toBeVisible();
+    // Checkpoint 3 (owner's final locked design): both children are in the family sheet behind the
+    // child pill, the consent prompt is in "Things to do", and the school's alerts open from the sheet.
+    await page.locator('[data-child-pill]').click();
+    await expect(page.locator('[data-switch-child="Kemar"]')).toBeVisible();
+    await expect(page.locator('[data-switch-child="Jaheim"]')).toBeVisible();
+    await expect(page.locator('[data-sheet-row="alerts"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('[data-things]').click();
     await expect(page.getByText('Consent needed for Jaheim')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Alerts from the school' })).toBeVisible();
   });
 
   test('teacher sees the form class register', async ({ page }) => {

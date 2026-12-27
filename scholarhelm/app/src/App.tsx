@@ -48,6 +48,7 @@ const SendBroadcast = lazy(() => import('./screens/alerts/Broadcast').then((m) =
 const BroadcastStatus = lazy(() => import('./screens/alerts/Broadcast').then((m) => ({ default: m.BroadcastStatus })));
 const BroadcastView = lazy(() => import('./screens/alerts/Broadcast').then((m) => ({ default: m.BroadcastView })));
 const Fees = lazy(() => import('./screens/fees/Fees'));
+const Notes = lazy(() => import('./screens/notes/Notes'));
 const StudentFees = lazy(() => import('./screens/fees/Fees').then((m) => ({ default: m.StudentFees })));
 const Welfare = lazy(() => import('./screens/welfare/Welfare'));
 const People = lazy(() => import('./screens/people/People'));
@@ -139,6 +140,7 @@ export function App() {
         <Route path="/alerts/broadcast" element={wrap('/alerts', <SendBroadcast />)} />
         <Route path="/alerts/broadcast/:id" element={wrap('/alerts', <BroadcastStatus />)} />
         <Route path="/broadcast/:id" element={wrap('/broadcast', <BroadcastView />)} />
+        <Route path="/notes" element={wrap('/notes', <Notes />)} />
         <Route path="/fees" element={wrap('/fees', <Fees />)} />
         <Route path="/fees/:studentId" element={wrap('/fees', <StudentFees />)} />
         <Route path="/welfare" element={wrap('/welfare', <Welfare />)} />

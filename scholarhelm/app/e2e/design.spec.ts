@@ -153,7 +153,10 @@ test.describe('design', () => {
       .filter((a) => a.playState === 'running' && (a.effect?.getComputedTiming().duration as number) > 50)
       .map((a) => (a as CSSAnimation).animationName ?? 'transition'));
     expect(moving, 'animations still running with reduce motion').toEqual([]);
-    // The hero number shows its final value straight away (no count up).
+    // The hero number shows its final value straight away (no count up). Checkpoint 3: the parent's
+    // number is the average on Progress (/marks); Home is the School Day Arc.
+    await page.goto('/marks');
+    await page.waitForTimeout(300);
     const num = page.locator('[data-hero] .sh-hero-num').first();
     const label = await num.locator('.sr-only').textContent();
     expect(label).toMatch(/%$/);

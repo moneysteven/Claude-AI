@@ -1,7 +1,7 @@
 // The tabs each role sees (at most 5 on phones), from the design guide.
 import {
-  BookOpen, Bus, Calendar, ChartColumn, CircleHelp, ClipboardCheck, House, LayoutGrid, MessageSquare,
-  Bell, School, TriangleAlert, UserRound, Users, Route as RouteIcon, type LucideIcon,
+  BookOpen, Calendar, ChartColumn, Circle, CircleHelp, ClipboardCheck, House, LayoutGrid, Map as MapIcon, MessageSquare,
+  MessageSquareText, Bell, School, TriangleAlert, UserRound, Users, Route as RouteIcon, type LucideIcon,
 } from 'lucide-react';
 import type { Role } from './types';
 
@@ -19,12 +19,15 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/notices', label: 'Notices', icon: Bell },
     { to: '/me', label: 'Me', icon: UserRound },
   ],
+  // Checkpoint 3 of the owner's final locked design: the parent dock is Home, Map,
+  // Progress, Notes. Attendance, Messages, Fees, Report, Timetable, Settings and
+  // Sign out are in the sheet behind the child pill on Home (screens/home/FamilySheet.tsx);
+  // Messages, Notices and Alerts are also in Notes.
   parent: [
-    { to: '/today', label: 'Today', icon: House },
-    { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
-    { to: '/bus', label: 'Bus', icon: Bus },
-    { to: '/messages', label: 'Messages', icon: MessageSquare },
-    { to: '/more', label: 'More', icon: LayoutGrid },
+    { to: '/today', label: 'Home', icon: House },
+    { to: '/bus', label: 'Map', icon: MapIcon },
+    { to: '/marks', label: 'Progress', icon: Circle },
+    { to: '/notes', label: 'Notes', icon: MessageSquareText },
   ],
   teacher: [
     { to: '/today', label: 'Today', icon: House },
@@ -55,12 +58,12 @@ export const NAV: Record<Role, NavItem[]> = {
 
 /** Primary schools (grades 1 to 6): parents, teachers and the admin only. */
 export const PRIMARY_NAV: Partial<Record<Role, NavItem[]>> = {
+  // Primary parents get the same Home and the same dock (their Progress is the primary progress screen).
   parent: [
-    { to: '/today', label: 'Today', icon: House },
-    { to: '/progress', label: 'Progress', icon: ChartColumn },
-    { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
-    { to: '/messages', label: 'Messages', icon: MessageSquare },
-    { to: '/more', label: 'More', icon: LayoutGrid },
+    { to: '/today', label: 'Home', icon: House },
+    { to: '/bus', label: 'Map', icon: MapIcon },
+    { to: '/progress', label: 'Progress', icon: Circle },
+    { to: '/notes', label: 'Notes', icon: MessageSquareText },
   ],
   teacher: [
     { to: '/today', label: 'Today', icon: House },
@@ -106,7 +109,7 @@ export function allowedPaths(role: Role): string[] {
   const extra: Partial<Record<Role, string[]>> = {
     school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/import', ...ACADEMICS.school_admin],
     teacher: ['/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
-    parent: ['/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
+    parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
     student: ['/marks', '/bus', ...ACADEMICS.student],
   };
   const life = role in SCHOOL_LIFE ? SCHOOL_LIFE[role as keyof typeof SCHOOL_LIFE] : [];

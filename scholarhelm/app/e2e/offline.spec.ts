@@ -6,7 +6,9 @@ import { chooseRole, getThrough, signInWithEmail } from './helpers';
 test('a parent opens the app with no signal and sees the saved copy', async ({ page, context }) => {
   await signInWithEmail(page, 'demo.parent@demohigh.example');
   await getThrough(page);
-  await expect(page.getByRole('link', { name: /Kemar Demofamily/ }).first()).toBeVisible();
+  // Checkpoint 3: Home names the selected child in the child pill (it was a list of children).
+  const pill = page.locator('[data-child-pill]');
+  await expect(pill).toHaveAccessibleName(/(Kemar|Jaheim) Demofamily/);
   // Wait until the app's own files are kept on the phone.
   await page.evaluate('navigator.serviceWorker.ready.then(() => true)');
 
@@ -18,7 +20,7 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText(/Saved copy from/).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('link', { name: /Kemar Demofamily/ }).first()).toBeVisible();
+  await expect(pill).toHaveAccessibleName(/(Kemar|Jaheim) Demofamily/);
   await expect(page.getByText("You're offline.", { exact: false })).toBeVisible();
 
   // Back online: "Try again" loads fresh data and the note goes away.

@@ -22,8 +22,14 @@ test.describe.serial('attendance loop', () => {
   test('parent sees the absence and sends a note', async ({ page }) => {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
-    await expect(page.getByText('Kemar was marked absent')).toBeVisible();
-    await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Attendance' }).click();
+    // Checkpoint 3 (owner's final locked design): the parent's alerts and Attendance are in the family
+    // sheet behind the child pill on Home (the old Home list and Attendance tab are gone).
+    await page.locator('[data-child-pill]').click();
+    await page.locator('[data-sheet-row="alerts"]').click();
+    await expect(page.getByText('Kemar was marked absent').first()).toBeVisible();
+    await page.goto('/today');
+    await page.locator('[data-child-pill]').click();
+    await page.locator('[data-sheet-row="attendance"]').click();
     const kemar = page.getByRole('region', { name: /Kemar Demofamily/ });
     await kemar.getByLabel('Reason').fill('Fever, saw the doctor (DEMO)');
     await kemar.getByRole('button', { name: 'Send absence note' }).click();
