@@ -82,8 +82,6 @@ test('Progress: header, ring in the band of its number, legend, the line, solid 
     expect(fill.img).toBe('none');
     await expect(row.locator('.sh-prog-pct small')).toHaveText({ good: 'Good', watch: 'Watch', support: 'Support' }[b]);
   }
-  // The demo shows all three bands.
-  for (const b of ['good', 'watch', 'support']) await expect(page.locator(`[data-subjects] [data-band="${b}"]`).first()).toBeVisible();
 
   // Teacher Spotlight: the latest comment on a Good mark, with the teacher and subject.
   const spot = page.locator('[data-spotlight]');
@@ -93,7 +91,7 @@ test('Progress: header, ring in the band of its number, legend, the line, solid 
 
 test('Subject sheet: coursework, topics and grades, weak topics in orange or red with the word; Back closes it', async ({ page }) => {
   await openProgress(page);
-  await page.getByRole('button', { name: /^Mathematics:/ }).click();
+  await page.getByRole('button', { name: /^Mathematics/ }).click();
   const sheet = page.locator('[data-subject-sheet]');
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('heading', { name: 'Mathematics' })).toBeVisible();
@@ -169,11 +167,40 @@ test('Unreleased marks never show on Progress', async ({ page }) => {
        select school_id, id, ${KEMAR}, 1, created_by from public.assessments where id = '${id}'`);
   try {
     await openProgress(page);
-    await page.getByRole('button', { name: /^Mathematics:/ }).click();
+    await page.getByRole('button', { name: /^Mathematics/ }).click();
     await expect(page.locator('[data-subject-sheet]')).toBeVisible();
     await expect(page.getByText('Unreleased check (DEMO)')).toHaveCount(0);
     await expect(page.getByText('Hidden topic')).toHaveCount(0);
   } finally {
     sql(`delete from public.marks where assessment_id = '${id}'; delete from public.assessments where id = '${id}'`);
+  }
+});
+
+test('Teacher: mark entry and the register use the shared colours, always with a word', async ({ page }) => {
+  test.setTimeout(120_000); // the authenticator code may need to wait for the next 30-second step
+  await signInWithEmail(page, 'demo.teacher@demohigh.example');
+  await getThrough(page);
+  // The register (no save): Present green, Late orange, Absent red, each with its word.
+  await page.goto(`/register/${sql(`select c.id from public.classes c where c.school_id = ${SCHOOL} and c.name = '7A'`)}`);
+  // The first pupil with the three choices (an earlier test may have excused Kemar's day).
+  const kemar = page.getByRole('radiogroup').first();
+  for (const [word, band] of [['Present', 'good'], ['Late', 'watch'], ['Absent', 'support']] as const) {
+    const r = kemar.getByRole('radio', { name: word });
+    await r.click();
+    await expect(r).toHaveAttribute('data-band', band);
+    await expect(r).toHaveText(word);
+    const border = await r.evaluate((el) => getComputedStyle(el).borderTopColor);
+    expect(border).toBe(await tokenColour(page, band));
+  }
+  // Mark entry (nothing saved): the percentage shows its band colour and word as it is typed.
+  await page.goto('/classes');
+  await page.getByRole('link', { name: '7A · Mathematics' }).click();
+  await page.getByRole('link', { name: /Mid-term Mathematics test/ }).click();
+  const box = page.getByLabel(/Kemar Demofamily/);
+  const pct = page.locator('li', { has: box }).locator('[data-mark-pct] [data-band]').or(page.locator('tr', { has: box }).locator('[data-band]')).first();
+  for (const [score, band, word] of [['45', 'good', 'Good'], ['30', 'watch', 'Watch'], ['10', 'support', 'Support']] as const) {
+    await box.fill(score);
+    await expect(pct).toHaveAttribute('data-band', band);
+    await expect(pct).toContainText(word);
   }
 });

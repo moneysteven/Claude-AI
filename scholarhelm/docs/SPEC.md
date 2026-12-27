@@ -1109,6 +1109,13 @@ The owner was asked: "Your new prompt says the bus map shows every active school
 
 Done: `CHANGES-2026-12-27-checkpoint4.md`; decisions 182 to 199 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck4/`.
 
+## Sunday 27 December 2026: Checkpoint 5 go-ahead ("next")
+The owner's words, exactly: "next".
+
+How I read it: do Checkpoint 5 of the final locked design prompt above (Progress with the solid-colour ring, legend and Green / Orange / Red subject bars; subject detail with weak topics; the grading system on the gradebook, reports, weak areas and attendance), with the addendum's Progress parts, in the real app and the preview, then stop. Checkpoint 6 waits for the owner.
+
+Done: `CHANGES-2026-12-27-checkpoint5.md`; decisions 200 to 212 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck5/`.
+
 ## Sunday 27 December 2026: physical craft, depth and motion addendum
 The owner's text, word for word. During Checkpoint 4 only the Live Map parts were applied (decision 186); the app-wide parts wait for a later checkpoint.
 

@@ -34,12 +34,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.waitForTimeout(2200);
     await page.screenshot({ path: `${dir}/app-progress-${mode}.png` });
     await page.screenshot({ path: `${dir}/app-progress-full-${mode}.png`, fullPage: true });
-    await page.getByRole('button', { name: /^Mathematics:/ }).click();
+    await page.getByRole('button', { name: /^Mathematics/ }).click();
     await page.waitForTimeout(2000);
     await page.screenshot({ path: `${dir}/app-subject-weak-topics-${mode}.png` });
     // The report card and attendance from the family sheet's pages.
     await page.keyboard.press('Escape');
     await page.goto('/report');
+    await page.getByLabel('Child').selectOption({ label: 'Kemar Demofamily' }).catch(() => {});
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${dir}/app-report-card-${mode}.png` });
     await page.goto('/attendance');

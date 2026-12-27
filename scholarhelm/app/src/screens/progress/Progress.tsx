@@ -75,7 +75,7 @@ export default function Progress() {
   return (
     <div className="sh-prog" data-progress="">
       <div className="sh-prog-sky" aria-hidden="true"><span className="sh-prog-glow" /></div>
-      {error ? <ErrorState message={error} /> : !kids ? <ProgressSkeleton /> : !selected ? (
+      {error ? <><h1 id="page-title" tabIndex={-1} className="sr-only">{t('sProgress.progress')}</h1><ErrorState message={error} /></> : !kids ? <ProgressSkeleton /> : !selected ? (
         <>
           <h1 id="page-title" tabIndex={-1} className="sr-only">{t('ck5.noMarks')}</h1>
           <EmptyIllustrated kind="no-homework" title={t('marks.none')}>{t('marks.noneBody')}</EmptyIllustrated>
@@ -88,15 +88,19 @@ export default function Progress() {
 }
 
 function ProgressSkeleton() {
-  return <div className="sh-prog-skel"><Skeleton lines={5} /></div>;
+  return <div className="sh-prog-skel"><h1 id="page-title" tabIndex={-1} className="sr-only">{t('sProgress.progress')}</h1><Skeleton lines={5} /></div>;
 }
 
 function KidProgress({ id, kids }: { id: string; kids: Kid[] }) {
   const state = useRpc<FamilyProgress>('family_progress', { p_student: id });
   return (
-    <Loadable state={state} lines={5}>
-      {(p) => <ProgressView p={p} kids={kids} />}
-    </Loadable>
+    <>
+      {/* The page always has its title, also while loading or after an error. */}
+      {!state.data && <h1 id="page-title" tabIndex={-1} className="sr-only">{t('sProgress.progress')}</h1>}
+      <Loadable state={state} lines={5}>
+        {(p) => <ProgressView p={p} kids={kids} />}
+      </Loadable>
+    </>
   );
 }
 
@@ -162,11 +166,10 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
               return (
                 <li key={s.subject} className="sh-prog-row" style={{ ['--i' as string]: i }}>
                   <button type="button" className="sh-prog-btn" data-subject={s.subject} data-band={sg.band}
-                    aria-label={t('ck5.subjectRow', { subject: s.subject, pct: s.average, word: sg.word })}
                     onClick={() => { void tap('tab'); setOpen(s); }}>
-                    <span className="sh-prog-name">{s.subject}</span>
+                    <span className="sh-prog-name">{s.subject}</span><span className="sr-only">: </span>
                     <span className="sh-prog-track" aria-hidden="true"><i className="sh-prog-fill" style={{ width: `${Math.max(2, Math.min(100, s.average))}%`, background: sg.colour }} /></span>
-                    <span className="sh-prog-pct" aria-hidden="true" style={{ color: sg.ink }}>{s.average}%<small>{sg.word}</small></span>
+                    <span className="sh-prog-pct" style={{ color: sg.ink }}>{s.average}%<small>{sg.word}</small></span>
                     <ChevronRight aria-hidden="true" className="sh-prog-chev" />
                   </button>
                 </li>

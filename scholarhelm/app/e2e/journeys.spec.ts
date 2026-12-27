@@ -118,12 +118,15 @@ test.describe('journeys', () => {
     // Checkpoint 3: the parent's marks are the Progress tab (was More, then Marks).
     await tabTo(page, { name: /^Progress$/, role: /^(a|link)$/ });
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-shell] #page-title')).toHaveText('Marks');
-    // The marks of the first child are shown; Space on the second child's tab shows theirs.
-    await tabTo(page, { name: /\w/, role: /^tab$/, group: /^Child$/ });
-    const second = await tabTo(page, { name: /\w/, role: /^tab$/, group: /^Child$/ }, { max: 1 });
-    await page.keyboard.press('Space');
-    await expect(page.getByRole('tab', { name: second.name })).toHaveAttribute('aria-selected', 'true');
+    // Checkpoint 5: the Progress screen replaced the Marks page; its title is "Term N · Child's name".
+    const title = page.locator('[data-shell] #page-title');
+    await expect(title).toHaveText(/^Term \d+ · /);
+    const firstName = await title.innerText();
+    // The child switcher (the glass pill) with the keyboard: Arrow Down picks the next child.
+    await tabTo(page, { name: /^Child$/, role: /^select$/ });
+    await page.keyboard.press('ArrowDown');
+    await expect(title).not.toHaveText(firstName);
+    await expect(title).toHaveText(/^Term \d+ · /);
     await expect(page.getByRole('main')).toContainText(/%|\/\s*\d+|Mark|Grade/);
   });
 });

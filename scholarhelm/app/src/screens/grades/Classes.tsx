@@ -9,6 +9,7 @@ import { friendlyError, supabase } from '../../lib/supabase';
 import { displayName, type Pupil } from '../attendance/data';
 import { RecentHomework, SetHomework } from '../learning/Homework';
 import { t } from '../../lib/i18n';
+import { BandWord, GradeValue } from '../../design/bold';
 
 interface ClassSubject { id: string; teacher_id: string | null; classes: { id: string; name: string }; subjects: { name: string } }
 interface Assessment { id: string; title: string; kind: string; max_score: number; due_on: string | null; created_at: string; released_at: string | null; terms: { name: string } | null }
@@ -322,7 +323,7 @@ export function EnterMarks() {
                         className={`min-h-12 w-24 rounded-control border bg-white px-3 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
                       {err && <p id={`${id}-err`} className="text-caption text-danger">{err}</p>}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{pc != null ? `${pc}%` : ''}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{pc != null ? <GradeValue pct={pc}>{`${pc}%`}</GradeValue> : ''}</td>
                     <td className="px-3 py-2">{dirty ? <Badge kind="pending">{t('marks.notSaved')}</Badge> : before != null ? <Badge kind="approved">{t('marks.saved')}</Badge> : ''}</td>
                   </tr>
                 );
@@ -344,7 +345,7 @@ export function EnterMarks() {
                   <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
                     onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })}
                     className={`min-h-12 w-24 rounded-control border bg-white px-3 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
-                  <span className="w-12 text-caption text-ink-600">{pc != null ? `${pc}%` : ''}</span>
+                  <span className="min-w-12" data-mark-pct="">{pc != null ? <GradeValue pct={pc}>{`${pc}%`}</GradeValue> : ''}</span>
                 </div>
                 {err && <p id={`${id}-err`} className="w-full text-right text-caption text-danger">{err}</p>}
               </li>
@@ -355,7 +356,7 @@ export function EnterMarks() {
       )}
       <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
-          {entered.length} {t('sClasses.of')} {pupils.length} {t('sClasses.entered')}{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}
+          {entered.length} {t('sClasses.of')} {pupils.length} {t('sClasses.entered')}{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}{avg != null && <> <BandWord pct={percentOf(avg, max)} className="text-caption" /></>}
           {changed.length ? <> · <Badge kind="pending">{changed.length} {t('sClasses.notSaved')}</Badge></> : null}
         </p>
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : result.tone === 'warning' ? 'Check these' : 'Not saved'}>{result.text}</Alert>}

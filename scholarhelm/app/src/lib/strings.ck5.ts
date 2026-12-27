@@ -8,7 +8,6 @@ export const CK5_EN = {
   'ck5.legend': 'What the colours mean',
   'ck5.ring': 'Term average {pct}%, {word}',
   'ck5.subjects': 'Subjects',
-  'ck5.subjectRow': '{subject}: {pct}%, {word}. Open topics and coursework',
   'ck5.spotlight': 'Teacher Spotlight',
   'ck5.spotlightBy': '{teacher}, {subject}',
   'ck5.spotlightTeacher': 'Subject teacher',

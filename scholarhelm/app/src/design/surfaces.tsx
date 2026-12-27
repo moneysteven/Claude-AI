@@ -110,15 +110,16 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
 
 /** A number on a card. Give `pct` (and `kind`) for a mark or attendance rate: its colour and word then come from the
  *  shared grading function (Checkpoint 2) instead of a tone picked on the screen. */
-export function Stat({ label, value, detail, tone, pct, kind = 'grade' }:
-  { label: string; value: ReactNode; detail?: ReactNode; tone?: 'danger' | 'warn' | 'ok'; pct?: number | null; kind?: GradeKind }) {
-  const g = useGradeColour(pct, kind);
+export function Stat({ label, value, detail, tone, pct, kind = 'grade', reg }:
+  { label: string; value: ReactNode; detail?: ReactNode; tone?: 'danger' | 'warn' | 'ok'; pct?: number | null; kind?: GradeKind; reg?: 'present' | 'late' | 'absent' }) {
+  // Checkpoint 5: a count of Present, Late or Absent days takes that registration colour (the label is the word).
+  const g = useGradeColour(pct, kind) ?? (reg ? registrationColour(reg) : null);
   const colour = g ? '' : tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-good' : 'text-ink';
   return (
     <div className="sh-card rounded-card border border-transparent bg-white p-4 shadow-card">
       <p className="text-caption font-medium text-ink-600">{label}</p>
       <p className={`sh-num text-display font-bold ${colour}`} style={g ? { color: g.ink } : undefined} data-band={g?.band}>{value}</p>
-      {g && <p className="text-caption font-semibold" style={{ color: g.ink }}>{g.word}</p>}
+      {g && !reg && <p className="text-caption font-semibold" style={{ color: g.ink }}>{g.word}</p>}
       {detail && <p className="text-caption text-ink-600">{detail}</p>}
     </div>
   );

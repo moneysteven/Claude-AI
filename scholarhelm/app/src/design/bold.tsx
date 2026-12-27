@@ -164,6 +164,19 @@ export function GradePill({ pct, kind = 'grade', children }: { pct: number | nul
   );
 }
 
+/** A mark or rate on a card or in a table (Checkpoint 5): a solid dot in the shared grading colour, the number and the
+ *  word, both in the band's deeper text shade on the page itself (no pill behind them, so the text keeps its contrast). */
+export function GradeValue({ pct, kind = 'grade', children }: { pct: number | null | undefined; kind?: GradeKind; children: ReactNode }) {
+  const g = useGradeColour(pct, kind);
+  return (
+    <span data-band={g?.band} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold">
+      {g && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: g.colour }} />}
+      <span className="sh-num" style={g ? { color: g.ink } : undefined}>{children}</span>
+      {g && <span className="text-caption" style={{ color: g.ink }}>{g.word}</span>}
+    </span>
+  );
+}
+
 /** A number in a tight row: a solid dot in the shared grading colour and the number; the word is read out. */
 export function GradeNum({ pct, kind = 'grade', children, className = '' }: { pct: number | null | undefined; kind?: GradeKind; children: ReactNode; className?: string }) {
   const g = useGradeColour(pct, kind);

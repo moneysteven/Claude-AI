@@ -6556,6 +6556,150 @@ body.bz-on .bz { overflow: clip; }
 .v28-set .row .lbl { flex: 1; min-width: 0; }
 .v28-set .row .switch { flex: none; }
 .bz .v28-dot.off { background: #8e8e93; animation: none; }
+/* ===================================================================
+   V29, Checkpoint 5 of the owner's FINAL LOCKED DESIGN prompt (Sunday
+   27 December 2026): SCREEN 3, Progress. The same design as the real
+   app (app/src/screens/progress/progress.css and the Checkpoint 5
+   section of app/src/styles.css). The ring and every bar are ONE solid
+   grading colour (v26Grade); only the backdrop and the halo are soft.
+   Type on this screen: Hero 44, Title 20/600, Body 16, Caption 13; an
+   8 pt grid. Code: scripts/demo-parts/v29.js. The very last layer.
+   =================================================================== */
+:root:root {
+  --v29-sky-1: #f6e6c2; --v29-sky-2: #faf3e3; --v29-canvas: #f8f5ee;
+  --v29-glow: rgba(255, 238, 200, 0.9); --v29-glow-edge: rgba(255, 238, 200, 0);
+  --v29-halo: rgba(242, 214, 150, 0.42); --v29-halo-edge: rgba(242, 214, 150, 0);
+  --v29-disc: #fbf8f1; --v29-disc-edge: rgba(255, 255, 255, 0.92);
+  --v29-disc-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 8px rgba(120, 96, 50, 0.07), 0 30px 60px rgba(120, 90, 30, 0.13), 0 6px 14px rgba(120, 90, 30, 0.06);
+  --v29-face: #fdfbf6; --v29-face-shadow: inset 0 6px 16px rgba(120, 96, 50, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+  --v29-groove: #e3d9c6; --v29-track: #efe8da; --v29-bar-track: #ebe4d6; --v29-shine: rgba(255, 255, 255, 0.38);
+  --v29-pill: rgba(255, 253, 248, 0.86); --v29-pill-edge: rgba(255, 255, 255, 0.9); --v29-pill-shadow: 0 6px 18px rgba(90, 66, 20, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --v29-spot: #fffaf0; --v29-spot-edge: rgba(255, 255, 255, 0.9);
+  --v29-sheet-tint: rgba(255, 246, 225, 0.55); --v29-row-weak: rgba(224, 122, 22, 0.07);
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:not([data-theme="light"]) {
+    --v29-sky-1: #15130e; --v29-sky-2: #0d0e10; --v29-canvas: #0b0d0f; --v29-glow: rgba(217, 178, 90, 0.10); --v29-glow-edge: rgba(217, 178, 90, 0);
+    --v29-halo: rgba(217, 178, 90, 0.10); --v29-halo-edge: rgba(217, 178, 90, 0); --v29-disc: #15181c; --v29-disc-edge: rgba(255, 255, 255, 0.10);
+    --v29-disc-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.35), 0 30px 60px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
+    --v29-face: #111317; --v29-face-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    --v29-groove: #0a0b0d; --v29-track: #22262c; --v29-bar-track: #23272d; --v29-shine: rgba(255, 255, 255, 0.22);
+    --v29-pill: rgba(30, 33, 38, 0.72); --v29-pill-edge: rgba(255, 255, 255, 0.12); --v29-pill-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --v29-spot: #15181b; --v29-spot-edge: rgba(255, 255, 255, 0.10); --v29-sheet-tint: rgba(28, 31, 37, 0.55); --v29-row-weak: rgba(255, 159, 10, 0.08);
+  }
+}
+:root:root[data-theme="dark"] {
+  --v29-sky-1: #15130e; --v29-sky-2: #0d0e10; --v29-canvas: #0b0d0f; --v29-glow: rgba(217, 178, 90, 0.10); --v29-glow-edge: rgba(217, 178, 90, 0);
+  --v29-halo: rgba(217, 178, 90, 0.10); --v29-halo-edge: rgba(217, 178, 90, 0); --v29-disc: #15181c; --v29-disc-edge: rgba(255, 255, 255, 0.10);
+  --v29-disc-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.35), 0 30px 60px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
+  --v29-face: #111317; --v29-face-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --v29-groove: #0a0b0d; --v29-track: #22262c; --v29-bar-track: #23272d; --v29-shine: rgba(255, 255, 255, 0.22);
+  --v29-pill: rgba(30, 33, 38, 0.72); --v29-pill-edge: rgba(255, 255, 255, 0.12); --v29-pill-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --v29-spot: #15181b; --v29-spot-edge: rgba(255, 255, 255, 0.10); --v29-sheet-tint: rgba(28, 31, 37, 0.55); --v29-row-weak: rgba(255, 159, 10, 0.08);
+}
+
+/* The parent's Progress tab: no top bar (the header sits on the backdrop), like Home. */
+body.v29-onprog #navbar { display: none !important; }
+body.v29-onprog #view { padding-top: env(safe-area-inset-top, 0px) !important; }
+.v29-prog { position: relative; isolation: isolate; width: 100%; min-width: 0; contain: inline-size; font-size: 16px; line-height: 1.4; color: var(--ck2-ink); }
+.v29-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, var(--v29-sky-1) 0%, var(--v29-sky-2) 34%, var(--v29-canvas) 72%); }
+.v29-glow { position: absolute; left: 50%; top: 16%; width: 140vw; max-width: 900px; aspect-ratio: 1; transform: translate(-50%, -30%); background: radial-gradient(closest-side, var(--v29-glow), var(--v29-glow-edge)); }
+.v29-demo { display: table; margin: 8px auto 0; }
+.v29-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding-top: 16px; }
+.v29-title { margin: 0; min-width: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.4px; color: var(--ck2-ink); }
+.v29-school { margin: 0 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 24px; color: var(--ck2-ink2); }
+.v29-kids { margin-top: 8px; }
+
+/* The Term Momentum Ring. */
+.v29-hero { position: relative; display: grid; place-items: center; width: min(100%, 304px); aspect-ratio: 1; margin: 40px auto 24px; }
+.v29-halo { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(closest-side, var(--v29-halo), var(--v29-halo-edge)); pointer-events: none; }
+.v29-disc { position: absolute; inset: 0; border-radius: 50%; background: var(--v29-disc); border: 1px solid var(--v29-disc-edge); box-shadow: var(--v29-disc-shadow); }
+.v29-ring { position: absolute; inset: 6.6%; width: 86.8%; height: 86.8%; transform: rotate(-90deg); overflow: visible; }
+.v29-ring circle { fill: none; }
+.v29-groove { stroke: var(--v29-groove); }
+.v29-track { stroke: var(--v29-track); }
+.v29-arc { stroke-linecap: round; }
+.v29-shine { stroke: var(--v29-shine); stroke-linecap: round; }
+.v29-face { position: absolute; inset: 16%; border-radius: 50%; background: var(--v29-face); box-shadow: var(--v29-face-shadow); }
+.v29-centre { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.v29-num { display: block; font-size: 44px; line-height: 48px; letter-spacing: -2px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ck2-ink); }
+.v29-num small { margin-left: 2px; font-size: 22px; letter-spacing: -0.4px; font-weight: 600; }
+.v29-cap { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ck2-ink2); }
+.v29-word { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0; }
+.v29-word i, .v29-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+.v29-legend { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px 8px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 8px 12px; list-style: none;
+  border-radius: 999px; background: var(--v29-pill); border: 1px solid var(--v29-pill-edge); box-shadow: var(--v29-pill-shadow); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+.v29-legend li { display: inline-flex; align-items: center; gap: 4px; }
+.v29-line { margin: 8px 0 0; text-align: center; font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums; }
+
+.v29-list { margin: 24px 0 0; padding: 0; list-style: none; }
+.v29-btn { display: grid; grid-template-columns: minmax(0, 1fr) 34% 60px 12px; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none;
+  font: inherit; text-align: left; color: var(--ck2-ink); border-radius: 16px; cursor: pointer; transition: scale 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+.v29-btn:active { scale: 0.975; transition-duration: 0.12s; }
+.v29-btn:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 2px; }
+.v29-btn > svg { color: var(--ck2-ink2); }
+.v29-name { min-width: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 20px; font-weight: 500; }
+.v29-track-bar { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--v29-bar-track); overflow: hidden; }
+.v29-track-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; box-shadow: inset 0 1px 0 var(--v29-shine); transform-origin: left center; }
+.v29-pct { display: flex; flex-direction: column; align-items: flex-end; font-size: 16px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.v29-pct small { font-size: 12px; line-height: 16px; font-weight: 600; }
+
+/* First visit only: the ring draws with the spring, then the rows arrive 40 ms apart. Reduce Motion: none. */
+@keyframes v29-draw { from { stroke-dasharray: 0 var(--v29-c); } }
+@keyframes v29-row { from { opacity: 0; transform: translateY(8px); } }
+@keyframes v29-grow { from { transform: scaleX(0); } }
+.v29-enter .v29-arc, .v29-enter .v29-shine { animation: v29-draw 0.9s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.v29-enter .v29-row { animation: v29-row 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards; animation-delay: calc(420ms + var(--i, 0) * 40ms); }
+.v29-enter .v29-row .v29-track-bar i { animation: v29-grow 0.6s cubic-bezier(0.32, 0.72, 0, 1) backwards; animation-delay: calc(480ms + var(--i, 0) * 40ms); }
+html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .v29-prog *, .v29-subj * { animation: none !important; transition: none !important; } }
+
+.v29-spot { display: flex; gap: 16px; margin: 24px 0 0; padding: 24px; border-radius: 26px; background: var(--v29-spot); border: 1px solid var(--v29-spot-edge); box-shadow: var(--ck2-card-shadow); }
+.v29-av { position: relative; display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--ck2-emerald); color: var(--ck2-on-emerald); font-size: 16px; font-weight: 600; }
+.v29-badge { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ck2-gold-soft); color: var(--ck2-ink); border: 2px solid var(--v29-spot); }
+.v29-spot-text { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.v29-spot blockquote { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.v29-spot figcaption { font-size: 13px; line-height: 16px; color: var(--ck2-ink2); }
+.v29-foot { margin: 16px 0 0; font-size: 13px; line-height: 16px; color: var(--ck2-ink2); text-align: center; }
+
+/* The subject sheet: layered frosted glass (the one glass rule, .v26-glass) with a warm tint. */
+#panel.v29-panel { border-radius: 32px 32px 0 0; }
+#panel.v29-panel::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--v29-sheet-tint); pointer-events: none; border-radius: inherit; }
+.v29-subj { padding: 0 8px 24px; }
+.v29-subj-sum { padding: 8px 0 16px; }
+.v29-subj-big { display: flex; align-items: baseline; gap: 16px; margin: 0; font-size: 44px; line-height: 48px; letter-spacing: -2px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.v29-subj .v29-cap { display: block; margin: 4px 0 8px; }
+.v29-h { margin: 24px 0 8px; font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ck2-ink2); }
+.v29-none { margin: 0; color: var(--ck2-ink2); }
+.v29-topics, .v29-work { margin: 0; padding: 0; list-style: none; }
+.v29-topic { display: grid; grid-template-columns: minmax(0, 1fr) auto 80px; grid-template-areas: "name pct word" "bar bar bar"; align-items: center; gap: 8px 16px; min-height: 48px; padding: 8px 16px; border-radius: 12px; }
+[data-weak-topics] .v29-topic { background: var(--v29-row-weak); }
+.v29-topic + .v29-topic { margin-top: 4px; }
+.v29-topic-name { grid-area: name; font-size: 16px; font-weight: 500; }
+.v29-topic-pct { grid-area: pct; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.v29-topic-word { grid-area: word; }
+.v29-topic .v29-track-bar { grid-area: bar; }
+.v29-item { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid var(--ck2-hair); }
+.v29-item-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.v29-item-main b { font-size: 16px; line-height: 22px; }
+.v29-item-main span { font-size: 13px; line-height: 16px; color: var(--ck2-ink2); }
+.v29-item-score { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
+.v29-item-score b { font-size: 15px; }
+@media (max-width: 379.98px) {
+  .v29-legend { flex-wrap: wrap; }
+  .v29-btn { grid-template-columns: minmax(0, 1fr) 72px 52px 12px; gap: 8px; }
+}
+
+/* Gradebook, report card and attendance health: the number in the band's colour with the word beside it. */
+.v29-mark { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.v29-gw { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.v29-gw i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.gb-list .row .v29-gw { flex: none; width: 72px; margin-left: 4px; }
+.gb-list .row { flex-wrap: nowrap; }
+.gb-list .row .main { min-width: 0; }
+.gb-list .row .gb-in { width: 64px; flex: none; }
+.v22-att-top .v29-gw { margin: 0 12px 0 4px; align-self: center; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -12363,8 +12507,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const mates = S.students.filter((x) => x.classId === k.classId).map((x) => ({ id: x.id, a: avgOf(marksOf(x), (m) => m.term) })).sort((a, c) => c.a - a.a);
     return `<div class="rc"><div class="rc-head"><b>${esc(schoolById(k.schoolId).name)}</b><span>Term 1 progress report · ${yearLabel(schoolYear(todayISO()))}</span></div>
       <div class="rc-who"><div><span>Student</span><b>${esc(k.name)}</b></div><div><span>Class</span><b>${esc(cname(k.classId))}</b></div><div><span>Student ID</span><b>${esc(k.no)}</b></div><div><span>Form teacher</span><b>${esc(getClass(k.classId).teacher)}</b></div></div>
-      <table class="rc-table"><thead><tr><th>Subject</th><th>Mark</th><th>Grade</th><th>Teacher</th></tr></thead><tbody>${subs.map((m) => `<tr><td>${esc(m.sub)}</td><td>${m.term}%</td><td><span class="grade ${gcls(m.term)}">${letter(m.term)}</span></td><td>${esc(m.teacher)}</td></tr>`).join("")}</tbody></table>
-      <div class="rc-sum"><div><span>Average</span><b>${avg}% · ${letter(avg)}</b></div><div><span>Position</span><b>${mates.findIndex((x) => x.id === k.id) + 1} of ${mates.length}</b></div><div><span>Attendance</span><b>${present}%${attLateV10(k) ? ` · ${plural(attLateV10(k), "late")}` : ""}</b></div></div>
+      <table class="rc-table"><thead><tr><th>Subject</th><th>Mark</th><th>Grade</th><th>Teacher</th></tr></thead><tbody>${subs.map((m) => `<tr><td>${esc(m.sub)}</td><td>${v29Mark(m.term)}</td><td><span class="grade ${gcls(m.term)}">${letter(m.term)}</span></td><td>${esc(m.teacher)}</td></tr>`).join("")}</tbody></table>
+      <div class="rc-sum"><div><span>Average</span><b>${v29Mark(avg)} · ${letter(avg)}</b></div><div><span>Position</span><b>${mates.findIndex((x) => x.id === k.id) + 1} of ${mates.length}</b></div><div><span>Attendance</span><b>${v29Mark(present, "attendance")}${attLateV10(k) ? ` · ${plural(attLateV10(k), "late")}` : ""}</b></div></div>
       <div class="rc-comment"><span>Form teacher's comment</span><p>${esc(approvedComment(k) || commentFor(k, 0, "full"))}</p><b>${esc(getClass(k.classId).teacher || "Form teacher")}</b></div>
       <p class="rc-note">Issued through ScholarHelm JA${(S.rcIssued || {})[k.classId] ? ` on ${fmtDate(S.rcIssued[k.classId], true)}` : ""}. Teachers' marks are as entered on ${fmtDate(todayISO(), true)}.</p></div>`;
   }
@@ -22109,6 +22253,173 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // Home: the bus row follows the account's setting.
   const v28Render0 = render;
   render = function () { if (v28Family()) S.v27busHome = v28On(); return v28Render0.apply(this, arguments); };
+  // ======== V29: Checkpoint 5 of the owner's FINAL LOCKED DESIGN prompt (Sunday 27 December 2026) ========
+  // SCREEN 3, Progress, the same design as the real app (app/src/screens/progress/Progress.tsx and
+  // SubjectSheet.tsx), with this preview's demo marks:
+  // - header "Term 1 · Name" on the left and the child's school on the right, over a calm warm backdrop;
+  // - the sculpted Term Momentum Ring: a recessed groove, a warm halo, ONE solid colour from v26Grade
+  //   (the band of the term average shown inside it), never a gradient; the number counts up while the
+  //   ring draws, then the subject rows arrive 40 ms apart (first visit only; Reduce Motion: none);
+  // - the legend pill from the school's cut-offs (Settings › colour cut-offs), then "Up N% this term ·
+  //   N% attendance";
+  // - one rounded bar per subject, bar and number in one solid colour, with the word beside it;
+  // - the Teacher Spotlight: the latest demo teacher note on a subject in the Good band;
+  // - tapping a subject opens a frosted-glass sheet with its topics (weak topics flagged Watch or
+  //   Support, with the word) and every piece of coursework with its grade.
+  // Students reach the same screen from More › Marks. Primary schools keep their own Progress screen.
+  // Demo data only: the topic names below are made up for the preview.
+  const V29_TOPICS = {
+    "English A": ["Comprehension", "Essay writing", "Poetry"], Mathematics: ["Number patterns", "Fractions", "Word problems"],
+    "Information Technology": ["Spreadsheets", "Word processing", "Internet safety"], "Principles of Business": ["Business types", "Marketing", "Production"],
+    "Integrated Science": ["Cells", "Forces", "Mixtures"], "Social Studies": ["Map skills", "Jamaican history", "Government"],
+    Spanish: ["Vocabulary", "Listening", "Speaking"], "Physical Education": ["Fitness", "Athletics", "Team games"],
+  };
+  const V29_KIND = ["Classwork", "Test", "Homework"];
+  const V29_CHEV = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const V29_QUOTE = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M5 18c2.6-1.2 4-3.3 4-6.2V7H4v5h2.6c0 1.6-.8 2.8-2.3 3.6zM15 18c2.6-1.2 4-3.3 4-6.2V7h-5v5h2.6c0 1.6-.8 2.8-2.3 3.6z"/></svg>';
+
+  function v29IsHigh(k) { return !!k && k.schoolId === "dhs" && !(typeof v27IsPrimKid === "function" && v27IsPrimKid(k)); }
+  /** Everything the screen shows, from this preview's demo marks (the real app: public.family_progress). */
+  function v29Data(k) {
+    const subs = marksOf(k).map((m) => {
+      const names = V29_TOPICS[m.sub] || ["Unit 1", "Unit 2", "Unit 3"];
+      const items = m.tests.map((t, i) => ({ title: `${names[i % names.length]} ${V29_KIND[i % 3].toLowerCase()}`, kind: V29_KIND[i % 3], topic: names[i % names.length], percent: t.score, date: addDays(todayISO(), -t.daysAgo) }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const topics = names.map((n) => { const it = items.filter((x) => x.topic === n); return { topic: n, average: Math.round(avgOf(it, (x) => x.percent)), count: it.length }; })
+        .filter((x) => x.count).sort((a, b) => a.average - b.average);
+      return { subject: m.sub, teacher: m.teacher, average: m.term, items, topics };
+    });
+    const avg = subs.length ? Math.round(avgOf(subs, (s) => s.average)) : null;
+    // "Up N% this term": the term average now against the first piece of work this term.
+    const early = marksOf(k).length ? Math.round(avgOf(marksOf(k), (m) => m.tests[0].score)) : null;
+    let att = null; try { att = attPctV10(k); } catch (_) { att = null; }
+    let spot = null;
+    try {
+      const good = new Set(subs.filter((s) => (v26Grade(s.average) || {}).band === "good").map((s) => s.subject));
+      spot = (v27Notes(k) || []).filter((n) => n.subject && good.has(n.subject)).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.m || 0) - (a.m || 0))[0] || null;
+    } catch (_) { spot = null; }
+    return { subs, avg, trend: avg != null && early != null ? avg - early : null, att, spot };
+  }
+  const v29Trend = (d) => d == null ? "" : d > 0 ? `Up ${d}% this term` : d < 0 ? `Down ${-d}% this term` : "Steady this term";
+  function v29Legend() {
+    const c = v26Cut().grade;
+    return `<ul class="v29-legend" data-legend="" aria-label="What the colours mean">${[["good", `Good · ${c.good}%+`], ["watch", `Watch · ${c.watch}–${c.good - 1}%`], ["support", `Support · under ${c.watch}%`]]
+      .map(([b, t]) => `<li><i style="background:var(--ck2-${b})" aria-hidden="true"></i>${t}</li>`).join("")}</ul>`;
+  }
+  const v29Word = (g, cls = "v29-word") => `<span class="${cls}" style="color:${g.ink}"><i style="background:${g.fill}" aria-hidden="true"></i>${g.word}</span>`;
+  function v29Ring(avg, g) {
+    const R = 112, C = 2 * Math.PI * R, p = Math.max(0, Math.min(100, avg));
+    return `<svg class="v29-ring" viewBox="0 0 264 264" aria-hidden="true">
+      <circle cx="132" cy="132" r="${R}" class="v29-groove" stroke-width="19"/>
+      <circle cx="132" cy="132" r="${R}" class="v29-track" stroke-width="15"/>
+      <circle cx="132" cy="132" r="${R}" class="v29-arc" data-v29-arc="" stroke-width="15" style="stroke:${g.fill};--v29-c:${C.toFixed(1)}" stroke-dasharray="${((C * p) / 100).toFixed(1)} ${C.toFixed(1)}"/>
+      <circle cx="132" cy="132" r="${R}" class="v29-shine" stroke-width="2" stroke-dasharray="${((C * p) / 100).toFixed(1)} ${C.toFixed(1)}"/>
+    </svg>`;
+  }
+  function v29Kid() { return S.role === "student" ? findStudent(S.me) || findStudent(S.stu.signedIn) : curKid(); }
+  function v29Progress(k) {
+    const d = v29Data(k), sch = schoolById(k.schoolId) || {}, kids = S.role === "parent" ? myKids() : [];
+    const enter = !reduced && S.v29seen !== `${S.role}:${k.id}`;
+    S.v29seen = `${S.role}:${k.id}`;
+    S.v29enter = enter ? d.avg : null;
+    const g = d.avg == null ? null : v26Grade(d.avg);
+    const line = [v29Trend(d.trend), d.att == null ? "" : `${d.att}% attendance`].filter(Boolean).join(" · ");
+    return `<div class="v29-prog${enter ? " v29-enter" : ""}" data-progress="">
+      <div class="v29-sky" aria-hidden="true"><span class="v29-glow"></span></div>
+      ${S.role === "parent" ? `<span class="demo-pill v29-demo" role="note">Demo data – not real</span>` : ""}
+      <p class="v25-school" hidden></p>
+      <div class="v29-head"><h1 class="v29-title" data-progress-title="">Term 1 · ${esc(k.name)}</h1><p class="v29-school" data-progress-school="">${esc(sch.name || "")}</p></div>
+      ${kids.length > 1 ? `<div class="v27-kidseg v29-kids" role="group" aria-label="Child">${kids.map((x) => `<button type="button" class="chip" data-v27-kid="${x.id}" aria-pressed="${x.id === k.id}">${esc(first(x.name))}</button>`).join("")}</div>` : ""}
+      ${!g ? `<div class="hint">No marks have been released this term yet. When a teacher releases a mark, it shows here.</div>` : `
+      <section class="v29-hero" data-hero="" data-band="${g.band}" data-ring-pct="${d.avg}" aria-label="Term average ${d.avg}%, ${g.word}">
+        <span class="v29-halo" aria-hidden="true"></span><span class="v29-disc" aria-hidden="true"></span>
+        ${v29Ring(d.avg, g)}
+        <span class="v29-face" aria-hidden="true"></span>
+        <span class="v29-centre"><span class="v29-num"><span class="sr-only">${d.avg}%</span><span aria-hidden="true" data-count="">${enter ? 0 : d.avg}</span><small aria-hidden="true">%</small></span>
+          <span class="v29-cap">Term average · ${d.subs.length === 1 ? "1 subject" : `${d.subs.length} subjects`}</span>${v29Word(g)}</span>
+      </section>
+      ${v29Legend()}
+      ${line ? `<p class="v29-line" data-progress-line="">${line}</p>` : ""}
+      <ul class="v29-list" data-subjects="" aria-label="Subjects">${d.subs.map((s, i) => { const sg = v26Grade(s.average); return `<li class="v29-row" style="--i:${i}">
+        <button type="button" class="v29-btn" data-v29-sub="${esc(s.subject)}" data-subject="${esc(s.subject)}" data-band="${sg.band}">
+          <span class="v29-name">${esc(s.subject)}</span><span class="sr-only">: </span>
+          <span class="v29-track-bar" aria-hidden="true"><i style="width:${Math.max(2, Math.min(100, s.average))}%;background:${sg.fill}"></i></span>
+          <span class="v29-pct" style="color:${sg.ink}">${s.average}%<small>${sg.word}</small></span>${V29_CHEV}</button></li>`; }).join("")}</ul>
+      ${d.spot ? `<figure class="v29-spot" data-spotlight=""><span class="v29-av v26-avatar-gold" aria-hidden="true">${esc(v27Initials(d.spot.teacher))}<span class="v29-badge">${V29_QUOTE}</span></span>
+        <span class="v29-spot-text"><blockquote>“${esc(d.spot.text)}”</blockquote><figcaption>${esc(d.spot.teacher)}, ${esc(d.spot.subject)}</figcaption></span></figure>` : ""}
+      <p class="v29-foot">Only marks a teacher has released are shown. Tap a subject for its topics and coursework.</p>`}
+      <div class="tab-space"></div></div>`;
+  }
+  function v29Sheet(k, sub) {
+    const s = v29Data(k).subs.find((x) => x.subject === sub); if (!s) return;
+    const sg = v26Grade(s.average), weak = s.topics.filter((t) => v26Grade(t.average).band !== "good"), rest = s.topics.filter((t) => v26Grade(t.average).band === "good");
+    const topic = (t) => { const tg = v26Grade(t.average); return `<li class="v29-topic" data-topic="${esc(t.topic)}" data-band="${tg.band}"><span class="v29-topic-name">${esc(t.topic)}</span><span class="v29-topic-pct" style="color:${tg.ink}">${t.average}%</span>${v29Word(tg, "v29-word v29-topic-word")}<span class="v29-track-bar" aria-hidden="true"><i style="width:${Math.max(2, t.average)}%;background:${tg.fill}"></i></span></li>`; };
+    openPanel(sub, `<div class="v29-subj" data-subject-sheet="">
+      <div class="v29-subj-sum" data-band="${sg.band}"><p class="v29-subj-big" style="color:${sg.ink}">${s.average}%${v29Word(sg)}</p>
+        <p class="v29-cap">${s.items.length} pieces of work · ${esc(first(k.name))} · ${esc(s.teacher)}</p>
+        <span class="v29-track-bar" aria-hidden="true"><i style="width:${Math.max(2, s.average)}%;background:${sg.fill}"></i></span></div>
+      <h3 class="v29-h">Topics to work on</h3>
+      ${weak.length ? `<ul class="v29-topics" data-weak-topics="">${weak.map(topic).join("")}</ul>` : `<p class="v29-none">Every topic is Good so far.</p>`}
+      ${rest.length ? `<h3 class="v29-h">All topics</h3><ul class="v29-topics" data-good-topics="">${rest.map(topic).join("")}</ul>` : ""}
+      <h3 class="v29-h">Coursework and grades</h3>
+      <ul class="v29-work" data-coursework="">${s.items.map((it) => { const ig = v26Grade(it.percent); return `<li class="v29-item" data-band="${ig.band}"><span class="v29-item-main"><b>${esc(it.title)}</b><span>${esc(it.kind)} · ${esc(it.topic)} · Released ${esc(fmtDate(it.date, true))}</span></span>
+        <span class="v29-item-score"><b style="color:${ig.ink}">${it.percent}% · ${letter(it.percent)}</b>${v29Word(ig)}</span></li>`; }).join("")}</ul>
+      <p class="v29-foot">Only marks a teacher has released are shown.</p></div>`);
+    const p = $("#panel"); if (p) p.classList.add("v29-panel", "v26-glass");
+  }
+
+  // ---------- The Progress tab (parents) and More › Marks (students) ----------
+  const v29Grades0 = views.grades;
+  views.grades = function () { const k = curKid(); return S.role === "parent" && v29IsHigh(k) ? v29Progress(k) : v29Grades0.apply(this, arguments); };
+  const v29My0 = views.mygrades;
+  views.mygrades = function () {
+    const me = v29Kid();
+    if (S.myGbView === "sba" || !v29IsHigh(me)) return v29My0.apply(this, arguments);
+    return `${seg("mygbview", "", [["marks", "Marks"], ["sba", "SBAs"]], "marks", "lg")}${v29Progress(me)}`;
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-v29-sub]"); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    v26Tap();
+    const k = S.role === "student" ? v29Kid() : curKid(); if (k) v29Sheet(k, b.dataset.v29Sub);
+  }, true);
+
+  // ---------- The grading colours elsewhere: gradebook, report card, attendance health ----------
+  // A mark or rate always shows its number with the band's word beside the colour (v26Grade).
+  function v29Mark(pct, kind = "grade") { const g = v26Grade(pct, kind); return g ? `<span class="v29-mark" data-band="${g.band}"><b style="color:${g.ink}">${pct}%</b>${v29Word(g)}</span>` : `${pct}%`; }
+  function v29PaintNum(el, kind) {
+    const p = parseFloat(String(el.value != null && el.tagName === "INPUT" ? el.value : el.textContent).replace(/[^\d.]/g, "")); const g = isFinite(p) ? v26Grade(p, kind) : null;
+    const at = (el.tagName === "INPUT" && el.parentElement && el.parentElement.querySelector("[data-gb-grade]")) || el; // a gradebook row: after the letter
+    let w = at.nextElementSibling && at.nextElementSibling.classList.contains("v29-gw") ? at.nextElementSibling : null;
+    if (!g) { if (w) w.remove(); return; }
+    if (el.tagName !== "INPUT") el.style.color = g.ink;
+    const html = `<i style="background:${g.fill}" aria-hidden="true"></i>${g.word}`;
+    if (!w) { at.insertAdjacentHTML("afterend", `<span class="v29-gw" data-band="${g.band}" style="color:${g.ink}">${html}</span>`); return; }
+    w.dataset.band = g.band; w.style.color = g.ink; w.innerHTML = html;
+  }
+  function v29Paint() {
+    document.querySelectorAll("#view .gb-in").forEach((el) => v29PaintNum(el, "grade"));
+    document.querySelectorAll("#view .gb-avg > b").forEach((el) => v29PaintNum(el, "grade"));
+    document.querySelectorAll("#view .v22-att-top > b").forEach((el) => v29PaintNum(el, "attendance"));
+  }
+  document.addEventListener("input", (e) => { if (e.target && e.target.classList && e.target.classList.contains("gb-in")) v29PaintNum(e.target, "grade"); }, true);
+
+  // ---------- After each draw: the page class, the count-up ----------
+  const v29Render0 = render;
+  render = function () {
+    v29Render0();
+    v29Paint();
+    const on = !!$("#view .v29-prog");
+    document.body.classList.toggle("v29-onprog", on && S.role === "parent");
+    const n = $("#view .v29-prog [data-count]"), target = S.v29enter;
+    S.v29enter = null;
+    if (n && target != null && !reduced) {
+      const t0 = performance.now(), dur = 900;
+      const step = (now) => { const x = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - x, 3); n.textContent = String(Math.round(target * e)); if (x < 1 && n.isConnected) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+  };
+  window.__v29 = { data: (id) => v29Data(findStudent(id) || curKid()) };
   // ======== V18 (owner, 16 Dec): the map looks like a modern phone map ========
   // Helpers for the patches in scripts/demo-map18-patches.py. The map is still our own
   // drawing of Jamaica from the bundled data (no map pictures, no keys, nothing from the

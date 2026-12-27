@@ -11,6 +11,7 @@ import { useRpc } from '../../lib/useRpc';
 import { AbsenceNotesReview } from './AbsenceNotes';
 import { displayName, exceptionsFrom, MARK_LABEL, pupilsOfClass, type Mark, type Pupil } from './data';
 import { t } from '../../lib/i18n';
+import { registrationColour } from '../../lib/gradeColour';
 
 interface ClassRow { id: string; name: string; register: { taken_at: string } | null }
 
@@ -160,11 +161,13 @@ export function TakeRegister() {
                       {choices.map((c) => (
                         <button key={c} type="button" role="radio" aria-checked={m === c}
                           onClick={() => setMarks({ ...marks, [p.id]: c })}
-                          className={`min-h-11 min-w-20 rounded-chip border px-3 font-semibold ${
-                            m === c
-                              ? c === 'present' ? 'border-helm bg-helm text-white' : c === 'absent' ? 'border-danger bg-danger text-white' : 'border-warn bg-warn text-white'
-                              : 'border-transparent bg-transparent text-ink'
+                          // Checkpoint 5: Present green, Late orange, Absent red, from the one shared function, with the word.
+                          data-band={m === c ? registrationColour(c).band : undefined}
+                          style={m === c ? { borderColor: registrationColour(c).colour, color: registrationColour(c).ink } : undefined}
+                          className={`inline-flex min-h-11 min-w-20 items-center justify-center gap-1.5 rounded-chip border-2 px-3 font-semibold ${
+                            m === c ? 'bg-white' : 'border-transparent bg-transparent text-ink'
                           }`}>
+                          {m === c && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: registrationColour(c).colour }} />}
                           {MARK_LABEL[c]}
                         </button>
                       ))}

@@ -6,6 +6,7 @@ import { ChevronLeft, Download, FileText, Printer, Send, Save } from 'lucide-rea
 import { Alert, Badge, Button, Card, EmptyState, Loadable, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lib/i18n';
+import { GradeValue } from '../../design/bold';
 import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
@@ -107,7 +108,7 @@ export function ReportCard({ r, student }: { r: ReportData; student: string }) {
                     <span className="block font-semibold">{s.subject}</span>
                     {s.comment && <span className="block text-caption text-ink-600">{s.comment}</span>}
                   </td>
-                  <td className="py-2 text-right">{s.percent === null ? '' : `${s.percent}%`}</td>
+                  <td className="py-2 text-right">{s.percent === null ? '' : <GradeValue pct={s.percent}>{`${s.percent}%`}</GradeValue>}</td>
                   <td className="py-2 text-right font-semibold">{s.grade ?? ''}</td>
                 </tr>
               ))}

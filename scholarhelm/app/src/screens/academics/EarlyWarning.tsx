@@ -10,6 +10,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { useRpc } from '../../lib/useRpc';
 import { formatPercent } from '../../lib/format';
 import { t } from '../../lib/i18n';
+import { GradeValue } from '../../design/bold';
 
 export interface WarningStudent {
   student_id: string; name: string; class: string;
@@ -51,7 +52,7 @@ export default function EarlyWarning() {
                     cells: {
                       name: s.name, class: s.class,
                       att: s.attendance_percent == null ? '' : s.attendance_percent < d.threshold
-                        ? <Badge kind="absent">{formatPercent(s.attendance_percent)}</Badge> : formatPercent(s.attendance_percent),
+                        ? <GradeValue pct={s.attendance_percent} kind="attendance">{formatPercent(s.attendance_percent)}</GradeValue> : formatPercent(s.attendance_percent),
                       down: s.subjects_down >= 2 ? <Badge kind="warning">{s.subjects_down}</Badge> : String(s.subjects_down),
                       why: <ul className="space-y-0.5 py-1 text-meta text-ink-600">{s.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>,
                     },
@@ -66,7 +67,7 @@ export default function EarlyWarning() {
                       <span className="text-meta text-ink-600">{s.class}</span>
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {s.attendance_percent != null && s.attendance_percent < d.threshold && <Badge kind="absent">{t('sEarlyWarning.attendance')} {formatPercent(s.attendance_percent)}</Badge>}
+                      {s.attendance_percent != null && s.attendance_percent < d.threshold && <GradeValue pct={s.attendance_percent} kind="attendance">{`${t('sEarlyWarning.attendance')} ${formatPercent(s.attendance_percent)}`}</GradeValue>}
                       {s.subjects_down >= 2 && <Badge kind="warning">{t('sEarlyWarning.downIn')} {s.subjects_down} {t('sEarlyWarning.subjects')}</Badge>}
                     </div>
                     <ul className="space-y-0.5 text-meta text-ink-600">

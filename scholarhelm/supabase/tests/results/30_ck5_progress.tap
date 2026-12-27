@@ -24,19 +24,13 @@ ok 17 - progress: one subject
 ok 18 - progress: the subject's name
 ok 19 - progress: the subject average
 ok 20 - progress: no cut-offs saved = the owner's 75 and 55 (the legend is built from these)
-not ok 21 - progress: no work from the second half of the term = no trend (nothing invented)
-# Failed test 21: "progress: no work from the second half of the term = no trend (nothing invented)"
-#         have: null
-#         want: NULL
+ok 21 - progress: no work from the second half of the term = no trend (nothing invented)
 ok 22 - progress: attendance this term (absent on the only register day)
 
 ok 23 - progress › not released: an unreleased mark does not change the average
 ok 24 - progress: and it is not listed
 ok 25 - progress: not even its title or topic
-not ok 26 - progress: nor its comment
-# Failed test 26: "progress: nor its comment"
-#         have: null
-#         want: NULL
+ok 26 - progress: nor its comment
 
 ok 27 - progress › released: the average now counts it ((80 + 20) / 2)
 ok 28 - progress: both pieces of work are listed
@@ -45,10 +39,7 @@ ok 30 - progress: each piece has its whole-number percentage
 ok 31 - progress › trend: the term average now (50) minus the average from the first half of the term (80)
 ok 32 - progress › topics: the weakest topic comes first, with its average
 ok 33 - progress: work with no topic is grouped on its own ("Other work")
-not ok 34 - progress › spotlight: a comment on a mark under Good is not a spotlight
-# Failed test 34: "progress › spotlight: a comment on a mark under Good is not a spotlight"
-#         have: null
-#         want: NULL
+ok 34 - progress › spotlight: a comment on a mark under Good is not a spotlight
 
 ok 35 - progress › spotlight: the latest comment on a Good mark
 ok 36 - progress: with its subject
@@ -59,10 +50,7 @@ ok 38 - progress › attendance: this term only, late counts as present, excused
 ok 39 - progress › cut-offs: the admin changes them
 
 ok 40 - progress: the new cut-offs come back with the numbers
-not ok 41 - progress: 80% is no longer Good at this school, so it is not a spotlight
-# Failed test 41: "progress: 80% is no longer Good at this school, so it is not a spotlight"
-#         have: null
-#         want: NULL
+ok 41 - progress: 80% is no longer Good at this school, so it is not a spotlight
 
 ok 42 - progress › term: last term's work is not counted
 
@@ -82,4 +70,3 @@ ok 51 - topic: the school's admin can
 ok 52 - topic › stored: the table refuses a topic with spaces around it
 ok 53 - progress › logged: each read is in the audit log
 1..53
-# Looks like you failed 4 tests of 53

@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, greeting, relativeTime, todayJm } from '../../lib/format';
 import { t, tn } from '../../lib/i18n';
+import { registrationColour } from '../../lib/gradeColour';
 import { useRpc } from '../../lib/useRpc';
 import type { WarningStudent } from '../academics/EarlyWarning';
 import { WarningList } from './WarningList';
@@ -36,13 +37,15 @@ interface AdminToday {
   last_broadcast: { id: string; title: string; sent_at: string } | null;
 }
 
-function Tile({ label, value, tone, to }: { label: string; value: string; tone?: 'danger' | 'warn' | 'good'; to: string }) {
+function Tile({ label, value, tone, reg, to }: { label: string; value: string; tone?: 'warn' | 'good'; reg?: 'absent' | 'late'; to: string }) {
   // V17: the tile takes the attendance wash; a number with no status takes the area's deeper shade.
-  const colour = tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'sh-area-num';
+  // Checkpoint 5: Absent and Late counts take the registration colours from the one shared function.
+  const r = reg ? registrationColour(reg) : null;
+  const colour = r ? '' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'sh-area-num';
   return (
     <Link to={to} data-area="attendance" className="sh-chunky sh-area-card flex min-h-[88px] flex-col justify-between px-3.5 py-3 text-ink no-underline hover:no-underline">
       <span className="text-caption text-ink-600">{label}</span>
-      <span className={`sh-display text-large tabular-nums ${colour}`}>{value}</span>
+      <span className={`sh-display text-large tabular-nums ${colour}`} style={r ? { color: r.ink } : undefined} data-band={r?.band}>{value}</span>
     </Link>
   );
 }
@@ -108,8 +111,8 @@ export function AdminHome({ school }: { school: string | null }) {
 
               <Section title={t('admin.attendanceToday')}>
                 <div className="grid grid-cols-3 gap-3">
-                  <Tile to="/attendance" label={t('admin.absent')} value={String(d.absent)} tone={d.absent ? 'danger' : undefined} />
-                  <Tile to="/attendance" label={t('admin.late')} value={String(d.late)} tone={d.late ? 'warn' : undefined} />
+                  <Tile to="/attendance" label={t('admin.absent')} value={String(d.absent)} reg={d.absent ? 'absent' : undefined} />
+                  <Tile to="/attendance" label={t('admin.late')} value={String(d.late)} reg={d.late ? 'late' : undefined} />
                   <Tile to="/register" label={t('admin.registersTaken')} value={`${d.registers_taken}/${d.classes}`} tone={d.registers_taken < d.classes ? 'warn' : 'good'} />
                 </div>
               </Section>

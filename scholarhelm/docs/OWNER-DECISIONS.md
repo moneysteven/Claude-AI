@@ -326,6 +326,24 @@ The owner said "start", then sent the four reference images with "Go ahead with 
 | 198 | Realtime | Supabase Realtime is switched on only for `bus_positions`, so row security still applies to every change sent. If Realtime cannot connect the app checks every 10 seconds instead | Claude, 27 Dec 2026 | Owner |
 | 199 | R5 needs a tracker | The rule that a bus route needs a responsible adult on board (R5) now needs a working tracker on that bus instead of a named driver | Claude, 27 Dec 2026 | Owner |
 
+## S. The Progress screen and grading everywhere, Checkpoint 5 (Sunday 27 December 2026)
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 200 | Term average | The average of the subject averages; a subject average is the average percentage of the child's released marks in that subject this term (the same way the term report works out a subject mark) | Claude, 27 Dec 2026 | Owner |
+| 201 | "Up N% this term" | The term average now, minus the average of the work released in the first half of the term. Shown only when both halves have released work; otherwise the line leaves it out. The preview, which has no first-half data, compares with the first test of the term | Claude, 27 Dec 2026 | Owner |
+| 202 | Attendance on Progress | This term's days marked Present or Late, out of the days marked (excused days left out), as on the Attendance page. Left out when no register has been taken this term | Claude, 27 Dec 2026 | Owner |
+| 203 | Which term | The term today is in, else the latest term that has started (between terms that is the term just finished). New coursework defaults to the same term (it used to pick the last term in the list, which could be a future term) | Claude, 27 Dec 2026 | Owner |
+| 204 | Teacher Spotlight | The newest teacher comment this term on a released mark in the Good band ("positive" is not recorded anywhere, so a comment on a Good mark stands in for it). No such comment: no card | Claude, 27 Dec 2026 | Owner |
+| 205 | Topics | Coursework has an optional topic (up to 80 characters) that the teacher types when creating it. Work without a topic is grouped as "Other work". Weak topics are those in the Watch or Support band at the school's cut-offs | Claude, 27 Dec 2026 | Owner |
+| 206 | Demo coursework with topics | Classes 7A and 9A at the demo high school got three demo pieces of work per subject, each with a topic and "(DEMO)" in the title, released 35 to 75 days ago, so Progress has topics and a trend to show. Clearly fake | Claude, 27 Dec 2026 | Owner |
+| 207 | Whose cut-offs | Each child's Progress uses that child's own school's cut-offs, so two children at two schools can show different bands for the same percentage | Claude, 27 Dec 2026 | Owner |
+| 208 | Where Progress lives | Parents: the Progress tab (it replaced the old Marks page at /marks). Students: More, then Marks (their dock is unchanged). Primary schools keep their own Progress page | Claude, 27 Dec 2026 | Owner |
+| 209 | The word beside the colour | The ring, every subject, topic and piece of work, the teacher's mark entry, the report card, attendance and the early warning list show the number and the word (Good, Watch, Support) beside the colour. Register choices show Present, Late, Absent in green, orange and red | Claude, 27 Dec 2026 | Owner |
+| 210 | Early warning list | Still lists pupils under the 90% attendance line, but the attendance figure now takes its colour and word from the school's attendance cut-offs (so a pupil at 85% can be listed and still read "Good" at the standard cut-offs). The list's own reason stays in words | Claude, 27 Dec 2026 | Owner |
+| 211 | Subject sheet | One frosted glass sheet (the app's one glass rule, decision 188) with two heights you can drag between; dragging it well down closes it; Back and Escape close it too | Claude, 27 Dec 2026 | Owner |
+| 212 | Hero size on Progress | 44 px for the term average (the top of the addendum's Hero range); the reference picture's number is larger, but 44 px keeps the 4-size scale | Claude, 27 Dec 2026 | Owner |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.
