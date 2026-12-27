@@ -134,7 +134,11 @@ Long work → the Thinking Brain (§17, `js/thinking.js`) with plain words, over
   it. If the end of your screen is not the end of `root` (a composer or a pinned bar after your content), put
   `<div data-powered-slot></div>` where the line belongs and it goes there instead (Conroy: above the composer;
   Welcome: above Back / Continue while they are pinned, after them otherwise). Every lock gets one from `js/lock.js`.
-  Never on documents, PDFs, e-books, emails or shared cards. Checks: `node tools/qa.js --r2=footer`.
+  It is one small 12 px line (the owner, 27 December 2026: "a little smaller"): about 24 px above it and 8 px below, about
+  50 px of the page in all (its 44 px tap height is hidden padding). If your slot puts something tappable closer than
+  13 px above or below the line, move that hidden padding to the free side (Conroy, Welcome's pinned bar and the locks
+  do: `css/views/conroy.css`, `css/views/welcome.css`, `css/components.css`), so all 44 px reach the link; keyboard focus
+  rings the name only. Never on documents, PDFs, e-books, emails or shared cards. Checks: `node tools/qa.js --r2=footer`.
 
 ---
 

@@ -642,7 +642,7 @@ function mountStarter(root, ctx) {
       <div class="hm-setup__text">
         <p class="eyebrow eyebrow--neural">Let’s begin</p>
         <h2 class="display display--h3" id="su-h">Tell me about <span class="gold">you.</span></h2>
-        <p class="muted">Have a business, want to start one, or don’t know yet? Three questions, and I’ll make a plan with you.</p>
+        <p class="muted">Have a business, an idea, or don’t know yet? Three questions, and I’ll make a plan with you.</p>
         <a class="btn btn--gold btn--lg" href="#welcome?add=1">${icon('sparkle')}<span>Set up my business</span></a>
       </div>
     </section>`;

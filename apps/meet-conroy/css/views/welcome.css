@@ -399,9 +399,16 @@ body.day .v-welcome .wl-pw{background:var(--char-2)}
 
 /* ---------------------------------------------------------------- "Powered by" (js/powered.js, the owner, 26 December 2026)
    the end of every panel: just above Back / Continue while they are pinned (the line scrolls up from under them and rests
-   above them at the end), after them where they sit in the flow; js/views/welcome.js moves the slot */
-.v-welcome .wl__powered .powered{margin-top:28px;padding-bottom:4px}
-.v-welcome .wl__foot+.wl__powered .powered{margin-top:clamp(28px,4vh,44px);padding-bottom:calc(20px + var(--safe-b))}
+   above them at the end), after them where they sit in the flow; js/views/welcome.js moves the slot. One small line
+   (27 December 2026): about 24 px above it, a little room below. Above the pinned Back / Continue (6 px over them) the
+   44 px link's hidden tap padding goes above the line (22 px, inside the 24 px or more above it) and only 4 px below, so
+   it stays 2 px clear of the pinned bar (review P1: with 13 px below, 9 to 10 px of it lay under the bar, which took
+   those taps; 2 px, because the pinned bar's edge is snapped to whole pixels); after them, in the flow, it is 13 px each
+   side as everywhere (20 px or more above, 16 px below) */
+.v-welcome .wl__powered .powered{margin-top:clamp(24px,6vw,28px);padding-bottom:6px}
+.v-welcome .wl__powered .powered__link{padding:22px 4px 4px;margin:-22px -4px -4px}
+.v-welcome .wl__foot+.wl__powered .powered{margin-top:clamp(20px,3vh,28px);padding-bottom:calc(16px + var(--safe-b))}
+.v-welcome .wl__foot+.wl__powered .powered__link{padding:13px 4px;margin:-13px -4px}
 
 /* ---------------------------------------------------------------- the main action, in thumb reach */
 .v-welcome .wl__foot{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;margin:0 calc(var(--pad) * -1);padding:18px var(--pad) calc(16px + var(--safe-b));

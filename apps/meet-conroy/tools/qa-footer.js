@@ -4,11 +4,22 @@
 // own: node tools/qa-footer.js (it runs node tools/qa.js --r2=footer and exits with its code). CommonJS.
 //
 // Every screen is checked scrolled to its very end, at 360, 390, 768 (the tablet layout, where Welcome's Back / Continue
-// sit in the page) and 1440, in Night and in Day:
+// sit in the page) and 1440, in Night and in Day.
+// The look (the owner, 27 December 2026: "a little smaller, something average to the standard powered by on another app"),
+// checked on every screen, Welcome panel and lock below: ONE quiet line, "Powered by" and the name both 12 px, "Powered
+// by" 400 and the name 600, no capitals styling (text-transform none) and no tracking (letter-spacing normal; 0 where
+// css/base.css untracks Arabic and Hindi), the name not underlined at rest; no hairline, diamond or arrow (no
+// .powered__rule / .powered__gem / .powered__go, no svg or img, no ::before / ::after drawing); the link still 44 px tall
+// for the thumb while the line shows one 18 px row of text (at most LINE_MAX px of ink) and the whole block (its top
+// margin + its box) stays within BLOCK_MAX px (was 73 to 89 px with the hairline and the tall link).
 //   F1  every route of the router (js/app.js ROUTES, the 20 of them) plus Run my business's board and week check (they
 //       re-render the screen in place): exactly one line on the screen; on screen at the end of the scroll; never under
-//       the bottom menu or the floating mic, nothing on top of it (document.elementFromPoint at the centre of the link,
-//       of the "Powered by" words and of the hairline lands inside the line); nothing spills sideways; the link is
+//       the bottom menu or the floating mic, nothing on top of it (document.elementFromPoint at the centre of the link
+//       and of the "Powered by" words lands inside the line); all 44 px of the link's tap height take the tap
+//       (document.elementFromPoint down three columns of the link, a quarter, half and three quarters across, every px
+//       from its top to its bottom, lands on the link: review P1, 27 December 2026, where the hidden tap padding lay under
+//       the newest message in Conroy and under Welcome's pinned Back / Continue, whose boxes won those taps; the box
+//       itself, getBoundingClientRect, was 44 px all along); nothing spills sideways; the link is
 //       https://stevenscalesolutions.com, target _blank, rel noopener noreferrer, 44 px tall; the name is exactly
 //       StevenScaleSolutions.com, translate="no", left to right, on one line, and only the name is translate="no" (the
 //       words are not); the line is no landmark (never a <footer>); the words and the name pass WCAG AA (4.5:1)
@@ -24,17 +35,24 @@
 //       end up in the language (review P1, 27 December 2026)
 //   F4  every language (English and the 19): the name never translated, "Powered by" in the language (the dictionary's
 //       words, around the name where the language puts it), "(opens a new tab)" read out in the language, nothing spills
-//       sideways at 360; Arabic and Hindi words are not letter-spaced (joined scripts); Arabic mirrors (the words on the
-//       right, the arrow turned) and keeps the name left to right;
+//       sideways at 360, one line in every language; Arabic and Hindi words are not letter-spaced (joined scripts); Arabic
+//       mirrors (the words on the right of the name) and keeps the name left to right;
 //       a language change on Welcome (which stays mounted) says the line again in the new language; a first screen whose
 //       dictionary takes 1.8 s (longer than the router's 1.2 s wait: #home and #welcome in Spanish) says it once it is in
-//   F5  the link opens the site in a new tab with no way back to the app (window.opener is null, no referrer); a screen
+//   F5  the name is underlined only on hover and keyboard focus; keyboard focus draws the 2 px ring round the name, not round
+//       the invisible 44 px tap box (review P2), in Night and Day, on Home and in Conroy, where the ring stays clear of
+//       the newest message above it and, in Day, is drawn in the name's own colour;
+//       the link opens the site in a new tab with no way back to the app (window.opener is null, no referrer); a screen
 //       that re-renders itself keeps exactly one line at its end; moving between screens leaves exactly one; on Conroy
 //       (390 × 812, 900 and 1000, a running business), a question card never opens with its top under the bar because of
 //       the line between the conversation and the composer (round 5 B; review P2): it opens at its top, or at the end of
 //       the page with the line in view
 //   F6  screens only: js/powered.js is imported by the shell (js/app.js, js/lock.js) and nothing else, so no document,
 //       PDF, e-book, email or shared card can carry it; the 19 translations keep {site}, hold no emoji and no word for AI
+//   F7  the start choice's new name (the owner, 27 December 2026: "I have a business idea"): on Welcome's "Where are you
+//       right now?" the second choice (path "start", same sub line) says "I have a business idea" in English and the
+//       dictionary's words in Spanish, "I want to start a business" is gone from the panel, and it still leads to the
+//       same questions; all 19 dictionaries have the new name and none keeps the old one
 const fs = require('fs'), path = require('path');
 
 if (require.main === module) {
@@ -53,6 +71,10 @@ const PIN = '246813', EMAIL = 'qa-owner@example.com', PW = 'river lantern 4 quie
 const AI_WORDS = /\bAI\b|\bA\.I\.|\bKI\b|\bIA\b|\bИИ\b|人工智能|人工知能|인공지능|\bYZ\b|akili bandia|trí tuệ nhân tạo|कृत्रिम बुद्धि|الذكاء الاصطناعي/;
 const EMOJI = /\p{Extended_Pictographic}/u;
 const label = (w, theme) => `@${w} ${theme === 'day' ? 'Day' : 'Night'}`;
+// the small line's limits, set from the measurements of 27 December 2026 (390: Home 49.4 px, Conroy 59 px, the PIN lock
+// 30 px; Welcome at most 58.4 px on phones and 62 px at 768; the tallest anywhere 63 px, Conroy from 768, whose 37 px below
+// keeps the words clear of the composer's fade): one 18 px row of text, the block (top margin + box) at most 64 px
+const LINE_MAX = 20, BLOCK_MAX = 64;
 
 module.exports = async function footerQA({ browser, base, url, check, problem, newContext, bizContext, watch, viewReady }) {
   const { pinRecord } = require('./fixtures.js');
@@ -102,12 +124,23 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     end(); await new Promise(r => setTimeout(r, 500)); end();
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const R = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, b: r.bottom, r: r.right }; };
-    const a = f.querySelector('a.powered__link'), site = f.querySelector('.powered__site'), by = [...f.querySelectorAll('.powered__by')], rule = f.querySelector('.powered__gem');
+    const a = f.querySelector('a.powered__link'), site = f.querySelector('.powered__site'), by = [...f.querySelectorAll('.powered__by')];
     const fr = R(f), ar = R(a);
+    // the look: sizes, weights, case, tracking; nothing drawn but the words (no hairline, diamond, arrow or pseudo-element)
+    const st = e => { const c = getComputedStyle(e); return { size: c.fontSize, weight: c.fontWeight, tt: c.textTransform, ls: c.letterSpacing, deco: c.textDecorationLine }; };
+    const drawn = [...f.querySelectorAll('.powered__rule,.powered__gem,.powered__go,svg,img')].length
+      + [f, ...f.querySelectorAll('*')].filter(e => ['::before', '::after'].some(ps => { const c = getComputedStyle(e, ps).content; return c && c !== 'none' && c !== 'normal'; })).length;
+    const ink = [...by, site].map(R).filter(x => x.h);
+    const inkH = ink.length ? Math.max(...ink.map(x => x.b)) - Math.min(...ink.map(x => x.y)) : 0;
     const name = e => e ? (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : '') || e.tagName : 'nothing';
     const pts = [['link', ar.x + ar.w / 2, ar.y + ar.h / 2], ...by.map((b, i) => { const r = R(b); return [`words ${i + 1}`, r.x + r.w / 2, r.y + r.h / 2]; })];
-    if (rule) { const r = R(rule); pts.push(['hairline', r.x + r.w / 2, r.y + r.h / 2]); }
     const cover = pts.map(([k, x, y]) => { const e = document.elementFromPoint(x, y); return e && f.contains(e) ? '' : `${k}: ${name(e)}`; }).filter(Boolean);
+    // all 44 px of the tap height: every px down three columns of the link must land on the link (review P1)
+    const tap = { of: 0, hit: 0, mid: 0, miss: {} };
+    for (const k of [0.25, 0.5, 0.75]) for (let y = ar.y + 0.5; y < ar.b; y += 1) {
+      const e = document.elementFromPoint(ar.x + ar.w * k, y); tap.of++;
+      if (e && a.contains(e)) { tap.hit++; if (k === 0.5) tap.mid++; } else { const w = name(e); tap.miss[w] = (tap.miss[w] || 0) + 1; }
+    }
     const box = sel => { const e = document.querySelector(sel); return e && vis(e) && getComputedStyle(e).display !== 'none' ? R(e) : null; };
     const tab = box('#tabbar'), fab = box('#fab-mic');
     const foot = document.querySelector('.wl__foot'); const pinned = foot && vis(foot) && getComputedStyle(foot).position === 'sticky' ? R(foot) : null;
@@ -115,7 +148,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     const rel = (a.getAttribute('rel') || '').split(/\s+/);
     return {
       n: shown.length, total: all.length, top: Math.round(fr.y), bottom: Math.round(fr.b), ih: innerHeight,
-      inView: fr.y >= -0.5 && fr.b <= innerHeight + 0.5 && fr.h > 20, cover,
+      inView: fr.y >= -0.5 && fr.b <= innerHeight + 0.5 && fr.h >= 12, cover, tap,
       underTab: meets(fr, tab), underFab: meets(ar, fab) || by.some(b => meets(R(b), fab)), underFoot: pinned ? fr.b > pinned.y + 0.5 : false,
       sw: document.documentElement.scrollWidth, iw: innerWidth, lockSpill: lock ? lock.scrollWidth - lock.clientWidth : 0, fitsX: fr.x >= -0.5 && fr.r <= innerWidth + 0.5,
       href: a.getAttribute('href'), target: a.getAttribute('target'), rel: rel.includes('noopener') && rel.includes('noreferrer'), linkH: Math.round(ar.h),
@@ -124,8 +157,9 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
       by: by.map(b => b.textContent.trim()), sr: a.querySelector('.sr-only')?.textContent.trim() || '',
       colours: { by: by.map(b => getComputedStyle(b).color), site: getComputedStyle(site).color },
       byX: by.map(b => R(b).x), linkX: ar.x, dir: document.documentElement.dir || 'ltr', lang: document.documentElement.lang,
-      mirror: getComputedStyle(f.querySelector('.powered__go')).scale,
       track: by.map(b => parseFloat(getComputedStyle(b).letterSpacing) || 0),
+      look: { by: by.map(st), site: st(site), link: st(a), drawn, inkH: Math.round(inkH * 10) / 10, block: Math.round((parseFloat(getComputedStyle(f).marginTop) + fr.h) * 10) / 10,
+        touched: a.matches(':hover,:focus-visible') },
     };
   }, inLock);
 
@@ -135,7 +169,13 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
       s.textContent = '[data-qa-f] .powered__line,[data-qa-f] .powered__line *{color:transparent!important;text-decoration:none!important;text-shadow:none!important}[data-qa-f] svg{visibility:hidden!important}';
       document.head.append(s); });
     await page.waitForTimeout(60);
-    const parse = c => { const m = c.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+    // rgb(…) / rgba(…) in 0–255, or color(srgb r g b / a) in 0–1 (what a color-mix() computes to: the Day colours)
+    const parse = c => {
+      const m = (c.match(/-?[\d.]+(?:e-?\d+)?/g) || []).map(Number);
+      if (/^color\(\s*srgb\b/.test(c)) return { r: m[0] * 255, g: m[1] * 255, b: m[2] * 255, a: c.includes('/') ? m[3] : 1 };
+      if (!/^rgba?\(/.test(c) || m.length < 3) throw new Error(`a colour the contrast check cannot read: ${c}`);
+      return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 };
+    };
     const out = [];
     try {
       const targets = [...colours.by.map((c, i) => ({ sel: '[data-qa-f] .powered__by', i, c, k: 'Powered by' })), { sel: '[data-qa-f] .powered__site', i: 0, c: colours.site, k: SITE }];
@@ -173,12 +213,24 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     if (p.sw > p.iw || p.lockSpill > 0 || !p.fitsX) f.push(`spills sideways (${p.sw} > ${p.iw}${p.lockSpill > 0 ? `, lock +${p.lockSpill}` : ''})`);
     if (p.href !== HREF || p.target !== '_blank' || !p.rel) f.push(`link: ${p.href} target=${p.target} rel ok=${p.rel}`);
     if (p.linkH < 44) f.push(`link ${p.linkH} px tall`);
+    if (!p.tap || p.tap.hit < p.tap.of) f.push(p.tap ? `the tap height: ${p.tap.of - p.tap.hit} of ${p.tap.of} points miss the link (${p.tap.mid} of ${p.tap.of / 3} px down its middle reach it; ${Object.entries(p.tap.miss).map(([w, n]) => `${n} under ${w}`).join(', ')})` : 'the tap height was not measured');
     if (p.site !== SITE || p.siteTr !== 'no' || p.siteDir !== 'ltr') f.push(`name: "${p.site}" translate=${p.siteTr} dir=${p.siteDir}`);
     if (p.siteLines !== 1) f.push(`the name breaks over ${p.siteLines} lines`);
     if (p.wordsTr) f.push('the words are translate="no" (only the name is)');
     if (p.tag === 'FOOTER' || p.role === 'contentinfo') f.push(`the line is a landmark (<${p.tag.toLowerCase()}${p.role ? ` role="${p.role}"` : ''}>)`);
+    // the small line (27 December 2026)
+    const L = p.look, flat = x => x.tt === 'none' && (x.ls === 'normal' || parseFloat(x.ls) === 0);
+    if (!L) { f.push('no look measured'); return f; }
+    if (L.by.some(x => x.size !== '12px') || L.site.size !== '12px' || L.link.size !== '12px') f.push(`text ${[...L.by.map(x => x.size), L.site.size].join(' / ')} (12px wanted for both parts)`);
+    if (L.by.some(x => x.weight !== '400') || L.site.weight !== '600') f.push(`weights ${[...L.by.map(x => x.weight), L.site.weight].join(' / ')} (400 for the words, 600 for the name)`);
+    if (![...L.by, L.site, L.link].every(flat)) f.push(`capitals styling or tracking: ${[...L.by, L.site].map(x => `${x.tt} ${x.ls}`).join(', ')}`);
+    if (!L.touched && L.site.deco !== 'none') f.push(`the name is underlined at rest (${L.site.deco})`);
+    if (L.drawn) f.push(`${L.drawn} drawn piece(s) besides the words (hairline, diamond, arrow, icon or pseudo-element)`);
+    if (L.inkH > LINE_MAX) f.push(`the text takes ${L.inkH} px (one ${LINE_MAX} px line at most)`);
+    if (L.block > BLOCK_MAX) f.push(`the block takes ${L.block} px (top margin + box; ${BLOCK_MAX} px at most)`);
     return f;
   };
+  const tallest = list => Math.max(...list.map(r => r.p?.look?.block || r.block || 0));
   const lowContrast = cs => cs.filter(c => !(c.ratio >= 4.5)).map(c => `${c.k} ${c.ratio.toFixed(2)}:1`);
 
   /* ---------- F1 · every route, 360 / 390 / 1440, Night and Day */
@@ -200,7 +252,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
       const mine = res.filter(r => r.w === w && r.theme === theme), at = `${where} ${label(w, theme)}`;
       const bad = mine.filter(r => r.f.length).map(r => `#${r.route}: ${r.f.join('; ')}`);
       check(!bad.length, at, bad.length ? `${bad.length} of ${mine.length}: ${bad.slice(0, 5).join(' | ')}`
-        : `all ${mine.length} screens: one line at the very end, on screen and uncovered${w < 1024 ? ' (above the bottom menu and the mic)' : ''}, nothing sideways, the link to ${HREF} in a new tab (noopener noreferrer), "${SITE}" untranslated on one line`);
+        : `all ${mine.length} screens: one line at the very end, on screen and uncovered${w < 1024 ? ' (above the bottom menu and the mic)' : ''}, nothing sideways, the link to ${HREF} in a new tab (noopener noreferrer), "${SITE}" untranslated on one line; the small look: 12 px both parts (400 / 600), no capitals or tracking, no hairline, diamond or arrow, a 44 px tap height that takes the tap from top to bottom (${Math.min(...mine.map(r => r.p.tap.mid))} of 44 px down its middle, the lowest), one ${Math.max(...mine.map(r => r.p.look.inkH))} px row of text, the block at most ${tallest(mine)} px (limit ${BLOCK_MAX})`);
       const low = mine.filter(r => r.low.length).map(r => `#${r.route}: ${r.low.join(', ')}`);
       check(!low.length, at, low.length ? `below AA: ${low.slice(0, 5).join(' | ')}` : `contrast AA on every screen (the lowest ${Math.min(...mine.map(r => r.worst || 99)).toFixed(2)}:1, measured on the pixels behind the text)`);
       const noisy = mine.filter(r => r.caught.length).map(r => `#${r.route}: ${[...new Set(r.caught)].join(' | ')}`);
@@ -228,6 +280,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
       const seen = [];
       const at = async name => {
         const ok = await shown(page, name); await page.waitForTimeout(450);
+        await page.mouse.move(1, 1);                                     // not resting on the link (hover underlines it)
         if (!ok) { seen.push({ name, f: [`the "${name}" panel did not show`], low: [] }); return false; }
         const p = await probe(page);
         const slot = await page.evaluate(() => { const s = document.querySelector('[data-powered-slot]'), foot = document.querySelector('.wl__foot');
@@ -236,7 +289,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
         if (!slot.inSlot) f.push('not in Welcome\'s place for it');
         else if (slot.pinned ? !slot.before : !slot.after) f.push(slot.pinned ? 'Back / Continue are pinned but the line is not just above them' : 'Back / Continue sit in the flow but the line is not after them');
         const cs = p.n === 1 ? await contrast(page, p.colours) : [];
-        seen.push({ name, f, low: lowContrast(cs), pinned: slot.pinned, worst: cs.length ? Math.min(...cs.map(c => c.ratio)) : 0 });
+        seen.push({ name, f, low: lowContrast(cs), pinned: slot.pinned, worst: cs.length ? Math.min(...cs.map(c => c.ratio)) : 0, block: p.look?.block || 0 });
         return true;
       };
       try {
@@ -278,7 +331,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
       const bad = panels.filter(s => s.f.length).map(s => `${s.kind} ${s.name}: ${s.f.join('; ')}`);
       const pinnedOnes = panels.filter(s => s.pinned).map(s => s.name);
       check(!bad.length && panels.length >= 16, at, bad.length ? `${bad.length} of ${panels.length} panels: ${bad.slice(0, 5).join(' | ')}`
-        : `all ${panels.length} panels (${[...new Set(panels.map(s => s.name))].join(', ')}): one line at the end, uncovered, ${pinnedOnes.length ? `just above the pinned Back / Continue (${[...new Set(pinnedOnes)].join(', ')})` : 'after Back / Continue in the flow'}, the link and the name as they should be`);
+        : `all ${panels.length} panels (${[...new Set(panels.map(s => s.name))].join(', ')}): one line at the end, uncovered, ${pinnedOnes.length ? `just above the pinned Back / Continue (${[...new Set(pinnedOnes)].join(', ')})` : 'after Back / Continue in the flow'}, the link and the name as they should be; the small look (12 px, no capitals, no hairline, diamond or arrow, a 44 px tap height that takes the tap from top to bottom), the block at most ${tallest(panels)} px`);
       const low = panels.filter(s => s.low.length).map(s => `${s.kind} ${s.name}: ${s.low.join(', ')}`);
       check(!low.length, at, low.length ? `below AA: ${low.slice(0, 5).join(' | ')}` : `contrast AA on every panel (the lowest ${Math.min(...panels.map(s => s.worst || 99)).toFixed(2)}:1)`);
       const noisy = mine.filter(r => r.caught.length).map(r => `${r.kind}: ${[...new Set(r.caught)].join(' | ')}`);
@@ -331,7 +384,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
         const after = await page.evaluate(() => !!document.activeElement?.closest('#lock') && !document.activeElement.matches('.powered__link'));
         if (!reached) f.push('Tab never reaches the link');
         if (escaped || !after) f.push('Tab leaves the lock');
-        return { w, theme, kind, lang, f, by: p.by, low: lowContrast(cs), worst: cs.length ? Math.min(...cs.map(c => c.ratio)) : 0, caught: drain() };
+        return { w, theme, kind, lang, f, by: p.by, low: lowContrast(cs), worst: cs.length ? Math.min(...cs.map(c => c.ratio)) : 0, block: p.look?.block || 0, caught: drain() };
       } catch (e) { return { w, theme, kind, lang, f: [e.message.split('\n')[0]], low: [], caught: drain() }; } finally { await ctx.close(); }
     };
     const jobs = [];
@@ -340,7 +393,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     for (const w of WIDTHS) for (const theme of THEMES) {
       const mine = res.filter(r => r.w === w && r.theme === theme), at = `${where} ${label(w, theme)}`;
       const bad = mine.filter(r => r.f.length).map(r => `${r.kind}: ${r.f.join('; ')}`);
-      check(!bad.length, at, bad.length ? bad.join(' | ') : 'the PIN lock and the password lock: one line at the foot of the lock (none from the app behind it), on screen at the end, uncovered, nothing sideways, Tab reaches the link and stays in the lock');
+      check(!bad.length, at, bad.length ? bad.join(' | ') : `the PIN lock and the password lock: one line at the foot of the lock (none from the app behind it), on screen at the end, uncovered, all 44 px of the link take the tap, nothing sideways, Tab reaches the link and stays in the lock; the small look, the block at most ${tallest(mine)} px`);
       const low = mine.filter(r => r.low.length).map(r => `${r.kind}: ${r.low.join(', ')}`);
       check(!low.length, at, low.length ? `below AA: ${low.join(' | ')}` : `contrast AA on both locks (the lowest ${Math.min(...mine.map(r => r.worst || 99)).toFixed(2)}:1)`);
       const noisy = mine.filter(r => r.caught.length).map(r => `${r.kind}: ${[...new Set(r.caught)].join(' | ')}`);
@@ -375,7 +428,6 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
           if (lang === 'ar') {
             if (p.dir !== 'rtl') f.push('the page is not right to left');
             if (!(p.byX[0] > p.linkX)) f.push('the words are not on the right of the name');
-            if (!/^-1\s/.test(p.mirror || '')) f.push(`the arrow is not turned (${p.mirror})`);
           }
         }
         return { lang, f, by: p.by, caught: drain() };
@@ -383,7 +435,7 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     }), 4);
     const bad = res.filter(r => r.f.length).map(r => `${r.lang}: ${r.f.join('; ')}`);
     check(!bad.length, where, bad.length ? `${bad.length} of ${res.length}: ${bad.slice(0, 6).join(' | ')}`
-      : `all ${res.length} languages: "${SITE}" exactly as written, "Powered by" in the language (${res.filter(r => ['es', 'zh', 'hi', 'ar'].includes(r.lang)).map(r => `${r.lang} "${r.by.join(' … ')}"`).join(', ')}), read out "(opens a new tab)" in the language, nothing sideways at 360; Arabic and Hindi words not letter-spaced; Arabic mirrors and keeps the name left to right`);
+      : `all ${res.length} languages: "${SITE}" exactly as written, "Powered by" in the language (${res.filter(r => ['es', 'zh', 'hi', 'ar'].includes(r.lang)).map(r => `${r.lang} "${r.by.join(' … ')}"`).join(', ')}), read out "(opens a new tab)" in the language, nothing sideways at 360, one small line (12 px, no capitals or tracking) in every language; Arabic and Hindi words not letter-spaced; Arabic mirrors and keeps the name left to right`);
     const noisy = res.filter(r => r.caught.length).map(r => `${r.lang}: ${[...new Set(r.caught)].join(' | ')}`);
     check(!noisy.length, where, noisy.length ? `console / network: ${noisy.slice(0, 3).join(' || ')}` : 'console clean in every language');
 
@@ -436,6 +488,33 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     }
   }
 
+  /**
+   * The line's keyboard focus (review P2, 27 December 2026): kb focuses the link from the keyboard (Shift+Tab, Tab, so
+   * :focus-visible holds) and reads the ring: none on the link (its box is the invisible 44 px tap box), a 2 px ring round
+   * the name, how tall the ring is, its colour and the name's, and where its top edge sits against what is above the line.
+   */
+  const ring = async (page, kb = false) => {
+    if (kb) { await page.focus('[data-qa-f] .powered__link'); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await page.waitForTimeout(250); }
+    const r = await page.evaluate(() => {
+      const f = document.querySelector('[data-qa-f]'), a = f.querySelector('.powered__link'), site = a.querySelector('.powered__site');
+      const c = getComputedStyle(a), s = getComputedStyle(site), b = site.getBoundingClientRect();
+      const w = s.outlineStyle !== 'none' ? parseFloat(s.outlineWidth) : 0, off = parseFloat(s.outlineOffset) || 0;
+      // what sits above the line: the newest message in Conroy (the slot's previous sibling, the thread), else the line's
+      const above = (f.parentElement.matches('[data-powered-slot]') ? f.parentElement : f).previousElementSibling;
+      const last = above?.matches('.cx-thread') ? above.lastElementChild : above;
+      return { focused: document.activeElement === a, visible: a.matches(':focus-visible'), line: s.textDecorationLine,
+        linkRing: c.outlineStyle !== 'none' ? parseFloat(c.outlineWidth) : 0, ring: w, ringH: Math.round(b.height + 2 * (off + w)),
+        ringTop: b.top - off - w, aboveBottom: last ? last.getBoundingClientRect().bottom : null, colour: s.outlineColor, name: s.color,
+        focus: getComputedStyle(document.body).getPropertyValue('--focus').trim() };
+    });
+    if (kb) await page.evaluate(() => document.activeElement?.blur());
+    return r;
+  };
+  const ringOk = k => k.focused && k.visible && !k.linkRing && k.ring >= 2 && k.ringH <= 28 && (k.aboveBottom == null || k.ringTop >= k.aboveBottom);
+  const ringSays = k => ringOk(k)
+    ? `a ${k.ring} px focus ring round the name only (${k.ringH} px tall, none round the 44 px tap box)${k.aboveBottom != null ? `, its top ${(k.ringTop - k.aboveBottom).toFixed(1)} px clear of what is above the line` : ''}`
+    : `the focus ring wrong: focused ${k.focused}, :focus-visible ${k.visible}, on the link ${k.linkRing} px, round the name ${k.ring} px, ${k.ringH} px tall, its top at ${k.ringTop?.toFixed(1)} with what is above ending at ${k.aboveBottom?.toFixed(1)}`;
+
   /* ---------- F5 · the link, re-rendered screens, moving between screens */
   {
     const where = 'footer · behaviour';
@@ -445,6 +524,12 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
       await ctx.route(/^https:\/\/stevenscalesolutions\.com\//, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Steven Scale Solutions</title><p>stand-in</p>' }));
       await page.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home'); await settle(page);
       await probe(page);
+      // the name is underlined only on hover and keyboard focus; keyboard focus draws the focus ring round the name (ring())
+      await page.mouse.move(1, 1); const rest = await ring(page);
+      await page.hover('[data-qa-f] .powered__link'); await page.waitForTimeout(250); const hover = await ring(page);
+      await page.mouse.move(1, 1); const kb = await ring(page, true);
+      check(rest.line === 'none' && hover.line === 'underline' && kb.line === 'underline' && !rest.ring && ringOk(kb), where,
+        `the name: no underline at rest (${rest.line}), underlined on hover (${hover.line}) and on keyboard focus (${kb.line}), with ${ringSays(kb)}`);
       const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.click('[data-qa-f] .powered__link')]);
       await pop.waitForLoadState('domcontentloaded').catch(() => {});
       const popInfo = await pop.evaluate(() => ({ opener: window.opener === null, ref: document.referrer })).catch(e => ({ err: e.message }));
@@ -471,6 +556,29 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
       check(counts.every(n => n === 1), where, `the bottom menu through Library, Tools, Home and Create: ${counts.join(', ')} line(s) on each screen once it has settled`);
       const caught = drain(); check(!caught.length, where, caught.length ? `console: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     } catch (e) { problem(where, e.message.split('\n')[0]); } finally { await ctx.close(); }
+  }
+
+  /* ---------- F5 · the focus ring in Conroy, Night and Day (review P2, 27 December 2026) */
+  {
+    const where = 'footer · the focus ring';
+    console.log(`\n# ${where} (Conroy at 390, Night and Day: the ring round the name, clear of the newest message)`);
+    for (const theme of THEMES) {
+      const { ctx, page, drain } = await open(390, { theme });
+      try {
+        await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await settle(page);
+        const p = await probe(page); await page.mouse.move(1, 1);
+        const kb = await ring(page, true);
+        const f = p.n === 1 ? [] : [`${p.n} lines`];
+        if (!ringOk(kb)) f.push(ringSays(kb));
+        if (kb.line !== 'underline') f.push(`the name not underlined on keyboard focus (${kb.line})`);
+        // Night: the app's focus colour; Day: the name's own colour (the Day focus colour is 2.99:1 on the darkest ground)
+        const want = theme === 'day' ? kb.name : kb.focus;
+        const same = (x, y) => { const n = v => (v || '').replace(/\s+/g, '').toLowerCase(); return n(x) === n(y) || (y.startsWith('#') && (() => { const h = y.slice(1); const rgb = `rgb(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)})`; return n(x) === rgb; })()); };
+        if (!same(kb.colour, want)) f.push(`the ring is ${kb.colour}, not ${theme === 'day' ? 'the name\'s colour' : 'the focus colour'} ${want}`);
+        check(!f.length, `${where} ${label(390, theme)}`, f.length ? `#conroy: ${f.join('; ')}` : `#conroy: ${ringSays(kb)}, drawn in ${theme === 'day' ? `the name's own colour (${kb.colour})` : `the focus colour (${kb.colour})`}; the name underlined`);
+        const caught = drain(); check(!caught.length, `${where} ${label(390, theme)}`, caught.length ? `console: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      } catch (e) { problem(`${where} ${label(390, theme)}`, e.message.split('\n')[0]); drain(); } finally { await ctx.close(); }
+    }
   }
 
   /* ---------- F5 · Conroy's question cards and the line above the composer (round 5 B; review P2) */
@@ -524,5 +632,46 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     check(/'js\/powered\.js'/.test(sw), where, 'sw.js caches js/powered.js (the app opens offline with it)');
     const bad = Object.entries(dicts).filter(([, d]) => { const v = d['Powered by {site}'] || ''; return !v.includes('{site}') || v.split('{site}').length !== 2 || EMOJI.test(v) || AI_WORDS.test(v) || /stevenscale/i.test(v); }).map(([c]) => c);
     check(!bad.length, where, bad.length ? `"Powered by {site}" is wrong in ${bad.join(', ')}` : '"Powered by {site}" in all 19 dictionaries: {site} once, no emoji, no word for AI, the name left to the app');
+  }
+
+  /* ---------- F7 · the start choice's new name (the owner, 27 December 2026: "I have a business idea") */
+  {
+    const where = 'start choice · "I have a business idea"';
+    console.log(`\n# ${where} (Welcome's "Where are you right now?" at 390, English and Spanish)`);
+    const NEW = 'I have a business idea', OLD = 'I want to start a business', SUB = 'Share your idea and I’ll map the first steps.';
+    for (const lang of ['en', 'es']) {
+      const { ctx, page, drain } = await open(390, { first: true, lang: lang === 'en' ? '' : lang });
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome'); await settle(page);
+        await page.click('.wl__next');
+        await page.waitForSelector('.wl__panel[data-panel="where"]:not([hidden])', { timeout: 8000 }); await page.waitForTimeout(600);
+        const seen = await page.evaluate(() => {
+          const panel = document.querySelector('.wl__panel[data-panel="where"]');
+          const paths = [...panel.querySelectorAll('.wl-path')].map(b => b.dataset.path);
+          const start = panel.querySelector('.wl-path[data-path="start"]');
+          return { paths, title: start?.querySelector('.wl-path__title')?.textContent.trim(), sub: start?.querySelector('.wl-path__sub')?.textContent.trim(), text: panel.textContent.replace(/\s+/g, ' ') };
+        });
+        const want = lang === 'en' ? NEW : dicts[lang][NEW], wantSub = lang === 'en' ? SUB : dicts[lang][SUB];
+        const f = [];
+        if (seen.paths.join() !== 'have,start,explore,crm') f.push(`the choices are ${seen.paths.join(', ')}`);
+        if (seen.title !== want) f.push(`the second choice says "${seen.title}", not "${want}"`);
+        if (seen.sub !== wantSub) f.push(`its sub line says "${seen.sub}", not "${wantSub}"`);
+        if (seen.text.includes(OLD)) f.push(`"${OLD}" is still on the panel`);
+        // the path itself is unchanged: the same questions ("What kind of business do you want to start?")
+        await page.click('.wl-path[data-path="start"]');
+        await page.waitForSelector('.wl__panel[data-panel="tell"]:not([hidden])', { timeout: 8000 });
+        const q = await page.evaluate(() => document.querySelector('label[for="wl-does"]')?.textContent.replace(/\s+/g, ' ').trim() || '');
+        const wantQ = lang === 'en' ? 'What kind of business do you want to start?' : dicts[lang]['What kind of business do you want to start?'];
+        if (!q.includes(wantQ)) f.push(`the next question says "${q}", not "${wantQ}"`);
+        check(!f.length, `${where} ${lang}`, f.length ? f.join('; ') : `${lang === 'en' ? 'English' : 'Spanish'}: the second choice says "${seen.title}" (sub line "${seen.sub}"), "${OLD}" is gone from the panel, and it still asks "${q}"`);
+        const caught = drain(); check(!caught.length, `${where} ${lang}`, caught.length ? `console: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      } catch (e) { problem(`${where} ${lang}`, e.message.split('\n')[0]); drain(); } finally { await ctx.close(); }
+    }
+    const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'strings.en.json'), 'utf8'));
+    const missing = Object.entries(dicts).filter(([, d]) => !(d[NEW] || '').trim()).map(([c]) => c);
+    const stale = Object.entries(dicts).filter(([, d]) => OLD in d).map(([c]) => c);
+    check(en.includes(NEW) && !en.includes(OLD) && !missing.length && !stale.length, where, !missing.length && !stale.length && en.includes(NEW) && !en.includes(OLD)
+      ? `content/strings.en.json has "${NEW}" and no "${OLD}"; all 19 dictionaries say it (${['es', 'de', 'ru', 'jam', 'fil'].map(c => `${c} "${dicts[c][NEW]}"`).join(', ')}) and none keeps the old name`
+      : `strings.en.json new ${en.includes(NEW)} old ${en.includes(OLD)}; missing in ${missing.join(', ') || 'none'}; the old name still in ${stale.join(', ') || 'none'}`);
   }
 };

@@ -10,6 +10,9 @@
 //                                  above the composer). stop() lets go when the view unmounts.
 //   poweredEl()         → the line itself (js/lock.js puts one under every lock: the PIN, the password, Face ID)
 //
+// The look (the owner, 27 December 2026: "a little smaller, something average to the standard powered by on another app,
+// nothing to front up on the app too much"): one quiet centred line the size of any app's "Powered by", 12 px, the words
+// muted, the name a little bolder in gold; no hairline, no diamond, no arrow (css/components.css).
 // The words: "Powered by {site}" from the dictionaries (t(), so every language can put the name where it belongs:
 // "{site} द्वारा संचालित", "由 {site} 提供支持"), the name written StevenScaleSolutions.com and never translated
 // (translate="no" on the name only, left to right inside Arabic, never broken across lines). The line is built in the
@@ -23,7 +26,6 @@
 // Screens only: never on anything a business sends its customers (invoices, PDFs, e-books, emails, shared cards).
 import { t, ready } from './i18n.js';
 import { esc } from './ui.js';
-import { icon } from './icons.js';
 
 export const SITE = 'StevenScaleSolutions.com';
 export const SITE_URL = 'https://stevenscalesolutions.com';
@@ -39,9 +41,7 @@ function paint(el) {
   const [pre, post] = at < 0 ? [tpl, ''] : [tpl.slice(0, at), tpl.slice(at + 6)];
   const words = s => (s.trim() ? `<span class="powered__by">${esc(s.trim())}</span>` : '');
   el.querySelector('.powered__line').innerHTML = `${words(pre)}<a class="powered__link" href="${SITE_URL}" target="_blank" rel="noopener noreferrer">`
-    + `<bdi class="powered__site" translate="no" dir="ltr">${SITE}</bdi>${icon('arrow-up-right', { size: 14, stroke: 2.4, cls: 'powered__go' })}`
-    + `<span class="sr-only">${esc(sr)}</span></a>${words(post)}`;
-  el.querySelector('.powered__go')?.setAttribute('data-mirror', '');
+    + `<bdi class="powered__site" translate="no" dir="ltr">${SITE}</bdi><span class="sr-only">${esc(sr)}</span></a>${words(post)}`;
 }
 
 /**
@@ -52,7 +52,7 @@ export function poweredEl() {
   const el = document.createElement('div');
   el.className = 'powered';
   el.dataset.powered = '';
-  el.innerHTML = '<span class="powered__rule" aria-hidden="true"><span class="powered__gem"></span></span><p class="powered__line"></p>';
+  el.innerHTML = '<p class="powered__line"></p>';
   paint(el);
   // the saved language's dictionary may still be on its way (the lock is built at start-up; a first screen waits for it
   // only 1.2 s), and its arrival fires no 'mc:lang': say the line again once it is in (nothing changes in English)

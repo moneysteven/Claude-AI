@@ -498,33 +498,44 @@ html.no-tabbar .fab-mic{bottom:calc(22px + var(--safe-b))}
 
 /* ---------------- "Powered by StevenScaleSolutions.com" (js/powered.js; the owner, 26 December 2026; docs/CHANGES-2026-12-27.md):
    the end of every screen, in the normal flow (inside the view, so the view's bottom room keeps it above the tab bar, the
-   floating mic and any pinned bottom bar), quiet and small: a gold hairline with a tiny diamond, "POWERED BY" muted, the
-   name in gold. Text colours are the theme's AA pairs (--muted, --gold-text) on the ground; in Day one step deeper
-   (--gold-deep, a darker muted), because the line often sits in the soft shadow of the card above it, where the ground is
-   a little darker (tools/qa-footer.js measures AA on the pixels behind the text). The name never breaks. */
-.powered{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:clamp(36px,6vw,56px);text-align:center}
-.powered__rule{display:flex;align-items:center;gap:10px;width:min(200px,56%)}
-.powered__rule::before,.powered__rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold-line))}
-.powered__rule::after{background:linear-gradient(90deg,var(--gold-line),transparent)}
-.powered__gem{flex:none;width:5px;height:5px;transform:rotate(45deg);background:var(--metal);box-shadow:0 0 10px rgba(226,184,94,.4)}
-body.day .powered__gem{box-shadow:none}
-.powered__line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .6em;max-width:100%;margin:0}
-.powered__by{font:800 .8125rem/1.35 var(--font-body);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
-.powered__link{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding-inline:8px;margin-inline:-8px;border-radius:12px;
-  color:var(--gold-text);font:800 .9375rem/1.2 var(--font-body);letter-spacing:.01em;white-space:nowrap;transition:color var(--fast) var(--ease)}
+   floating mic and any pinned bottom bar). The owner, 27 December 2026: "a little smaller, something average to the
+   standard powered by on another app, nothing to front up on the app too much": ONE quiet centred line, the size of any
+   app's "Powered by": 12 px for both parts, line-height 1.5, sentence case, no tracking (in every script); "Powered by"
+   400 in the muted text colour, the name 600 in gold (Night --gold-text, Day --gold-deep), underlined only on hover and
+   keyboard focus (a 2 px focus ring round the name, below). No hairline, no diamond, no arrow. About 24 px above it (20 to
+   28 px), 8 px below. The link keeps the app's 44 px tap height without showing it: 26 px of padding round the 18 px line,
+   given back by negative margins, so the line takes 18 px of room. The padding goes where the line has room: 13 px above
+   and below here; in Conroy's slot (8 px under the newest message) 4 px above and 22 px below, on Welcome above the
+   pinned Back / Continue (6 px over them) 22 px above and 4 px below, under a lock card (12 px) 10 px above and 16 px
+   below, so all 44 px of it reach the link and none lies under a neighbour (review P1; tools/qa-footer.js taps down the
+   link with document.elementFromPoint). Day goes deeper (the name --gold-deep mixed 30% towards
+   the text colour, the words the muted mixed 25%) because the line, now closer to the content, sits in the soft shadow of
+   a card or a gold button above it on some screens (Auto Post's "New post", Account's About band: the ground behind the
+   line is as dark as rgb(194,189,180) there; --gold-deep alone measured 3.67:1, the words' old 15% mix 4.31:1).
+   tools/qa-footer.js measures AA on the pixels behind the text. The name never breaks. */
+.powered{display:block;margin-top:clamp(20px,6vw,28px);padding-bottom:8px;text-align:center}
+.view>.powered{margin-top:clamp(20px,6vw,28px)}   /* over a view's own spacing between its sections (Home's .v-home>*+*) */
+.powered__line{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:.32em;max-width:100%;margin:0;
+  font:400 .75rem/1.5 var(--font-body);letter-spacing:normal;text-transform:none}
+.powered__by{font:inherit;letter-spacing:normal;text-transform:none;color:var(--muted)}
+.powered__link{display:inline-block;box-sizing:border-box;min-height:44px;padding:13px 4px;margin:-13px -4px;border-radius:10px;
+  font:600 .75rem/1.5 var(--font-body);letter-spacing:normal;text-transform:none;color:var(--gold-text);white-space:nowrap;transition:color var(--fast) var(--ease)}
 .powered__site{unicode-bidi:isolate}
-.powered__go{flex:none;opacity:.85;transition:transform var(--fast) var(--ease)}
 .powered__link:hover{color:var(--gold-hi)}
-body.day .powered__by{color:color-mix(in srgb,var(--muted) 85%,var(--text))}
-body.day .powered__link{color:var(--gold-deep)}
+.powered__link:is(:hover,:focus-visible) .powered__site{text-decoration:underline 1px;text-underline-offset:3px}
+/* keyboard focus: the ring goes round the name, not round the invisible 44 px tap box (a 54 px tall box round a 12 px
+   line, its top cut off under the newest message in Conroy; review P2). 2 px, the focus colour; in Day the name's own
+   colour, because the Day focus colour (#8A5F2E) is 2.99:1 on the darkest ground the line sits on (rgb(194,189,180),
+   Auto Post at 360) and the name's colour is 5.08:1 there */
+.powered__link:focus-visible{outline:none}
+.powered__link:focus-visible .powered__site{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+body.day .powered__by{color:color-mix(in srgb,var(--muted) 75%,var(--text))}
+body.day .powered__link{color:color-mix(in srgb,var(--gold-deep) 70%,var(--text))}
 body.day .powered__link:hover{color:var(--text)}
-.powered__link:hover .powered__site{text-decoration:underline 1px;text-underline-offset:4px;text-decoration-color:var(--gold-line)}
-.powered__link:hover .powered__go{transform:translate(2px,-2px)}
-:is(:lang(zh),:lang(ja),:lang(ko)) .powered__by{letter-spacing:.08em}
+body.day .powered__link:focus-visible .powered__site{outline-color:currentColor}
 /* joined scripts (Arabic, Devanagari): css/base.css untracks the words, as everywhere outside translate="no" (only the
-   name is translate="no") */
-[dir="rtl"] .powered__link:hover .powered__go{transform:translate(-2px,-2px)}
-@media (prefers-reduced-motion:reduce){.powered__link,.powered__go{transition:none}}
+   name is translate="no"); nothing here tracks them in any language */
+@media (prefers-reduced-motion:reduce){.powered__link{transition:none}}
 
 /* ================================================================ BOTTOM SHEET / DIALOG */
 .sheet-layer{position:fixed;inset:0;z-index:var(--z-sheet);display:flex;align-items:flex-end;justify-content:center}
@@ -901,10 +912,14 @@ html.is-locked :is(#app,#tabbar,#fab-mic){visibility:hidden}   /* the app behind
 .lock{position:fixed;inset:0;z-index:var(--z-lock);display:grid;place-items:center;overflow-y:auto;isolation:isolate;
   padding:calc(28px + var(--safe-t)) 24px calc(28px + var(--safe-b));background:var(--ink);color:var(--text);animation:lockIn .3s var(--ease) both}
 .lock .ambient{position:absolute;inset:0;height:100%}
-/* "Powered by" (js/powered.js) at the foot of every lock: the card stays centred in the room above it; on a short screen
-   the line follows the card and the lock scrolls to it */
+/* "Powered by" (js/powered.js) at the foot of every lock, about 12 px under the card: the card stays centred in the room
+   above it; on a short screen the line follows the card and the lock scrolls to it. The link's hidden tap padding sits
+   10 px above the line (2 px clear of the card when a short screen brings it close) and 16 px below it (into the lock's
+   own room below: 18 px on the PIN lock, 28 px on the password lock), so none of it reaches the card (review P1: with
+   13 px above it reached 1 px into the card, and the line, positioned and later, would have taken that tap) */
 .lock{grid-template-rows:1fr auto}
-.lock>.powered{position:relative;margin:20px -12px 0}
+.lock>.powered{position:relative;margin:12px -12px 0;padding-bottom:0}
+.lock>.powered .powered__link{padding:10px 4px 16px;margin:-10px -4px -16px}
 .lock__stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;width:min(420px,100%);text-align:center}
 .lock__title{margin-top:8px}
 .lock__biz{font-weight:700;color:var(--muted)}

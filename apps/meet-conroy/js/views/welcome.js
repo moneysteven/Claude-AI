@@ -6,7 +6,8 @@
 // The story ("Skip" lands on the sample salon; it shows until Conroy reads the business back, never next to the PIN):
 //   1 · hello   HI, I'M / CONROY. + the lede + "Make it yours": Language · Country (js/country.js, side by side, same look)
 //               · Background (the colour circle, live on the app)
-//   2 · where   "Where are you right now?": I have a business · I want to start one · I don't know what I want yet
+//   2 · where   "Where are you right now?": I have a business · I have a business idea (path "start"; the owner, 27 December
+//               2026: was "I want to start a business") · I don't know what I want yet
 //               · I only want the CRM ("Run your team, customers and accounts in one place.")
 //       tell    the questions for that choice. The describing box has NO length limit: a large box that grows as they
 //               type, "Say as much as you like. There's no limit…". Nothing under it counts, measures or fills up while
@@ -697,7 +698,7 @@ export function mount(root, ctx) {
                 <span class="wl-path__go" aria-hidden="true">${icon('arrow-right', { size: 20 })}</span></button></li>
               <li><button class="wl-path" type="button" data-path="start" aria-pressed="false">
                 <span class="wl-path__ic">${ROCKET}</span>
-                <span class="wl-path__text"><span class="wl-path__title">I want to start a business</span><span class="wl-path__sub">Share your idea and I’ll map the first steps.</span></span>
+                <span class="wl-path__text"><span class="wl-path__title">I have a business idea</span><span class="wl-path__sub">Share your idea and I’ll map the first steps.</span></span>
                 <span class="wl-path__go" aria-hidden="true">${icon('arrow-right', { size: 20 })}</span></button></li>
               <li><button class="wl-path" type="button" data-path="explore" aria-pressed="false">
                 <span class="wl-path__ic">${COMPASS}</span>

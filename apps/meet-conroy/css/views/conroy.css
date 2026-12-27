@@ -93,12 +93,16 @@ body.day .v-conroy .cx-menu-btn[aria-expanded="true"]{color:var(--gold-text)}
 /* ================================================================ THREAD */
 .v-conroy .cx-thread{flex:1;list-style:none;margin:0;padding:6px 0 30px;display:flex;flex-direction:column;gap:22px}
 /* "Powered by" (js/powered.js, the owner, 26 December 2026): the end of the conversation, just above the composer, kept
-   compact so a phone loses as little of the chat as it can (about 85 px in all, was 109). The thread's own room for the
-   dock's fade (30 px on phones, 34 px from 768) moves under the line: the line's padding plus the 13 px of the 44 px link
-   below its letters keep the words just clear of that fade */
-.v-conroy .cx-thread:has(+ .cx-powered .powered){padding-bottom:4px}
-.v-conroy .cx-powered .powered{margin-top:12px;padding-bottom:20px}
-@media (min-width:768px){.v-conroy .cx-powered .powered{padding-bottom:24px}}
+   compact so a phone loses as little of the chat as it can. 27 December 2026 (the owner: "a little smaller"): 8 px under
+   the newest message, then the one 18 px line: from the thread's end to the composer 59 px on a phone, 63 px from 768
+   (was 89 and 93). The thread's own room for the dock's fade (30 px on phones, 34 px from 768) moves under the line: its
+   padding below (33 px, 37 px from 768) keeps the words just clear of that fade. The 44 px link's hidden tap padding goes
+   to that free side: 4 px above the line (inside the 8 px, so none of it lies under the newest message or its chips) and
+   22 px below it (into the fade, which takes no taps); review P1: with 13 px above, 5 px of it lay under the last card */
+.v-conroy .cx-thread:has(+ .cx-powered .powered){padding-bottom:0}
+.v-conroy .cx-powered .powered{margin-top:8px;padding-bottom:33px}
+.v-conroy .cx-powered .powered__link{padding:4px 4px 22px;margin:-4px -4px -22px}
+@media (min-width:768px){.v-conroy .cx-powered .powered{padding-bottom:37px}}
 .v-conroy .cx-day{display:flex;align-items:center;gap:14px;margin:4px 0 -6px;color:var(--muted);
   font:800 var(--eyebrow)/1.2 var(--font-body);letter-spacing:.26em;text-transform:uppercase;text-align:center}
 .v-conroy .cx-day::before,.v-conroy .cx-day::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong))}
