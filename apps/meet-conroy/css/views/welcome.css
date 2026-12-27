@@ -339,6 +339,48 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 .v-welcome .wl-unlock .switch[aria-disabled="true"]{cursor:default}
 .v-welcome .wl-unlock .switch[aria-disabled="true"] .switch__track{opacity:.5}
 
+/* ---------------------------------------------------------------- 3 · how did you hear about us? (docs/CHANGES-2026-12-26.md)
+   One radio group: each row is a <label> with the real radio laid over the whole row (invisible, so a tap anywhere on the
+   row picks it and the arrow keys move through the list), a small tinted icon tile, the words, and a round mark at the end.
+   The app's accent (gold), never the colours of the services. Rows stay one line wide enough at 320 px. */
+.v-welcome .wl-heard{min-width:0;margin:2px 0 0;padding:0;border:0}
+.v-welcome .wl-heard__list{display:grid;gap:8px}
+.v-welcome .wl-heard__o{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px 8px 8px;padding-inline:8px 14px;border-radius:18px;
+  border:1px solid var(--line-strong);background:var(--sheen),var(--char);box-shadow:inset 0 1px 0 var(--hi);color:var(--text);cursor:pointer;
+  transition:border-color var(--fast),background-color var(--fast),transform var(--fast) var(--ease),box-shadow var(--med)}
+.v-welcome .wl-heard__o:hover{border-color:var(--gold-line)}
+.v-welcome .wl-heard__o:active{transform:scale(.985)}
+.v-welcome .wl-heard__in{position:absolute;inset:0;z-index:1;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer;border-radius:inherit}
+.v-welcome .wl-heard__ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--gold-soft);color:var(--gold-text);box-shadow:inset 0 0 0 1px var(--gold-line)}
+.v-welcome .wl-heard__ic svg{width:20px;height:20px}
+.v-welcome .wl-heard__t{flex:1;min-width:0;font:700 1rem/1.3 var(--font-body);overflow-wrap:break-word;text-wrap:pretty}
+.v-welcome .wl-heard__dot{position:relative;flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);transition:border-color var(--fast)}
+.v-welcome .wl-heard__dot::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--metal);transform:scale(0);transition:transform var(--med) var(--spring)}
+.v-welcome .wl-heard__o:has(.wl-heard__in:checked){border-color:var(--gold-line);background:linear-gradient(var(--gold-soft),var(--gold-soft)),var(--char);
+  box-shadow:inset 0 1px 0 var(--hi),0 10px 28px -18px rgba(226,184,94,.6)}
+.v-welcome .wl-heard__in:checked~.wl-heard__dot{border-color:var(--gold)}
+.v-welcome .wl-heard__in:checked~.wl-heard__dot::after{transform:scale(1)}
+.v-welcome .wl-heard__in:checked~.wl-heard__ic{background:var(--metal);color:var(--on-gold);box-shadow:inset 0 1px 0 rgba(255,250,232,.7)}
+.v-welcome .wl-heard__o:has(.wl-heard__in:focus-visible){outline:2.5px solid var(--focus);outline-offset:3px}
+.v-welcome .wl-heard__in:focus-visible{outline:none}
+body.day .v-welcome .wl-heard__o{background:var(--sheen),var(--char-2)}
+body.day .v-welcome .wl-heard__o:has(.wl-heard__in:checked){background:linear-gradient(var(--gold-soft),var(--gold-soft)),var(--char-2)}
+/* the "Other" box: inside the radio group, right after the Other row (review P6) */
+.v-welcome .wl-heard__other{margin:2px 0 2px}
+.v-welcome .wl-heard__other .input{font-size:1.0625rem}
+.v-welcome .wl-heard__note{margin-top:2px}
+/* the preview sends nothing: one quiet line says so, lined up with the honest line's words (24px = its icon + gap) */
+.v-welcome .wl-heard__demo{margin:-4px 0 0;padding-inline-start:24px;color:var(--muted);font-size:var(--small);line-height:1.45;font-style:italic}
+@media (max-width:359px){.v-welcome .wl-heard__o{gap:10px;padding-inline:6px 10px}.v-welcome .wl-heard__ic{width:36px;height:36px}}
+/* tablets and computers: the list is taller than most screens, so Back and Continue stay pinned at the bottom here too */
+@media (min-width:640px){
+  .v-welcome .wl[data-panel="heard"] .wl__foot{position:sticky;bottom:0;margin:12px -16px 0;padding:22px 16px calc(18px + var(--safe-b));
+    background:linear-gradient(to bottom,transparent,var(--ink) 40%)}
+  .v-welcome .wl-heard__o{min-height:52px;padding-block:6px}
+  .v-welcome .wl-heard__list{gap:7px}
+}
+@media (prefers-reduced-motion:reduce){.v-welcome .wl-heard__o,.v-welcome .wl-heard__dot::after{transition:none}}
+
 /* ---------------------------------------------------------------- 3 · CRM only: create your password (js/lock.js passwordBox) */
 .v-welcome .wl-pw{width:100%;max-width:520px;padding:20px 20px 12px;border-radius:24px;border:1px solid var(--line-strong);background:var(--char)}
 body.day .v-welcome .wl-pw{background:var(--char-2)}

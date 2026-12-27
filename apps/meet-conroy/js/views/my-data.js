@@ -27,6 +27,7 @@ import * as crm from '../crm.js';
 import * as accounts from '../accounts.js';
 import * as money from '../money.js';
 import { createThinking } from '../thinking.js';
+import { HEARD, heardRecord, heardEnglish } from '../heard.js';
 
 export const meta = { title: 'Download all my data' };
 
@@ -64,7 +65,17 @@ export function profileRecord(p) {
     brandColour: p.colors?.brand || null, contact: p.contact || {},
     conroy: { summary: ai.summary || '', focus: ai.focus || [], firstSteps: ai.firstSteps || [], matches: ai.matches || [] },
     createdAt: p.createdAt || null, id: p.id, ...(p.sample ? { sample: true, note: 'The built-in sample business. Its details are made up.' } : {}),
+    // "How did you hear about us?" (Welcome, first run; docs/CHANGES-2026-12-26.md): the person's own answer, never hidden from them
+    ...(p.heard && typeof p.heard === 'object' ? { heardAboutUs: heardRecordOut(p.heard) } : {}),
   };
+}
+/** The answer to "How did you hear about us?" as it goes into a ZIP: the option in plain words (English, like the rest of
+ *  the file), what they typed under Other, when; or that they skipped it. */
+function heardRecordOut(h) {
+  const r = heardRecord(h);
+  if (!r || r.skipped) return { skipped: true, at: r?.at || null };
+  const o = HEARD.find(x => x.id === r.source);
+  return { answer: heardEnglish(o), code: o.id, ...(o.id === 'other' ? { other: r.other } : {}), at: r.at };
 }
 /** Size a caps display title so its longest line fills its box. ui.fitDisplay now measures caps headlines in
  *  CAPITALS (as the CSS shows them), so this is the shared helper under its old name (Account imports it). */

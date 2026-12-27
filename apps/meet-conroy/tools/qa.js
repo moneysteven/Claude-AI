@@ -41,7 +41,7 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
 // shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing,plans]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing,plans,advice,heard]   only the static + round 2 (+ round 3) checks
 //   (website: the owner's 17 December rules in the local Conroy: "a modern website" only, never the method; the fee answers)
 //   (pricing: Part C, the CRM price and Judy Enterprise decided by the owner on 23 December 2026, tools/qa-pricing.js: the
 //    totals for 1, 3 and 14 people and 25 and 60 client companies, one source for every price, the pre-cloud note, Judy
@@ -58,6 +58,14 @@
 //    no, mixed asks both), the topic finder row for row, the 13 local answers and their first lines in 20 languages,
 //    business questions keep the answers they had before, the knowledge in the prompt only on personal asks; also runs
 //    on its own: node tools/qa-advice.js)
+//   (heard: the owner's request of 26 December 2026, tools/qa-heard.js: Welcome's "How did you hear about us?" on the
+//    business path between "here" and the PIN and on the CRM path between the plan and the password, once per device,
+//    also with a PIN already on; never on Skip, in ?add=1 or in ?account=new; 12 options in the owner's order with brand
+//    names untranslated, a real radio group, Continue waits for a choice, Skip, "Other" with one 80-character box, the
+//    demo note, Back keeps the choice, the answer in the draft, on the device, on the profile and in the user's download;
+//    360 / 390 / 1440, Night and Day, Spanish; js/heard.js drops unknown codes and cleans the words; the 19 dictionaries.
+//    Every other context starts as a device that has already answered (newContext's heardSeen); also runs on its own:
+//    node tools/qa-heard.js)
 //   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
 //    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
 //    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
@@ -162,11 +170,18 @@ function deviceFor(w) {
   const touch = w < 1024;
   return { viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch, acceptDownloads: true };
 }
-async function newContext(browser, w, { launchSeen = true, welcomed = true, reducedMotion = 'no-preference' } = {}) {
+// heardSeen (26 December 2026): Welcome asks "How did you hear about us?" once per device, right before the PIN or the
+// password. Every context starts as a device that has already answered it (a stored skip), so the first-run flows here go
+// straight from "here" to the PIN and from the CRM plan to the password as before; tools/qa-heard.js turns it off.
+const HEARD_SEEN = JSON.stringify({ skipped: true, at: '2026-12-01T00:00:00.000Z' });
+async function newContext(browser, w, { launchSeen = true, welcomed = true, reducedMotion = 'no-preference', heardSeen = true } = {}) {
   const ctx = await browser.newContext({ ...deviceFor(w), reducedMotion });
-  await ctx.addInitScript(({ launchSeen, welcomed }) => {
-    try { if (launchSeen) sessionStorage.setItem('mc-launch-seen', '1'); if (welcomed) localStorage.setItem('mc-welcomed', 'true'); } catch (e) {}
-  }, { launchSeen, welcomed });
+  await ctx.addInitScript(({ launchSeen, welcomed, heard }) => {
+    try {
+      if (launchSeen) sessionStorage.setItem('mc-launch-seen', '1'); if (welcomed) localStorage.setItem('mc-welcomed', 'true');
+      if (heard && !localStorage.getItem('mc-heard')) localStorage.setItem('mc-heard', heard);
+    } catch (e) {}
+  }, { launchSeen, welcomed, heard: heardSeen ? HEARD_SEEN : '' });
   return ctx;
 }
 /** A context whose first page starts on a fixture business (tools/fixtures.js): 'running' | 'starting' | 'exploring'. */
@@ -1596,7 +1611,7 @@ async function round2Flows(browser, base, url) {
     const where = `Welcome PIN pad @${w}x${h}`;
     console.log(`\n# ${where}`);
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-    await ctx.addInitScript(() => { try { sessionStorage.setItem('mc-launch-seen', '1'); } catch (e) {} });
+    await ctx.addInitScript(heard => { try { sessionStorage.setItem('mc-launch-seen', '1'); if (!localStorage.getItem('mc-heard')) localStorage.setItem('mc-heard', heard); } catch (e) {} }, HEARD_SEEN);
     const page = await ctx.newPage(); const drain = watch(page, base);
     try {
       await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
@@ -3302,6 +3317,14 @@ async function moneyFlows(browser, base, url) {
     if (want('advice')) {
       if (fs.existsSync(adviceQA)) await require(adviceQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
       else problem('advice', 'tools/qa-advice.js is missing');
+    }
+    // Welcome's "How did you hear about us?" (26 December): first run only, once per device, right before the PIN or the
+    // password, never on Skip, in "Add a business" or in "Open another account"; the answer on the profile and in the
+    // user's download; tools/qa-heard.js
+    const heardQA = path.join(__dirname, 'qa-heard.js');
+    if (want('heard')) {
+      if (fs.existsSync(heardQA)) await require(heardQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
+      else problem('heard', 'tools/qa-heard.js is missing');
     }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */

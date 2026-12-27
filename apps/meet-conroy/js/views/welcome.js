@@ -20,6 +20,20 @@
 //               kind of business), then "Anything else you'd like me to do?" (no limit) + "Add to my plan".
 //               → profile.plan = { actions: [{ id, do, result, status }] ×5, extras: [{ id, text, status }], madeAt }
 //       here    I'M HERE / FOR YOU. Three promises, the Face ID / fingerprint row (js/unlock.js), "Continue"
+//       heard   HOW DID YOU / HEAR ABOUT US? (the owner, 26 December 2026; docs/CHANGES-2026-12-26.md). One choice from her
+//               list (HEARD in js/heard.js: her 11 options in her order, "ChatGPT / chat assistant" for the word rule, and
+//               "Steven's live stream" after Reddit; the codes are the real app's), a radio group; "Other" opens one
+//               optional box inside the group, right after its row (80 characters, counted as the server counts them).
+//               Continue once a choice is made; a quiet "Skip" in the top bar goes on without one. The honest line
+//               under the list says the answer goes to the Meet Conroy team, and a quiet "Demo: …" line under it says the
+//               preview sends nothing (a line in the panel, not a toast, which would sit over the PIN pad). The FIRST
+//               RUN only, right before the step where the person becomes a member (the PIN here; the password on the
+//               CRM path), or right before the business is added when that step doesn't show. Never on
+//               the Skip path, never in "Add a business" / "Open another account", and once per device: once the
+//               business is added (the stand-in for "the sign-up succeeded"), the answer or the skip is kept on the
+//               device (ui.store 'heard') and a later first run goes straight on; leaving before that (Back, then Skip
+//               to the sample) leaves the device unasked. Going Back and forth in the same run keeps it in the story
+//               (draft.heard). → profile.heard = { source, other, at } | { skipped, at }
 //       pin     ONE MORE THING: / YOUR APP PIN. (js/pin.js + the js/lock.js pad). Not on the Skip path, not in "Add a
 //               business" / "Open another account", not when a PIN is already on, never on the CRM path.
 //               → business.add() (becomes active) → #home
@@ -27,13 +41,15 @@
 //               per department (a stepper, with the live monthly total) · YOUR PLAN. (Part C, decided 23 December 2026:
 //               US$35 a month for the business until the cloud computer opens, then US$39; US$14 for each extra person;
 //               US$20 for each 10 client companies, with a client-company stepper; all from js/crm.js, never typed here)
+//       heard    HOW DID YOU / HEAR ABOUT US? (as above: first run, once per device), right before the password
 //       password CREATE YOUR / PASSWORD. (docs/CHANGES-2026-12-13.md "Password for CRM accounts": the CRM is mostly used
 //               on a computer, so it's protected with a password typed on a keyboard, not the PIN). One box with Show /
 //               Hide and the live checklist (js/lock.js passwordBox, js/password.js rules), the owner's email as the
 //               sign-in name. Whenever the account the CRM goes into has no password yet: the first run, "Add a business"
 //               and "Open another account" too. Never on the Skip path. Only its hash is kept, never in the draft.
 //               → business.add({ kind: 'crm', … }) + crm.create(…) + password.store(…) → #crm
-// #welcome?add=1         (Account, the business switcher): where → … → plan, titled "Add a business", then back.
+// #welcome?add=1         (Account, the business switcher): where → … → plan, titled "Add a business", then back. No
+//                        "How did you hear about us?" here or in "Open another account": they already have an account.
 // #welcome?account=new   (Account, the CRM menu): "Open another account": the new account's email first, then the paths;
 //                        at the end accounts.add({ email, name, kind }) and the new business belongs to that account.
 //                        An email that already has an account on this device: Welcome switches to that account and
@@ -62,6 +78,7 @@ import * as accounts from '../accounts.js';
 import { createThinking, withThinking, idleWait, STEPS } from '../thinking.js';
 import * as AQ from '../ask.js';
 import { hasChosenCountry } from '../country.js';
+import { HEARD, HEARD_IDS, HEARD_KEY, HEARD_OTHER_MAX, heardLabel, heardRecord, heardClip } from '../heard.js';
 
 export const meta = { title: 'Welcome', chrome: 'none', remountOnBusiness: false, remountOnLang: false };
 
@@ -565,10 +582,18 @@ export function mount(root, ctx) {
     return knownAccount(draft.acct.email)?.id || null;       // null: a new account (an existing one was opened with its own lock)
   };
   const pwStep = () => draft.path === 'crm' && !(pwTarget() && password.isSet(pwTarget()));
+  // "How did you hear about us?": the first run only, once per device. An answer (or a skip) given in THIS run keeps the
+  // panel in the story, so Back from the PIN or the password still finds it; a device that answered before goes on.
+  draft.heard = extraMode ? null : heardRecord(draft.heard);
+  {
+    const hu = draft.heardUI && typeof draft.heardUI === 'object' ? draft.heardUI : {};   // what is picked and typed, before Continue
+    draft.heardUI = { pick: HEARD_IDS.has(hu.pick) ? hu.pick : draft.heard?.source || '', other: heardClip(hu.other ?? draft.heard?.other ?? '') };
+  }
+  const heardStep = () => !extraMode && (!!draft.heard || !ui.store.get(HEARD_KEY, null));
   const NEXT = { hello: 'Get started', read: 'Looks right', pin: 'Let’s go' };
   const STEP = acctMode ? { acct: 1, where: 1, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, password: 3 }
     : addMode ? { where: 1, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, password: 3 }
-      : { hello: 1, where: 2, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, password: 3, here: 3, pin: 3 };
+      : { hello: 1, where: 2, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, password: 3, here: 3, heard: 3, pin: 3 };
   const startAt = acctMode ? 'acct' : addMode ? 'where' : 'hello';
   const speaker = (eyebrow, extra = '') => `<div class="wl__speaker wl__in" style="--i:0"><conroy-mark class="wl__mini" size="48"></conroy-mark><p class="eyebrow eyebrow--gold"${extra}>${eyebrow}</p></div>`;
   const stepEyebrow = panel => esc(t('Step {n} of 3', { n: STEP[panel] || 3 }));
@@ -591,7 +616,8 @@ export function mount(root, ctx) {
         <button class="demo-badge" type="button" data-demo aria-label="Demo. What does this mean?"><span>DEMO</span></button>
         ${extraMode
     ? `<button class="btn btn--ghost btn--sm wl__skip" type="button" data-cancel>${icon('close')}<span>Cancel</span></button>`
-    : `<a class="btn btn--ghost btn--sm wl__skip" href="#home" data-skip aria-label="Skip and look around the sample salon">Skip${icon('arrow-right', { cls: 'arrow' })}</a>`}
+    : `<a class="btn btn--ghost btn--sm wl__skip" href="#home" data-skip aria-label="Skip and look around the sample salon">Skip${icon('arrow-right', { cls: 'arrow' })}</a>
+        <button class="btn btn--ghost btn--sm wl__skip" type="button" data-heard-skip aria-label="Skip this question" hidden>Skip${icon('arrow-right', { cls: 'arrow' })}</button>`}
       </div>
     </header>
 
@@ -814,6 +840,29 @@ export function mount(root, ctx) {
             </div>
           </section>
 
+          <!-- 3 · how did you hear about us? (the owner, 26 December 2026; docs/CHANGES-2026-12-26.md): first run, once per device -->
+          <section class="wl__panel" data-panel="heard" aria-labelledby="wl-t14" hidden>
+            ${speaker(stepEyebrow('heard'))}
+            <h2 class="display wl__title wl__title--sm" id="wl-t14" tabindex="-1"><span class="mask"><span>HOW DID YOU</span></span> <span class="mask"><span class="gold">HEAR ABOUT US?</span></span></h2>
+            <p class="wl__lede wl__in" style="--i:2">One quick question. Pick the one that fits best.</p>
+            <fieldset class="wl-heard wl__in" style="--i:3" aria-describedby="wl-heard-n">
+              <legend class="sr-only">How did you hear about us?</legend>
+              <div class="wl-heard__list">
+                ${HEARD.map(o => `<label class="wl-heard__o" data-heard="${o.id}">
+                  <input class="wl-heard__in" type="radio" name="wl-heard" value="${o.id}"${draft.heardUI.pick === o.id ? ' checked' : ''}>
+                  <span class="wl-heard__ic" aria-hidden="true">${icon(o.icon, { size: 20 })}</span>
+                  <span class="wl-heard__t" translate="no" data-heard-t>${heardLabel(o, esc)}</span>
+                  <span class="wl-heard__dot" aria-hidden="true"></span>
+                </label>${o.id === 'other' ? `
+                <div class="wl-heard__other" data-heard-other${draft.heardUI.pick === 'other' ? '' : ' hidden'}>
+                  ${field('wl-heard-other', 'Where did you hear about us?', `<input class="input" id="wl-heard-other" name="other" maxlength="${HEARD_OTHER_MAX * 2}" autocomplete="off" translate="no" placeholder="For example: a podcast or a flyer">`, { optional: true })}
+                </div>` : ''}`).join('')}
+              </div>
+            </fieldset>
+            <p class="wl-note wl-heard__note wl__in" style="--i:4" id="wl-heard-n">${icon('info', { size: 16 })}<span>Your answer goes to the Meet Conroy team, to help us reach more people like you.</span></p>
+            <p class="wl-heard__demo wl__in" style="--i:5" data-heard-demo>Demo: in the real app this goes to the Meet Conroy team.</p>
+          </section>
+
           <!-- 3 · one more thing: the app PIN (CHANGES 0.11) -->
           <section class="wl__panel" data-panel="pin" aria-labelledby="wl-t6" hidden>
             ${speaker(stepEyebrow('pin'))}
@@ -841,6 +890,7 @@ export function mount(root, ctx) {
   const next = root.querySelector('.wl__next'), nextLabel = next.querySelector('span'), back = root.querySelector('.wl__back'), backLabel = back.querySelector('span');
   const live = root.querySelector('[data-live]');
   const skip = root.querySelector('[data-skip]');
+  const heardSkip = root.querySelector('[data-heard-skip]');
   const form = root.querySelector('[data-form]');
   const readHost = root.querySelector('[data-read]');
   let cur = startAt;
@@ -869,7 +919,7 @@ export function mount(root, ctx) {
     const n = STEP[name];
     dots.forEach((d, i) => { d.classList.toggle('is-on', i < n); d.classList.toggle('is-now', i === n - 1); });
     paintFoot();
-    setMark(name === 'where' || name === 'tell' || name === 'acct' ? 'listening' : 'idle');
+    setMark(name === 'where' || name === 'tell' || name === 'acct' || name === 'heard' ? 'listening' : 'idle');
     enterPanel(to);
     live.textContent = t('Step {n} of 3', { n });
     window.scrollTo(0, 0);
@@ -879,9 +929,10 @@ export function mount(root, ctx) {
   // each label a literal t('…'), so the string freeze collects every one (some only show deep in the flow)
   function nextText() {
     if (cur === 'plan') return addMode ? t('Add this business') : acctMode ? t('Open this account') : t('Let’s do it');
-    if (cur === 'enterprise') return pwStep() ? t('Continue') : t('Open my CRM');
+    if (cur === 'enterprise') return heardStep() || pwStep() ? t('Continue') : t('Open my CRM');
     if (cur === 'password') return t('Open my CRM');
-    if (cur === 'here') return pinStep() ? t('Continue') : t('Let’s go');
+    if (cur === 'here') return heardStep() || pinStep() ? t('Continue') : t('Let’s go');
+    if (cur === 'heard') return draft.path === 'crm' ? (pwStep() ? t('Continue') : t('Open my CRM')) : pinStep() ? t('Continue') : t('Let’s go');
     return cur === 'hello' ? t('Get started') : cur === 'read' ? t('Looks right') : cur === 'pin' ? t('Let’s go') : t('Continue');
   }
   function paintFoot() {
@@ -889,11 +940,13 @@ export function mount(root, ctx) {
     backLabel.textContent = cur === 'read' ? t('Edit') : t('Back');
     next.hidden = cur === 'where' || (cur === 'read' && draft.path === 'explore') || (cur === 'pin' && pinAt !== 'email' && pinAt !== 'off');
     nextLabel.textContent = nextText();
-    next.disabled = (cur === 'read' && !draft.read) || (cur === 'plan' && !draft.plan);
+    next.disabled = (cur === 'read' && !draft.read) || (cur === 'plan' && !draft.plan) || (cur === 'heard' && !HEARD_IDS.has(draft.heardUI.pick));
     wl.classList.toggle('wl--solo', next.hidden);
     // "Skip" (→ the sample salon) only before the business is described: from Conroy's read-back on, it would throw
     // away what the person just told Conroy (and next to the PIN pad it reads as "skip the PIN")
-    if (skip) skip.hidden = !extraMode && ['read', 'plan', 'here', 'pin', 'enterprise', 'password'].includes(cur);
+    if (skip) skip.hidden = !extraMode && ['read', 'plan', 'here', 'heard', 'pin', 'enterprise', 'password'].includes(cur);
+    // in its place on "How did you hear about us?": the quiet Skip that goes on without an answer
+    if (heardSkip) heardSkip.hidden = cur !== 'heard';
   }
 
   /* ---------------------------------------------------------------- errors on any field (by id) */
@@ -1656,6 +1709,67 @@ export function mount(root, ctx) {
     paintUnlock(r.ok ? t('On. Next time, {label} opens the app.', { label: labelText(friendlyLabel(r.label || ul.label)) }) : t(r.message));
   }, { signal: ctx.signal });
 
+  /* ---------------------------------------------------------------- 3 · how did you hear about us? (docs/CHANGES-2026-12-26.md) */
+  const heardBox = root.querySelector('[data-heard-other]'), heardIn = root.querySelector('#wl-heard-other');
+  const heardRadios = [...root.querySelectorAll('input[name="wl-heard"]')];
+  heardIn.value = draft.heardUI.other;
+  /** the panel as the draft has it: the choice, the "Other" box (shown only for Other), the foot. The box sits in the
+   *  radio group right after the Other row; when a choice opens it, a polite line says so too, so a screen-reader user
+   *  who chose Other with the arrow keys knows the optional box is there (review P6). */
+  function paintHeard({ said = false } = {}) {
+    heardRadios.forEach(r => { r.checked = r.value === draft.heardUI.pick; });
+    const was = !heardBox.hidden;
+    heardBox.hidden = draft.heardUI.pick !== 'other';
+    if (said && !was && !heardBox.hidden) ui.announce(`${t('Where did you hear about us?')} ${t('(optional)')}`);
+    if (heardIn.value !== draft.heardUI.other) heardIn.value = draft.heardUI.other;
+    if (cur === 'heard') paintFoot();
+  }
+  /** the labels are built in the language in use (brand names kept), so a new language builds them again */
+  function paintHeardLabels() { root.querySelectorAll('[data-heard]').forEach(l => { const o = HEARD.find(x => x.id === l.dataset.heard); const tx = l.querySelector('[data-heard-t]'); if (o && tx) tx.innerHTML = heardLabel(o, esc); }); }
+  function goHeard(o = {}) { paintHeard(); show('heard', o); }
+  root.querySelector('.wl-heard').addEventListener('change', e => {
+    const r = e.target.closest('input[name="wl-heard"]'); if (!r || !HEARD_IDS.has(r.value)) return;
+    draft.heardUI.pick = r.value; save();
+    paintHeard({ said: true });
+  }, { signal: ctx.signal });
+  /** at most 80 characters, counted as the server counts them (code points: 80 emoji fit, never half of one; the box's
+   *  maxlength only stops a flood, as it counts UTF-16 units). Over 80, what was just typed or pasted (before the caret)
+   *  is cut, so the words already there stay; never while an input method is still composing. */
+  function clipHeardIn() {
+    const v = heardIn.value;
+    if ([...v].length <= HEARD_OTHER_MAX) return v;
+    const at = heardIn.selectionEnd ?? v.length;
+    let before = [...v.slice(0, at)], after = [...v.slice(at)];
+    const over = before.length + after.length - HEARD_OTHER_MAX;
+    before = before.slice(0, Math.max(0, before.length - over));
+    after = after.slice(0, HEARD_OTHER_MAX - before.length);
+    const head = before.join('');
+    heardIn.value = head + after.join('');
+    try { heardIn.setSelectionRange(head.length, head.length); } catch (e) {}
+    return heardIn.value;
+  }
+  const keepHeardIn = () => { draft.heardUI.other = heardClip(clipHeardIn()); save(); };
+  heardIn.addEventListener('input', e => { if (!e.isComposing) keepHeardIn(); }, { signal: ctx.signal });
+  heardIn.addEventListener('compositionend', keepHeardIn, { signal: ctx.signal });
+  heardIn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitHeard(); } }, { signal: ctx.signal });
+  /** Continue (a choice) or the quiet Skip: kept in the draft (it joins the new profile at the end). This device remembers
+   *  it was asked only once the business is added (finish), the preview's stand-in for "the sign-up succeeded" (review
+   *  P4): someone who goes Back and leaves by Skip to the sample is not marked as asked. Nothing is sent from the preview
+   *  (the panel's own "Demo: …" line says so, in place of a toast that would sit over the PIN pad); the real app sends it
+   *  with the sign-up. */
+  function submitHeard({ skipped = false } = {}) {
+    if (!skipped && !HEARD_IDS.has(draft.heardUI.pick)) return;          // Continue waits for a choice
+    const at = new Date().toISOString();
+    if (skipped) draft.heardUI = { pick: '', other: '' };
+    draft.heard = heardRecord(skipped ? { skipped: true, at } : { source: draft.heardUI.pick, other: draft.heardUI.other, at });
+    save();
+    if (draft.path === 'crm') return pwStep() ? goPassword() : finish();
+    return pinStep() ? goPin() : finish();
+  }
+  heardSkip?.addEventListener('click', () => { if (cur === 'heard') submitHeard({ skipped: true }); }, { signal: ctx.signal });
+  /** for the new profile: the answer from this run, checked again (first run only) */
+  const heardFor = () => { const h = !extraMode && heardRecord(draft.heard); return h ? { heard: h } : {}; };
+
   /* ---------------------------------------------------------------- 3 · one more thing: the app PIN (CHANGES 0.11) */
   const pinHost = root.querySelector('[data-pin-host]');
   let pad = null, chooser = null, newPin = '';
@@ -1827,7 +1941,7 @@ export function mount(root, ctx) {
   function finishCRM(acc) {
     const code = getCountry(), cur$ = countryInfo(code).currency;
     const p = business.add({ kind: 'crm', name: C.company, nameFrom: 'owner', stage: 'running', owner: C.name || undefined, does: '', industry: '', about: '',
-      country: code, currency: cur$, ...(acc ? { accountId: acc.id } : {}) });
+      country: code, currency: cur$, ...heardFor(), ...(acc ? { accountId: acc.id } : {}) });
     crm.create({ businessId: p.id, company: C.company, owner: { name: C.name, email: C.email }, departments: C.depts.map(d => ({ name: clean(d.name), seats: Number(d.seats) || 0 })),
       clientCompanies: wholeCC(C.clients), country: code, currency: cur$ });
     if (!acc) {
@@ -1860,7 +1974,9 @@ export function mount(root, ctx) {
         created = !!acc;
       }
     }
-    const p = isCRM ? finishCRM(acc) : business.add({ ...profile(), ...(acc ? { accountId: acc.id } : {}) });   // stored, and active
+    const p = isCRM ? finishCRM(acc) : business.add({ ...profile(), ...heardFor(), ...(acc ? { accountId: acc.id } : {}) });   // stored, and active
+    // "How did you hear about us?": now that the business is added (the sign-up, in the real app), this device was asked
+    { const h = heardFor().heard; if (h) ui.store.set(HEARD_KEY, { at: h.at, skipped: !!h.skipped }); }
     // the CRM account's password (its hash), in the same task as the account and the business, so the lock that
     // watches for another account (js/lock.js watchLock) finds it already set and opened. Only for the account just
     // made, or the account in use opened with its own lock that has no password yet: never one that exists elsewhere.
@@ -1943,9 +2059,10 @@ export function mount(root, ctx) {
     if (cur === 'owner') return submitOwner();
     if (cur === 'depts') return submitDepts();
     if (cur === 'seats') return submitSeats();
-    if (cur === 'enterprise') return pwStep() ? goPassword() : finish();
+    if (cur === 'enterprise') return heardStep() ? goHeard() : pwStep() ? goPassword() : finish();
     if (cur === 'password') return pwHost.requestSubmit();     // a real submit, so every browser offers to save the password
-    if (cur === 'here') return pinStep() ? goPin() : finish();
+    if (cur === 'here') return heardStep() ? goHeard() : pinStep() ? goPin() : finish();
+    if (cur === 'heard') return submitHeard();
     if (cur === 'pin') return pinAt === 'email' ? savePin() : finish();
   }, { signal: ctx.signal });
   back.addEventListener('click', () => {
@@ -1959,12 +2076,14 @@ export function mount(root, ctx) {
     if (cur === 'depts') { renderOwner(); return show('owner', b); }
     if (cur === 'seats') { renderDepts(); return show('depts', b); }
     if (cur === 'enterprise') { renderSeats(); return show('seats', b); }
-    if (cur === 'password') { pwBox?.destroy(); pwBox = null; renderEnterprise(); return show('enterprise', b); }
+    if (cur === 'password') { pwBox?.destroy(); pwBox = null; if (heardStep()) return goHeard(b); renderEnterprise(); return show('enterprise', b); }
     if (cur === 'here') { if (draft.plan) { renderPlan(); return show('plan', b); } if (draft.read) { renderRead(); return show('read', b); } return show('tell', b); }
+    if (cur === 'heard') { if (draft.path === 'crm') { renderEnterprise(); return show('enterprise', b); } return show('here', b); }
     if (cur === 'pin') {
       if (pinAt === 'again' && chooser?.back()) return;                // "Type it again" → "Create your app PIN"
       if (pinAt === 'email') return renderPin('first');                // start the PIN again
       pad?.destroy(); pad = null;
+      if (heardStep()) return goHeard(b);
       if (draft.path === 'crm') { renderEnterprise(); return show('enterprise', b); }
       return show('here', b);
     }
@@ -1977,7 +2096,7 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- a new language: the translator swaps the markup; rebuild what code wrote */
   document.addEventListener('mc:lang', () => {
-    paintLang(); paintCountry(); paintFoot(); paintUnlock(); chooser?.relabel(); pwBox?.refresh();
+    paintLang(); paintCountry(); paintFoot(); paintUnlock(); paintHeardLabels(); chooser?.relabel(); pwBox?.refresh();
     if (draft.path && draft.path !== 'crm') { paintTellWords(); heading(panels.read.querySelector('h2'), READ(draft.path)); }
     if (cur === 'tell') paintChips();
     if (cur === 'read' && draft.read && draft.read.source === 'local') { draft.read = localRead(draft); renderRead(); }

@@ -1,4 +1,10 @@
-// Meet Conroy · inline stroke icons (24px grid, 2px round stroke, currentColor). No emoji, no brand logos.
+// Meet Conroy · inline stroke icons (24px grid, 2px round stroke, currentColor). No emoji; no brand logos except below.
+// The exception, Welcome's "How did you hear about us?" list (docs/CHANGES-2026-12-26.md): brand-x, google, linkedin,
+// instagram, facebook, youtube and reddit ARE simplified line redraws of those companies' trademarked logos, drawn in
+// this stroke and recoloured with the app's accent. Those brands' guidelines do not allow a logo to be redrawn, altered
+// or recoloured, so these are for the preview only (they show the owner which row is which, next to the written name).
+// The real app must not copy them: it uses each brand's own official one-colour glyph exactly as its guidelines allow,
+// or neutral icons (review P5).
 // icon('download')                       → decorative <svg aria-hidden="true">
 // icon('download', { size: 20 })          → width/height 20
 // icon('close', { label: 'Close' })       → role="img" with a <title> (prefer aria-label on the BUTTON instead)
@@ -97,6 +103,16 @@ const P = {
   store: '<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 11.5v8.5h13v-8.5"/><path d="M10 20v-5h4v5"/>',
   // round 3: CRM & Accounting (an organisation chart: the owner, then the departments)
   org: '<rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-2.5A1.5 1.5 0 0 1 7.5 12h9a1.5 1.5 0 0 1 1.5 1.5V16"/>',
+  // 26 December 2026: "How did you hear about us?" (Welcome, docs/CHANGES-2026-12-26.md). Preview only: see the header.
+  'brand-x': '<path d="M4.5 4h4L19.5 20h-4Z"/><path d="m19.5 4-6.3 7.1M10.8 12.9 4.5 20"/>',
+  google: '<path d="M18.5 6.6A8.5 8.5 0 1 0 20.5 12h-8"/>',
+  linkedin: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8 10.5v6M8 7.6v.1M11.5 16.5v-6M11.5 13.2c0-1.7 1.1-2.7 2.5-2.7s2.5 1 2.5 2.7v3.3"/>',
+  instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17 7v.1"/>',
+  facebook: '<path d="M15.5 3.8h-2A3.5 3.5 0 0 0 10 7.3v13.2"/><path d="M7 10.5h7.5"/>',
+  youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10.2 9.3 4.6 2.7-4.6 2.7Z" fill="currentColor"/>',
+  reddit: '<ellipse cx="12" cy="14.5" rx="7.5" ry="5"/><path d="m12 9.5 1.2-5 3.6.9"/><circle cx="18.4" cy="5.7" r="1.5"/><path d="M9.3 13.4v.1M14.7 13.4v.1M9.4 16.5c1.6 1 3.6 1 5.2 0"/>',
+  // a live broadcast (a point with waves both sides): "Steven's live stream"
+  live: '<circle cx="12" cy="12" r="2"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>',
 };
 
 export const ICONS = Object.keys(P);
