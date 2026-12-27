@@ -159,6 +159,7 @@ New tests:
 
 ## Not done, or for the owner
 
+- Night bus strip: its secondary words use a new token (#B8C2CC, 6.8:1 on the Night sage strip) after the screen audit found #8B949E at 4.1:1.
 - There is no gate check-in time anywhere. The pill shows the register time (decision 170).
 - The demo has no afternoon bus routes, and the preview's buses have no times (decision 179).
 - The preview's primary school and the other schools apart from the one with a timetable have no bell times, so their arc shows "Times not set yet" (decision 180).

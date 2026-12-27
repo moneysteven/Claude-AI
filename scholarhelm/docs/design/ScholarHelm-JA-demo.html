@@ -6311,13 +6311,13 @@ i[data-v26band] { box-shadow: inset 0 1px 0 var(--ck2-shine); }
   :root:root:not([data-theme="light"]) {
     --v27-sun-1: #1a1610; --v27-sun-2: #0f0f0f; --v27-ray: rgba(217, 178, 90, 0.05); --v27-leaf: rgba(52, 211, 153, 0.04);
     --v27-groove: #262a30; --v27-track: #1b1e23; --v27-tick: #4a4232; --v27-guide: rgba(255, 255, 255, 0.10); --v27-arc-neutral: #6e7781;
-    --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b;
+    --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b; --v27-strip-ink: #b8c2cc;
   }
 }
 :root:root[data-theme="dark"] {
   --v27-sun-1: #1a1610; --v27-sun-2: #0f0f0f; --v27-ray: rgba(217, 178, 90, 0.05); --v27-leaf: rgba(52, 211, 153, 0.04);
   --v27-groove: #262a30; --v27-track: #1b1e23; --v27-tick: #4a4232; --v27-guide: rgba(255, 255, 255, 0.10); --v27-arc-neutral: #6e7781;
-  --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b;
+  --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b; --v27-strip-ink: #b8c2cc;
 }
 
 /* The page: the two glass pills take the top bar's place on Home. */
@@ -6408,7 +6408,7 @@ body.v27-onhome #view > .v21-notice-card { display: none !important; }
 .v27-bus { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 12px 20px; border: 0; border-top: 1px solid var(--ck2-hair); background: var(--ck2-sage); color: var(--ck2-ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
 .v27-bus-txt { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v27-bus-txt b { font-weight: 600; }
-.v27-bus-txt span { color: var(--ck2-ink2); }
+.v27-bus-txt span { color: var(--v27-strip-ink, var(--ck2-ink2)); } /* Night: 6.8:1 on the sage strip */
 .v27-bus-txt .v27-bus-live { color: var(--ck2-good-ink); font-weight: 600; }
 
 /* Notes and the family sheet */

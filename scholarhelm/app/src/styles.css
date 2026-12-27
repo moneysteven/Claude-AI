@@ -1039,6 +1039,7 @@ html[data-contrast="high"] .sh-hero-card {
   --color-orb-deep: rgba(201, 151, 58, 0.45);
   --color-orb-shine: rgba(255, 255, 255, 0.78);
   --color-note-card: #fffcf5;
+  --color-strip-ink: var(--color-ink-600); /* secondary words on the bus strip */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
@@ -1058,6 +1059,7 @@ html[data-contrast="high"] .sh-hero-card {
     --color-orb-ring: #f3e6c4;
     --color-orb-shadow: rgba(0, 0, 0, 0.45);
     --color-note-card: #14171b;
+    --color-strip-ink: #b8c2cc; /* 6.8:1 on the Night sage strip (#8b949e was 4.1:1) */
   }
 }
 html[data-contrast="high"] {
@@ -1070,6 +1072,7 @@ html[data-contrast="high"] {
   --color-arc-track: #ffffff;
   --color-arc-neutral: #000000;
   --color-note-card: #ffffff;
+  --color-strip-ink: var(--color-ink);
 }
 
 /* The page: no top bar on phones (the two glass pills take its place), the demo pill small and quiet under them. */
@@ -1168,7 +1171,7 @@ html[data-contrast="high"] {
 .sh-bus-strip { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 12px 20px; border-top: 1px solid var(--color-line); background: var(--color-sage); color: var(--color-ink); font-size: 16px; text-decoration: none; }
 .sh-bus-strip:hover { text-decoration: none; }
 .sh-bus-strip b { font-weight: 600; }
-.sh-bus-strip > span .sh-num { color: var(--color-ink-600); }
+.sh-bus-strip > span .sh-num { color: var(--color-strip-ink); }
 .sh-bus-good { color: var(--color-grade-good-ink); font-weight: 600; }
 .sh-bus-watch { color: var(--color-grade-watch-ink); font-weight: 600; }
 .sh-bus-neutral { color: var(--color-ink-600); }
