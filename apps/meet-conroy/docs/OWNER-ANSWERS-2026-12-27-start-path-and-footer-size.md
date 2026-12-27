@@ -22,3 +22,16 @@ For this photo, I have a business idea because no one is going to choose the opt
    button, and never plays for people who turn off motion or save data. No change was asked.
 3. **Make "Powered by StevenScaleSolutions.com" smaller,** the size a normal app's "Powered by" line is, so it does not
    stand out. Both builds change: the preview, and the real app's shared look, server pages and spec.
+
+## The owner's follow-up (27 December 2026), word for word
+
+```text
+I LOVE the conroy logo intro, I'm just concern about the one before that
+```
+
+**The lead's reading:** keep the Conroy logo intro exactly as it is. The screen before it, the grey dots with a small
+icon, is the Claude app's own loading circle while it opens the preview (about a second in the recording). The preview
+cannot change it. The real app never shows it: there the phone shows the app's own launch screen while it loads, and
+that is ours to design. Added to the build: the real app's launch screen (iPhone, Android and the web page's first
+paint) is the same dark ground as the intro's first frame, with no spinner and no other app's mark, so the Conroy logo
+intro is the first thing anyone sees.
