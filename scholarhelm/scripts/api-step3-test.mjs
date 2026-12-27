@@ -107,6 +107,7 @@ function makePng(w, h) {
 }
 
 let school = null;
+let trackerCleanup = null;
 try {
   // ---------------------------------------------------------------- auth
   {
@@ -292,6 +293,31 @@ try {
     r = await call('/rest/v1/rpc/set_school_brand', { method: 'POST', token: ta, body: { p_school: school, p_crest_path: `${school}/crests/crest-${crypto.randomUUID()}.png` } });
     check(r.status === 400, 'upload: set_school_brand refuses a file the upload check never saw', show(r));
 
+    // ------------------------------------------------------------ bus-tracker (Checkpoint 4)
+    // A throwaway tracker on a demo bus, made here and removed at the end.
+    const demoBus = sql(`select b.id from public.buses b join public.schools sc on sc.id = b.school_id where sc.is_demo order by b.name limit 1`);
+    if (demoBus) {
+      const secret = crypto.randomBytes(32).toString('hex');
+      const tracker = sql(`update public.bus_trackers set revoked_at = now() where bus_id = '${demoBus}' and revoked_at is null;
+        insert into public.bus_trackers (school_id, bus_id, label, secret_hash)
+        select school_id, id, 'API test tracker (DEMO)', extensions.digest('${secret}', 'sha256') from public.buses where id = '${demoBus}' returning id`).split('\n').pop();
+      trackerCleanup = () => sql(`delete from public.bus_trackers where id = '${tracker}';
+        update public.bus_trackers set revoked_at = null where id = (select id from public.bus_trackers where bus_id = '${demoBus}' order by created_at desc limit 1);
+        delete from public.rate_limit_counters where bucket = 'bus_tracker';`);
+      const send = (b, key) => call('/functions/v1/bus-tracker', { method: 'POST', body: b, headers: key ? { Authorization: `Tracker ${key}` } : {} });
+      r = await send({ tracker_id: tracker, lat: 18.0127, lng: -76.7969, heading: 90, speed: 20 }, secret);
+      check(r.status === 200 && r.json?.stored === true, 'bus-tracker › the served function stores a tracker report', show(r));
+      r = await send({ tracker_id: tracker, lat: 18.0128, lng: -76.7968 }, secret);
+      check(r.status === 429, 'bus-tracker › a second report within 3 seconds is refused (429)', show(r));
+      r = await send({ tracker_id: tracker, lat: 18.0127, lng: -76.7969 }, 'ab'.repeat(32));
+      check(r.status === 401, 'bus-tracker › a wrong secret is refused', show(r));
+      r = await send({ tracker_id: tracker, lat: 18.0127, lng: -76.7969 });
+      check(r.status === 400, 'bus-tracker: no secret is refused', show(r));
+      await sleep(3.2);
+      r = await send({ tracker_id: tracker, lat: 25.76, lng: -80.19 }, secret);
+      check(r.status === 422 && r.json?.error === 'outside_jamaica', 'bus-tracker › a point outside Jamaica is refused', show(r));
+    }
+
     // ------------------------------------------------------------ reauth over HTTP
     const stale = (await signIn(admin.email)).json; // password only: aal1
     r = await call('/rest/v1/rpc/set_absence_photos', { method: 'POST', token: stale.access_token, body: { p_school: school, p_on: true } });
@@ -300,6 +326,7 @@ try {
 } catch (e) {
   failed++; console.log(`not ok - script error: ${e.stack}`);
 } finally {
+  if (trackerCleanup) { try { trackerCleanup(); } catch { /* already gone */ } }
   if (school) {
     try {
       const names = sql(`select name from storage.objects where bucket_id = 'crests' and name like '${school}/%'`).split('\n').filter(Boolean);

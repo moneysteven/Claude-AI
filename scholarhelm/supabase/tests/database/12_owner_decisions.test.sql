@@ -64,13 +64,16 @@ select throws_ok($$select public.release_marks(tests.uid('assess_empty'))$$, 'PT
                  'release: not before any mark is entered');
 
 -- ---------------------------------------------------------------
--- Live bus map
+-- Live bus map (Checkpoint 4: positions come from the bus's GPS tracker,
+-- and a family sees every bus of their child's own school)
 -- ---------------------------------------------------------------
 :login('parent_a1');
-select is(public.family_bus_location(tests.uid('student_a1')), null, 'map: nothing while the bus is not on route');
-:login('driver_a');
-create temp table trip12 on commit drop as select public.start_trip(tests.uid('route_a1'), gen_random_uuid()) as id;
-select lives_ok($$select public.push_bus_position((select id from trip12), 17.97, -76.85)$$, 'map: the driver shares the position');
+select is(public.family_bus_location(tests.uid('student_a1')) -> 'bus', 'null'::jsonb, 'map: no position before the tracker reports');
+select is(public.family_bus_location(tests.uid('student_a1')) ->> 'route', 'Portmore morning', 'map: the child''s route');
+reset role;
+set local role service_role;
+select is(public.tracker_report(tests.uid('tracker_a1'), repeat('a1', 32), 17.97, -76.85, 90, 30) ->> 'ok', 'true', 'map: the bus''s tracker reports a position');
+reset role;
 :login('parent_a1');
 select is((public.family_bus_location(tests.uid('student_a1')) -> 'bus' ->> 'lat')::numeric, 17.970000, 'map: the parent sees the bus');
 select is(public.family_bus_location(tests.uid('student_a1')) -> 'stop' ->> 'name', 'Demo Stop One', 'map: and only their child''s stop');
@@ -79,13 +82,11 @@ select ok(public.family_bus_location(tests.uid('student_a1'))::text not like '%P
           'map: no other child''s name or stop');
 select throws_ok($$select public.family_bus_location(tests.uid('student_a2'))$$, 'PT403', 'not_allowed', 'map: not for another child');
 :login('parent_a2');
-select is((select count(*)::int from public.bus_positions), 0, 'map: a parent with no child on the route sees no position');
+select is((select count(*)::int from public.bus_positions), 1, 'map: a parent at the same school sees the school''s bus (owner decision: own school''s buses)');
 select is(public.family_bus_location(tests.uid('student_a2')), null, 'map: nothing for a child who does not ride');
-:login('driver_a');
-select lives_ok($$select public.end_trip((select id from trip12))$$, 'map: the driver ends the route');
+:login('parent_b');
+select is((select count(*)::int from public.bus_positions), 0, 'map: a parent at another school sees no position');
 :login('parent_a1');
-select is(public.family_bus_location(tests.uid('student_a1')), null, 'map: nothing once the route has ended');
-select is((select count(*)::int from public.bus_positions), 0, 'map: the stored position is hidden too once the route has ended');
 
 -- ---------------------------------------------------------------
 -- Absence photos: off by default

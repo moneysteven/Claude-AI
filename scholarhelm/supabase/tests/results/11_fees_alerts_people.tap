@@ -38,7 +38,7 @@ ok 29 - void: the admin voids a payment with a reason
 ok 30 - void: only once
 ok 31 - void: a voided payment does not count
 ok 32 - void: but it stays on record
-ok 33 - alerts: the admin gets the list
+ok 33 - alerts: the admin gets the list (the SOS list stays empty: Bus SOS went with the Bus Driver role)
 ok 34 - alerts: incidents are included
 ok 35 - alerts: not another school
 

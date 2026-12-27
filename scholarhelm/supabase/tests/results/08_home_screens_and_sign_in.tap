@@ -24,7 +24,7 @@ ok 17 - parent home: a teacher with no children of their own sees none
 ok 18 - teacher home: their form class
 ok 19 - teacher home: 13 pupils
 ok 20 - teacher home: today's register not yet taken
-{"changed": 13, "version": 1, "duplicate": false, "register_id": "8374fb23-de24-4bba-825f-7e233fe180bd"}
+{"changed": 13, "version": 1, "duplicate": false, "register_id": "b2d3d7b6-cd7b-4d66-91b5-8d7a51c88286"}
 ok 21 - teacher home: after the register, shows 1 absent
 ok 22 - teacher home: nothing for a school they do not work at
 
@@ -47,34 +47,28 @@ ok 32 - admin home without MFA: shows nothing
 ok 33 - admin home: another school's admin sees nothing of school A
 
 ok 34 - admin home: a teacher gets no admin figures
+ok 35 - driver home: removed (GPS trackers replace the driver)
 
-ok 35 - driver home: only their own route
-ok 36 - driver home: 2 riders
-ok 37 - riders: a driver sees only the riders of their own route
-ok 38 - driver home: no trip started yet
-baec9126-44db-4dca-b50d-3a6844660dfa
-ok 39 - driver home: shows the active trip
+ok 36 - riders: a former driver sees no riders
 
-ok 40 - driver home: a parent gets no routes
+ok 37 - privacy: not yet acknowledged
+ok 38 - privacy: my_context gives the current notice
+ok 39 - privacy: an unknown notice cannot be acknowledged
+ok 40 - privacy: acknowledged
+ok 41 - privacy: my_context shows it
+ok 42 - guide: cannot mark a role they do not have
+ok 43 - guide: marks the parent guide done
+ok 44 - guide: marking twice is harmless
+ok 45 - guide: recorded once
 
-ok 41 - privacy: not yet acknowledged
-ok 42 - privacy: my_context gives the current notice
-ok 43 - privacy: an unknown notice cannot be acknowledged
-ok 44 - privacy: acknowledged
-ok 45 - privacy: my_context shows it
-ok 46 - guide: cannot mark a role they do not have
-ok 47 - guide: marks the parent guide done
-ok 48 - guide: marking twice is harmless
-ok 49 - guide: recorded once
-
-ok 50 - signed-out: cannot call any Today function
-ok 51 - signed-out: cannot acknowledge
-ok 52 - sign-in: every new session is written to the audit log
-ok 53 - lockout hook: 1 wrong password is allowed to try again
+ok 46 - signed-out: cannot call any Today function
+ok 47 - signed-out: cannot acknowledge
+ok 48 - sign-in: every new session is written to the audit log
+ok 49 - lockout hook: 1 wrong password is allowed to try again
 {"decision": "continue"}
 {"decision": "continue"}
 {"decision": "continue"}
-ok 54 - lockout hook: the 5th wrong password in 15 minutes pauses the account
-ok 55 - lockout hook: other accounts are not affected
-ok 56 - lockout hook: cannot be called from the browser
-1..56
+ok 50 - lockout hook: the 5th wrong password in 15 minutes pauses the account
+ok 51 - lockout hook: other accounts are not affected
+ok 52 - lockout hook: cannot be called from the browser
+1..52

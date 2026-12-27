@@ -11,7 +11,7 @@ ok 8 - contacts: not the parents of a pupil they do not teach
 
 ok 9 - contacts: students cannot message anyone
 
-ok 10 - contacts: drivers cannot message parents
+ok 10 - contacts: a former driver (role removed in Checkpoint 4) cannot message parents
 
 ok 11 - conversations: the parent sees theirs
 ok 12 - conversations: with the last message

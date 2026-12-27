@@ -11,11 +11,12 @@ case "$API_URL" in
   *) echo "Refusing to run: API tests only run against the local stack."; exit 2 ;;
 esac
 mkdir -p supabase/tests/results
-# The driver and Ministry roles are switched off on the server (step 4).
+# The Ministry role is switched off on the server (step 4); the Bus Driver
+# role was removed in Checkpoint 4 (27 December 2026).
 # The older API tests check how they work when switched on, so they are
 # switched on for this run and off again at the end, whatever happens.
-psql -X -q "$DB_URL" -c "update private.role_switches set enabled = true where role in ('driver', 'ministry_viewer')" > /dev/null
-trap 'psql -X -q "$DB_URL" -c "update private.role_switches set enabled = false where role in ('"'"'driver'"'"', '"'"'ministry_viewer'"'"')" > /dev/null' EXIT
+psql -X -q "$DB_URL" -c "update private.role_switches set enabled = true where role = 'ministry_viewer'" > /dev/null
+trap 'psql -X -q "$DB_URL" -c "update private.role_switches set enabled = false where role = '"'"'ministry_viewer'"'"'" > /dev/null' EXIT
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
   node scripts/api-security-test.mjs | tee supabase/tests/results/api-tests.txt
 first="${PIPESTATUS[0]}"

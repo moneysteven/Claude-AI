@@ -100,17 +100,11 @@ select is((public.home_admin(tests.uid('school_a')) ->> 'students')::int, 0, 'ad
 select is((public.home_admin(tests.uid('school_a')) ->> 'absence_notes_waiting')::int, 0, 'admin home: a teacher gets no admin figures');
 
 -- ---------------------------------------------------------------
--- Driver
+-- Driver Home: removed with the Bus Driver role (Checkpoint 4)
 -- ---------------------------------------------------------------
+select is(to_regprocedure('public.home_driver(uuid)'), null, 'driver home: removed (GPS trackers replace the driver)');
 :login('driver_a');
-select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 1, 'driver home: only their own route');
-select is((public.home_driver(tests.uid('school_a')) -> 'routes' -> 0 ->> 'riders')::int, 2, 'driver home: 2 riders');
-select is((select count(*)::int from public.route_riders), 2, 'riders: a driver sees only the riders of their own route');
-select is(public.home_driver(tests.uid('school_a')) -> 'routes' -> 0 -> 'trip', 'null'::jsonb, 'driver home: no trip started yet');
-select public.start_trip(tests.uid('route_a1'));
-select is(public.home_driver(tests.uid('school_a')) -> 'routes' -> 0 -> 'trip' ->> 'status', 'active', 'driver home: shows the active trip');
-:login('parent_a2');
-select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 0, 'driver home: a parent gets no routes');
+select is((select count(*)::int from public.route_riders), 0, 'riders: a former driver sees no riders');
 
 -- ---------------------------------------------------------------
 -- Privacy notice and first-run guide

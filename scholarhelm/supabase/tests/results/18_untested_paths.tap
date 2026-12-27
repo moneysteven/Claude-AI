@@ -26,7 +26,7 @@ ok 19 - authenticator: setting it up is written to the audit log
 ok 20 - route problems: a ready route has none
 ok 21 - route problems: an unknown route gives an empty list
 ok 22 - route problems: a route with no stops says so (R2)
-ok 23 - route problems: a route with no driver today says so (R5)
+ok 23 - route problems: a route whose bus has no GPS tracker says so (R5; it asked for a driver until Checkpoint 4)
 ok 24 - route problems: a stop outside every parish is named (R2)
 ok 25 - route problems: a stop in another parish is named (R3)
 ok 26 - route problems: a route home must start near the school (R7)

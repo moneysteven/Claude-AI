@@ -23,52 +23,22 @@ authenticated
 ok 14 - student: admin_change_mark refused
 ok 15 - student: cannot start a conversation with a teacher
 ok 16 - student: sees their class notice, not the parents or staff notices
+ok 17 - driver removed: no driver membership is active
+ok 18 - driver removed: the database refuses a new driver membership
+ok 19 - driver removed: no start_trip
+ok 20 - driver removed: no driver roster
+ok 21 - driver removed: no position push from a phone
+ok 22 - driver removed: no check-on taps
+ok 23 - driver removed: no Bus SOS
+ok 24 - driver removed: no end_trip
+ok 25 - driver removed: no driver Home
+ok 26 - driver removed: no route-driver table
 
-ok 17 - driver: cannot read the students table
-scholarhelm_record_reader
-ok 18 - driver: cannot see grades
-authenticated
-scholarhelm_record_reader
-ok 19 - driver: cannot see attendance
-authenticated
-ok 20 - driver: cannot read guardian links
-ok 21 - driver: cannot read other people's profiles
-scholarhelm_record_reader
-ok 22 - driver: cannot see incidents
-authenticated
-ok 23 - driver: sees only their own route
-ok 24 - schema: students have no home address column at all
-ok 25 - schema: students have no health data column at all
-
-ok 26 - driver: can start today's trip on their route
-ok 27 - driver: cannot start a trip on someone else's route
-ok 28 - driver roster: only id, first name, stop, emergency phone and last event (no surname, grades, health or address)
-ok 29 - driver roster: the 2 children on this route
-ok 30 - driver roster: the parent's emergency phone is there
-ok 31 - driver roster: no child from another route
-
-ok 32 - another driver: cannot read this trip's roster
-ok 33 - another driver: cannot push a position for this trip
-
-ok 34 - driver: shares the bus position during the trip
-ok 35 - driver: a second position within 10 seconds is refused (battery and data saver)
-ok 36 - driver: a position outside Jamaica is refused
-ok 37 - driver: marks a child on the bus
-ok 38 - driver: the same offline tap sent twice is stored once
-ok 39 - driver: cannot check on a child from another route
-ok 40 - parent: told once that their child boarded
-
-ok 41 - parent: can see the live position of their child's bus
-
-ok 42 - other parent: cannot see a bus their child is not on
-
-ok 43 - driver: SOS goes through
-ok 44 - SOS: the school admin is alerted
-ok 45 - SOS: the parent of a child on the bus is alerted
-ok 46 - SOS: parents of children on other buses are not alerted
-
-ok 47 - driver: ends the trip
-ok 48 - end of trip: the bus position is deleted
-
-ok 49 - after the trip: location can no longer be sent
-1..49
+ok 27 - former driver: cannot read the students table
+ok 28 - former driver: sees no route
+ok 29 - former driver: sees no rider
+ok 30 - former driver: sees no bus position
+ok 31 - former driver: cannot read guardian links
+ok 32 - former driver: cannot read other people's profiles
+ok 33 - former driver: cannot open the school's live bus map
+1..33

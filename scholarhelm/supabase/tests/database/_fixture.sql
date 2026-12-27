@@ -112,21 +112,26 @@ insert into public.memberships (id, user_id, school_id, role, capabilities) valu
   (tests.uid('m:parent_a2'), tests.uid('parent_a2'), tests.uid('school_a'), 'parent', '{}'),
   (tests.uid('m:student_a1'), tests.uid('student_a1'), tests.uid('school_a'), 'student', '{}'),
   (tests.uid('m:student_a2'), tests.uid('student_a2'), tests.uid('school_a'), 'student', '{}'),
-  (tests.uid('m:driver_a'), tests.uid('driver_a'), tests.uid('school_a'), 'driver', '{}'),
-  (tests.uid('m:driver_a2'), tests.uid('driver_a2'), tests.uid('school_a'), 'driver', '{}'),
   (tests.uid('m:admin_b'), tests.uid('admin_b'), tests.uid('school_b'), 'school_admin', '{principal}'),
   (tests.uid('m:teacher_b'), tests.uid('teacher_b'), tests.uid('school_b'), 'teacher', '{}'),
   (tests.uid('m:parent_b'), tests.uid('parent_b'), tests.uid('school_b'), 'parent', '{}'),
   (tests.uid('m:ministry_nat'), tests.uid('ministry_nat'), null, 'ministry_viewer', '{}'),
   (tests.uid('m:ministry_stann'), tests.uid('ministry_stann'), null, 'ministry_viewer', '{}');
+-- Checkpoint 4 (27 December 2026): the Bus Driver role is removed. The two
+-- former drivers keep their accounts, with their driver memberships ended,
+-- so the tests can check that a former driver gets nothing.
+insert into public.memberships (id, user_id, school_id, role, capabilities, active, deleted_at) values
+  (tests.uid('m:driver_a'), tests.uid('driver_a'), tests.uid('school_a'), 'driver', '{}', false, now()),
+  (tests.uid('m:driver_a2'), tests.uid('driver_a2'), tests.uid('school_a'), 'driver', '{}', false, now());
 insert into public.ministry_scopes (membership_id, scope_level, parish) values
   (tests.uid('m:ministry_nat'), 'national', null),
   (tests.uid('m:ministry_stann'), 'parish', 'st_ann');
--- The driver and Ministry roles are switched off on the server (step 4).
--- The older tests check how those roles work when switched on, so the
--- fixture switches them on inside each test's transaction (rolled back);
--- test 23 switches them off again and checks that they get nothing.
-update private.role_switches set enabled = true where role in ('driver', 'ministry_viewer');
+-- The Ministry role is switched off on the server (step 4). The older
+-- tests check how it works when switched on, so the fixture switches it on
+-- inside each test's transaction (rolled back); test 23 switches it off
+-- again and checks that it gets nothing. The driver role is removed
+-- (Checkpoint 4) and stays off.
+update private.role_switches set enabled = true where role = 'ministry_viewer';
 
 -- ---------------------------------------------------------------
 -- Classes, subjects, who teaches what
@@ -196,9 +201,10 @@ select s.school_id,
   from public.students s where s.school_id in (tests.uid('school_a'), tests.uid('school_b'));
 
 -- ---------------------------------------------------------------
--- Bus: route A1 (driver_a; riders student_a1 and pupil_a1),
---      route A2 (driver_a2; rider pupil_a2)
--- Both routes are "ready to drive" (v10 R1-R8): school A has an
+-- Bus: route A1 (Bus 1; riders student_a1 and pupil_a1),
+--      route A2 (Bus 2; rider pupil_a2)
+-- Both routes are "ready to drive" (v10 R1-R8, with R5 now asking for a
+-- GPS tracker on the bus, Checkpoint 4): school A has an
 -- invented pin at Half Way Tree, each route ends at the school gate, and
 -- route A1 (Portmore, St. Catherine, to a St. Andrew school) is an
 -- approved cross-parish route.
@@ -220,9 +226,11 @@ insert into public.route_stops (id, school_id, route_id, seq, name, lat, lng) va
   (tests.uid('stop_a2_gate'), tests.uid('school_a'), tests.uid('route_a2'), 2, 'School gate', 18.012700, -76.796900);
 update public.bus_routes set cross_parish = true, cross_parish_approved_by = tests.uid('admin_a'), cross_parish_approved_at = now()
  where id = tests.uid('route_a1');
-insert into public.route_drivers (school_id, route_id, driver_membership_id, starts_on) values
-  (tests.uid('school_a'), tests.uid('route_a1'), tests.uid('m:driver_a'), '2026-09-01'),
-  (tests.uid('school_a'), tests.uid('route_a2'), tests.uid('m:driver_a2'), '2026-09-01');
+-- One GPS tracker per bus. The secrets are throwaway test values (64 hex
+-- characters); only their SHA-256 is stored, as in real use.
+insert into public.bus_trackers (id, school_id, bus_id, label, secret_hash, created_by) values
+  (tests.uid('tracker_a1'), tests.uid('school_a'), tests.uid('bus_a1'), 'Test tracker 1', extensions.digest(repeat('a1', 32), 'sha256'), tests.uid('admin_a')),
+  (tests.uid('tracker_a2'), tests.uid('school_a'), tests.uid('bus_a2'), 'Test tracker 2', extensions.digest(repeat('a2', 32), 'sha256'), tests.uid('admin_a'));
 insert into public.route_riders (school_id, route_id, student_id, stop_id) values
   (tests.uid('school_a'), tests.uid('route_a1'), tests.uid('student_a1'), tests.uid('stop_a1_1')),
   (tests.uid('school_a'), tests.uid('route_a1'), tests.uid('pupil_a1'), tests.uid('stop_a1_2')),

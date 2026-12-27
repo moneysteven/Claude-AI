@@ -39,6 +39,11 @@ ok - upload: crest re-encoded and set on the school
 ok - upload: set_school_brand saved the crest
 ok - upload: image re-encoded over HTTP (hidden part removed)
 ok - upload: set_school_brand refuses a file the upload check never saw
+ok - bus-tracker › the served function stores a tracker report
+ok - bus-tracker › a second report within 3 seconds is refused (429)
+ok - bus-tracker › a wrong secret is refused
+ok - bus-tracker: no secret is refused
+ok - bus-tracker › a point outside Jamaica is refused
 ok - reauth: a school setting needs the authenticator code (aal1 refused)
 
-Step 3 API tests: 42 passed, 0 failed
+Step 3 API tests: 47 passed, 0 failed

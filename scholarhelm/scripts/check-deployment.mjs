@@ -90,7 +90,7 @@ if (!supa || !key) {
     check((r.ok && body.trim() === '[]') || r.status === 401 || r.status === 403, `a stranger reads nothing from ${t}`, `status ${r.status}, answer ${body.slice(0, 80)}`);
   }
   // ... and changes nothing
-  const sos = await get(`${supa}/rest/v1/rpc/raise_sos`, { method: 'POST', headers: hdr, body: '{}' });
+  const sos = await get(`${supa}/rest/v1/rpc/tracker_report`, { method: 'POST', headers: hdr, body: '{}' });
   check(sos.status >= 400, 'a stranger cannot call a server function', `status ${sos.status}`);
 
   // 6. New accounts come only from school invitations. This tries to sign

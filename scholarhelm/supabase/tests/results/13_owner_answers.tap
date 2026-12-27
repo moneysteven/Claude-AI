@@ -13,78 +13,74 @@ scholarhelm_record_reader
 ok 6 - teacher with the code: reads their pupils' marks
 authenticated
 
-ok 7 - driver without the code: not treated as on route
-ok 8 - driver without the code: sees no route
-ok 9 - driver without the code: cannot start the route
-ok 10 - driver: the app is told it is once per device
-ok 11 - a phone is remembered only after the code
+ok 7 - without the code: this sign-in is not on a remembered device
+ok 8 - teacher: the app is told it is once per device
+ok 9 - a phone is remembered only after the code
 
-ok 12 - remembered: the phone gets a 64-character secret
-ok 13 - remembered: for a year after last use
-ok 14 - only a fingerprint of the secret is stored
-ok 15 - the secret itself is not stored
-ok 16 - remembering a phone is audited
+ok 10 - remembered: the phone gets a 64-character secret
+ok 11 - remembered: for a year after last use
+ok 12 - only a fingerprint of the secret is stored
+ok 13 - the secret itself is not stored
+ok 14 - remembering a phone is audited
 
-ok 17 - remembered phone: recognised
-ok 18 - remembered phone: the app is told
-ok 19 - remembered phone: the driver sees the route
-ok 20 - remembered phone: the driver starts the route, no code needed
-ok 21 - driver_on_route: true while the route runs
+ok 15 - remembered phone: recognised
+ok 16 - remembered phone: the app is told
+ok 17 - remembered phone: this sign-in counts as on a remembered device
 
-ok 22 - a made-up secret is refused
-ok 23 - a malformed secret is refused
-ok 24 - that sign-in still cannot drive
+ok 18 - a made-up secret is refused
+ok 19 - a malformed secret is refused
+ok 20 - that sign-in is still not on a remembered device
 
-ok 25 - another person cannot use the driver's phone secret
+ok 21 - another person cannot use the teacher's phone secret
 
-ok 26 - after 30 days: the code is needed again
-ok 27 - after 30 days: the secret is refused
+ok 22 - after it expires: the code is needed again
+ok 23 - after 30 days: the secret is refused
 
-ok 28 - the driver sees their remembered phone
-ok 29 - the driver forgets it
-ok 30 - forgotten: this sign-in needs the code again
+ok 24 - the teacher sees their remembered phone
+ok 25 - the teacher forgets it
+ok 26 - forgotten: this sign-in needs the code again
 
-ok 31 - a teacher's device is trusted after the code too
+ok 27 - another teacher's device is trusted after the code too
 
-ok 32 - students: no sign-out time
+ok 28 - students: no sign-out time
 
-ok 33 - families: no sign-out time
+ok 29 - families: no sign-out time
 
-ok 34 - teachers: no sign-out time
+ok 30 - teachers: no sign-out time
 
-ok 35 - admins: no sign-out time
-ok 36 - every change: at most 120 a minute per person
+ok 31 - admins: no sign-out time
+ok 32 - every change: at most 120 a minute per person
 
-ok 37 - SOS 1 of 5 in 10 minutes
-ok 38 - SOS: the 6th in 10 minutes is refused
-ok 39 - remembered-phone tries: the 11th in an hour is refused
+ok 33 - photo switch 1 of 20 in an hour
+ok 34 - photo switch: the 21st in an hour is refused
+ok 35 - remembered-phone tries: the 11th in an hour is refused
 
-ok 40 - any change: the 121st in a minute is refused
+ok 36 - any change: the 121st in a minute is refused
 
-ok 41 - the limit is per person: someone else is not affected
-ok 42 - the API runs the check before every request
+ok 37 - the limit is per person: someone else is not affected
+ok 38 - the API runs the check before every request
 
-ok 43 - photos: no sign-off yet
-ok 44 - photos: the admin cannot switch them on before the attorney's sign-off
+ok 39 - photos: no sign-off yet
+ok 40 - photos: the admin cannot switch them on before the attorney's sign-off
 
-ok 45 - photos: a teacher cannot switch them on
+ok 41 - photos: a teacher cannot switch them on
 
-ok 46 - photos: nor another school's admin
+ok 42 - photos: nor another school's admin
 
-ok 47 - photos: nor the admin without the code
+ok 43 - photos: nor the admin without the code
 
-ok 48 - photos: after the sign-off, the admin switches them on
-ok 49 - photos: on for this school
-ok 50 - photos: still off for other schools
-ok 51 - photos: switching on is audited
-ok 52 - photos: withdrawing the sign-off switches them off everywhere
+ok 44 - photos: after the sign-off, the admin switches them on
+ok 45 - photos: on for this school
+ok 46 - photos: still off for other schools
+ok 47 - photos: switching on is audited
+ok 48 - photos: withdrawing the sign-off switches them off everywhere
 
-ok 53 - push: a parent saves this device
-ok 54 - push: only https addresses
-ok 55 - push: the parent sees their own device
+ok 49 - push: a parent saves this device
+ok 50 - push: only https addresses
+ok 51 - push: the parent sees their own device
 
-ok 56 - push: nobody else sees it
-ok 57 - push: the device keys are never readable
+ok 52 - push: nobody else sees it
+ok 53 - push: the device keys are never readable
 
-ok 58 - push: the parent removes it
-1..58
+ok 54 - push: the parent removes it
+1..54

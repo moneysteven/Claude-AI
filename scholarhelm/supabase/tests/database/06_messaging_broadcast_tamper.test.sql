@@ -77,8 +77,8 @@ select throws_ok($$select public.send_message((select id from conv), 'Hi')$$, 'P
 :login('admin_a');
 create temp table bc on commit drop as
   select public.send_emergency_broadcast(tests.uid('school_a'), 'weather', 'School closed', 'Closed today because of heavy rain.') as r;
-select is((select (r ->> 'recipients')::int from bc), 9,
-          'broadcast: reaches every active parent, staff member and driver of the school (9 people)');
+select is((select (r ->> 'recipients')::int from bc), 7,
+          'broadcast: reaches every active parent and staff member of the school (7 people; the Bus Driver role was removed in Checkpoint 4)');
 :postgres
 select is((select count(*)::int from public.broadcast_receipts where broadcast_id = (select (r ->> 'broadcast_id')::uuid from bc)
             and user_id in (tests.uid('parent_b'), tests.uid('admin_b'), tests.uid('student_a1'))), 0,

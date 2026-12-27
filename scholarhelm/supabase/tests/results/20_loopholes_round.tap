@@ -62,10 +62,11 @@ ok 48 - attack › a fee cannot be "not a number"
 ok 49 - attack › a mark cannot be "not a number"
 ok 50 - attack: a highest score cannot be "not a number"
 ok 51 - attack: every money, score and accuracy column refuses "not a number"
-ok 52 - attack: no table is sent out over realtime
-ok 53 - attack: no realtime channel rule (private channels are closed)
-ok 54 - attack: the browser cannot write any table directly
-ok 55 - attack: every table but the listed high-volume ones writes to the audit log
-ok 56 - attack: every SECURITY DEFINER function has a fixed search_path
-ok 57 - attack: a signed-out visitor can call only the app status and the privacy notice
-1..57
+ok 52 - attack: only the live bus positions are sent out over realtime
+ok 53 - attack: and they keep their own-school read rule
+ok 54 - attack: no realtime channel rule (private channels are closed)
+ok 55 - attack: the browser cannot write any table directly
+ok 56 - attack: every table but the listed high-volume ones writes to the audit log
+ok 57 - attack: every SECURITY DEFINER function has a fixed search_path
+ok 58 - attack: a signed-out visitor can call only the app status and the privacy notice
+1..58

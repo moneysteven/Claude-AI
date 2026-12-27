@@ -38,28 +38,9 @@ ok 26 - incident: the parent sees only the shared summary
 ok 27 - incident: the parent is told once
 
 ok 28 - incident: the behaviour lead without MFA cannot review
+ok 29 - bus: no driver stop taps any more
+ok 30 - bus: no driver delay reports any more
+ok 31 - bus: no Bus SOS to resolve any more
 
-ok 29 - bus: starting the same trip twice returns the same trip
-ok 30 - bus: a stop is marked
-ok 31 - bus: the same offline tap twice is stored once
-ok 32 - bus: a stop on another route is refused
-ok 33 - bus: an impossible tap time is refused
-ok 34 - bus: a delay over 4 hours is refused
-ok 35 - bus: the driver reports a delay
-ok 36 - bus: parents of riders are told about the delay
-ok 37 - bus: parents on other routes are not
-
-ok 38 - bus: another driver cannot report a delay on this trip
-
-
-ok 39 - SOS: the driver cannot close it
-
-ok 40 - SOS: a teacher cannot close it
-
-ok 41 - SOS: another school cannot touch it
-
-ok 42 - SOS: the admin acknowledges it
-ok 43 - SOS: closing needs a note
-ok 44 - SOS: the admin closes it with a note
-ok 45 - SOS: who acknowledged and when it was closed are recorded
-1..45
+ok 32 - alerts: the admin's SOS list stays empty
+1..32

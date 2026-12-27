@@ -146,11 +146,11 @@ select is((select count(*)::int from public.marks where student_id = tests.uid('
 select is((select count(*)::int from public.attendance_summary where student_id = tests.uid('student_a2')), 0, 'B1: ...nor attendance');
 :unreader
 select is((select count(*)::int from public.fee_balances where student_id = tests.uid('student_a2')), 0, 'B1: ...nor fees');
-:login('driver_a');
-select is((select count(*)::int from public.bus_routes where id = tests.uid('route_a2')), 0, 'B1: a driver asking for another route gets nothing');
-select is((select count(*)::int from public.route_stops where route_id = tests.uid('route_a2')), 0, 'B1: ...nor its stops');
-select is((select count(*)::int from public.route_riders where route_id = tests.uid('route_a2')), 0, 'B1: ...nor its riders');
-select throws_ok($$select public.route_readiness(tests.uid('route_a2'))$$, 'PT403', 'not_allowed', 'B1: ...nor whether it is ready');
+:login('parent_a2');
+select is((select count(*)::int from public.bus_routes where id = tests.uid('route_a1')), 0, 'B1: a parent asking for a route their child is not on gets nothing (was a driver, role removed in Checkpoint 4)');
+select is((select count(*)::int from public.route_stops where route_id = tests.uid('route_a1')), 0, 'B1: ...nor its stops');
+select is((select count(*)::int from public.route_riders where route_id = tests.uid('route_a1')), 0, 'B1: ...nor its riders');
+select throws_ok($$select public.route_readiness(tests.uid('route_a1'))$$, 'PT403', 'not_allowed', 'B1: ...nor whether it is ready');
 
 -- =====================================================================
 -- R1-R8. Routes, parishes and stops
@@ -170,14 +170,10 @@ select lives_ok($$select public.set_route_cross_parish(tests.uid('route_a1'), fa
 select is(public.route_readiness(tests.uid('route_a1')) ->> 'status',
           'Stop ''Demo Stop One'' is in St. Catherine. Mark this route as cross-parish or move the stop.',
           'R8: it now names the failing rule in plain words');
-:login('driver_a');
-select throws_ok($$select public.start_trip(tests.uid('route_a1'))$$, 'PT400', 'not_ready', 'R8: the driver cannot start a route that is not ready');
 :login('admin_a');
 select lives_ok($$select public.set_route_cross_parish(tests.uid('route_a1'), true)$$, 'R3: the admin approves it as cross-parish');
 select is((select cross_parish_approved_by from public.bus_routes where id = tests.uid('route_a1')), tests.uid('admin_a'), 'R3: the approving admin is recorded');
-:login('driver_a');
-select is(public.route_readiness(tests.uid('route_a1')) ->> 'ready', 'true', 'R8: the driver sees it is ready again');
-select lives_ok($$select public.start_trip(tests.uid('route_a1'))$$, 'R8: and can start it');
+select is(public.route_readiness(tests.uid('route_a1')) ->> 'ready', 'true', 'R8: the admin sees it is ready again');
 
 :postgres
 select throws_ok($$insert into public.route_riders (school_id, route_id, student_id, stop_id)
@@ -186,22 +182,12 @@ select throws_ok($$insert into public.route_riders (school_id, route_id, student
 select throws_ok($$insert into public.route_riders (school_id, route_id, student_id, stop_id)
                    values (tests.uid('school_a'), tests.uid('route_a1'), tests.uid('student_b1'), tests.uid('stop_a1_1'))$$,
   '23503', null, 'R4: the route must belong to the child''s school');
-select throws_ok($$insert into public.route_drivers (school_id, route_id, driver_membership_id) values
-                   (tests.uid('school_a'), tests.uid('route_a2'), tests.uid('m:teacher_b'))$$,
-  '23514', null, 'R5: a driver from another school cannot be put on this route');
-select throws_ok($$insert into public.route_drivers (school_id, route_id, driver_membership_id) values
-                   (tests.uid('school_a'), tests.uid('route_a2'), tests.uid('m:teacher_a1'))$$,
-  '23514', null, 'R5: only a bus driver can be put on a route');
-select throws_ok($$insert into public.route_drivers (school_id, route_id, driver_membership_id, starts_on) values
-                   (tests.uid('school_a'), tests.uid('route_a2'), tests.uid('m:driver_a'), '2026-09-01')$$,
-  '23P01', null, 'R5: a driver cannot have two overlapping runs');
-update public.bus_routes set run_starts = '06:30', run_ends = '07:30' where id = tests.uid('route_a1');
-update public.bus_routes set run_starts = '14:30', run_ends = '15:30' where id = tests.uid('route_a2');
-select lives_ok($$insert into public.route_drivers (school_id, route_id, driver_membership_id, starts_on) values
-                   (tests.uid('school_a'), tests.uid('route_a2'), tests.uid('m:driver_a'), '2026-09-01')$$,
-  'R5: a morning run and an afternoon run do not overlap');
-select throws_ok($$update public.bus_routes set run_starts = '07:00', run_ends = '08:00' where id = tests.uid('route_a2')$$,
-  '23P01', null, 'R5: moving a run so the driver''s runs overlap is refused');
+-- R5 (Checkpoint 4): the route's bus needs a working GPS tracker (it needed a driver).
+update public.bus_trackers set revoked_at = now() where bus_id = tests.uid('bus_a2');
+select is((select message from private.route_problems(tests.uid('route_a2')) where rule = 'R5'),
+  'This route''s bus has no GPS tracker yet. The school admin registers one in Bus settings.', 'R5: a bus with no tracker is not ready');
+update public.bus_trackers set revoked_at = null where bus_id = tests.uid('bus_a2');
+select is((select count(*)::int from private.route_problems(tests.uid('route_a2')) where rule = 'R5'), 0, 'R5: with its tracker it is');
 
 update public.route_stops set lat = 18.050000, lng = -76.790000 where id = tests.uid('stop_a2_gate');
 :login('admin_a');
@@ -377,7 +363,7 @@ select is((select count(*)::int from public.my_school_pins()), 1, 'Map: a high s
 :login('teacher_b');
 select is((select string_agg(school_name, ', ') from public.my_school_pins()), 'Demo Primary School', 'Map: a teacher gets their own school only');
 :login('driver_a');
-select is((select string_agg(school_name, ', ') from public.my_school_pins()), 'Demo High School', 'Map: a driver gets their own school only');
+select is((select count(*)::int from public.my_school_pins()), 0, 'Map: a former driver (role removed in Checkpoint 4) gets no school');
 :login('ministry_nat');
 select is((select count(*)::int from public.my_school_pins()), 0, 'Map: a Ministry viewer gets no school pins');
 :login('outsider');

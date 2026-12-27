@@ -31,7 +31,7 @@ ok 21 - unhide: the original text comes back
 
 ok 22 - student: cannot post into their parent's conversation
 
-ok 23 - broadcast: reaches every active parent, staff member and driver of the school (9 people)
+ok 23 - broadcast: reaches every active parent and staff member of the school (7 people; the Bus Driver role was removed in Checkpoint 4)
 ok 24 - broadcast: nobody from another school and no students
 
 ok 25 - parent: marks it seen

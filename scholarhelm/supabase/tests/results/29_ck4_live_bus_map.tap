@@ -1,0 +1,128 @@
+ok 1 - tracker › a signed-out visitor cannot call the tracker path
+ok 2 - tracker: nor can a signed-in person (only the bus-tracker Edge Function, with the service key)
+ok 3 - tracker: the demo feeder is server only too
+ok 4 - tracker: the browser cannot write positions
+ok 5 - tracker: the browser cannot read the tracker table
+ok 6 - tracker: only the SHA-256 of the secret is stored
+ok 7 - tracker: the secret itself is not stored
+ok 8 - tracker › a wrong secret is refused
+ok 9 - tracker: a malformed secret is refused
+ok 10 - tracker: an unknown tracker is refused
+ok 11 - tracker › bounds: a point outside Jamaica is refused
+ok 12 - tracker: nothing was stored by the refused reports
+ok 13 - tracker: a point in the sea south of the island is refused
+ok 14 - tracker › the right secret stores the position
+ok 15 - tracker › rate limit: a second report within 3 seconds is refused
+ok 16 - tracker: the position is the bus's
+ok 17 - tracker: with its speed
+ok 18 - tracker: marked as from the tracker
+ok 19 - tracker: its last report time is kept
+10
+ok 20 - tracker › after 10 wrong secrets the tracker must wait
+ok 21 - tracker: a revoked tracker is refused
+ok 22 - demo feeder: refuses a school that is not a demo school
+ok 23 - demo feeder: moves a demo school's bus
+ok 24 - demo feeder: the position is marked demo
+
+ok 25 - reading › a parent sees every bus of their child's school
+ok 26 - reading: school_buses lists both buses
+ok 27 - reading: and marks their child's bus
+ok 28 - reading: with their child's stop
+ok 29 - reading: another route's stops stay with the families on that route
+ok 30 - reading › privacy: no child's name, number or id anywhere in the answer
+ok 31 - reading: a bus shows only its number
+ok 32 - reading › another school's buses are refused
+ok 33 - reading: another family's child cannot be named
+
+ok 34 - reading: a parent with no child on a bus still sees their school's buses (owner decision)
+ok 35 - reading: and no bus is marked as theirs
+
+ok 36 - reading › a parent at another school sees none of these buses
+
+ok 37 - reading: staff of another school see none
+
+ok 38 - reading: staff see their own school's buses
+ok 39 - reading: staff see every route's stops
+
+ok 40 - reading: a student sees their own school's buses
+
+ok 41 - reading: someone with no school sees nothing
+ok 42 - reading: and cannot open the map
+
+ok 43 - reading: a signed-out visitor cannot read positions
+
+ok 44 - zone › a parent sets their zone
+ok 45 - zone: only 500 m, 1 km, 2 km or 3 km
+ok 46 - zone: it must be in Jamaica
+ok 47 - zone: it cannot watch another school's bus
+ok 48 - zone: the parent reads their own zone
+ok 49 - zone: my_bus_settings gives it back
+ok 50 - zone: no direct change, only through the function
+
+ok 51 - zone › another parent cannot see it
+ok 52 - zone: their settings have no zone
+
+ok 53 - zone: the student cannot see the parent's zone
+
+ok 54 - zone: staff cannot see it
+
+ok 55 - zone: the school admin cannot see it
+ok 56 - zone: nor find it in the admin's lists
+ok 57 - zone: the home pin is not copied into the audit log
+{"ok": true, "stored": true}
+{"ok": true, "stored": true}
+ok 58 - zone › entry: the parent is alerted when the bus enters their zone
+ok 59 - zone: in plain words
+ok 60 - zone: nobody else is told
+{"ok": true, "stored": true}
+ok 61 - zone: staying inside does not alert again
+
+ok 62 - zone: the parent removes their zone
+ok 63 - zone: it is gone
+
+ok 64 - switch › on until the family turns it off
+ok 65 - notify › a parent asks to be told when Bus 1 leaves
+ok 66 - notify: the request is stored for that account
+ok 67 - notify: the map knows it was asked
+ok 68 - notify: not for another school's bus
+
+ok 69 - notify: another parent cannot see the request
+
+ok 70 - notify: staff do not ask for family alerts
+{"ok": true, "stored": true}
+{"ok": true, "stored": true}
+ok 71 - notify › the parent is told when the bus leaves school
+ok 72 - notify: in plain words
+ok 73 - notify: the request is used up
+
+ok 74 - switch › the family turns School Bus Tracking off
+ok 75 - switch: it stays off for that account
+ok 76 - switch: the map is told
+ok 77 - switch: no "Notify me" while it is off
+ok 78 - switch: the family reads its own setting
+
+ok 79 - switch: another parent cannot read it
+
+ok 80 - switch: a zone can still be kept
+{"ok": true, "stored": true}
+{"ok": true, "stored": true}
+ok 81 - switch: with it off, the zone gives no new alert
+
+ok 82 - trackers › the admin needs the authenticator code
+
+ok 83 - trackers: a teacher cannot register one
+
+ok 84 - trackers: another school's admin cannot
+
+ok 85 - trackers › the admin gets a 64-character secret, once
+ok 86 - trackers: one working tracker per bus (the old one stops)
+ok 87 - trackers: the list never shows a secret
+ok 88 - trackers: the new tracker reports
+ok 89 - trackers: the replaced tracker no longer can
+ok 90 - route lines › a line that does not end at the school is refused
+ok 91 - route lines: every point must be a latitude and longitude
+ok 92 - route lines: a line through another parish is refused unless approved as cross-parish
+ok 93 - route lines: a line in the parish that ends at the school is kept
+
+ok 94 - route lines: another school's admin cannot set one
+1..94

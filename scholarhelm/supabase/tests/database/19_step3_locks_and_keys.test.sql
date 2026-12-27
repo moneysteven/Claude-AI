@@ -61,8 +61,8 @@ select throws_ok($$select public.set_absence_photos(tests.uid('school_a'), false
 -- Sign-in method changes: a phone PIN and a remembered phone.
 select tests.login('parent_a1', 'aal1', '6 minutes');
 select throws_ok($$select public.pin_begin()$$, 'PT403', 'reauth_required', 'pin › setting a pin needs fresh sign-in');
-select tests.login('driver_a', 'aal2', '6 minutes');
-select throws_ok($$select public.remember_this_phone('Bus phone')$$, 'PT403', 'reauth_required',
+select tests.login('teacher_a2', 'aal2', '6 minutes');
+select throws_ok($$select public.remember_this_phone('Staff phone')$$, 'PT403', 'reauth_required',
   'reauth: remembering a phone refuses a stale sign-in');
 
 -- =====================================================================

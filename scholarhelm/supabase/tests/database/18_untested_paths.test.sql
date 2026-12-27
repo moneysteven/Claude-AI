@@ -78,8 +78,10 @@ insert into public.bus_routes (id, school_id, bus_id, name, direction)
 values (tests.uid('route_a3'), tests.uid('school_a'), tests.uid('bus_a2'), 'Empty route', 'from_school');
 select ok(exists (select 1 from private.route_problems(tests.uid('route_a3')) where rule = 'R2' and message like '%has no stops%'),
   'route problems: a route with no stops says so (R2)');
+update public.bus_trackers set revoked_at = now() where bus_id = tests.uid('bus_a2');
 select ok(exists (select 1 from private.route_problems(tests.uid('route_a3')) where rule = 'R5'),
-  'route problems: a route with no driver today says so (R5)');
+  'route problems: a route whose bus has no GPS tracker says so (R5; it asked for a driver until Checkpoint 4)');
+update public.bus_trackers set revoked_at = null where bus_id = tests.uid('bus_a2');
 insert into public.route_stops (school_id, route_id, seq, name, lat, lng) values
   (tests.uid('school_a'), tests.uid('route_a3'), 1, 'Far gate', 17.960000, -76.880000),
   (tests.uid('school_a'), tests.uid('route_a3'), 2, 'Out at sea', 17.000000, -79.000000);

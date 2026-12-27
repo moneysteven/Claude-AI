@@ -14,7 +14,6 @@
 --   Student   school code DHS, student number DHS-0001
 --   Parent    demo.parent@demohigh.example     (two children)
 --   Teacher   demo.teacher@demohigh.example    (form teacher of 7A, Mathematics)
---   Driver    demo.driver@demohigh.example     (Route 1)
 --   Admin     demo.admin@demohigh.example      (principal; MFA required)
 --   Ministry  demo.ministry@ministry-demo.example   (national view; MFA required)
 -- The admin and Ministry accounts come with a DEMO authenticator key,
@@ -77,7 +76,7 @@ ScholarHelm JA is a school app run by Steven Scale Solutions for your school.
 
 **Why:** to run the school day: registers, reports, messages, bus safety and emergency alerts.
 
-**Who can see it:** only the people who need it. Parents see their own children. Teachers see their own classes. Bus drivers see first names, stops and one emergency phone number. The Ministry sees totals only, never names.
+**Who can see it:** only the people who need it. Parents see their own children. Teachers see their own classes. The Ministry sees totals only, never names.
 
 **How long:** [Owner to fill in: retention periods, attorney to confirm].
 
@@ -100,7 +99,6 @@ declare
                               'Joel','Monique','Akeem','Stephanie','Ricardo','Latoya','Isaiah','Jada','Malik','Renee'];
   last_names text[] := array['Demoford','Samplewood','Testbridge','Mockley','Placeton','Fakeham','Specimen','Trialson','Dummett','Examplar'];
   teacher uuid[] := '{}'; teacher_m uuid[] := '{}';
-  driver_m uuid[] := '{}';
   class_ids uuid[] := '{}';
   subj uuid[] := '{}';
   subj_names text[] := array['Mathematics','English Language','Integrated Science','Social Studies','Information Technology','Physical Education'];
@@ -147,16 +145,7 @@ begin
                         when i = 6 then '{behaviour_lead}'::public.staff_capability[] else '{}' end);
   end loop;
 
-  for i in 1..3 loop
-    v := pg_temp.person('driver' || i,
-           (array['Desmond','Winston','Errol'])[i], (array['Demobrown','Sampleford','Testmore'])[i],
-           case when i = 1 then 'demo.driver@demohigh.example' else 'demo.driver' || i || '@demohigh.example' end,
-           '+1876555' || lpad((130 + i)::text, 4, '0'));
-    driver_m := driver_m || pg_temp.member('driver' || i, v, s, 'driver');
-    -- Drivers confirm once per phone, which is then remembered for 30 days: same DEMO key.
-    insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
-    values (pg_temp.u('mfa:driver' || i), v, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
-  end loop;
+  -- (No bus drivers: Checkpoint 4, 27 December 2026. GPS trackers replace the driver role.)
 
   ministry_u := pg_temp.person('ministry', 'Morris', 'Demoministry', 'demo.ministry@ministry-demo.example', null);
   ministry_m := pg_temp.member('ministry', ministry_u, null, 'ministry_viewer', '{}', 'Ministry viewer (DEMO)');
@@ -225,14 +214,13 @@ begin
     end if;
   end loop;
 
-  -- Buses, routes, stops (fake place names), riders and drivers
+  -- Buses, routes, stops (fake place names) and riders. Route lines along the real roads
+  -- and the afternoon routes are added by demo-bus-routes.sql (loaded at the end).
   for k in 1..3 loop
     insert into public.buses (id, school_id, name, plate_number, capacity)
     values (pg_temp.u('bus' || k), s, 'Bus ' || k, 'DEMO-' || (100 + k), 30);
     insert into public.bus_routes (id, school_id, bus_id, name, direction, run_starts, run_ends)
     values (pg_temp.u('route' || k), s, pg_temp.u('bus' || k), 'Route ' || k || ' (morning)', 'to_school', '06:30', '07:30');
-    insert into public.route_drivers (school_id, route_id, driver_membership_id, starts_on)
-    values (s, pg_temp.u('route' || k), driver_m[k], '2026-09-01');
     for j in 1..4 loop
       insert into public.route_stops (id, school_id, route_id, seq, name, lat, lng, planned_time)
       values (pg_temp.u('stop' || k || '-' || j), s, pg_temp.u('route' || k), j,
@@ -606,9 +594,22 @@ begin
 end;
 $$;
 
--- The hidden roles (driver, Ministry) stay switched off on the server
--- (step 4). A check run may switch them on; loading the demo again
--- switches them off.
+-- The hidden Ministry role stays switched off on the server (step 4). A
+-- check run may switch it on; loading the demo again switches it off. The
+-- driver role is removed (Checkpoint 4) and stays off.
 update private.role_switches set enabled = false where role in ('driver', 'ministry_viewer');
+
+-- Checkpoint 4: the demo buses' route lines along the real OpenStreetMap
+-- roads into the demo school, and their afternoon (dismissal) routes.
+\ir demo-bus-routes.sql
+
+-- Checkpoint 4: each demo bus has a registered GPS tracker, so its routes are
+-- ready. DEMO: the secrets are made here at random and thrown away; nobody
+-- knows them. The demo buses are moved by scripts/demo-buses.mjs through the
+-- server-only demo_bus_position function, never through a tracker secret.
+insert into public.bus_trackers (school_id, bus_id, label, secret_hash)
+select b.school_id, b.id, 'DEMO tracker (moved by the demo feeder)', extensions.digest(encode(extensions.gen_random_bytes(32), 'hex'), 'sha256')
+  from public.buses b join public.schools sc on sc.id = b.school_id
+ where sc.is_demo and not exists (select 1 from public.bus_trackers t where t.bus_id = b.id and t.revoked_at is null);
 
 commit;

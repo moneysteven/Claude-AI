@@ -27,7 +27,7 @@ select throws_ok($$select public.message_contacts(tests.uid('student_a1'))$$, 'P
                  'contacts: students cannot message anyone');
 :login('driver_a');
 select throws_ok($$select public.message_contacts(tests.uid('student_a1'))$$, 'PT403', 'not_allowed',
-                 'contacts: drivers cannot message parents');
+                 'contacts: a former driver (role removed in Checkpoint 4) cannot message parents');
 
 -- Conversation list.
 :postgres

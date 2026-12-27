@@ -161,7 +161,7 @@ try {
   r = await call('/rest/v1/rpc/my_context', { method: 'POST', token: t4, body: {} });
   check(r.status === 200, 'rate limit: reading is not counted', `got ${r.status}`);
 
-  // Demo accounts (only when the demo school is loaded): teachers need the code; drivers once per phone.
+  // Demo accounts (only when the demo school is loaded): teachers need the code once per device.
   const DEMO_PW = 'Demo-only-2027-JA';
   const DEMO_KEY = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake staff accounts
   // The demo password must pass the server's own 15-character rule, so it could be set again.
@@ -171,7 +171,7 @@ try {
   if (r.json?.id) await call(`/auth/v1/admin/users/${r.json.id}`, { method: 'DELETE', key: SERVICE, token: SERVICE });
   r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.teacher@demohigh.example', password: DEMO_PW } });
   if (r.status !== 200) {
-    console.log('# demo school not loaded: skipping the teacher and driver tests');
+    console.log('# demo school not loaded: skipping the teacher tests');
   } else {
     const tt = r.json.access_token;
     // Step 3: pupil records come only through the logged record functions.
@@ -221,23 +221,29 @@ try {
       headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: put }) })
       .then((x) => x.text());
 
-    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@demohigh.example', password: DEMO_PW } });
+    // Trusted devices (the code only on the first sign-in on a new device). These tests used the
+    // demo bus driver until Checkpoint 4 removed the Bus Driver role; a second teacher is used now.
+    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.teacher2@demohigh.example', password: DEMO_PW } });
     const d1 = r.json.access_token;
-    const school = (await call('/rest/v1/rpc/my_context', { method: 'POST', token: d1, body: {} })).json.memberships[0].school.id;
-    r = await call('/rest/v1/rpc/home_driver', { method: 'POST', token: d1, body: { p_school: school } });
-    check(r.status === 200 && r.json.routes.length === 0, 'driver with password only, new phone: no route', JSON.stringify(r.json).slice(0, 80));
+    r = await call('/rest/v1/rpc/pupil_list', { method: 'POST', token: d1, body: {} });
+    check(r.status === 200 && r.json.length === 0, 'teacher with password only, new device: no pupils', JSON.stringify(r.json).slice(0, 80));
     r = await verify(d1);
     const d2 = r.json.access_token;
     r = await call('/rest/v1/rpc/remember_this_phone', { method: 'POST', token: d2, body: { p_label: 'API test phone (DEMO)' } });
     const phone = r.json?.token;
-    check(r.status === 200 && /^[0-9a-f]{64}$/.test(phone ?? ''), 'driver: the phone is remembered after the code', `got ${r.status}`);
-    // A later sign-in on the same phone: password only, then the phone's secret.
-    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@demohigh.example', password: DEMO_PW } });
+    check(r.status === 200 && /^[0-9a-f]{64}$/.test(phone ?? ''), 'teacher: the device is remembered after the code', `got ${r.status} ${JSON.stringify(r.json).slice(0, 80)}`);
+    // A later sign-in on the same device: password only, then the device's secret.
+    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.teacher2@demohigh.example', password: DEMO_PW } });
     const d3 = r.json.access_token;
     r = await call('/rest/v1/rpc/use_remembered_phone', { method: 'POST', token: d3, body: { p_token: phone } });
-    check(r.status === 200 && r.json === true, 'driver: a later sign-in on the remembered phone needs no code', `got ${r.status} ${JSON.stringify(r.json)}`);
-    r = await call('/rest/v1/rpc/home_driver', { method: 'POST', token: d3, body: { p_school: school } });
-    check(r.status === 200 && r.json.routes.length > 0, 'driver: and sees the route', JSON.stringify(r.json).slice(0, 80));
+    check(r.status === 200 && r.json === true, 'teacher: a later sign-in on the remembered device needs no code', `got ${r.status} ${JSON.stringify(r.json)}`);
+    r = await call('/rest/v1/rpc/pupil_list', { method: 'POST', token: d3, body: {} });
+    check(r.status === 200 && r.json.length > 0, 'teacher: and reads their pupils', JSON.stringify(r.json).slice(0, 80));
+    // Checkpoint 4: the tracker path is server only.
+    r = await call('/rest/v1/rpc/tracker_report', { method: 'POST', token: d3, body: { p_tracker_id: crypto.randomUUID(), p_secret: 'a'.repeat(64), p_lat: 18, p_lng: -76.8 } });
+    check(r.status === 401 || r.status === 403 || r.status === 404, 'bus › a signed-in person cannot call the tracker path', `got ${r.status}`);
+    r = await call('/rest/v1/rpc/tracker_report', { method: 'POST', body: { p_tracker_id: crypto.randomUUID(), p_secret: 'a'.repeat(64), p_lat: 18, p_lng: -76.8 } });
+    check(r.status === 401 || r.status === 403 || r.status === 404, 'bus › nor can a signed-out visitor', `got ${r.status}`);
     await call('/rest/v1/rpc/forget_my_phones', { method: 'POST', token: d3, body: {} });
   }
 } catch (e) {

@@ -84,7 +84,7 @@ select ok((public.fee_statement(tests.uid('pupil_a1')) -> 'payments' -> 0 ->> 'v
 -- ---------------------------------------------------------------
 -- Alerts list
 -- ---------------------------------------------------------------
-select ok(jsonb_typeof(public.admin_alerts(tests.uid('school_a')) -> 'sos') = 'array', 'alerts: the admin gets the list');
+select ok(jsonb_typeof(public.admin_alerts(tests.uid('school_a')) -> 'sos') = 'array', 'alerts: the admin gets the list (the SOS list stays empty: Bus SOS went with the Bus Driver role)');
 select ok(jsonb_array_length(public.admin_alerts(tests.uid('school_a')) -> 'incidents') >= 0, 'alerts: incidents are included');
 select throws_ok($$select public.admin_alerts(tests.uid('school_b'))$$, 'PT403', 'not_allowed', 'alerts: not another school');
 :login('teacher_a1');

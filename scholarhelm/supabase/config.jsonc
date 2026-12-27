@@ -507,6 +507,7 @@
   // gateway's own token check is off for them. The phone unlocks (Face ID
   // or fingerprint, function `unlock`) before it has a fresh token.
   "functions": {
+    "bus-tracker": { "verify_jwt": false },
     "create_accounts": { "verify_jwt": false },
     "pin": { "verify_jwt": false },
     "send-setup-code": { "verify_jwt": false },

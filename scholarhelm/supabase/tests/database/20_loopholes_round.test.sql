@@ -37,8 +37,8 @@ select is((select count(*)::int from public.pupil_list()), 1, 'lists: and lists 
 select is_empty($$
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.provolatile <> 'v'
-     and p.proname in ('admin_alerts', 'attendance_summary', 'broadcast_status', 'driver_roster', 'early_warning', 'fee_overview',
-                       'fee_statement', 'home_admin', 'home_driver', 'home_family', 'home_student', 'home_teacher',
+     and p.proname in ('admin_alerts', 'attendance_summary', 'broadcast_status', 'early_warning', 'fee_overview',
+                       'fee_statement', 'home_admin', 'home_family', 'home_student', 'home_teacher',
                        'merit_totals_by_class', 'merits_family', 'merits_teacher', 'message_contacts', 'ministry_attendance',
                        'ministry_enrolment', 'ministry_schools', 'my_conversations', 'my_pupils', 'parent_incident_summaries',
                        'people_directory', 'sba_family', 'sba_grid', 'sba_teacher', 'school_overview', 'study_family',
@@ -58,8 +58,8 @@ select is_empty($$
      and p.provolatile <> 'v' and p.prosrc ~* '(students|profiles)'
      and p.proname not in ('my_context', 'my_school_kind', 'current_privacy_notice', 'app_status', 'absence_photos_enabled',
                            'absence_photos_status', 'calendar_warnings', 'route_readiness', 'school_route_readiness',
-                           'school_setup_problems', 'messaging_open_now', 'notice_read_count', 'driver_on_route',
-                           'my_school_pins', 'my_remembered_phones', 'my_pin_phones', 'list_my_sessions', 'family_bus_location')$$,
+                           'school_setup_problems', 'messaging_open_now', 'notice_read_count',
+                           'my_school_pins', 'my_bus_settings', 'my_remembered_phones', 'my_pin_phones', 'list_my_sessions', 'family_bus_location')$$,
   'lists › no read-only function that touches names or profiles is left unlogged');
 
 :login('admin_a');
@@ -198,9 +198,15 @@ select is_empty($$
                        and pg_get_constraintdef(k.oid) ~ ('\m' || a.attname || '\M.*(''NaN''|<=)'))$$,
   'attack: every money, score and accuracy column refuses "not a number"');
 
--- Realtime: nothing is published and no channel rule lets anyone listen.
-select is_empty($$select tablename from pg_publication_tables where pubname = 'supabase_realtime'$$,
-  'attack: no table is sent out over realtime');
+-- Realtime: nothing is published and no channel rule lets anyone listen,
+-- except the live bus positions (Checkpoint 4, the owner: "stream updates
+-- with Supabase Realtime"). Realtime sends each change only to the people
+-- that table's read rule allows: the bus's own school.
+select is((select string_agg(tablename::text collate "default", ', ') from pg_publication_tables where pubname = 'supabase_realtime'),
+  'bus_positions',
+  'attack: only the live bus positions are sent out over realtime');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename::text = 'bus_positions'
+                    and strpos(qual collate "C", 'sees_school_buses') > 0), 'attack: and they keep their own-school read rule');
 select is_empty($$select policyname from pg_policies where schemaname = 'realtime'$$,
   'attack: no realtime channel rule (private channels are closed)');
 
@@ -216,7 +222,8 @@ select is_empty($$
 select is_empty($$
   select c.relname from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
-     and c.relname not in ('bus_positions', 'notifications', 'parishes', 'public_holidays', 'rate_limit_counters', 'sign_in_attempts')
+     -- bus_zones (Checkpoint 4): a family's private home pin is kept out of the audit log on purpose.
+     and c.relname not in ('bus_positions', 'bus_zones', 'notifications', 'parishes', 'public_holidays', 'rate_limit_counters', 'sign_in_attempts')
      and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and not t.tgisinternal and t.tgfoid::regproc::text ilike '%audit%')$$,
   'attack: every table but the listed high-volume ones writes to the audit log');
 select is_empty($$

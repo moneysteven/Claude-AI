@@ -45,6 +45,9 @@ begin
   delete from public.memberships where user_id = any (v_users);
   delete from public.notifications where user_id = any (v_users);
   delete from public.push_subscriptions where user_id = any (v_users);
+  -- Checkpoint 4: My Bus Zone and the bus switch belong to the account.
+  delete from public.bus_zones where user_id = any (v_users);
+  delete from public.bus_prefs where user_id = any (v_users);
   -- Rate-limit counters keyed by a demo school or demo person (so a reloaded demo starts fresh).
   delete from public.rate_limit_counters
    where subject in (select unnest(v_schools)::text union all select unnest(v_users)::text);

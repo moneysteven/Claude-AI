@@ -36,9 +36,11 @@ ok - lists › teacher lists their pupils through the logged list (POST)
 ok - teacher with the code: reads their pupils' records
 ok - attack › GraphQL answers nothing (switched off)
 ok - attack › the inbox refuses an 11th unchecked file in a day
-ok - driver with password only, new phone: no route
-ok - driver: the phone is remembered after the code
-ok - driver: a later sign-in on the remembered phone needs no code
-ok - driver: and sees the route
+ok - teacher with password only, new device: no pupils
+ok - teacher: the device is remembered after the code
+ok - teacher: a later sign-in on the remembered device needs no code
+ok - teacher: and reads their pupils
+ok - bus › a signed-in person cannot call the tracker path
+ok - bus › nor can a signed-out visitor
 
-API tests: 42 passed, 0 failed
+API tests: 44 passed, 0 failed

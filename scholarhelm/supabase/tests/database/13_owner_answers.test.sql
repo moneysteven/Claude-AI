@@ -1,5 +1,6 @@
 -- Test 13: the owner's answers (second round). Authenticator code for
--- teachers and drivers (remembered phones), sign-out times, our own rate
+-- teachers (remembered devices; the Bus Driver role these tests first used
+-- was removed in Checkpoint 4, so a teacher is used), sign-out times, our own rate
 -- limits, the absence-photo switch, and web-push devices.
 begin;
 \ir _fixture.sql
@@ -42,22 +43,21 @@ select ok((select count(*)::int from public.marks) > 0, 'teacher with the code: 
 :unreader
 
 -- ---------------------------------------------------------------
--- Drivers: the code once per phone, remembered for 30 days
+-- Remembered devices: the code once per device (first tested with the
+-- Bus Driver role, removed in Checkpoint 4; a teacher is used now)
 -- ---------------------------------------------------------------
-select tests.login_session('driver_a', 'aal1', 'drv1');
-select is(public.driver_on_route(), false, 'driver without the code: not treated as on route');
-select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 0, 'driver without the code: sees no route');
-select throws_ok($$select public.start_trip(tests.uid('route_a1'))$$, 'PT403', 'not_allowed', 'driver without the code: cannot start the route');
+select tests.login_session('teacher_a2', 'aal1', 'drv1');
+select is(rls.on_trusted_phone(), false, 'without the code: this sign-in is not on a remembered device');
 select is((select m ->> 'mfa_rule' from jsonb_array_elements(public.my_context() -> 'memberships') m), 'once_per_device',
-          'driver: the app is told it is once per device');
+          'teacher: the app is told it is once per device');
 select throws_ok($$select public.remember_this_phone('Test phone')$$, 'PT403', 'mfa_required', 'a phone is remembered only after the code');
 
 -- A trusted device counts only while the person has a working authenticator.
 :postgres
 insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
-values (gen_random_uuid(), tests.uid('driver_a'), 'Demo authenticator', 'totp', 'verified', now(), now(), 'DEMO');
--- The driver confirms with the code on this phone, and it is remembered.
-select tests.login_session('driver_a', 'aal2', 'drv2');
+values (gen_random_uuid(), tests.uid('teacher_a2'), 'Demo authenticator', 'totp', 'verified', now(), now(), 'DEMO');
+-- The teacher confirms with the code on this phone, and it is remembered.
+select tests.login_session('teacher_a2', 'aal2', 'drv2');
 create temp table phone13 on commit drop as select public.remember_this_phone('Test phone') as r;
 select ok((select r ->> 'token' from phone13) ~ '^[0-9a-f]{64}$', 'remembered: the phone gets a 64-character secret');
 -- Replaced 15 Dec 2026: was 30 days; now a year after the device was last used for a sign-in.
@@ -71,39 +71,37 @@ select is((select count(*)::int from private.trusted_phones where token_hash::te
 select ok(exists (select 1 from public.audit_log where note = 'Device trusted after the authenticator code'), 'remembering a phone is audited');
 
 -- Later: a new sign-in on the same phone, without the code.
-select tests.login_session('driver_a', 'aal1', 'drv3');
+select tests.login_session('teacher_a2', 'aal1', 'drv3');
 select is(public.use_remembered_phone((select r ->> 'token' from phone13)), true, 'remembered phone: recognised');
 select is((public.my_context() ->> 'remembered_phone')::boolean, true, 'remembered phone: the app is told');
-select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 1, 'remembered phone: the driver sees the route');
-select lives_ok($$select public.start_trip(tests.uid('route_a1'))$$, 'remembered phone: the driver starts the route, no code needed');
-select is(public.driver_on_route(), true, 'driver_on_route: true while the route runs');
+select is(rls.on_trusted_phone(), true, 'remembered phone: this sign-in counts as on a remembered device');
 
 -- Someone else's secret, or a made-up one, does nothing.
-select tests.login_session('driver_a', 'aal1', 'drv4');
+select tests.login_session('teacher_a2', 'aal1', 'drv4');
 select is(public.use_remembered_phone(repeat('ab', 32)), false, 'a made-up secret is refused');
 select is(public.use_remembered_phone('not-hex'), false, 'a malformed secret is refused');
-select throws_ok($$select public.start_trip(tests.uid('route_a1'))$$, 'PT403', 'not_allowed', 'that sign-in still cannot drive');
+select is(rls.on_trusted_phone(), false, 'that sign-in is still not on a remembered device');
 select tests.login_session('parent_a1', 'aal1', 'p1');
-select is(public.use_remembered_phone((select r ->> 'token' from phone13)), false, 'another person cannot use the driver''s phone secret');
+select is(public.use_remembered_phone((select r ->> 'token' from phone13)), false, 'another person cannot use the teacher''s phone secret');
 
 -- Expired after 30 days.
 :postgres
-update private.trusted_phones set expires_at = now() - interval '1 minute' where user_id = tests.uid('driver_a');
-select tests.login_session('driver_a', 'aal1', 'drv3');
-select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 0, 'after 30 days: the code is needed again');
+update private.trusted_phones set expires_at = now() - interval '1 minute' where user_id = tests.uid('teacher_a2');
+select tests.login_session('teacher_a2', 'aal1', 'drv3');
+select is(rls.on_trusted_phone(), false, 'after it expires: the code is needed again');
 select is(public.use_remembered_phone((select r ->> 'token' from phone13)), false, 'after 30 days: the secret is refused');
 
 -- "Forget my phones".
 :postgres
-update private.trusted_phones set expires_at = now() + interval '1 day' where user_id = tests.uid('driver_a');
-select tests.login_session('driver_a', 'aal1', 'drv3');
-select is(jsonb_array_length(public.my_remembered_phones()), 1, 'the driver sees their remembered phone');
-select is(public.forget_my_phones(), 1, 'the driver forgets it');
-select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 0, 'forgotten: this sign-in needs the code again');
+update private.trusted_phones set expires_at = now() + interval '1 day' where user_id = tests.uid('teacher_a2');
+select tests.login_session('teacher_a2', 'aal1', 'drv3');
+select is(jsonb_array_length(public.my_remembered_phones()), 1, 'the teacher sees their remembered phone');
+select is(public.forget_my_phones(), 1, 'the teacher forgets it');
+select is(rls.on_trusted_phone(), false, 'forgotten: this sign-in needs the code again');
 
 -- Replaced 15 Dec 2026: every person's device can now be trusted (was drivers only).
 select tests.login_session('teacher_a1', 'aal2', 't1');
-select lives_ok($$select public.remember_this_phone()$$, 'a teacher''s device is trusted after the code too');
+select lives_ok($$select public.remember_this_phone()$$, 'another teacher''s device is trusted after the code too');
 
 -- ---------------------------------------------------------------
 -- Sign-out times: removed (owner, 15 Dec 2026: stay signed in until
@@ -127,11 +125,12 @@ select is((select count(*)::int from jsonb_array_elements(public.my_context() ->
 -- ---------------------------------------------------------------
 :postgres
 select is((select max_hits from private.rate_limit_rules where fn = '*'), 120, 'every change: at most 120 a minute per person');
-:login('driver_a');
-do $$ begin perform set_config('request.path', '/rpc/raise_sos', true); end $$;
-select lives_ok($$select api_guard.pre_request()$$, 'SOS 1 of 5 in 10 minutes');
-do $$ begin perform api_guard.pre_request() from generate_series(1, 4); end $$;
-select throws_ok($$select api_guard.pre_request()$$, 'PT429', 'rate_limited', 'SOS: the 6th in 10 minutes is refused');
+:login('teacher_a2');
+-- (This used Bus SOS, 5 in 10 minutes, until the Bus Driver role was removed in Checkpoint 4.)
+do $$ begin perform set_config('request.path', '/rpc/set_absence_photos', true); end $$;
+select lives_ok($$select api_guard.pre_request()$$, 'photo switch 1 of 20 in an hour');
+do $$ begin perform api_guard.pre_request() from generate_series(1, 19); end $$;
+select throws_ok($$select api_guard.pre_request()$$, 'PT429', 'rate_limited', 'photo switch: the 21st in an hour is refused');
 do $$ begin perform set_config('request.path', '/rpc/use_remembered_phone', true); end $$;
 do $$ begin perform api_guard.pre_request() from generate_series(1, 10); end $$;
 select throws_ok($$select api_guard.pre_request()$$, 'PT429', 'rate_limited', 'remembered-phone tries: the 11th in an hour is refused');
