@@ -823,7 +823,7 @@ async function box3DZip(finish, { front = null, back = null, base = 'silk-press-
   onProgress?.(.6);
   const readme = [
     `${title}, 3D model${sample ? ' (sample)' : ''}`,
-    `Made with Meet Conroy for ${owner}.${sample ? ' This is demo content.' : ''}`,
+    `Made for ${owner}.${sample ? ' This is demo content.' : ''}`,   // their own model (a ZIP of files): no app credit (27 December 2026)
     '',
     `Finish: ${FINISH[finish].name}. Size: 32 x 40 x 10 cm.`,
     '',

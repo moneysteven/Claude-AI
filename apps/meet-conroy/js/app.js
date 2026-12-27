@@ -1,6 +1,6 @@
 // Meet Conroy · app shell: hash router (lazy views, prefetched while idle), cross-fade, focus, tab/sidebar state,
 // first run, theme, ground, language, active business (sidebar card + phone chip + switcher), the lock screen,
-// offline banner, launch, service worker, the "Powered by" line at the end of every screen (js/powered.js). Views live in js/views/<id>.js — see docs/VIEW-CONTRACT.md.
+// offline banner, launch, service worker, the "Powered by" line at the end of every screen but the Storefront (js/powered.js). Views live in js/views/<id>.js — see docs/VIEW-CONTRACT.md.
 import * as data from './data.js';
 import * as ui from './ui.js';
 import * as downloads from './downloads.js';
@@ -13,7 +13,7 @@ import { applyGround } from './ground.js';
 import { initI18n, setTitle, t, getLang } from './i18n.js';
 import { showLock, watchLock } from './lock.js';
 import { createThinking, loadingWord } from './thinking.js';
-import { placePowered } from './powered.js';
+import { placePowered, showsPowered } from './powered.js';
 
 /* ------------------------------------------------------------------ routes
    tab: which bottom tab lights up (phones) · nav: which sidebar link lights up (computers)
@@ -165,8 +165,9 @@ async function route({ force = false } = {}) {
     el.innerHTML = `<div class="empty"><h1 class="display display--h3">Something went wrong.</h1><p>This screen didn't load. Try again, or go Home.</p><a class="btn btn--solid" href="#home">Go Home</a></div>`;
   }
   if (my !== token) return;
-  // the "Powered by" line at the end of every screen (the owner, 26 December 2026; js/powered.js)
-  cleanups.push(placePowered(el));
+  // the "Powered by" line at the end of every screen (the owner, 26 December 2026; js/powered.js), except the seller's
+  // Storefront: "No leave it out of the sellers shop page" (the owner's answer of 27 December 2026; NO_POWERED)
+  if (showsPowered(p.id)) cleanups.push(placePowered(el));
   el.removeAttribute('aria-busy');
   window.scrollTo(0, same ? y0 : isBack ? scrolls.get(p.raw) || 0 : 0);
   if (ghost && ghost.isConnected) ghost.style.top = `${window.scrollY - y0}px`;   // the ghost stays where the eye left it

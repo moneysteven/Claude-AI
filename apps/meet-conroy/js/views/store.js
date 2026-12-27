@@ -3,8 +3,11 @@
 //
 // The owner's facts (js/data.js WHOP): the Meet Conroy fee is 3% of each sale (was 8% until 17 December 2026); the lowest
 // price for a product is US$9; Whop's processing fee is "2.7% + US$0.30" per payment, set by Whop (it can change it), and
-// shown with "Whop sets this fee and can change it." once in each explanation. Unknowns stay visible: the payout schedule,
-// the real Whop sign-in, and whether the "Made with Meet Conroy" line stays on paid storefronts are [Owner to fill in: …].
+// shown with "Whop sets this fee and can change it." once in each explanation. Unknowns stay visible: the payout schedule
+// and the real Whop sign-in are [Owner to fill in: …].
+// The shop is the seller's (the owner, 27 December 2026: "No leave it out of the sellers shop page"): no app line of any
+// kind on the shop page buyers see, so the checkout page preview carries no "Made with Meet Conroy" line (that open
+// question is settled: removed) and this screen has no "Powered by" line (js/powered.js NO_POWERED). "Payments by Whop" and the seller's own words stay.
 // "You get" is the price minus the Meet Conroy fee, worked out from WHOP.feePct, shown as "before Whop's processing fee"
 // (Whop's fee is never taken out of it).
 //
@@ -361,7 +364,6 @@ export async function mount(root, ctx) {
         <span class="st-co__field">Your email</span>
         <span class="st-co__field st-co__field--pay">${icon('card')}Payment details, by Whop</span>
         <span class="st-co__buy"><span>Buy now · <span class="tnum">${esc(data.usd(p.price))}</span></span></span>
-        <p class="st-co__made"><span class="st-co__made-mark" aria-hidden="true"></span><span translate="no">Made with Meet Conroy</span></p>
       </div>`;
   }
 
@@ -454,7 +456,6 @@ export async function mount(root, ctx) {
         </ul>
         <div data-co-chips>${coChipsHTML()}</div>
         <div class="st-checkout__wheel" data-co-wheel></div>
-        <p class="st-checkout__owner">${icon('info')}<span>The small <span translate="no">“Made with Meet Conroy”</span> line: <span class="st-owner">[Owner to fill in: keep or remove on paid storefronts]</span></span></p>
       </div>
       <figure class="st-phone">
         <div class="st-phone__frame" data-co-frame>${checkoutHTML()}</div>
@@ -654,7 +655,9 @@ export async function mount(root, ctx) {
         return { filename: `${base}.svg`, mime: 'image/svg+xml', data: new Blob([svg], { type: 'image/svg+xml' }) };
       }
       if (kind === 'pdf' && art) {
-        const blob = await art.renderQR({ text: url, style: styleNow(), format: 'pdf', label, pdf: { name: biz.name, headline: label, opens: [`${p.title} · ${data.usd(p.price)}`, linkText(url)], sample: isSample, business: biz } });
+        // the seller's own poster for a product they sell: no app credit on it (credit: false), like everything else from
+        // the shop (the owner, 27 December 2026: no app line on the seller's shop; plan v2 item 140)
+        const blob = await art.renderQR({ text: url, style: styleNow(), format: 'pdf', label, pdf: { name: biz.name, headline: label, opens: [`${p.title} · ${data.usd(p.price)}`, linkText(url)], sample: isSample, business: biz, credit: false } });
         return { filename: `${base}-sign.pdf`, mime: 'application/pdf', data: blob };
       }
       const png = art ? await art.renderQR({ text: url, style: styleNow(), size: 2048, format: 'png', label }) : await qrPNG(url, { size: 1024 });

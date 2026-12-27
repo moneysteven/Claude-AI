@@ -8,6 +8,7 @@
 // Everything here is SAMPLE data for the demo salon.
 import * as data from '../data.js';
 import { makePDF, slug } from '../downloads.js';
+import { creditText } from '../credit.js';
 import { ask } from '../ai.js';
 import * as brain from '../brain.js';
 import { addMade, removeMade } from '../made.js';
@@ -25,12 +26,12 @@ export const clock = s => { s = Math.max(0, Math.round(s)); return `${Math.floor
 export function noteMarkdown(n) {
   return `# ${n.title}\n\n_Sample note · ${DEMO.business.name} · ${fmtLong(n.made)} · ${clock(durOf(n))} · ${n.backup}_\n\n`
     + `## Conroy's summary\n\n${n.summary.map(s => `- ${s}`).join('\n')}\n\n## Transcript\n\n${sentences(n.transcript).join('\n\n')}\n\n`
-    + `---\nMade with Meet Conroy. Downloading keeps a copy for you and doesn't use your plan.\n`;
+    + `---\n${creditText('en')}. Downloading keeps a copy for you and doesn't use your plan.\n`;
 }
 /** A note as plain text. */
 export function noteText(n) {
   return `${n.title}\nSample note · ${DEMO.business.name} · ${fmtLong(n.made)} · ${clock(durOf(n))}\n${n.backup}\n\n`
-    + `CONROY'S SUMMARY\n${n.summary.map(s => `- ${s}`).join('\n')}\n\nTRANSCRIPT\n${sentences(n.transcript).join('\n')}\n`;
+    + `CONROY'S SUMMARY\n${n.summary.map(s => `- ${s}`).join('\n')}\n\nTRANSCRIPT\n${sentences(n.transcript).join('\n')}\n\n${creditText('en')}\n`;
 }
 /** A note as a branded PDF (jsPDF, made on the device). */
 export function notePDF(n) {
@@ -459,17 +460,17 @@ function localTitle(text) {
 function myNoteMarkdown(n, biz) {
   return `# ${n.title}\n\n_${biz.name} · ${fmtLong(n.made)} · saved on this device_\n\n## Conroy's summary\n\n${n.summary.map(s => `- ${s}`).join('\n')}\n\n`
     + (n.todo?.length ? `## Next\n\n${n.todo.map(s => `- [ ] ${s}`).join('\n')}\n\n` : '')
-    + `## My note\n\n${n.text.trim()}\n\n---\nMade with Meet Conroy.\n`;
+    + `## My note\n\n${n.text.trim()}\n\n---\n${creditText('en')}\n`;
 }
 function myNoteText(n, biz) {
   return `${n.title}\r\n${biz.name} · ${fmtLong(n.made)}\r\n\r\nCONROY'S SUMMARY\r\n${n.summary.map(s => `- ${s}`).join('\r\n')}\r\n\r\n`
     + (n.todo?.length ? `NEXT\r\n${n.todo.map(s => `- ${s}`).join('\r\n')}\r\n\r\n` : '')
-    + `MY NOTE\r\n${n.text.trim().replace(/\n/g, '\r\n')}\r\n`;
+    + `MY NOTE\r\n${n.text.trim().replace(/\n/g, '\r\n')}\r\n\r\n${creditText('en')}\r\n`;
 }
 function myNotePDF(n, biz) {
   return makePDF({
     eyebrow: 'Smart note', title: n.title, subtitle: `${biz.name} · ${fmtLong(n.made)}`, business: biz,
-    meta: ['Saved on this device', n.by === 'ai' ? 'Summary by Conroy (AI)' : 'Summary by Conroy'],
+    meta: ['Saved on this device', n.by === 'ai' ? 'Smart summary by Conroy' : 'Summary by Conroy'],
     blocks: [
       { h: "Conroy's summary" }, { list: n.summary },
       ...(n.todo?.length ? [{ h: 'Next' }, { list: n.todo }] : []),

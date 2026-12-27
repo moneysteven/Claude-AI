@@ -17,6 +17,7 @@ import { noteMarkdown, noteText, notePDF, waveBars } from './notes.js';
 import { listMade, getMadeBlob } from '../made.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
+import { creditText } from '../credit.js';
 import { hasStorefront } from '../plans.js';
 import { invoiceFilename } from './invoice.js';
 
@@ -154,7 +155,7 @@ export async function mount(root, ctx) {
       x.hay = norm(`${title} chat conversation conroy ${msgs.map(m => m.text).join(' ').slice(0, 1600)}`);
       x.titleN = norm(title);
       const txt = () => `Chat with Conroy\n${bizName || 'Meet Conroy'} · ${fmtLong(made)}\n\n`
-        + msgs.map(m => `${whoIn(m)}: ${m.text}`).join('\n\n') + '\n';
+        + msgs.map(m => `${whoIn(m)}: ${m.text}`).join('\n\n') + `\n\n${creditText('en')}\n`;
       const base = slug(`chat-${title}`).slice(0, 60) || 'chat-with-conroy';
       x.formats = [
         { id: 'txt', label: 'TXT', ext: 'txt', make: txt, sizeHint: new Blob([txt()]).size, filename: `${base}.txt` },
@@ -214,7 +215,7 @@ export async function mount(root, ctx) {
   const clientsCSV = () => csv(DEMO.clients.map(c => ({ Name: c.name, Phone: c.phone, 'Last visit': c.last, 'Last service': c.service, Visits: c.visits, Note: c.note })));
   const who = m => (m.from === 'conroy' ? 'Conroy' : B.owner);
   const chatText = () => `Chat with Conroy: Sunday post\n${B.name} · sample chat · ${fmtLong(data.findLibrary('chat-sunday')?.made || today)}\n\n`
-    + DEMO.chat.map(m => `${who(m)}: ${m.text}${m.draft ? `\n  [Draft caption] ${m.draft.caption}` : ''}`).join('\n\n') + '\n';
+    + DEMO.chat.map(m => `${who(m)}: ${m.text}${m.draft ? `\n  [Draft caption] ${m.draft.caption}` : ''}`).join('\n\n') + `\n\n${creditText('en')}\n`;
   const chatPDF = () => makePDF({
     business: biz, eyebrow: 'Chat transcript', title: 'Chat: Sunday post', subtitle: `${B.name} · with Conroy`, meta: ['Sample data'],
     blocks: DEMO.chat.flatMap(m => [{ h: who(m) }, { p: m.text }, ...(m.draft ? [{ note: `Draft caption: ${m.draft.caption}` }] : [])]),

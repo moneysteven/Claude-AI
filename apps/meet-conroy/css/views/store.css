@@ -292,8 +292,6 @@ body.day :is(.v-store,.st-sheet) .st-cover{box-shadow:0 18px 34px -18px rgba(40,
 @media (min-width:1024px){
   .v-store :is(.st-split__chips,.st-checkout__side .chips--scroll){flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}
 }
-.v-store .st-checkout__owner{display:flex;gap:10px;font-size:var(--small);line-height:1.55;color:var(--muted)}
-.v-store .st-checkout__owner svg{flex:none;width:18px;height:18px;color:var(--gold-text);margin-top:2px}
 @media (min-width:900px){.v-store .st-checkout{grid-template-columns:minmax(0,1fr) auto;gap:56px}}
 .v-store .st-phone{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}
 .v-store .st-phone__frame{width:min(100%,330px);padding:10px;border-radius:46px;background:linear-gradient(160deg,#2B2D38,#0E0F15 60%);
@@ -317,8 +315,6 @@ body.day .v-store .st-phone__frame{box-shadow:0 0 0 1px rgba(0,0,0,.12),0 40px 7
 .v-store .st-co__field svg{width:16px;height:16px}
 .v-store .st-co__buy{display:grid;place-items:center;min-height:50px;border-radius:999px;background:var(--acc);color:var(--on-acc);font:800 1rem/1 var(--font-body);
   box-shadow:0 12px 24px -12px var(--acc);transition:background .2s,color .2s}
-.v-store .st-co__made{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.8125rem;color:#6B6778}
-.v-store .st-co__made-mark{width:13px;height:13px;border-radius:50%;background:var(--metal)}
 .v-store .st-phone__cap{font-size:var(--small);color:var(--muted);text-align:center}
 
 /* ---------------------------------------------------------------- sales + payouts */

@@ -106,7 +106,7 @@ export async function ask({ system = '', input = '', json = false, lang, busines
   const fail = (code, message = '') => { last = { code, message }; return null; };
   if (signal?.aborted) return fail('cancelled');
   const s = await capability();
-  if (!s) return fail('unavailable', 'AI is not available here.');
+  if (!s) return fail('unavailable', 'The Smart model is not available here.');
 
   const head = [system.trim(), languageLine(lang || getLang()), biz === false ? '' : businessContext(biz || business.active()),
     json ? 'Answer with JSON only: no words before or after it, no code fences.' : ''].filter(Boolean).join('\n\n');

@@ -30,6 +30,7 @@ import { normHex, contrast, ensureContrast, mix, textOn, luminance, hexToOklch, 
 import * as business from './business.js';
 import { palette, docStyle } from './house-style.js';
 import { t } from './i18n.js';
+import { creditText, pdfCredit } from './credit.js';
 import { hasStorefront } from './plans.js';
 
 /* ------------------------------------------------------------------ the choices */
@@ -642,14 +643,20 @@ async function toPDF({ text, style, label, pdf = {} }) {
   const S = 350, x0 = (W - S) / 2, y0 = 214;
   doc.addImage(png.toDataURL('image/png'), 'PNG', x0, y0, S, S, undefined, 'FAST');
   doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(...rgb(C.muted));
-  doc.text('Point your phone camera at the code.', W / 2, y0 + S + 40, { align: 'center' });
+  doc.text(t('Point your phone camera at the code.'), W / 2, y0 + S + 40, { align: 'center' });
   // what it opens: one entry per line (e.g. [title · price, the link]), so a separator never dangles at a line end
   const opens = (Array.isArray(pdf.opens) ? pdf.opens : [pdf.opens]).filter(Boolean).map(String);
   if (opens.length) doc.text(opens.flatMap(l => doc.splitTextToSize(l, W - 140)).slice(0, 3), W / 2, y0 + S + 60, { align: 'center' });
   if (pdf.contact) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor(...rgb(C.ink)); doc.text(String(pdf.contact), W / 2, H - 92, { align: 'center' }); }
   doc.setDrawColor(...rgb(C.line)); doc.setLineWidth(0.6); doc.line(60, H - 64, W - 60, H - 64);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...rgb(C.muted));
-  doc.text(pdf.sample ? 'Sample · demo data' : 'Made with Meet Conroy', W / 2, H - 44, { align: 'center' });
+  // the ONE small credit, "Created by MeetConroy.si" with the name as a link (js/credit.js; the owner, 27 December 2026),
+  // in the app's language like the sign's other words (doc.text prints every script; an Arabic credit still reads right to
+  // left); a sample sign says so first, on the line above. credit: false leaves it off: the Storefront's sign for a
+  // product the seller sells (js/views/store.js), which is the seller's own poster (plan v2 item 140)
+  const credited = pdf.credit !== false;
+  if (pdf.sample) doc.text(t('Sample · demo data'), W / 2, credited ? H - 46 : H - 44, { align: 'center' });
+  if (credited) pdfCredit(doc, creditText(), W / 2, pdf.sample ? H - 33 : H - 44, { align: 'center', bold: true });
   return doc.output('blob');
 }
 
@@ -659,6 +666,7 @@ async function toPDF({ text, style, label, pdf = {} }) {
  *   format 'svg' → SVG markup (string) · 'canvas' → HTMLCanvasElement · 'png' → Blob · 'pdf' → Blob (A4 sign)
  *   label: the frame's words when style.frame.text is empty (e.g. the content type's call to action)
  *   pdf:   { name, headline, opens (a line, or an array of lines), contact, sample, business, format: 'a4'|'letter',
+ *            credit (default true: "Created by MeetConroy.si" at the foot; false for a seller's own product poster),
  *            verify (default true: the picture on the sign is decoded first; an unscannable one throws code 'unscannable') }
  * Throws an Error with code 'too_long' when the text does not fit in one code.
  */

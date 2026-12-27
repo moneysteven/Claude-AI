@@ -886,7 +886,7 @@ export function shareReceipt(id, channel, { bizId = null } = {}) {
     (async () => {
       const f = await receiptFile(id, { bizId: b.id });
       const file = new File([f.data], f.filename, { type: f.mime });
-      if (canShareFiles() && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: t('Receipt {id}', { id }), text: receiptText(invoiceState(id, b), b) }); } catch (e) {} return; }
+      if (canShareFiles() && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: t('Receipt {id}', { id }), text: receiptText(invoiceState(id, b), b, { credit: false }) }); } catch (e) {} return; }   // the file carries the credit
       const { save } = await import('./downloads.js');
       await save({ ...f, prefer: 'download' });
       toast(t('Your phone can’t share files from here, so the PDF downloaded instead.'), { icon: 'info' });

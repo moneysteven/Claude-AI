@@ -154,7 +154,7 @@ export async function healthPDF(report, biz = business.active()) {
       { note: sample ? `Start with ${low.name.toLowerCase()}. Ask me in chat and I'll help you with the first step.`
         : `Start with ${low.name.toLowerCase()}. Your score comes only from your answers. Run the check again any time to see how you are doing.`, title: 'Next step' },
     ],
-    footer: 'Made with Meet Conroy · meetconroy.si',
+    // the footer: makePDF's own, with the credit "Created by MeetConroy.si" (js/credit.js; the owner, 27 December 2026)
   });
 }
 function headline(score) {

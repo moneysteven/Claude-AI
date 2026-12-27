@@ -497,8 +497,8 @@ export async function mount(root, ctx) {
         mark.state = 'idle';
         note.hidden = false;
         note.textContent = lastError()?.code === 'unavailable' || lastError()?.code === 'not_granted'
-          ? 'A quick read made on this phone. With AI on, Conroy reads it in full.'
-          : "I couldn't reach the AI just now, so this is a quick read made on this phone.";
+          ? t('A quick read made on this phone. With the Smart model on, Conroy reads it in full.')
+          : t("I couldn't reach the Smart model just now, so this is a quick read made on this phone.");
       }
       aiChanged = true; paintRead();
     });

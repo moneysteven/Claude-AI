@@ -1,7 +1,8 @@
 // Meet Conroy · "Powered by StevenScaleSolutions.com" at the end of every screen (the owner, 26 December 2026: "put at the
 // bottom, all over the app, powered by Stevenscalesolutions.com in a nice style"; docs/CHANGES-2026-12-27.md).
 //
-//   import { placePowered, poweredEl, SITE, SITE_URL } from './powered.js';
+//   import { placePowered, poweredEl, showsPowered, SITE, SITE_URL } from './powered.js';
+//   showsPowered(route) → boolean  js/app.js asks before placePowered: false for the routes in NO_POWERED (below)
 //   placePowered(root)  → stop()   js/app.js, after every view mounts: ONE line at the very end of the screen, in the normal
 //                                  flow (inside the view, so the view's own bottom room keeps it above the tab bar and the
 //                                  floating mic). A view that re-renders its root (CRM set-up → the CRM, Run my business)
@@ -23,12 +24,21 @@
 // The link opens the site in a new tab with no way back to the app (rel="noopener noreferrer"), as the app's other
 // outside links do (the Account credit, WhatsApp): a plain link, which the claude.ai preview frame opens outside the page;
 // where a frame refuses new tabs, the address is still there to read, written out in full.
-// Screens only: never on anything a business sends its customers (invoices, PDFs, e-books, emails, shared cards).
+// Screens only: never on anything a business sends its customers (invoices, PDFs, e-books, emails, shared cards). The
+// documents the app makes carry their own small credit instead, "Created by MeetConroy.si" (js/credit.js).
+// Not on the seller's shop (the owner, 27 December 2026, asked whether sellers' shop pages keep the line: "No leave it out
+// of the sellers shop page"): the shop page buyers see has no app line at all, and neither has the Storefront screen
+// (#store), where the seller sees their shop and its checkout page preview, so the owner never meets the line on anything
+// called the shop or storefront. Every other screen keeps it exactly as it is.
 import { t, ready } from './i18n.js';
 import { esc } from './ui.js';
 
 export const SITE = 'StevenScaleSolutions.com';
 export const SITE_URL = 'https://stevenscalesolutions.com';
+/** Routes that never show the line: the seller's Storefront (the owner's answer of 27 December 2026, above). */
+export const NO_POWERED = Object.freeze(['store']);
+/** Does this route (its id, js/app.js ROUTES) end with the line? */
+export const showsPowered = route => !NO_POWERED.includes(route);
 
 /** The line in the language in use: the words before and after the name are muted, the name is the gold link. */
 function paint(el) {

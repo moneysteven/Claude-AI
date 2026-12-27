@@ -34,6 +34,7 @@ import { ask, lastError, available as aiAvailable } from '../ai.js';
 import * as cm from '../conroy-money.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
+import { creditText } from '../credit.js';
 import { hasOwnName, get as getBusiness } from '../business.js';
 import { BLOCKS } from '../house-style.js';
 import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, planWhich, planQuoteFrom, planTopic, portalAnswer, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, planFeatureAsk, planFeatureAnswer, namesStorefront, productOf, takeArmedAsk, guidanceAsk, guidanceMixed, guidanceAnswer, guidanceLead, adviceThemes, loadWisdom } from '../advice.js';
@@ -1373,7 +1374,7 @@ export function mount(root, ctx) {
   function instructions(g, text = '') {
     const who = owner || 'the owner';
     const L = [
-      `You are Conroy, the AI business best friend inside the Meet Conroy app (meetconroy.si), made in Jamaica for small-business owners and founders. You are chatting with ${who}${biz.blank ? '' : `, who runs ${biz.name}`}.`,
+      `You are Conroy, the Smart business best friend inside the Meet Conroy app (meetconroy.si), made in Jamaica for small-business owners and founders. You are chatting with ${who}${biz.blank ? '' : `, who runs ${biz.name}`}.`,
       sample ? 'IMPORTANT: this is the built-in SAMPLE business. Every number below is sample data. Never present it as real outside this chat.'
         : "This is the person's own business. You only know their profile, what they tell you and what you remember. Never invent prices, numbers, reviews, results or facts about it; if something you need is unknown, ask first (ASK); write [Owner to fill in: …] only where they skipped it.",
       'VOICE: a warm, sharp best friend who knows business and knows how to sell. Short sentences. Plain words a 12-year-old can follow. Light Jamaican warmth only in a greeting, never forced. Never judgy, never pushy with the owner, no fake urgency, no hype. No emoji. Plain text only: no headings, no tables, no bold. If a list helps, use at most 5 short lines that start with "- ".',
@@ -2606,7 +2607,7 @@ export function mount(root, ctx) {
   function pastTXT(c) {
     const L = ['MEET CONROY · A CONVERSATION WITH CONROY', `${biz.name}${sample ? ' (demo business, sample data)' : ''}`, c.title, '', '─'.repeat(44), ''];
     pastLines(c).forEach(l => L.push(`${l.who} · ${l.when}`, l.text, ''));
-    L.push('─'.repeat(44), "A copy for you to keep. Downloading doesn't use your plan.", 'Made with Meet Conroy · meetconroy.si', '');
+    L.push('─'.repeat(44), "A copy for you to keep. Downloading doesn't use your plan.", creditText('en'), '');
     return L.join('\r\n');
   }
   function pastPDF(c) {
@@ -2615,7 +2616,6 @@ export function mount(root, ctx) {
       business: biz, eyebrow: 'Conversation', title: clip(c.title, 80), subtitle: `${biz.name} · with Conroy`,
       meta: [data.fmtDate(dayOf(Date.parse(c.startedAt)), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), plural(lines.length, 'message', 'messages')],
       blocks: lines.length ? [{ table: { head: ['Who', 'Message'], rows: lines.map(l => [`${l.who}\n${l.when}`, l.text]), align: ['left', 'left'], widths: [1.25, 4] } }] : [{ p: 'This conversation is empty.' }],
-      footer: 'Made with Meet Conroy · meetconroy.si',
     });
   }
 
@@ -2640,7 +2640,7 @@ export function mount(root, ctx) {
       l.drafts.forEach(d => L.push('', `  [${d.label}]`, ...d.text.split('\n').map(x => '  ' + x)));
       L.push('');
     });
-    L.push('─'.repeat(44), 'This is a copy for you. Your chat stays in Meet Conroy.', "Downloading doesn't use your plan.", 'Made with Meet Conroy · meetconroy.si', '');
+    L.push('─'.repeat(44), 'This is a copy for you. Your chat stays in Meet Conroy.', "Downloading doesn't use your plan.", creditText('en'), '');
     return L.join('\r\n');
   }
   async function chatPDF() {
@@ -2653,7 +2653,6 @@ export function mount(root, ctx) {
         rows.length ? { table: { head: ['Who', 'Message'], rows, align: ['left', 'left'], widths: [1.25, 4] } } : { p: 'This chat is empty.' },
         { note: "This is a copy for you. Your chat stays in Meet Conroy. Downloading doesn't use your plan." },
       ],
-      footer: 'Made with Meet Conroy · meetconroy.si',
     });
   }
   function openChatDownload(fmt = 'txt') {

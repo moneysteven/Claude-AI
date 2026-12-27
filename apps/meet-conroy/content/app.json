@@ -1,6 +1,6 @@
 {
   "app": "Meet Conroy",
-  "tagline": "Your AI business best friend",
+  "tagline": "Your Smart business best friend",
   "design_language": "GOLD CIRCUIT (from the owner's logo: metallic gold C, blue-to-violet neural brain, dark ground)",
   "status": "Prototype with demo data. Every number, client and file is sample data for a made-up business.",
   "fixed_terms": {
@@ -26,7 +26,7 @@
     { "route": "#notes", "title": "Smart Notes", "what": "The owner's notes only: voice note, transcript, Conroy's summary; downloads as TXT, Markdown, audio and PDF. Important things from notes also go to Conroy's Brain" },
     { "route": "#brain", "title": "Conroy's Brain", "what": "What Conroy remembers, in titled sections (About you, Goals, Customers, Prices, Money, Suppliers, Dates, Ideas, Decisions, How you like things): saved automatically from chats, notes and Welcome; pin, edit, forget, add; Right now / Last thing I processed (the real steps); past conversations; download as PDF, TXT or Markdown" },
     { "route": "#purchases", "title": "Purchases", "what": "Buyer view: a confirmed e-book with downloads, and one waiting for payment confirmation (locked)" },
-    { "route": "#store", "title": "Storefront", "what": "Seller side on Whop: connect status, your products (minimum US$9), each sale explained with the 3% Meet Conroy fee and Whop's processing fee (2.7% + US$0.30), payment links, checkout preview, sales and payouts" },
+    { "route": "#store", "title": "Storefront", "what": "Seller side on Whop: connect status, your products (minimum US$9), each sale explained with the 3% Meet Conroy fee and Whop's processing fee (2.7% + US$0.30), payment links, checkout preview, sales and payouts. The shop is the seller's: no app line on it (no Powered by line on this screen, no Made with Meet Conroy line in the checkout preview; the owner, 27 December 2026)" },
     { "route": "#health", "title": "Business health check", "what": "Scan, score and a report you can download as PDF" },
     { "route": "#account", "title": "Account", "what": "Profile; your businesses: switch, edit, Add another business, Remove business (asks: keep everything or delete everything, with Undo) and Kept businesses (Bring back); Accounts (one per email: switch, Add email, Open another account); plan (CRM & Accounting, its people and monthly total for a CRM business); language and region: language and country (with currency); appearance: background colour, Night / Day; your app lock: App PIN (on / off, Change PIN, Lock after, Forgot PIN? by email) and Face ID / fingerprint unlock; privacy and Conroy's Brain; About" },
     { "route": "#my-data", "title": "Download all my data", "what": "Choose what to include, prepare one ZIP, download it. Delete my account is separate and calm", "plan_items": ["140"] }
@@ -50,7 +50,6 @@
     "What happens after \"Delete my account\" (for example a waiting period)",
     "Tasha's surname for the demo (or keep first name only)",
     "Delivery method for purchases (Whop delivery or signed link) once the Whop sandbox is tested",
-    "Keep or remove the \"Made with Meet Conroy\" line on paid storefronts",
     "A transparent PNG or vector version of the logo (sharper small icons)",
     "done-by-sss.jpg credit image for Account > About",
     "The Master Sales video and the orientation film (until then: coming soon)",

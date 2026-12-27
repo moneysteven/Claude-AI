@@ -12,8 +12,9 @@
 // .powered__rule / .powered__gem / .powered__go, no svg or img, no ::before / ::after drawing); the link still 44 px tall
 // for the thumb while the line shows one 18 px row of text (at most LINE_MAX px of ink) and the whole block (its top
 // margin + its box) stays within BLOCK_MAX px (was 73 to 89 px with the hairline and the tall link).
-//   F1  every route of the router (js/app.js ROUTES, the 20 of them) plus Run my business's board and week check (they
-//       re-render the screen in place): exactly one line on the screen; on screen at the end of the scroll; never under
+//   F1  every route of the router (js/app.js ROUTES, the 20 of them) but the Storefront (F8), the health check as its
+//       report (STEADY), plus Run my business's board and week check (they re-render the screen in place): exactly one
+//       line on the screen; on screen at the end of the scroll; never under
 //       the bottom menu or the floating mic, nothing on top of it (document.elementFromPoint at the centre of the link
 //       and of the "Powered by" words lands inside the line); all 44 px of the link's tap height take the tap
 //       (document.elementFromPoint down three columns of the link, a quarter, half and three quarters across, every px
@@ -53,6 +54,11 @@
 //       right now?" the second choice (path "start", same sub line) says "I have a business idea" in English and the
 //       dictionary's words in Spanish, "I want to start a business" is gone from the panel, and it still leads to the
 //       same questions; all 19 dictionaries have the new name and none keeps the old one
+//   F8  the seller's shop (the owner, 27 December 2026: "No leave it out of the sellers shop page"): the Storefront screen
+//       (#store) has no "Powered by" line (no [data-powered], not in its text), and nowhere on it, scrolled to its end, the
+//       checkout page preview or any product's preview opened, does "Made with Meet Conroy" (or the old [Owner to fill in]
+//       note about it) appear; "Payments by Whop" is still there; at 360, 390, 768 and 1440, Night and Day, and in
+//       Spanish; js/powered.js says so (NO_POWERED is ['store']) and leaving the Storefront for Home brings the line back
 const fs = require('fs'), path = require('path');
 
 if (require.main === module) {
@@ -63,6 +69,13 @@ if (require.main === module) {
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'StevenScaleSolutions.com', HREF = 'https://stevenscalesolutions.com';
 const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'money', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'run', 'account', 'my-data'];
+// the routes that never carry the line (js/powered.js NO_POWERED; the owner's answer of 27 December 2026): checked in F8
+const NO_LINE = ['store'];
+// F1 measures a screen once it has settled. The sample's health check plays its scan first and then slides the report in
+// (js/views/health.js showScan → showReport(true)), so a measurement could land in that switch: the cards still 20 px low
+// over the link's tap height, or the page growing under the line after the scroll (seen 27 December 2026, evening, at 390
+// and 768 Day). F1 opens the report itself (?report=1, the screen the check ends on), which never moves after it mounts.
+const STEADY = { health: 'health?report=1' };
 const EXTRA = ['run?view=board', 'run?view=week'];
 const WIDTHS = [360, 390, 768, 1440];
 const THEMES = ['night', 'day'];
@@ -236,9 +249,10 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
   /* ---------- F1 · every route, 360 / 390 / 1440, Night and Day */
   {
     const where = 'footer · every screen';
-    console.log(`\n# ${where} (${ROUTES.length} routes + ${EXTRA.length} re-rendered screens × ${WIDTHS.length} widths × Night and Day)`);
+    const withLine = ROUTES.filter(r => !NO_LINE.includes(r));
+    console.log(`\n# ${where} (${withLine.length} routes (all but #${NO_LINE.join(', #')}) + ${EXTRA.length} re-rendered screens × ${WIDTHS.length} widths × Night and Day)`);
     const jobs = [];
-    for (const w of WIDTHS) for (const theme of THEMES) for (const route of [...ROUTES, ...EXTRA]) jobs.push({ w, theme, route });
+    for (const w of WIDTHS) for (const theme of THEMES) for (const route of [...withLine.map(r => STEADY[r] || r), ...EXTRA]) jobs.push({ w, theme, route });
     const res = await pool(jobs.map(j => async () => {
       const { ctx, page, drain } = await open(j.w, { theme: j.theme });
       try {
@@ -673,5 +687,56 @@ module.exports = async function footerQA({ browser, base, url, check, problem, n
     check(en.includes(NEW) && !en.includes(OLD) && !missing.length && !stale.length, where, !missing.length && !stale.length && en.includes(NEW) && !en.includes(OLD)
       ? `content/strings.en.json has "${NEW}" and no "${OLD}"; all 19 dictionaries say it (${['es', 'de', 'ru', 'jam', 'fil'].map(c => `${c} "${dicts[c][NEW]}"`).join(', ')}) and none keeps the old name`
       : `strings.en.json new ${en.includes(NEW)} old ${en.includes(OLD)}; missing in ${missing.join(', ') || 'none'}; the old name still in ${stale.join(', ') || 'none'}`);
+  }
+
+  /* ---------- F8 · the seller's shop: no app line (the owner, 27 December 2026: "No leave it out of the sellers shop page") */
+  {
+    const where = 'footer · the shop page';
+    console.log(`\n# ${where} (#store × ${WIDTHS.length} widths × Night and Day, and Spanish at 390: no Powered by line, no "Made with Meet Conroy" line)`);
+    const src = fs.readFileSync(path.join(ROOT, 'js', 'powered.js'), 'utf8');
+    check(/export const NO_POWERED = Object\.freeze\(\['store'\]\)/.test(src) && /showsPowered\(p\.id\)/.test(fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8')), where,
+      'js/powered.js NO_POWERED is [\'store\'] and js/app.js asks showsPowered(route) before placing the line');
+    const MADE = /Made with Meet Conroy|keep or remove on paid storefronts/i;
+    const jobs = [];
+    for (const w of WIDTHS) for (const theme of THEMES) jobs.push({ w, theme, lang: '' });
+    jobs.push({ w: 390, theme: 'night', lang: 'es' });
+    const res = await pool(jobs.map(j => async () => {
+      const { ctx, page, drain } = await open(j.w, { theme: j.theme, lang: j.lang });
+      try {
+        await page.goto(url('store'), { waitUntil: 'networkidle' }); await viewReady(page, 'store'); await settle(page);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500);
+        const seen = await page.evaluate(() => {
+          const view = document.querySelector('.v-store'), co = view && view.querySelector('[data-co-frame]');
+          return { view: !!view, lines: document.querySelectorAll('[data-powered]').length, text: document.body.innerText.replace(/\s+/g, ' '), html: view ? view.innerHTML : '',
+            co: !!co, coText: co ? co.textContent.replace(/\s+/g, ' ').trim() : '', whop: (co && co.querySelector('.st-co__by') || { textContent: '' }).textContent.trim() };
+        });
+        // every product the checkout preview can show (its chips switch the product)
+        const chips = await page.$$('[data-co-chips] button');
+        let shownMade = 0;
+        for (const c of chips.slice(0, 6)) {
+          await c.click().catch(() => {}); await page.waitForTimeout(150);
+          const t = await page.evaluate(() => (document.querySelector('[data-co-frame]') || { textContent: '' }).textContent);
+          if (/Made with Meet Conroy/.test(t)) shownMade++;
+        }
+        const f = [];
+        if (!seen.view) f.push('the Storefront did not open');
+        if (seen.lines) f.push(`${seen.lines} [data-powered] line(s) on the screen`);
+        if (seen.text.includes('Powered by') || seen.text.includes(SITE)) f.push('"Powered by" or the name is in the screen\'s text');
+        if (MADE.test(seen.text) || MADE.test(seen.html)) f.push('"Made with Meet Conroy" (or its open question) is on the screen');
+        if (shownMade) f.push(`${shownMade} product checkout preview(s) say "Made with Meet Conroy"`);
+        if (!seen.co) f.push('no checkout page preview'); else if (seen.whop !== 'Whop') f.push(`the checkout preview's Whop mark says "${seen.whop}"`);
+        if (!j.lang && seen.co && !seen.coText.includes('Payment details, by Whop')) f.push('"Payment details, by Whop" is gone from the checkout preview');
+        // leaving the shop brings the line back (Home)
+        await page.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home'); await settle(page);
+        const home = await page.evaluate(() => [...document.querySelectorAll('[data-powered]')].filter(e => e.checkVisibility()).length);
+        if (home !== 1) f.push(`Home after the shop shows ${home} Powered by line(s), not 1`);
+        return { ...j, f, chips: chips.length, caught: drain() };
+      } catch (e) { return { ...j, f: [e.message.split('\n')[0]], chips: 0, caught: drain() }; } finally { await ctx.close(); }
+    }), 4);
+    for (const r of res) {
+      const at = `${where} ${label(r.w, r.theme)}${r.lang ? ` ${r.lang}` : ''}`;
+      check(!r.f.length, at, r.f.length ? r.f.join('; ') : `#store: no Powered by line and no "Made with Meet Conroy" line anywhere on the screen (scrolled to its end, ${r.chips} checkout preview product(s) shown); Whop's mark stays in the checkout preview${r.lang ? '' : ' with "Payment details, by Whop"'}; Home after it has its one line`);
+      if (r.caught.length) problem(at, `console / network: ${[...new Set(r.caught)].slice(0, 3).join(' | ')}`);
+    }
   }
 };

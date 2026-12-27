@@ -269,7 +269,6 @@ export const MISSING = [
   'Download limits per purchase',
   'Export link lifetime for "Download all my data" (plan says short-lived)',
   'Delivery method for purchases (Whop delivery or signed link) once the Whop sandbox is tested',
-  'Keep or remove the "Made with Meet Conroy" line on paid storefronts',
   'A transparent PNG or vector version of the logo (sharper small icons)',
   'done-by-sss.jpg credit image for Account > About',
   'The Master Sales video and the orientation film (until then: coming soon)',
@@ -291,7 +290,6 @@ export const WHOP = Object.freeze({
   payoutSchedule: '[Owner to fill in: schedule]',
   oauth: '[Owner to fill in: Whop sign-in (OAuth) for the real app]',
   linkFormat: '[Owner to fill in: the real payment-link URL format]',
-  madeWithLine: '[Owner to fill in: keep or remove on paid storefronts]',
   sampleLinkHost: 'whop.example',                                    // reserved example domain for sample links
   // Whop facts not yet confirmed (docs/CHANGES-2026-12-16.md, [Confirm with Whop]): null hides the line that needs them.
   // receiptEmail: 'Whop also emails the buyer its own receipt.' once Whop confirms it.

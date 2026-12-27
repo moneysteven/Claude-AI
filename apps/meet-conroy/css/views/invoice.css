@@ -214,7 +214,13 @@ body.day .v-invoice .pp{box-shadow:inset 0 0 0 1px rgba(22,21,28,.08),0 34px 70p
 .v-invoice .pp__note::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--pp-gold)}
 .v-invoice .pp__foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--pp-line);color:var(--pp-mut)}
 .v-invoice .pp__footsample{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pp-gold-text)}
-.v-invoice .pp__footl{flex:1 1 100%;order:3;min-width:0}
+.v-invoice .pp__footl{flex:1 1 100%;order:3;min-width:0;overflow:hidden;padding-block:3px;margin-block:-3px}
+/* the footer's parts ("Payments by Whop", the website, the credit) wrap as whole parts; the "·" before each part sits in a
+   gutter pulled past the line's start edge, so a part that starts a line shows no "·" (and the credit never splits) */
+.v-invoice .pp__footw{display:flex;flex-wrap:wrap;margin-inline-start:-1.2em}
+.v-invoice .pp__footw>span{min-width:0;white-space:nowrap}
+.v-invoice .pp__footw>span::before{content:"·";content:"·" / "";display:inline-block;width:1.2em;text-align:center}
+.v-invoice .pp__footw>.pp__web{white-space:normal;overflow-wrap:anywhere}
 .v-invoice .pp__pg{margin-inline-start:auto;white-space:nowrap}
 @container (max-width:470px){
   .v-invoice .pp__band{flex-direction:column;align-items:stretch}

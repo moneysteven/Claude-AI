@@ -17,7 +17,10 @@ const PIN = '582039';
 function pdfUnesc(s) { return s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (m, c) => ({ n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', '(': '(', ')': ')', '\\': '\\' }[c] ?? String.fromCharCode(parseInt(c, 8)))); }
 /** The Latin text a PDF draws (Tj / TJ strings in its content streams). Arabic glyphs are not read; English words are. */
 function pdfText(buf) {
-  const src = buf.toString('latin1'), out = [], re = /stream\r?\n/g;
+  // a stream starts at "stream" that is not the end of "endstream", and the next search starts after this one's
+  // "endstream" (it used to start inside that word, find "stream" there and skip every second stream: page 2 of a
+  // two-page PDF went unread)
+  const src = buf.toString('latin1'), out = [], re = /(?<!end)stream\r?\n/g;
   for (let m; (m = re.exec(src));) {
     const start = m.index + m[0].length, end = src.indexOf('endstream', start); if (end < 0) break;
     const raw = Buffer.from(src.slice(start, end).replace(/\r?\n$/, ''), 'latin1');
@@ -25,7 +28,7 @@ function pdfText(buf) {
     for (const x of s.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj|\[((?:\\.|[^\]\\])*)\]\s*TJ/g)) {
       out.push(x[1] != null ? pdfUnesc(x[1]) : [...x[2].matchAll(/\(((?:\\.|[^\\)])*)\)/g)].map(y => pdfUnesc(y[1])).join(''));
     }
-    re.lastIndex = end;
+    re.lastIndex = end + 9;
   }
   return out.join(' ').replace(/\s+/g, ' ');
 }

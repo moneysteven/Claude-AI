@@ -501,7 +501,7 @@ export async function mount(root, ctx) {
       // its Smart Notes in full (each one is also in made/notes as Markdown)
       const notes = (ui.store.get(`notes-mine-${p.id}`, []) || []).filter(n => n && typeof n.text === 'string');
       if (notes.length) add('businesses', `${F}/notes/my-notes.json`, json(notes.map(n => ({ title: n.title || '', made: n.made || null, edited: n.edited || null,
-        text: n.text, summary: Array.isArray(n.summary) ? n.summary : [], todo: Array.isArray(n.todo) ? n.todo : [], summarisedBy: n.by === 'ai' ? 'Conroy (AI)' : 'Conroy (on this device)' }))));
+        text: n.text, summary: Array.isArray(n.summary) ? n.summary : [], todo: Array.isArray(n.todo) ? n.todo : [], summarisedBy: n.by === 'ai' ? 'Conroy (Smart model)' : 'Conroy (on this device)' }))));
       // its CRM & Accounting (js/crm.js): the team, customers, deals, tasks and the books, in full and as spreadsheets
       let org = null;
       try { org = crm.get(p.id); } catch (e) {}

@@ -392,7 +392,8 @@ export function mount(root, ctx) {
       p.status === 'draft' ? 'When: not scheduled yet (draft)' : `When: ${fullDate(p.date)}, ${data.fmtTime(p.time)} (Jamaica time)`,
       m.kind === 'text' ? 'Media: words only' : `Media: ${mediaName(p, m)}`,
       p.trim ? `Trim chosen in Create: ${fmtTrim(p.trim[0])} to ${fmtTrim(p.trim[1])}` : null,
-      '', sample ? `Sample post for ${biz.name} (demo), made with Meet Conroy.` : biz.blank ? 'Made with Meet Conroy.' : `Post for ${biz.name}, made with Meet Conroy.`,
+      // a post the business publishes under its own name: no app credit (the owner, 27 December 2026; plan v2 item 140)
+      ...(sample ? ['', `Sample post for ${biz.name} (demo).`] : biz.blank ? [] : ['', `Post for ${biz.name}.`]),
     ].filter(x => x != null).join('\r\n') + '\r\n';
   }
   function mediaName(p, m = media(p.media)) {

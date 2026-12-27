@@ -13,6 +13,7 @@ import * as brain from '../brain.js';
 import * as AQ from '../ask.js';
 import { DEMO } from '../data.js';
 import { makePDF, slug } from '../downloads.js';
+import { creditText } from '../credit.js';
 import { fitDisplay } from '../ui.js';
 import { processingHTML } from './conroy.js';
 
@@ -346,6 +347,7 @@ export function mount(root, ctx) {
       for (const r of g.items) L.push(`- ${r.title}${r.pinned ? ' (pinned)' : ''}: ${r.text}`);
       L.push('');
     }
+    L.push('', creditText('en'));   // the document credit (js/credit.js; the owner, 27 December 2026)
     return L.filter((x, i) => x || L[i - 1]).join('\n');
   }
   function brainPDF() {
@@ -363,7 +365,7 @@ export function mount(root, ctx) {
       formats: [
         { id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: () => brainPDF(), filename: `${base}.pdf` },
         { id: 'txt', label: 'Text · TXT', ext: 'txt', mime: 'text/plain;charset=utf-8', make: () => brainText(), filename: `${base}.txt` },
-        { id: 'md', label: 'Markdown', ext: 'md', mime: 'text/markdown;charset=utf-8', make: () => brain.exportMarkdown(biz.id, biz.name || ''), filename: `${base}.md` },
+        { id: 'md', label: 'Markdown', ext: 'md', mime: 'text/markdown;charset=utf-8', make: () => `${brain.exportMarkdown(biz.id, biz.name || '')}\n---\n${creditText('en')}\n`, filename: `${base}.md` },
       ], defaultFormat: 'pdf',
     });
   }

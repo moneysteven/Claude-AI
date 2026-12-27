@@ -21,6 +21,7 @@ import * as crm from '../crm.js';
 import * as AQ from '../ask.js';
 import { ownInvoices } from './invoice.js';
 import { csv, makePDF, slug } from '../downloads.js';
+import { CREDIT_SITE } from '../credit.js';
 import { keepAsWritten, runDownload, dlButton } from '../ui.js';
 
 export const meta = { title: 'CRM & Accounting' };
@@ -1360,7 +1361,8 @@ function mountMain(root, ctx) {
   async function reportPDF(kind) {
     const B = books(), ci = info(), taxName = t(ci.salesTax || 'Sales tax'), company = org.company || biz.name, m = monthLabel();
     const base = { eyebrow: 'CRM & Accounting', business: { ...biz, name: company }, sample: !!org.sample, date: data.fmtDate(today, { day: 'numeric', month: 'short', year: 'numeric' }),
-      footer: 'Made with Meet Conroy from the records in your CRM. Check it with your accountant before you file.' };
+      // the credit inside the sentence, in the app's language (js/credit.js; the owner, 27 December 2026): makePDF links the name
+      footer: t('Created by {site} from the records in your CRM. Check it with your accountant before you file.', { site: CREDIT_SITE }) };
     if (kind === 'pl') {
       return makePDF({ ...base, title: 'Profit and loss', subtitle: m, meta: [m, org.currency],
         blocks: [

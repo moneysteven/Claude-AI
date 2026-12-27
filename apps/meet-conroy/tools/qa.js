@@ -41,7 +41,7 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
 // shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing,plans,advice,heard,footer]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing,plans,advice,heard,footer,credit]   only the static + round 2 (+ round 3) checks
 //   (website: the owner's 17 December rules in the local Conroy: "a modern website" only, never the method; the fee answers)
 //   (pricing: Part C, the CRM price and Judy Enterprise decided by the owner on 23 December 2026, tools/qa-pricing.js: the
 //    totals for 1, 3 and 14 people and 25 and 60 client companies, one source for every price, the pre-cloud note, Judy
@@ -73,7 +73,14 @@
 //    noreferrer, window.opener null), the name untranslated on one line, "Powered by" in all 20 languages (the locks and a
 //    first screen too when the dictionary is late), Arabic mirrored, WCAG AA on the pixels behind the text, one line after a
 //    re-render, no landmark, Conroy's question cards never opening under the bar, the shell only (no document carries it);
-//    also runs on its own: node tools/qa-footer.js)
+//    never on the seller's Storefront (#store, the owner's answer of 27 December 2026): no Powered by line and no "Made with
+//    Meet Conroy" line anywhere on it; also runs on its own: node tools/qa-footer.js)
+//   (credit: the owner's answers of 27 December 2026, tools/qa-credit.js: every document the app makes (invoice, quote,
+//    receipt, health check, the CRM's reports, the chat copy, a Smart Note, the QR sign, makePDF's default) says "Created by
+//    MeetConroy.si" once a page with the name a link to https://meetconroy.si, in English and Spanish, and no "Made with
+//    Meet Conroy"; products and data files (e-books, vCard, CSV, the data download, captions, the 3D README, the business
+//    card) carry no credit; "Smart", never "AI", in the strings, app.json, index.html, the manifest and the built preview,
+//    the tagline "Your Smart business best friend"; the strings in 19 languages; also runs on its own: node tools/qa-credit.js)
 //   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
 //    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
 //    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
@@ -2448,7 +2455,10 @@ const zlib = require('zlib');
 const pdfUnesc = s => s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (_, c) => ({ n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', '(': '(', ')': ')', '\\': '\\' }[c] ?? String.fromCharCode(parseInt(c, 8))));
 /** The words a PDF prints (jsPDF compresses its page streams): inflate each stream, read the strings shown with Tj / TJ. */
 function pdfText(buf) {
-  const src = buf.toString('latin1'), out = [], re = /stream\r?\n/g;
+  // a stream starts at "stream" that is not the end of "endstream", and the next search starts after this one's
+  // "endstream" (it used to start inside that word, find "stream" there and skip every second stream: page 2 of a
+  // two-page PDF went unread)
+  const src = buf.toString('latin1'), out = [], re = /(?<!end)stream\r?\n/g;
   for (let m; (m = re.exec(src));) {
     const start = m.index + m[0].length, end = src.indexOf('endstream', start); if (end < 0) break;
     const raw = Buffer.from(src.slice(start, end).replace(/\r?\n$/, ''), 'latin1');
@@ -2456,7 +2466,7 @@ function pdfText(buf) {
     for (const x of s.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj|\[((?:\\.|[^\]\\])*)\]\s*TJ/g)) {
       out.push(x[1] != null ? pdfUnesc(x[1]) : [...x[2].matchAll(/\(((?:\\.|[^\\)])*)\)/g)].map(y => pdfUnesc(y[1])).join(''));
     }
-    re.lastIndex = end;
+    re.lastIndex = end + 9;
   }
   return out.join(' ').replace(/\s+/g, ' ');
 }
@@ -3342,6 +3352,13 @@ async function moneyFlows(browser, base, url) {
     if (want('footer')) {
       if (fs.existsSync(footerQA)) await require(footerQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
       else problem('footer', 'tools/qa-footer.js is missing');
+    }
+    // "Created by MeetConroy.si" on every document the app makes, none on products or data files, and "Smart" in place of
+    // "AI" (27 December); tools/qa-credit.js
+    const creditQA = path.join(__dirname, 'qa-credit.js');
+    if (want('credit')) {
+      if (fs.existsSync(creditQA)) await require(creditQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
+      else problem('credit', 'tools/qa-credit.js is missing');
     }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */

@@ -23,6 +23,7 @@ import { docStyle, GOLD } from '../house-style.js';
 import { colorWheel } from '../color-wheel.js';
 import { addMade } from '../made.js';
 import { t } from '../i18n.js';
+import { creditText, fitCredit, CREDIT_SITE } from '../credit.js';
 import { WHOP, WHOP_FEE_TEXT } from '../data.js';
 import { WHOP_LINE, whopReady, openGetPaid, sampleReceiptDocs } from '../money.js';
 
@@ -232,9 +233,11 @@ export function docModel(st, biz = business.active()) {
       ? { title: 'How to pay', lines: [...(online ? [['Pay online', `${PAY_LINK(st.id)} (Sample)`]] : []), ['Pay by', 'Cash or bank transfer'], ...(cb.pay ? [] : [['Bank details', '[Owner to fill in: bank, branch and account number]']]), ['Reference', st.id]], text: cb.pay || '' }
       : { title: 'How to pay', lines: [...(online ? [['Pay online', `${PAY_LINK(st.id)} (Sample)`]] : []), ...(cb.pay ? [] : cb.phone ? [['Ask', cb.phone]] : []), ['Reference', st.id]], text: cb.pay || '', missing: !cb.pay && !online };
   const whop = (receipt && st.paidBy === 'whop' && isWhopSaleReceipt(st)) || online;     // "Payments by Whop" only with its sales (F5)
-  const base = cb.web ? `${cb.web} · Made with Meet Conroy` : 'Made with Meet Conroy · meetconroy.si';
+  // the ONE small credit, already in the app's language (js/credit.js; the owner, 27 December 2026): after the business's
+  // own website when it has one; makePDF links the name, the picture and the preview write it
+  const credit = creditText(), own = [whop ? 'Payments by Whop' : '', cb.web || ''].filter(Boolean);
   return {
-    sample, word, quote, receipt, status, client, items, sum, whop,
+    sample, word, quote, receipt, status, client, items, sum, whop, own, credit,
     title: client ? t('{word} for {name}', { word: t(word), name: client }) : word,      // the PDF title, translated whole (as the PNG's)
     badge: status === 'paid' || receipt ? { label: 'Paid', tone: 'success' } : status === 'overdue' ? { label: 'Overdue', tone: 'danger' } : null,
     from,
@@ -248,7 +251,7 @@ export function docModel(st, biz = business.active()) {
       sub: quote ? t('Valid until {date}', { date: longDate(st.due) }) : receipt || status === 'paid' ? 'Paid. Thank you!' : st.due === st.issued ? 'Due on receipt' : t('Due {date}', { date: longDate(st.due) }) },
     payment,
     note: st.note.trim(),
-    footer: whop ? `Payments by Whop · ${base}` : base,
+    footer: [...own, credit].join(' · '),
   };
 }
 const themeFor = (biz, accent) => docTheme(docStyle({ ...biz, colors: { ...(biz.colors || {}), brand: accent || accentFor(biz) } }));
@@ -275,14 +278,20 @@ export async function invoicePDF(st, { business: biz = business.active(), accent
 export const invoiceFilename = (st, biz = business.active()) => `${slug(biz.name)}-${st.id.toLowerCase()}.pdf`;
 
 /* ------------------------------------------------------------------ receipts: text, share links and a PNG picture */
-/** The receipt as plain text (WhatsApp, email, the share sheet). Names stay as typed; nothing here is HTML. */
-export function receiptText(st, biz = business.active()) {
+/**
+ * The receipt as plain text (WhatsApp, email, the share sheet). Names stay as typed; nothing here is HTML. Its last line
+ * is the ONE small credit, "Created by MeetConroy.si" in the app's language (js/credit.js): a receipt reaches the customer
+ * with it however it is sent. credit: false only where the receipt's own PDF or picture goes along with these words (the
+ * share sheet with the file), so the customer still sees the credit once.
+ */
+export function receiptText(st, biz = business.active(), { credit = true } = {}) {
   const m = docModel(st, biz), fmt = fmtDoc(st, biz);
   const out = [t('Receipt {id} from {business}', { id: st.id, business: biz.name }), `${t('Received from')}: ${m.client || '-'}`,
     ...m.items.map(it => `${it.qty} × ${it.desc || t('Item')}: ${fmt(lineTotal(it))}`),
     `${t('Total paid')}: ${fmt(m.sum)}`, `${t('Paid by')}: ${t(PAID_BY[st.paidBy] || PAID_BY.cash)} · ${longDate(st.paidOn || st.issued)}`];
   if (st.paidBy === 'whop') out.push(t(WHOP_LINE));
   if (m.sample) out.push(t('Sample data'));
+  if (credit) out.push(m.credit);
   return out.join('\n');
 }
 const SAFE_EMAIL = /^[^\s@<>()",;:?&=\\]+@[^\s@<>()",;:?&=\\]+\.[^\s@<>()",;:?&=\\]{2,}$/;
@@ -342,8 +351,18 @@ export async function receiptPNG(st, biz = business.active(), { accent } = {}) {
   m.payment.lines.forEach(([k, v]) => { g.fillText(clip(`${t(k)}: ${k === 'Paid by' ? t(v) : v}`, W - P * 2), P, y); y += 40; });
   if (m.whop) { y += 10; font('normal', 22); wrap(t(WHOP_LINE), W - P * 2).slice(0, 3).forEach(l => { g.fillText(l, P, y); y += 32; }); }
   g.fillStyle = '#E4E1DA'; g.fillRect(P, H - 96, W - P * 2, 2);
-  g.fillStyle = '#8B8794'; font('normal', 22); g.fillText(clip(m.footer, W - P * 2), P, H - 56);
+  // the footer (#6B6872 on white: 5.46:1, as the picture's other quiet words): the credit whole at its end, only the
+  // business's own part cut short with "…" (a long website with Whop), its words in the app's language
+  g.fillStyle = '#6B6872'; font('normal', 22); g.fillText(receiptFooter(m, s => g.measureText(s).width, W - P * 2), P, H - 56);
   return canvasToBlob(c, 'image/png');
+}
+/**
+ * The receipt picture's footer line, as receiptPNG draws it: "Payments by Whop" (in the app's language) and the
+ * business's website, then the credit, which is never cut (js/credit.js fitCredit). measure: the canvas's own widths.
+ */
+export function receiptFooter(m, measure, max) {
+  const own = m.own.map(p => (p === 'Payments by Whop' ? t('Payments by Whop') : p)).join(' · ');
+  return fitCredit(own, m.credit, measure, max);
 }
 
 /** A small picture of the document for Library ("Made on this device"). */
@@ -628,7 +647,7 @@ export async function mount(root, ctx) {
         </div>
         ${m.note ? `<p class="pp__note" translate="no" dir="auto">${esc(m.note)}</p>` : ''}
         ${m.whop ? `<p class="pp__note pp__note--whop">${esc(WHOP_LINE)}</p>` : ''}
-        <footer class="pp__foot">${sample ? '<span class="pp__footsample">Sample data</span>' : ''}<span class="pp__footl">${m.footer.split(' · ').map(x => `<span>${esc(x)}</span>`).join(' · ')}</span><span class="pp__pg tnum">Page 1 of ${pages()}</span></footer>
+        <footer class="pp__foot">${sample ? '<span class="pp__footsample">Sample data</span>' : ''}<span class="pp__footl"><span class="pp__footw">${[...m.own, m.credit].map(x => `<span${x.includes(CREDIT_SITE) ? ' class="pp__credit" translate="no"' : x === 'Payments by Whop' ? '' : ' class="pp__web" translate="no"'}>${esc(x)}</span>`).join('')}</span></span><span class="pp__pg tnum">Page 1 of ${pages()}</span></footer>
       </div>`;
   }
   function renderPaper(flash = -1) {
@@ -921,7 +940,7 @@ export async function mount(root, ctx) {
   async function shareDevice() {
     const f = await fileFor(st), file = new File([f.data], f.filename, { type: f.mime });
     keepReceipt();
-    try { if (canShareFiles() && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: `${t('Receipt')} ${st.id}`, text: receiptText(st, biz) }); } catch (e) {}
+    try { if (canShareFiles() && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: `${t('Receipt')} ${st.id}`, text: receiptText(st, biz, { credit: false }) }); } catch (e) {}   // the file carries the credit
   }
 
   const dueChips = [...root.querySelectorAll('[data-due]')];

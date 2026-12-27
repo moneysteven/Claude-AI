@@ -546,7 +546,7 @@ const upper = s => { try { return String(s).toLocaleUpperCase(appLang()); } catc
  * tables, cards and bars mirror. Text keeps its own reading order; only where it sits changes.
  */
 function mirror(doc, W) {
-  const text1 = doc.text, rect1 = doc.rect, rr1 = doc.roundedRect, line1 = doc.line, circle1 = doc.circle, img1 = doc.addImage;
+  const text1 = doc.text, rect1 = doc.rect, rr1 = doc.roundedRect, line1 = doc.line, circle1 = doc.circle, img1 = doc.addImage, link1 = doc.link;
   const k = doc.internal.scaleFactor;
   doc.text = function (text, x, y, o) {
     o = o && typeof o === 'object' ? o : {};
@@ -563,6 +563,7 @@ function mirror(doc, W) {
   doc.line = function (x1, y1, x2, y2, st) { return line1.call(doc, W - x1, y1, W - x2, y2, st); };
   doc.circle = function (x, y, r, st) { return circle1.call(doc, W - x, y, r, st); };
   doc.addImage = function (img, fmt, x, y, w, h, ...rest) { return img1.call(doc, img, fmt, W - x - w, y, w, h, ...rest); };
+  doc.link = function (x, y, w, h, o) { return link1.call(doc, W - x - w, y, w, h, o); };   // a link follows its words (the footer's credit)
 }
 
 const rgb = hex => parseHex(hex) || [0, 0, 0];
@@ -615,12 +616,19 @@ export function docTheme(style) {
  *     { bars: [{ label: 'Money', value: .78, right: '78', word: 'Good' }] } |
  *     { score: { value: 72, of: 100, label: 'Your score', verdict: 'Good, with room to grow', note, facts: [['Strongest','Customers 81']] } }
  *   ],
- *   footer?: 'Made with Meet Conroy', sample?: boolean (default: the business is the sample), format?: 'a4'|'letter'
+ *   footer?: 'Payments by Whop · tashasbeauty.com · Created by MeetConroy.si', credit?: false,
+ *   sample?: boolean (default: the business is the sample), format?: 'a4'|'letter'
  * }
+ * The footer of every page carries the ONE small credit, "Created by MeetConroy.si" in the app's language, the name a link
+ * to https://meetconroy.si (js/credit.js; the owner, 27 December 2026). No footer: the credit alone. A footer that holds the
+ * name (the credit inside a longer line, already in the app's language, as the CRM's reports write it: "Created by
+ * MeetConroy.si from the records in your CRM. …")
+ * keeps its words; a footer without it gets " · " and the credit after it. credit: false leaves it off (only for something
+ * a seller sells or publishes under their business name; plan v2 item 140).
  */
 export async function makePDF(spec = {}) {
-  const [jsPDF, hs, bizMod, i18n] = await Promise.all([
-    loadJsPDF(), import('./house-style.js'), import('./business.js'), import('./i18n.js').catch(() => null)]);
+  const [jsPDF, hs, bizMod, i18n, credit] = await Promise.all([
+    loadJsPDF(), import('./house-style.js'), import('./business.js'), import('./i18n.js').catch(() => null), import('./credit.js')]);
   if (i18n) I18N = i18n;
   const doc = new jsPDF({ unit: 'pt', format: spec.format || 'a4', compress: true });
   const biz = spec.business || bizMod.active();
@@ -741,9 +749,14 @@ export async function makePDF(spec = {}) {
   let onNewPage = null;                                 // a table re-draws its header row here
   const newPage = () => { doc.addPage(); runningHead(); if (onNewPage) onNewPage(); };
   const room = h => { if (y + h > LIMIT) { newPage(); return true; } return false; };
+  // the footer: "Sample data", the line (the credit, "Created by MeetConroy.si", with the name as a link: js/credit.js), the page.
+  // The credit is laid out first: a line too long for the room (a long website with Whop and "Sample data", the CRM's
+  // sentence in a longer language) takes a second line rather than losing the name or the end of the sentence
+  // (credit.creditLines: never splits or cuts the credit; only the business's own part is cut short, past two lines).
   function footers() {
     const n = doc.getNumberOfPages();
-    const left = spec.footer ? trParts(spec.footer) : `${t('Made with Meet Conroy')} · meetconroy.si`;
+    const own = spec.footer ? trParts(spec.footer) : '', cr = spec.credit === false ? '' : credit.creditText();
+    const left = !cr || own.includes(credit.CREDIT_SITE) ? own : own ? `${own} · ${cr}` : cr;
     for (let i = 1; i <= n; i++) {
       doc.setPage(i);
       hair(M, H - 46, W - M);
@@ -751,9 +764,14 @@ export async function makePDF(spec = {}) {
       const pg = t('Page {i} of {n}', { i, n });
       const pw = doc.getTextWidth(pg);
       let x = M;
-      if (sample) { font(7, 'bold'); color(T.goldText); x += caps(t('Sample data'), M, H - 30, { cs: 1.2 }) + 10; font(7.5); color(T.muted); }
-      doc.text(doc.splitTextToSize(left, W - M - pw - 24 - x)[0] || '', x, H - 30);
-      doc.text(pg, W - M, H - 30, { align: 'right' });
+      if (sample) { font(7, 'bold'); x += spacedW(upper(tr(t('Sample data'))), 1.2) + 10; font(7.5); }   // as caps() measures it
+      const rows = credit.creditLines(doc, left, W - M - pw - 24 - x, { bold: true, max: 2 });
+      const y0 = rows.length > 1 ? H - 34 : H - 30;                 // two lines: one step up, both under the hairline
+      if (sample) { font(7, 'bold'); color(T.goldText); caps(t('Sample data'), M, y0, { cs: 1.2 }); font(7.5); }
+      color(T.muted);
+      rows.forEach((l, r) => { font(7.5); color(T.muted); credit.pdfCredit(doc, l, x, y0 + r * 10, { bold: true }); });
+      font(7.5); color(T.muted);
+      doc.text(pg, W - M, y0, { align: 'right' });
     }
   }
 

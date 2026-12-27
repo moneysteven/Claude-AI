@@ -139,6 +139,26 @@ Long work → the Thinking Brain (§17, `js/thinking.js`) with plain words, over
   13 px above or below the line, move that hidden padding to the free side (Conroy, Welcome's pinned bar and the locks
   do: `css/views/conroy.css`, `css/views/welcome.css`, `css/components.css`), so all 44 px reach the link; keyboard focus
   rings the name only. Never on documents, PDFs, e-books, emails or shared cards. Checks: `node tools/qa.js --r2=footer`.
+  **Not on the seller's shop** (the owner's answer of 27 December 2026: "No leave it out of the sellers shop page"): the
+  router leaves it off the routes in `NO_POWERED` (`js/powered.js`, today only `store`; ask `showsPowered(route)`), so the
+  Storefront screen has no line, and nothing on it (the checkout page preview included) says "Made with Meet Conroy"
+  either. The shop page buyers see carries no app line of any kind; "Payments by Whop" and the seller's own words stay.
+  Do not add a route to `NO_POWERED` without the owner's word. tools/qa-footer.js F8 checks it.
+- **Documents carry "Created by MeetConroy.si" (27 December 2026, the owner; `js/credit.js`).** Every business document
+  or file the app makes for the person (invoices, quotes, receipts, the health check, the CRM's reports, Run my business,
+  the Monday report, the Daily Target, chat and notes copies, Conroy's Brain, the QR sign PDF) carries ONE small credit,
+  "Created by MeetConroy.si", the name never translated (`t('Created by {site}', { site: CREDIT_SITE })`) and, in a PDF, a
+  link to https://meetconroy.si. `makePDF` adds it to every footer for you (§6); a plain-text or Markdown copy writes
+  `creditText('en')` on its last line (or `creditText()` when its other words are in the app's language: the receipt
+  as text, `receiptText`, ends with it; the share sheet that sends the receipt's own file leaves it off the words, so the
+  customer sees it once); a PDF you draw yourself calls `pdfCredit(doc, creditText(), x, y, { align })` (the QR sign does,
+  in the app's language like its other words; an Arabic line on a page that is not mirrored is laid right to left), and a
+  line that may not fit goes through `creditLines(doc, line, maxW, { bold })` first; a picture fits its line with
+  `fitCredit(own, creditText(), measure, max)`. The credit is never split across lines or cut: only the business's own
+  words around it are. Never on what a seller sells or publishes under their business name (promo pictures, clips,
+  captions, e-books, the shop page and the Storefront's QR sign for a product (`pdf: { credit: false }`), the builder's
+  websites and apps, the business card: plan v2 item 140) and never on data files (CSV, JSON, ZIP, vCard). Never
+  "Powered by" on a document. Checks: `node tools/qa.js --r2=credit` (tools/qa-credit.js).
 
 ---
 
@@ -222,8 +242,9 @@ openDownloadSheet({
 - The sheet already says, once: **Original quality · Included · doesn't use your plan · Works offline for things saved
   on this phone.** Don't repeat it. Under a big result-screen Download you may add the trust line:
   `<p class="trust">${icon('shield')}<span>Original quality · No watermark · Doesn't use your plan</span></p>`
-  (tools: "Made on your phone · Works offline"; the taste plan: "Includes a small "Made with Meet Conroy" line"
-  `[Owner to fill in: keep or remove on paid storefronts]`). Never the word "free" (§14).
+  (tools: "Made on your phone · Works offline"; a plan or the taste plan card: "Created by MeetConroy.si", the same
+  credit as every document, §3; the "Made with Meet Conroy" line is gone, the owner, 27 December 2026). Never the word
+  "free" (§14).
 - Saved messages come from `downloads.save()` and never claim a place the app can't confirm.
 - `getFile` may return `{ filename, mime, data, prefer: 'share', title }`: on phones that opens the share sheet
   (e.g. "Send on WhatsApp"), and computers fall back to a normal download.
@@ -347,7 +368,13 @@ import { save, makePDF, makeZip, csv, vcard, qrSVG, qrPNG, canvasToBlob, fetchBl
 await save({ filename: 'caption.txt', mime: 'text/plain', data: 'Silk Press Sunday is here…' });  // → { ok, method, where, cancelled? }
 ```
 - **PDF**: `makePDF({ eyebrow, title, subtitle, meta: [...], blocks: [...], footer, sample: true, format: 'a4'|'letter' })` →
-  Blob, branded (emblem header, MEET CONROY, "Sample data" footer, page numbers). Blocks: `{h}`, `{p}`, `{list:[]}`,
+  Blob, branded (emblem header, MEET CONROY, "Sample data" footer, page numbers). Every page's footer carries the credit
+  "Created by MeetConroy.si" (in the app's language, the name a link to https://meetconroy.si; `js/credit.js`, §3): with
+  no `footer` it is the credit alone, a `footer` without the name gets " · " and the credit after it ("tashasbeauty.com ·
+  Created by MeetConroy.si"), and a `footer` that already holds the name keeps its own sentence (the CRM's "Created by
+  MeetConroy.si from the records in your CRM. …"). A footer too long for one line takes two (the credit whole, a break at
+  a " · " first, the business's own part cut short with "…" only past two lines). `credit: false` leaves it off, only for
+  something a seller sells or publishes under their business name. Blocks: `{h}`, `{p}`, `{list:[]}`,
   `{ol:[]}`, `{kv:[[k,v]], strong:true}`, `{table:{head, rows, align, widths}}`, `{rank, title, body, items}`
   (bottlenecks), `{note}`, `{space}`, `{image: dataURL, w, h}`. Need full control? `const jsPDF = await loadJsPDF()`.
 - **ZIP**: `makeZip([{ name: 'notes/sunday.md', data: '…' }, { name: 'images/promo.png', url: 'assets/img/promo-silk-press.png' }], { onProgress })`.
