@@ -7,7 +7,7 @@ import { enterCode, getThrough, signInWithEmail } from './helpers';
 
 const DB = process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const forgetDemoPhones = () => execFileSync('psql', [DB, '-qAtc',
-  `delete from private.trusted_phones where user_id in (select id from auth.users where email like 'demo.driver%@demohigh.example')`]);
+  `delete from private.trusted_phones where user_id in (select id from auth.users where email = 'demo.admin@demohigh.example')`]);
 
 test.describe.serial('authenticator code: required for staff, once per device', () => {
   test.afterAll(() => forgetDemoPhones());
@@ -24,10 +24,12 @@ test.describe.serial('authenticator code: required for staff, once per device', 
   // Replaced 15 December 2026 (owner's change, sign-in v2): this test used to
   // check that a driver types the code at every sign-in. Now the code is asked
   // once per device: signing in again on the same phone needs only the
-  // password. The old driver remembered-phone secret is still removed.
-  test('a driver types the code once on this phone; an old remembered-phone secret is removed', async ({ page }) => {
+  // password. The old remembered-phone secret is still removed.
+  // Checkpoint 4 (27 December 2026): the Bus Driver role was removed, so the
+  // school admin account is used here.
+  test('a staff member types the code once on this phone; an old remembered-phone secret is removed', async ({ page }) => {
     forgetDemoPhones();
-    await signInWithEmail(page, 'demo.driver@demohigh.example');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     await expect(page.getByLabel(/6-digit code/i)).toBeVisible();
     await enterCode(page);
     await getThrough(page);
@@ -36,7 +38,7 @@ test.describe.serial('authenticator code: required for staff, once per device', 
     await page.goto('/more');
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.waitForURL(/sign-in/);
-    await signInWithEmail(page, 'demo.driver@demohigh.example');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     // No getThrough here: it would type the code if one were asked.
     await expect(page.locator('[data-shell] #page-title')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByLabel(/6-digit code/i)).toHaveCount(0);
@@ -44,7 +46,7 @@ test.describe.serial('authenticator code: required for staff, once per device', 
   });
 
   test('a new phone (fresh browser) still needs the code', async ({ page }) => {
-    await signInWithEmail(page, 'demo.driver@demohigh.example');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     await expect(page.getByLabel(/6-digit code/i)).toBeVisible();
   });
 });

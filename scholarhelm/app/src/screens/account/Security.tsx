@@ -1,6 +1,6 @@
 // Change password; set up or see the authenticator code.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Fingerprint, Smartphone } from 'lucide-react';
+import { Fingerprint } from 'lucide-react';
 import { biometricName, canUseBiometric, capital, wasCancelled } from '../../auth/biometric';
 import type { PasskeyListItem } from '@supabase/auth-js';
 import { Alert, Button, Card, PageHeader, TextField } from '../../design';
@@ -9,7 +9,6 @@ import { t } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { AuthenticatorCard } from './Authenticator';
 import { NewPasswordForm } from '../../auth/PasswordScreens';
-import { clearPhoneSecret } from '../../lib/rememberedPhone';
 import { friendlyError, passkeysOnServer, supabase } from '../../lib/supabase';
 
 /** Face ID / fingerprint: turn it on for this phone, see and remove phones. */
@@ -115,48 +114,8 @@ function EmailCard() {
   );
 }
 
-interface Phone { label: string | null; created_at: string; expires_at: string }
-
-/** Drivers: phones that skip the code for 30 days. */
-function RememberedPhones({ uid }: { uid: string }) {
-  const [phones, setPhones] = useState<Phone[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const load = useCallback(async () => {
-    const { data, error: e } = await supabase.rpc('my_remembered_phones');
-    if (e) return setError(friendlyError(e));
-    setPhones((data as Phone[]) ?? []);
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  async function forget() {
-    const { error: e } = await supabase.rpc('forget_my_phones');
-    if (e) return setError(friendlyError(e));
-    clearPhoneSecret(uid);
-    setDone(true);
-    await load();
-  }
-  return (
-    <Card title={t('sSecurity.rememberedPhones')}>
-      <div className="space-y-3">
-        <p>{t('sSecurity.phonesRememberedByThe')}</p>
-        {phones && phones.length > 0 && (
-          <ul className="list-disc pl-5">
-            {phones.map((p, i) => <li key={i}>{p.label || 'Phone'}{t('sSecurity.rememberedUntil')} {new Date(p.expires_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long' })}</li>)}
-          </ul>
-        )}
-        {phones?.length === 0 && !done && <p className="text-ink-600">{t('sSecurity.noPhoneIsRemembered')}</p>}
-        {done && <Alert tone="success" title={t('sSecurity.phonesForgotten')}>{t('sSecurity.everyPhoneWillAsk')}</Alert>}
-        {error && <Alert tone="error" title={t('sSecurity.somethingWentWrong')}>{error}</Alert>}
-        {phones && phones.length > 0 && <Button variant="secondary" icon={Smartphone} onClick={forget}>{t('sSecurity.forgetRememberedPhones')}</Button>}
-      </div>
-    </Card>
-  );
-}
-
 export default function Security() {
-  const { active, session } = useAuth();
+  const { active } = useAuth();
   const [changed, setChanged] = useState(false);
   const student = active?.role === 'student';
   return (
@@ -175,7 +134,6 @@ export default function Security() {
         {!student && <EmailCard />}
         <BiometricCard />
         <AuthenticatorCard />
-        {active?.role === 'driver' && session?.user.id && <RememberedPhones uid={session.user.id} />}
       </div>
     </>
   );

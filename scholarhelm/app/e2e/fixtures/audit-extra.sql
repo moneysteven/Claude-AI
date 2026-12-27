@@ -1,7 +1,8 @@
 -- Extra demo records for the check script (e2e/audit-all.spec.ts), LOCAL
 -- demo only. The demo seed has no conversation, no school alert and no
--- running bus route, so the screens /messages/<id>, /broadcast/<id>,
--- /alerts/broadcast/<id> and /roster/<trip> would have nothing to open.
+-- school alert, so the screens /messages/<id>, /broadcast/<id> and
+-- /alerts/broadcast/<id> would have nothing to open. (The driver's running
+-- route was removed with the Bus Driver role, Checkpoint 4.)
 -- This adds one of each, through the app's own server functions where it
 -- can (acting as the demo person), and only if none exists yet. The
 -- conversation is written directly because start_conversation refuses
@@ -11,13 +12,13 @@
 \set ON_ERROR_STOP on
 begin;
 
--- The driver and Ministry roles are switched off on the server (step 4).
--- The check still opens their screens, so it switches them on here;
+-- The Ministry role is switched off on the server (step 4).
+-- The check still opens its screens, so it switches it on here;
 -- loading the demo again (docs/CHECKS.md) switches them off.
-update private.role_switches set enabled = true where role in ('driver', 'ministry_viewer');
+update private.role_switches set enabled = true where role = 'ministry_viewer';
 
 -- 0. Start the demo accounts' daily limits again (for example "remember
--- this phone", 10 a day for a driver): the check signs in as every demo
+-- this phone"): the check signs in as every demo
 -- role in six projects, far more than one real person in a day.
 delete from public.rate_limit_counters c
  where c.subject in (select p.id::text from public.profiles p where p.is_demo)
@@ -34,22 +35,6 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   perform public.send_emergency_broadcast(v_school, 'other', 'Sports day moved (DEMO check)', 'Sports day is now on Friday. Demo data - not real.');
-  reset role;
-end $$;
-
--- 2. Today's route started by the demo driver (start_trip).
-do $$
-declare v_driver uuid; v_route uuid;
-begin
-  select id into v_driver from auth.users where email = 'demo.driver@demohigh.example';
-  select r.id into v_route from public.bus_routes r
-    join public.memberships m on m.user_id = v_driver and m.school_id = r.school_id and m.role = 'driver'
-   where r.active order by r.name limit 1;
-  if v_route is null then raise exception 'no route for the demo driver'; end if;
-  if exists (select 1 from public.bus_trips where route_id = v_route and service_date = private.today_jm() and status = 'active') then return; end if;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_driver, 'role', 'authenticated', 'aal', 'aal2')::text, true);
-  set local role authenticated;
-  perform public.start_trip(v_route);
   reset role;
 end $$;
 

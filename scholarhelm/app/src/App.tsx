@@ -40,9 +40,7 @@ const Overview = lazy(() => import('./screens/primary/Overview'));
 const MessagesHome = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.MessagesHome })));
 const NewConversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.NewConversation })));
 const Conversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.Conversation })));
-const RosterHome = lazy(() => import('./screens/bus/Roster').then((m) => ({ default: m.RosterHome })));
-const TripRoster = lazy(() => import('./screens/bus/Roster').then((m) => ({ default: m.TripRoster })));
-const FamilyBus = lazy(() => import('./screens/bus/FamilyBus'));
+const LiveMap = lazy(() => import('./screens/bus/LiveMap'));
 const AlertsHome = lazy(() => import('./screens/alerts/Alerts'));
 const SendBroadcast = lazy(() => import('./screens/alerts/Broadcast').then((m) => ({ default: m.SendBroadcast })));
 const BroadcastStatus = lazy(() => import('./screens/alerts/Broadcast').then((m) => ({ default: m.BroadcastStatus })));
@@ -131,9 +129,7 @@ export function App() {
         <Route path="/messages" element={wrap('/messages', <MessagesHome />)} />
         <Route path="/messages/new" element={wrap('/messages', <NewConversation />)} />
         <Route path="/messages/:id" element={wrap('/messages', <Conversation />)} />
-        <Route path="/bus" element={wrap('/bus', <FamilyBus />)} />
-        <Route path="/roster" element={wrap('/roster', <RosterHome />)} />
-        <Route path="/roster/:tripId" element={wrap('/roster', <TripRoster />)} />
+        <Route path="/bus" element={wrap('/bus', <LiveMap />)} />
         <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
         <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
         <Route path="/alerts" element={wrap('/alerts', <AlertsHome />)} />

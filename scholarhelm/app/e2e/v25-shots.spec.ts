@@ -74,13 +74,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/bus');
-    await expect(page.getByTestId('bus-map')).toBeVisible();
+    await expect(page.locator('[data-live-map]')).toBeVisible(); // Checkpoint 4: the Live Map
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${dir}/app-map-street-demo-high-${mode}.png` });
-    for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Zoom out' }).click();
+    await page.evaluate(() => (window as unknown as { __shMap: { jumpTo(o: object): void } }).__shMap.jumpTo({ zoom: 11 })); // as a pinch would
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${dir}/app-map-zoomed-out-parish-${mode}.png` });
-    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Zoom out' }).click();
+    await page.evaluate(() => (window as unknown as { __shMap: { jumpTo(o: object): void } }).__shMap.jumpTo({ zoom: 7 }));
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${dir}/app-map-zoomed-out-island-${mode}.png` });
     await ctx.close();
@@ -96,7 +96,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/bus');
-    await expect(page.getByTestId('bus-map')).toBeVisible();
+    await expect(page.locator('[data-live-map]')).toBeVisible(); // Checkpoint 4: the Live Map
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${dir}/app-map-two-schools-first-${mode}.png` });
     await page.getByRole('tab', { name: 'Demo Primary School' }).click();

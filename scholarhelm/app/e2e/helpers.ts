@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 
 export const PASSWORD = 'Demo-only-2027-JA';
-export const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake admin, Ministry, teacher and driver accounts
+export const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake admin, Ministry and teacher accounts
 
 function base32(s: string): Buffer {
   const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -34,9 +34,9 @@ export async function chooseRole(page: Page, label: string) {
 function roleFor(email: string): string {
   if (/teacher|dean|guidance|counsellor/.test(email)) return 'Teacher';
   if (/admin|principal|office/.test(email)) return 'School admin';
-  // Owner, 14 December 2026: no Driver or Ministry tile on "Who are you?". Their
-  // existing accounts still sign in by email; the tile only sets the wording.
-  if (/ministry|driver/.test(email)) return 'School admin';
+  // Owner, 14 December 2026: no Ministry tile on "Who are you?"; that account
+  // still signs in by email. The Bus Driver role was removed (Checkpoint 4).
+  if (/ministry/.test(email)) return 'School admin';
   return 'Parent';
 }
 
@@ -76,7 +76,7 @@ export async function enterCode(page: Page) {
   }
 }
 
-/** Accept the privacy notice, type the authenticator code when asked (admins, teachers, drivers), and skip the guide. */
+/** Accept the privacy notice, type the authenticator code when asked (admins and teachers), and skip the guide. */
 export async function getThrough(page: Page) {
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 15_000 });
   const inApp = page.locator('[data-shell] #page-title');

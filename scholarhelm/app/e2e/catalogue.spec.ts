@@ -25,8 +25,6 @@ const ROLES: { role: string; signIn: (p: Page) => Promise<void>; paths: string[]
   { role: 'school_admin', signIn: (p) => signInWithEmail(p, 'demo.admin@demohigh.example'),
     paths: ['/today', '/attendance', '/people', '/alerts', '/alerts/broadcast', '/register', '/notices', '/messages', '/fees', '/school-settings', '/more', ...COMMON],
     follow: [['/fees', '/fees/']] },
-  { role: 'driver', signIn: (p) => signInWithEmail(p, 'demo.driver@demohigh.example'),
-    paths: ['/today', '/roster', '/more', ...COMMON], follow: [['/roster', '/roster/']] },
   { role: 'ministry_viewer', signIn: (p) => signInWithEmail(p, 'demo.ministry@ministry-demo.example'),
     paths: ['/today', '/ministry/attendance', '/ministry/schools', '/more', ...COMMON], follow: [] },
 ];
@@ -84,20 +82,6 @@ for (const r of ROLES) {
       await page.goto(href);
       await page.locator('[data-shell] #page-title').waitFor({ timeout: 15_000 }).catch(() => undefined);
       await save(page, dir, `${prefix}detail`);
-    }
-    if (r.role === 'driver') {
-      // The running route: start it, then the roster and the SOS check.
-      await page.goto('/today');
-      await page.getByRole('button', { name: 'Start route' }).first().click();
-      await page.getByRole('link', { name: /check children on and off/i }).first().waitFor({ timeout: 15_000 });
-      await save(page, dir, '/today-running');
-      await page.getByRole('button', { name: /sos/i }).first().click();
-      await page.getByRole('dialog').waitFor();
-      await save(page, dir, '/today-sos');
-      await page.keyboard.press('Escape');
-      await page.getByRole('link', { name: /check children on and off/i }).first().click();
-      await page.locator('[data-shell] #page-title').waitFor({ timeout: 15_000 });
-      await save(page, dir, '/roster-running');
     }
   });
 }

@@ -1,7 +1,9 @@
 // Shapes of what the server sends back (from my_context and the Today
 // functions in migration 2000).
 
-export type Role = 'student' | 'parent' | 'teacher' | 'school_admin' | 'driver' | 'ministry_viewer';
+export type Role = 'student' | 'parent' | 'teacher' | 'school_admin' | 'ministry_viewer';
+// The Bus Driver role was removed in Checkpoint 4 (27 December 2026): GPS
+// trackers on the buses replace it. The server ends any old driver membership.
 export type Capability = 'principal' | 'vice_principal' | 'counsellor' | 'behaviour_lead' | 'fees_clerk';
 
 export interface SchoolRef {
@@ -57,7 +59,7 @@ export interface AppStatus {
 export interface MyContext {
   user_id: string;
   mfa: boolean;
-  /** This sign-in is on a driver's phone remembered in the last 30 days. */
+  /** This sign-in is on a remembered (trusted) device. */
   remembered_phone?: boolean;
   app: AppStatus;
   current_privacy_notice_id: string | null;
@@ -70,6 +72,5 @@ export const ROLE_LABEL: Record<Role, string> = {
   parent: 'Parent or guardian',
   teacher: 'Teacher',
   school_admin: 'School admin',
-  driver: 'Bus driver',
   ministry_viewer: 'Ministry view',
 };

@@ -1,7 +1,7 @@
 // The tabs each role sees (at most 5 on phones), from the design guide.
 import {
   BookOpen, Calendar, ChartColumn, Circle, CircleHelp, ClipboardCheck, House, LayoutGrid, Map as MapIcon, MessageSquare,
-  MessageSquareText, Bell, School, TriangleAlert, UserRound, Users, Route as RouteIcon, type LucideIcon,
+  MessageSquareText, Bell, School, TriangleAlert, UserRound, Users, type LucideIcon,
 } from 'lucide-react';
 import type { Role } from './types';
 
@@ -42,11 +42,6 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/people', label: 'People', icon: Users },
     { to: '/alerts', label: 'Alerts', icon: TriangleAlert },
     { to: '/more', label: 'More', icon: LayoutGrid },
-  ],
-  driver: [
-    { to: '/today', label: 'Route', icon: RouteIcon },
-    { to: '/roster', label: 'Roster', icon: Users },
-    { to: '/more', label: 'Help', icon: CircleHelp },
   ],
   ministry_viewer: [
     { to: '/today', label: 'Overview', icon: ChartColumn },
@@ -107,8 +102,9 @@ export function allowedPaths(role: Role): string[] {
   const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications', '/broadcast'];
   // Pages a role reaches from inside another page, not from a tab.
   const extra: Partial<Record<Role, string[]>> = {
-    school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/import', ...ACADEMICS.school_admin],
-    teacher: ['/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
+    // Checkpoint 4: staff open the Live Map of their own school's buses from More.
+    school_admin: ['/bus', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/import', ...ACADEMICS.school_admin],
+    teacher: ['/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
     student: ['/marks', '/bus', ...ACADEMICS.student],
   };

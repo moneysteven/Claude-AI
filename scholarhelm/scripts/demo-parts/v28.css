@@ -1,0 +1,128 @@
+/* ======== V28: Checkpoint 4 (27 December 2026), SCREEN 2: the Live Map ========
+   Apple Maps daylight: warm cream land, crisp white roads with soft casings, faint green terrain,
+   no clutter. Night: obsidian land with smoked glass. The child's bus in emerald with soft ripple
+   rings and an emerald ribbon with a white edge; the school's other buses small and grey; one cream
+   glass bottom sheet. Solid colours only (no gradient on rings, bars or the arc). */
+.bz .map.v28-map {
+  --map-land: #f5efe3; --map-water: #a9d3ee; --m18-shallow: #cfe6f3; --map-coast: rgba(90, 140, 180, 0.22);
+  --map-border: rgba(120, 110, 96, 0.35); --m18-park: #dde9cf;
+  --road-hw: #ffffff; --road-hw-case: #e3d9c6; --road-main: #ffffff; --road-main-case: #e6dccb;
+  --road: #ffffff; --road-case: #e9e0d0; --label: #6f6658;
+  --m18-mine: #ffffff; --m18-mine-alpha: 0.18;
+  --m18-route: #0b6b4f; --m18-route-edge: #ffffff; --m18-route-arrow: #ffffff; --m18-route-alt: #0b6b4f; --m18-route-alt-edge: #ffffff;
+  --m18-zone: #0b6b4f; --m18-school: #0b6b4f;
+  --m18-ink: #3c372f; --m18-halo: #f5efe3; --m18-region: #8a8070;
+  --v28-emerald: #0b6b4f; --v28-gold: #c9962b; --v28-grey: #8e8e93; --v28-glass: rgba(255, 250, 240, 0.82); --v28-glass-edge: rgba(255, 255, 255, 0.7);
+  --v28-ink: #1d1b17; --v28-ink2: #6b645a; --v28-inset: rgba(11, 107, 79, 0.07); --v28-shadow: 0 10px 30px rgba(60, 45, 20, 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bz .map.v28-map {
+    --map-land: #15171a; --map-water: #0b1320; --m18-shallow: #0f1c2c; --map-coast: rgba(120, 160, 200, 0.2);
+    --map-border: rgba(200, 200, 210, 0.22); --m18-park: #18241d;
+    --road-hw: #2c3036; --road-hw-case: #1c1f23; --road-main: #2a2e33; --road-main-case: #1b1d21; --road: #262a2f; --road-case: #1a1c20; --label: #a7a29a;
+    --m18-mine: #ffffff; --m18-mine-alpha: 0.02; --m18-route: #34c08f; --m18-route-edge: #0e1512; --m18-route-alt: #34c08f;
+    --m18-ink: #e8e4dc; --m18-halo: #15171a; --m18-region: #8f897f; --m18-zone: #34c08f; --m18-school: #34c08f;
+    --v28-emerald: #34c08f; --v28-glass: rgba(30, 32, 36, 0.78); --v28-glass-edge: rgba(255, 255, 255, 0.1); --v28-ink: #f2efe8; --v28-ink2: #a8a297; --v28-inset: rgba(52, 192, 143, 0.1);
+    --v28-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+}
+:root[data-theme="dark"] .bz .map.v28-map {
+  --map-land: #15171a; --map-water: #0b1320; --m18-shallow: #0f1c2c; --map-coast: rgba(120, 160, 200, 0.2);
+  --map-border: rgba(200, 200, 210, 0.22); --m18-park: #18241d;
+  --road-hw: #2c3036; --road-hw-case: #1c1f23; --road-main: #2a2e33; --road-main-case: #1b1d21; --road: #262a2f; --road-case: #1a1c20; --label: #a7a29a;
+  --m18-mine: #ffffff; --m18-mine-alpha: 0.02; --m18-route: #34c08f; --m18-route-edge: #0e1512; --m18-route-alt: #34c08f;
+  --m18-ink: #e8e4dc; --m18-halo: #15171a; --m18-region: #8f897f; --m18-zone: #34c08f; --m18-school: #34c08f;
+  --v28-emerald: #34c08f; --v28-glass: rgba(30, 32, 36, 0.78); --v28-glass-edge: rgba(255, 255, 255, 0.1); --v28-ink: #f2efe8; --v28-ink2: #a8a297; --v28-inset: rgba(52, 192, 143, 0.1);
+  --v28-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.bz { --v28-emerald: #0b6b4f; --v28-gold: #c9962b; --v28-glass: rgba(255, 250, 240, 0.82); --v28-glass-edge: rgba(255, 255, 255, 0.7); --v28-ink: #1d1b17; --v28-ink2: #6b645a; --v28-inset: rgba(11, 107, 79, 0.07); --v28-shadow: 0 10px 30px rgba(60, 45, 20, 0.16); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bz { --v28-emerald: #34c08f; --v28-glass: rgba(30, 32, 36, 0.78); --v28-glass-edge: rgba(255, 255, 255, 0.1); --v28-ink: #f2efe8; --v28-ink2: #a8a297; --v28-inset: rgba(52, 192, 143, 0.1); --v28-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); } }
+:root[data-theme="dark"] .bz { --v28-emerald: #34c08f; --v28-glass: rgba(30, 32, 36, 0.78); --v28-glass-edge: rgba(255, 255, 255, 0.1); --v28-ink: #f2efe8; --v28-ink2: #a8a297; --v28-inset: rgba(52, 192, 143, 0.1); --v28-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+
+/* The map layer never scrolls (only the sheet's own content does). */
+body.bz-on .bz { overflow: clip; }
+.bz .v28-sheet { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 28px; }
+
+/* The top pill: "● Bus 9 · Live" with the parish inside. */
+.bz .v28-top { position: absolute; top: calc(env(safe-area-inset-top) + 100px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 6; }
+.bz .v28-pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px 0 16px; border-radius: 999px; background: var(--v28-glass); border: 1px solid var(--v28-glass-edge); box-shadow: var(--v28-shadow); -webkit-backdrop-filter: blur(26px) saturate(1.75); backdrop-filter: blur(26px) saturate(1.75); color: var(--v28-ink); font-size: 16px; }
+.bz .v28-pill b { font-weight: 600; letter-spacing: -0.01em; }
+.bz .v28-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--v28-emerald); box-shadow: 0 0 0 4px var(--v28-inset); animation: v28-breathe 2.4s var(--ease, ease) infinite; }
+.bz .v28-tag { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--v28-inset); color: var(--v28-ink2); font-size: 13px; font-weight: 600; }
+@keyframes v28-breathe { 50% { box-shadow: 0 0 0 7px transparent; } }
+
+/* Floating glass controls. */
+.bz .v28-ctl { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 160px); z-index: 6; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--v28-glass); border: 1px solid var(--v28-glass-edge); box-shadow: var(--v28-shadow); -webkit-backdrop-filter: blur(26px) saturate(1.75); backdrop-filter: blur(26px) saturate(1.75); color: var(--v28-ink); transition: transform 0.2s var(--spring, ease); }
+.bz .v28-ctl2 { top: calc(env(safe-area-inset-top) + 216px); }
+/* Zero clutter: the old route button, scale bar and top credit line go (the credits are in the sheet); zoom stays. */
+.bz .v28-map .mc.round, .bz .v28-map .scalebar, .bz .v28-map .map-note, .bz .map.bz-map.v28-map .stopdot, .bz .map.bz-map.v28-map.zoomed.m18-near .stoplbl, .bz .map.bz-map.v28-map .stoplbl { display: none !important; }
+.bz .v28-map .map-ctrl { top: calc(env(safe-area-inset-top) + 276px) !important; right: 18px !important; }
+.bz .v28-ctl[aria-pressed="true"] { color: var(--v28-emerald); }
+.bz .v28-ctl:active, .bz .v28-cta:active, .bz .v28-bus:active { transform: scale(0.975); }
+.bz .v28-ctl svg { width: 22px; height: 22px; }
+
+/* The child's bus: emerald, a white ring, soft ripple rings. */
+.bz .v28-map .busmk { background: var(--v28-emerald) !important; box-shadow: 0 0 0 3px #fff, 0 6px 18px rgba(11, 107, 79, 0.35); overflow: visible; }
+.bz .v28-map .busmk::before { display: none; }
+.bz .v28-map .busmk::after { border-bottom-color: var(--v28-emerald); }
+.bz .v28-rip { position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--v28-emerald); opacity: 0; animation: v28-ripple 2.6s var(--ease, ease) infinite; pointer-events: none; }
+.bz .v28-rip2 { animation-delay: 1.3s; }
+@keyframes v28-ripple { 0% { transform: scale(0.9); opacity: 0.5; } 100% { transform: scale(2.1); opacity: 0; } }
+/* The school's other buses: small, grey, the bus number only. */
+.bz .v28-bus { position: absolute; left: 0; top: 0; margin: -16px 0 0 -16px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; will-change: transform; z-index: 3; }
+.bz .v28-bus i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--v28-grey, #8e8e93); color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 3px 10px rgba(0, 0, 0, 0.2); }
+.bz .v28-bus i svg, .bz .v28-map .busmk > svg { position: static !important; inset: auto !important; width: 18px; height: 18px; display: block; stroke: #fff; transform: none !important; }
+.bz .v28-bus i svg { width: 16px; height: 16px; }
+.bz .v28-bus span { font-size: 12px; font-weight: 600; color: var(--v28-ink); padding: 1px 7px; border-radius: 999px; background: var(--v28-glass); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+/* The child's stop: a small white ring with a label pill. */
+.bz .v28-stop { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; pointer-events: none; will-change: transform; z-index: 2; }
+.bz .v28-stop i { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 3.5px solid var(--v28-gold); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.bz .v28-stop b { margin-top: -7px; font-size: 13px; font-weight: 600; color: #1d1b17; padding: 3px 9px; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); white-space: nowrap; }
+/* The school: a deep emerald crest pin with a soft halo and a white label pill. */
+.bz .v28-map .v25-mk i, .bz .v28-map .schoolmk i { background: var(--v28-emerald) !important; box-shadow: 0 0 0 3px #fff, 0 0 0 10px var(--v28-inset), 0 4px 12px rgba(11, 107, 79, 0.35) !important; }
+.bz .v28-map .v25-mk-t { background: #fff !important; color: #1d1b17 !important; border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
+/* Zone: the soft translucent emerald circle; it pulses once when the bus comes in. */
+.bz .v28-map .zone circle, .bz .v28-map circle.zone { fill: var(--v28-emerald); fill-opacity: 0.12; stroke: var(--v28-emerald); stroke-opacity: 0.55; }
+.bz .v28-map.v28-pulse .zone, .bz .v28-map.v28-pulse svg { animation: v28-zone 1.2s var(--ease, ease) 2; }
+@keyframes v28-zone { 50% { filter: drop-shadow(0 0 10px rgba(11, 107, 79, 0.6)); } }
+
+/* The one cream glass sheet. */
+.bz .v28-sheet { background: var(--v28-glass) !important; border: 1px solid var(--v28-glass-edge); box-shadow: var(--v28-shadow); -webkit-backdrop-filter: blur(26px) saturate(1.75); backdrop-filter: blur(26px) saturate(1.75); color: var(--v28-ink); border-radius: 28px; padding-left: 20px; padding-right: 20px; --peek: 336px; }
+.bz .v28-head { display: block; padding: 4px 0 0; }
+.bz .v28-big { margin: 0; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bz .v28-sub { margin: 6px 0 0; font-size: 15px; color: var(--v28-ink2); }
+.bz .v28-tl { list-style: none; margin: 16px 0 0; padding: 4px 16px; border-radius: 18px; background: var(--v28-inset); }
+.bz .v28-tl li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; }
+.bz .v28-tl li b { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz .v28-tl li span { color: var(--v28-ink2); font-size: 15px; font-variant-numeric: tabular-nums; }
+.bz .v28-tl li + li::before { content: ""; position: absolute; left: 5px; top: -14px; height: 28px; width: 2px; background: rgba(201, 150, 43, 0.45); }
+.bz .v28-tl i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.bz .v28-tl-s { background: var(--v28-emerald); }
+.bz .v28-tl-d { background: var(--v28-gold); }
+.bz .v28-cta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; margin: 16px 0 0; border: 0; border-radius: 18px; background: #0b6b4f; color: #fff; font-size: 17px; font-weight: 600; transition: transform 0.2s var(--spring, ease); }
+.bz .v28-cta.on { background: var(--v28-inset); color: var(--v28-emerald); }
+.bz .v28-live { margin: 14px 0 0; font-size: 15px; color: var(--v28-ink); }
+.bz .v28-demo { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #fdf0c4; color: #6b4e00; }
+.bz .v28-cap { margin: 12px 0 0; font-size: 13px; color: var(--v28-ink2); }
+.bz .v28-credit { margin: 12px 0 8px; font-size: 12px; color: var(--v28-ink2); }
+.bz .v28-off { padding: 8px 0; display: grid; gap: 6px; } .bz .v28-off b { font-size: 20px; font-weight: 600; } .bz .v28-off span { font-size: 15px; color: var(--v28-ink2); }
+.bz .v28-others { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .bz .v28-others .chip { min-height: 44px; }
+.bz .v28-zone { margin: 4px 0 12px; padding: 14px 16px; border-radius: 18px; background: var(--v28-inset); }
+.bz .v28-zone h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.bz .v28-range { display: grid; gap: 10px; font-size: 15px; }
+.bz .v28-range input { width: 100%; min-height: 44px; accent-color: var(--v28-emerald); }
+.bz .v28-ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--v28-ink2); margin-top: -4px; }
+.bz .v28-row { display: flex; gap: 8px; margin-top: 10px; }
+.bz .v28-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--v28-glass); color: var(--v28-ink); font-weight: 600; font-size: 15px; }
+.v28-toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translate(-50%, -140%); z-index: 9999; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 16px; background: rgba(28, 28, 30, 0.92); color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); transition: transform 0.35s var(--spring, ease); pointer-events: none; }
+.v28-toast.on { transform: translate(-50%, 0); }
+/* Reduce Motion: no ripples, no breathing, no glides (the buses still move, in steps). */
+:root[data-motion="reduce"] .bz .v28-rip, :root[data-motion="reduce"] .bz .v28-dot { animation: none; display: none; }
+:root[data-motion="reduce"] .bz .v28-dot { display: inline-block; }
+:root[data-motion="reduce"] .v28-toast, :root[data-motion="reduce"] .bz .v28-cta, :root[data-motion="reduce"] .bz .v28-ctl { transition: none; }
+@media (prefers-reduced-motion: reduce) { .bz .v28-rip { display: none; } .bz .v28-dot { animation: none; } .v28-toast { transition: none; } }
+/* Settings: the bus switch sits on the right of its words, as every iOS switch row. */
+.v28-set .row { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+.v28-set .row .lbl { flex: 1; min-width: 0; }
+.v28-set .row .switch { flex: none; }
+.bz .v28-dot.off { background: #8e8e93; animation: none; }

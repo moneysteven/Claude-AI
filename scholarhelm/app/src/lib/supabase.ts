@@ -43,6 +43,10 @@ async function fetchWithAuth(input: RequestInfo | URL, init?: RequestInit): Prom
 
 const rest = new PostgrestClient(`${base}/rest/v1`, { fetch: fetchWithAuth });
 
+/** For the live bus positions (lib/busFeed.ts): the project address and the public key. */
+export const supabaseBase = base;
+export const supabaseAnon = anon;
+
 export const supabase = {
   auth,
   from: rest.from.bind(rest),

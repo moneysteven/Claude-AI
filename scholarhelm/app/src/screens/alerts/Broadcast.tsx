@@ -20,9 +20,9 @@ interface Template { id: string; kind: BroadcastKind; title: string; body: strin
 interface Sent { id: string; title: string; body: string; kind: BroadcastKind; sent_at: string; to_parents: boolean; to_staff: boolean; to_drivers: boolean }
 interface Status { recipients: number; seen: number; not_seen: number }
 
-/** "parents, staff and drivers" */
-export function audienceText(parents: boolean, staff: boolean, drivers: boolean): string {
-  const parts = [parents && 'parents', staff && 'staff', drivers && 'drivers'].filter(Boolean) as string[];
+/** "parents and staff". (Bus drivers were a third choice until Checkpoint 4 removed the role.) */
+export function audienceText(parents: boolean, staff: boolean): string {
+  const parts = [parents && 'parents', staff && 'staff'].filter(Boolean) as string[];
   if (parts.length <= 1) return parts[0] ?? 'nobody';
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
@@ -38,7 +38,6 @@ export function SendBroadcast() {
   const [body, setBody] = useState('');
   const [parents, setParents] = useState(true);
   const [staff, setStaff] = useState(true);
-  const [drivers, setDrivers] = useState(true);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +59,7 @@ export function SendBroadcast() {
     setError(null);
     const { data, error: e } = await supabase.rpc('send_emergency_broadcast', {
       p_school_id: active.school.id, p_kind: kind, p_title: title, p_body: body,
-      p_to_parents: parents, p_to_staff: staff, p_to_drivers: drivers,
+      p_to_parents: parents, p_to_staff: staff, p_to_drivers: false,
     });
     setBusy(false);
     setConfirm(false);
@@ -68,7 +67,7 @@ export function SendBroadcast() {
     navigate(`/alerts/broadcast/${(data as { broadcast_id: string }).broadcast_id}`);
   }
 
-  const ready = title.trim().length > 0 && body.trim().length > 0 && (parents || staff || drivers);
+  const ready = title.trim().length > 0 && body.trim().length > 0 && (parents || staff);
   return (
     <>
       <PageHeader title={t('admin.emergency')} subtitle="Reaches everyone you choose at once, in the app" />
@@ -106,9 +105,8 @@ export function SendBroadcast() {
               <legend className="font-semibold">{t('sBroadcast.whoGetsIt')}</legend>
               <Toggle label={t('sBroadcast.parentsAndGuardians')} checked={parents} onChange={setParents} />
               <Toggle label={t('sBroadcast.staff')} checked={staff} onChange={setStaff} />
-              <Toggle label={t('sBroadcast.busDrivers')} checked={drivers} onChange={setDrivers} />
             </fieldset>
-            {!(parents || staff || drivers) && <Alert tone="warning" title={t('sBroadcast.chooseWhoReceivesIt')} />}
+            {!(parents || staff) && <Alert tone="warning" title={t('sBroadcast.chooseWhoReceivesIt')} />}
             {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
             <Button type="submit" variant="danger" icon={Send} full disabled={!ready}>{t('sBroadcast.sendNow')}</Button>
           </form>
@@ -119,7 +117,7 @@ export function SendBroadcast() {
           <Button variant="secondary" onClick={() => setConfirm(false)}>{t('messages.cancel')}</Button>
           <Button variant="danger" busy={busy} onClick={send}>{t('sBroadcast.yesSendIt')}</Button>
         </>}>
-        <p>“{title}{t('sBroadcast.goesToAll')} {audienceText(parents, staff, drivers)} {t('sBroadcast.straightAwayItCannot')}</p>
+        <p>“{title}{t('sBroadcast.goesToAll')} {audienceText(parents, staff)} {t('sBroadcast.straightAwayItCannot')}</p>
       </Dialog>
     </>
   );
@@ -156,7 +154,7 @@ export function BroadcastStatus() {
         <Card title={sent.title}>
           <p>{sent.body}</p>
           <p className="mt-2 text-caption text-ink-600">
-            {BROADCAST_KIND[sent.kind]} {t('sBroadcast.to')} {audienceText(sent.to_parents, sent.to_staff, sent.to_drivers)}
+            {BROADCAST_KIND[sent.kind]} {t('sBroadcast.to')} {audienceText(sent.to_parents, sent.to_staff)}
           </p>
         </Card>
         <div className="grid grid-cols-3 gap-3">
@@ -174,7 +172,7 @@ export function BroadcastStatus() {
   );
 }
 
-/** What a parent, teacher or driver sees when they open a broadcast. Opening it counts as seen. */
+/** What a parent, teacher or student sees when they open a broadcast. Opening it counts as seen. */
 export function BroadcastView() {
   const { id = '' } = useParams();
   const [sent, setSent] = useState<Sent | null | undefined>(undefined);

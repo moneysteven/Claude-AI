@@ -158,8 +158,6 @@
   --text-lead--line-height: 1.375rem;
   --text-title-sm: 1.375rem;    /* 22: section titles */
   --text-title-sm--line-height: 1.75rem;
-  --text-driver: 1.375rem;      /* 22: the driver's big buttons */
-  --text-driver--line-height: 1.75rem;
   --text-title: 1.75rem;        /* 28: titles on sign-in screens */
   --text-title--line-height: 2.125rem;
   --text-display: 1.75rem;      /* 28: big numbers on tiles */
@@ -1184,3 +1182,75 @@ html[data-contrast="high"] {
 .sh-sheet-row { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 12px; padding: 6px 14px; color: var(--color-ink); font-size: 17px; }
 .sh-sheet-row:active { background: var(--color-line); }
 .sh-sheet-ico { display: grid; place-items: center; color: var(--color-accent); }
+
+/* Checkpoint 4 (27 December 2026): the Live Map. Apple Maps daylight colours
+   (warm cream land, white roads with soft casings, faint green) and an
+   obsidian Night map. Used by screens/bus/mapStyle.ts and livemap.css. */
+:root {
+  --lm-sea: #cfe2ea;
+  --lm-land: #f5f0e6;
+  --lm-green: #dfe9cf;
+  --lm-water: #a9cfe0;
+  --lm-border: #c9bfae;
+  --lm-building: #e9e2d4;
+  --lm-road: #ffffff;
+  --lm-road-major: #fffdf7;
+  --lm-casing: #e4dccb;
+  --lm-casing-major: #dccfb4;
+  --lm-label: #5d5446;
+  --lm-label-halo: rgba(255, 255, 255, 0.92);
+  --lm-emerald: #0d5c43;
+  --lm-emerald-glow: rgba(13, 92, 67, 0.32);
+  --lm-emerald-soft: rgba(13, 92, 67, 0.12);
+  --lm-emerald-edge: rgba(13, 92, 67, 0.55);
+  --lm-ribbon-edge: #ffffff;
+  --lm-ribbon-shadow: rgba(40, 30, 10, 0.22);
+  --lm-gold: #c9973a;
+  --lm-bus-grey: #7c7f86;
+  --lm-on-marker: #ffffff;
+  --lm-pill: #ffffff;
+  --lm-pill-ink: #1c1c1e;
+  --lm-haze: rgba(245, 240, 230, 0.9);
+  --lm-glass-bg: rgba(255, 252, 244, 0.62);
+  --lm-glass-tint: rgba(255, 246, 225, 0.35);
+  --lm-glass-rim: rgba(255, 255, 255, 0.85);
+  --lm-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 24px 48px rgba(60, 44, 14, 0.18), 0 6px 14px rgba(60, 44, 14, 0.08), 0 1px 2px rgba(60, 44, 14, 0.06);
+  --lm-marker-shadow: 0 6px 14px rgba(20, 30, 25, 0.28), 0 1px 3px rgba(20, 30, 25, 0.2);
+  --lm-live: #1f9d5b;
+  --lm-stale: #8e8e93;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    --lm-sea: #070b12;
+    --lm-land: #14171c;
+    --lm-green: #172219;
+    --lm-water: #10243a;
+    --lm-border: #3a404a;
+    --lm-building: #22262d;
+    --lm-road: #2c323b;
+    --lm-road-major: #3a414c;
+    --lm-casing: #0e1115;
+    --lm-casing-major: #0b0d10;
+    --lm-label: #b9bec7;
+    --lm-label-halo: rgba(10, 12, 16, 0.9);
+    --lm-emerald: #34d399;
+    --lm-emerald-glow: rgba(52, 211, 153, 0.42);
+    --lm-emerald-soft: rgba(52, 211, 153, 0.14);
+    --lm-emerald-edge: rgba(52, 211, 153, 0.7);
+    --lm-ribbon-edge: #e9fff6;
+    --lm-ribbon-shadow: rgba(0, 0, 0, 0.6);
+    --lm-gold: #f5c400;
+    --lm-bus-grey: #8b9099;
+    --lm-on-marker: #06120d;
+    --lm-pill: #1f2329;
+    --lm-pill-ink: #f2f2f7;
+    --lm-haze: rgba(10, 13, 18, 0.92);
+    --lm-glass-bg: rgba(28, 31, 37, 0.66);
+    --lm-glass-tint: rgba(52, 211, 153, 0.04);
+    --lm-glass-rim: rgba(255, 255, 255, 0.14);
+    --lm-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 24px 48px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --lm-marker-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --lm-live: #30d158;
+    --lm-stale: #8e8e93;
+  }
+}

@@ -1099,3 +1099,73 @@ The owner's words, exactly: "next".
 How I read it: do Checkpoint 3 of the final locked design prompt above (Parent Home with the School Day Arc and live registration states: Present / On time, Late, Absent), in the real app and the preview, then stop. Checkpoint 4 (the flight-tracker map) waits for the owner.
 
 Done: `CHANGES-2026-12-27-checkpoint3.md`; decisions 169 to 181 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck3/`.
+
+## Sunday 27 December 2026: Checkpoint 4 go-ahead ("next") and the owner's choice of buses
+The owner's words, exactly: "next".
+
+How I read it: do Checkpoint 4 of the final locked design prompt above (Screen 2, the flight-tracker Live Map, with My Bus Zone, the Settings bus switch, hardware GPS trackers in place of drivers, and the Bus Driver role removed), in the real app and the preview, then stop. Checkpoint 5 (Progress) waits for the owner.
+
+The owner was asked: "Your new prompt says the bus map shows every active school bus across Jamaica. Earlier you said a family should only see buses in their own parish, and your privacy rule shows only the family's own school. Showing every school's buses would let any signed-in parent watch where other schools' buses (with children on them) are, live. Which buses should a family see?" The owner's answer, exactly: "Own school's buses (Recommended)". This replaces "all active school buses across Jamaica" in Screen 2 (decision 182).
+
+Done: `CHANGES-2026-12-27-checkpoint4.md`; decisions 182 to 199 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck4/`.
+
+## Sunday 27 December 2026: physical craft, depth and motion addendum
+The owner's text, word for word. During Checkpoint 4 only the Live Map parts were applied (decision 186); the app-wide parts wait for a later checkpoint.
+
+SCHOLARHELM JA — PHYSICAL CRAFT, DEPTH & MOTION ADDENDUM (27 Dec 2026)
+
+Apply these visual, depth, and motion upgrades across the app while keeping ALL locked rules from the 25 Dec prompt intact (Apple SF Pro only, solid Apple Green/Orange/Red rings and bars with NO gradients, Apple Maps-style flight-tracker Live Bus Map, My Bus Zone adjustable radius alert, Settings bus toggle, free tools only, demo data only).
+
+Do NOT treat this as "make it modern" or "make it realistic." Implement these exact engineering rules:
+
+======================================================================
+1. STRICT 4-SIZE TYPE SCALE & 8-POINT SPACING GRID
+======================================================================
+- 8-point grid everywhere: all page padding, card insets, section gaps, and vertical rhythm must use multiples of 8pt (8, 16, 24, 32, 40px), with 4px allowed only for hairline icon-to-label alignment. Nothing cramped, nothing arbitrary.
+- Strict 4-size SF Pro type scale across the entire app (cut scattered font sizes down to exactly 4 roles):
+  1. Hero (36–44px, SF Pro Display Bold 700, tight tracking -1.5px to -2.2px, tabular-nums): the ONE number or status that matters most on each screen ("Safe in class", "82%", live Bus ETA like "12 min").
+  2. Title (20–22px, SF Pro Display Semibold 600, tracking -0.4px): screen headers, sheet titles, section headings.
+  3. Body (15–16px, SF Pro Text Regular/Medium 400–500): teacher notes, subject names, bus stop names, settings rows.
+  4. Caption (12–13px, SF Pro Text Medium/Semibold 500–600): status pills ("PRESENT · ON TIME"), timestamps, map labels, dock labels.
+- Visual hierarchy rule: on every screen, the Hero number or status dominates the upper half with generous open space around it. Secondary stats never compete with the Hero.
+
+======================================================================
+2. FULL-BLEED LIVING HERO + Z-AXIS LAYERED GLASS + AMBIENT LIGHT
+======================================================================
+- Full-bleed edge-to-edge hero on every main screen (zero boxy top headers or stacked white rectangles):
+  - Home: full-bleed Jamaican sky canvas behind the School Day Arc that shifts calmly by time of day (warm morning sunlight, crisp midday sky, soft afternoon amber, deep dusk/night in Dark Mode) with subtle slow-drifting atmospheric light.
+  - Live Bus Map: 100% edge-to-edge full-screen Apple Maps-style vector map from top status bar to bottom edge, with no boxed map container.
+  - Progress: full-bleed calm atmospheric backdrop behind the large solid-colour Progress ring so the ring feels suspended in space, not trapped inside a card.
+- Z-axis Layered Glass (floating physical window panes):
+  - Float top navigation controls (back, filter, school pill, child switcher) inside compact circular or pill frosted glass buttons over the full-bleed hero.
+  - Float the bottom details (Home teacher note + bus strip, Map live bus sheet, Progress subject breakdown sheet) on translucent frosted glass surfaces (backdrop-filter: blur(26px) saturate(1.75)) with a crisp 1px semi-transparent specular edge highlight (rgba(255,255,255,0.75) light / rgba(255,255,255,0.14) dark) and multi-layered soft elevation shadow so every card feels like real physical glass floating above the hero.
+- Ambient Light bleed:
+  - Let each floating glass surface subtly pick up the warm sunlight, map tint, or calm status glow behind it (soft, low-opacity radial ambient tint behind the frosted layer). Keep the Progress ring, School Day Arc fill, and grade bars 100% SOLID Green / Orange / Red — never put a gradient on the ring or bars themselves.
+
+======================================================================
+3. LIVE BUS MAP — PHYSICAL DEPTH, 3D PITCH, SMOOTH MOTION & SUBTLE BLOOM
+======================================================================
+- Use GPU-accelerated vector map rendering (e.g., MapLibre GL JS with free OpenStreetMap/OpenFreeMap vector tiles, offline-friendly fallback) so all Jamaican schools and live buses render smoothly at 60fps without heavy game engines.
+- Subtle 3D camera pitch & atmospheric depth:
+  - Support a smooth 3D perspective tilt (around 35°–45° pitch) when following a live bus, with soft horizon haze/vignette at the top edge and subtle extruded building/terrain depth where tile data supports it.
+  - Smoothly glide the camera (easeTo / flyTo) when tapping a bus or opening My Bus Zone — never snap/jump.
+- Smooth 60fps bus motion:
+  - Interpolate each bus marker's latitude, longitude, and heading smoothly between GPS updates from bus_positions so buses glide along real Jamaican roads instead of teleporting.
+- Tasteful Emissive Glow / Bloom (physical light, never neon clutter):
+  - Active selected bus marker: crisp emerald core with a soft luminous halo and gentle expanding radar pulse ring.
+  - Active bus route ribbon: clean emerald path with a crisp white casing and subtle soft glow underneath (extra crisp in Dark Mode).
+  - My Bus Zone circle: translucent emerald pickup zone with a soft breathing outer edge when the selected bus approaches, and a crisp pulse + haptic tap when the bus enters the zone.
+  - Live status dots ("PRESENT · ON TIME", live bus indicator): subtle breathing glow.
+
+======================================================================
+4. TACTILE MICRO-INTERACTIONS & APPLE MOTION "SAUCE"
+======================================================================
+- Physical press response on every interactive card, pill, and button: subtle scale-down on press (scale(0.975) with spring release cubic-bezier(0.32, 0.72, 0, 1)) paired with light Capacitor Haptics.
+- Draggable iOS bottom sheets with detent snap points (collapsed / half / expanded) and rubber-band momentum on Map and Progress, plus a crisp grabber bar.
+- Hero entrance animations (play once cleanly on open, respect Reduce Motion):
+  - Home: School Day Arc sweeps smoothly to current time, golden sun orb settles with a soft spring, and the Hero status fades up cleanly.
+  - Progress: solid-colour Progress ring draws smoothly with a spring while the percentage counts up cleanly in tabular-nums, followed by staggered 40ms entrance of subject rows.
+  - Map: bus sheet glides up with spring physics when any bus is tapped; tapping the map dismisses back to collapsed detent.
+- Cohesive Apple-grade colour grading:
+  - Light mode: warm daylight ivory/alabaster + crisp specular white glass + deep emerald brand accents.
+  - Dark mode: deep obsidian canvas + smoked frosted glass with thin specular rims + luminous solid Apple Green (#30D158), Orange (#FF9F0A), and Red (#FF453A) highlights that read like an Apple Watch / Flight HUD at night.

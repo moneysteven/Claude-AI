@@ -21,11 +21,14 @@ const atArg = args.includes('--at') ? Number(args[args.indexOf('--at') + 1]) : n
 const SPEED_KMH = 25; // DEMO: an ordinary town speed, not a measured one.
 
 function localKeys() {
-  if (process.env.API_URL && process.env.SERVICE_ROLE_KEY) return { url: process.env.API_URL, key: process.env.SERVICE_ROLE_KEY };
-  const bin = process.env.SUPABASE_BIN || 'supabase';
-  const out = execFileSync(bin, ['status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  const s = JSON.parse(out.slice(out.indexOf('{')));
-  if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(s.API_URL)) throw new Error('demo-buses only runs against a local Supabase');
+  let s = { API_URL: process.env.API_URL, SERVICE_ROLE_KEY: process.env.SERVICE_ROLE_KEY };
+  if (!s.API_URL || !s.SERVICE_ROLE_KEY) {
+    // SUPABASE_BIN may be a command with words, e.g. "npx --yes supabase@3.5.0" (CI).
+    const [cmd, ...pre] = (process.env.SUPABASE_BIN || 'supabase').trim().split(/\s+/);
+    const out = execFileSync(cmd, [...pre, 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    s = JSON.parse(out.slice(out.indexOf('{')));
+  }
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(s.API_URL)) throw new Error('demo-buses only runs against a local Supabase');
   return { url: s.API_URL, key: s.SERVICE_ROLE_KEY };
 }
 

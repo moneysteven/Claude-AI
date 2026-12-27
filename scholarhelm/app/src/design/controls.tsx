@@ -7,7 +7,7 @@ import { formatDay } from '../lib/format';
 import { t } from '../lib/i18n';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
-type Size = 'normal' | 'driver';
+type Size = 'normal';
 
 const base =
   'sh-control relative inline-flex items-center justify-center gap-2 rounded-2xl font-semibold select-none text-center ' +
@@ -22,7 +22,6 @@ const variants: Record<Variant, string> = {
 };
 const sizes: Record<Size, string> = {
   normal: 'min-h-[50px] px-5 py-2 text-body',
-  driver: 'min-h-[72px] px-6 py-3 text-driver',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'normal', full = false): string {
@@ -51,7 +50,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={busy || undefined}
       {...rest}
     >
-      {Icon && <Icon aria-hidden="true" className={`shrink-0 ${size === 'driver' ? 'size-6' : 'size-5'}`} />}
+      {Icon && <Icon aria-hidden="true" className={`shrink-0 size-5`} />}
       <span>{children}</span>
       {busy && (
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-white/40">
@@ -66,7 +65,7 @@ export function ButtonLink({ variant = 'primary', size = 'normal', full, icon: I
   LinkProps & { variant?: Variant; size?: Size; full?: boolean; icon?: LucideIcon }) {
   return (
     <Link className={`${buttonClass(variant, size, full)} no-underline hover:no-underline ${className}`} {...rest}>
-      {Icon && <Icon aria-hidden="true" className={`shrink-0 ${size === 'driver' ? 'size-6' : 'size-5'}`} />}
+      {Icon && <Icon aria-hidden="true" className={`shrink-0 size-5`} />}
       <span>{children}</span>
     </Link>
   );

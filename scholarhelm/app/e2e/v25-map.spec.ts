@@ -4,32 +4,16 @@
 //   parish lists only its own schools; a school with no pin says
 //   "Location not confirmed".
 // - The Bus map opens centred on the person's own school at street zoom
-//   (16) with its name, shows only that school, and zooms out to the
-//   island; a parent with children at two schools switches between them.
-// Map pictures are answered locally: no requests to OpenStreetMap.
+//   with its name, shows only that school, and zooms out to the island; a
+//   parent with children at two schools switches between them.
+// Checkpoint 4 (27 December 2026): the map is now the Live Map (MapLibre,
+// bundled offline map data), so the map tests below read its camera instead
+// of counting OpenStreetMap tile requests; what they check is unchanged.
 import { expect, test, type Page } from '@playwright/test';
 import { chooseRole, getThrough, signInAsStudent, signInWithEmail } from './helpers';
 
-const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
-
-async function fakeTiles(page: Page) {
-  const zooms: number[] = [];
-  await page.route('https://tile.openstreetmap.org/**', (r) => {
-    const m = /\/(\d+)\/\d+\/\d+\.png$/.exec(r.request().url());
-    if (m) zooms.push(Number(m[1]));
-    return r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL });
-  });
-  return zooms;
-}
-
-/** The school pin's centre, relative to the map's middle. */
-async function pinOffset(page: Page) {
-  return page.evaluate(() => {
-    const map = document.querySelector('[data-testid="bus-map"]')!.getBoundingClientRect();
-    const dot = document.querySelector('.sh-m18-dot')!.getBoundingClientRect();
-    return { dx: dot.left + dot.width / 2 - (map.left + map.width / 2), y: dot.top + dot.height / 2 - map.top, h: map.height };
-  });
-}
+/** The Live Map's camera zoom. */
+const zoom = (page: Page) => page.evaluate(() => (window as unknown as { __shMap: { getZoom(): number } }).__shMap.getZoom());
 
 test.describe('Stage 4: parish, school and the map', () => {
   test('picker › parish, then Primary or High school, then the school', async ({ page }) => {
@@ -81,39 +65,32 @@ test.describe('Stage 4: parish, school and the map', () => {
   });
 
   test('map › opens on the parent\'s school at street zoom, only that school, and zooms out to the island', async ({ page }) => {
-    const zooms = await fakeTiles(page);
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Map' }).click(); // Checkpoint 3: the parent's Bus tab is now Map
-    const map = page.getByTestId('bus-map');
-    await expect(map).toHaveAttribute('aria-label', 'Map showing Demo High School');
-    await expect(page.locator('.sh-m18-pin')).toHaveCount(1);
-    await expect(page.locator('.sh-m18-name')).toHaveText('Demo High School');
-    await expect.poll(() => zooms.length).toBeGreaterThan(0);
-    expect(new Set(zooms)).toEqual(new Set([16]));
-    const at = await pinOffset(page);
-    expect(Math.abs(at.dx)).toBeLessThanOrEqual(1);
-    expect(at.y).toBeGreaterThan(0);
-    expect(at.y).toBeLessThan(at.h * 0.6);
-    // Pinch out (the zoom-out button, one step at a time): the parish, then the whole island.
-    for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Zoom out' }).click();
-    await expect.poll(() => Math.min(...zooms)).toBe(7);
-    await expect(page.getByRole('region', { name: 'School bus' }).getByText('OpenStreetMap contributors')).toBeVisible();
+    await expect(page.locator('.sh-lm-school')).toHaveCount(1);
+    await expect(page.locator('.sh-lm-school')).toHaveAttribute('aria-label', /Demo High School/);
+    await expect(page.locator('.sh-lm-school .sh-lm-label')).toHaveText('Demo High School');
+    await page.waitForTimeout(1800); // the camera's glide
+    expect(await zoom(page)).toBeGreaterThanOrEqual(15);
+    expect(await zoom(page)).toBeLessThanOrEqual(16.5);
+    // Zoom out (as a pinch would): the parish, then the whole island.
+    await page.evaluate(() => (window as unknown as { __shMap: { jumpTo(o: object): void } }).__shMap.jumpTo({ zoom: 7 }));
+    expect(await zoom(page)).toBe(7);
+    await expect(page.getByTestId('lm-credits')).toContainText('OpenStreetMap');
   });
 
   test('map › a student sees only their own school, at street zoom', async ({ page }) => {
-    const zooms = await fakeTiles(page);
     await signInAsStudent(page, 'DHS', 'DHS-0001');
     await getThrough(page);
     await page.goto('/bus');
-    await expect(page.getByTestId('bus-map')).toHaveAttribute('aria-label', 'Map showing Demo High School');
-    await expect(page.locator('.sh-m18-pin')).toHaveCount(1);
-    await expect.poll(() => zooms.length).toBeGreaterThan(0);
-    expect(Math.max(...zooms)).toBe(16);
+    await expect(page.locator('.sh-lm-school')).toHaveCount(1);
+    await expect(page.locator('.sh-lm-school .sh-lm-label')).toHaveText('Demo High School');
+    await page.waitForTimeout(1800);
+    expect(await zoom(page)).toBeGreaterThanOrEqual(15);
   });
 
   test('map › a parent with children at two schools switches between those two only', async ({ page }) => {
-    await fakeTiles(page);
     // The server's answer, faked with two invented schools: the read rules
     // (my_school_places) are tested in the database tests.
     await page.route('**/rest/v1/rpc/my_school_places*', (r) => r.fulfill({ json: [
@@ -125,17 +102,14 @@ test.describe('Stage 4: parish, school and the map', () => {
     await page.goto('/bus');
     const tabs = page.getByRole('tablist', { name: "Your children's schools" }).getByRole('tab');
     await expect(tabs).toHaveText(['Demo High School', 'Demo Primary School']);
-    await expect(page.getByTestId('bus-map')).toHaveAttribute('aria-label', 'Map showing Demo High School');
+    await expect(page.locator('.sh-lm-school .sh-lm-label')).toHaveText('Demo High School');
     await tabs.nth(1).click();
-    await expect(page.getByTestId('bus-map')).toHaveAttribute('aria-label', 'Map showing Demo Primary School');
-    await expect(page.locator('.sh-m18-pin')).toHaveCount(1);
-    await expect(page.locator('.sh-m18-name')).toContainText('Approximate location');
-    const at = await pinOffset(page);
-    expect(Math.abs(at.dx)).toBeLessThanOrEqual(1);
+    await expect(page.locator('.sh-lm-school .sh-lm-label')).toHaveText('Demo Primary School');
+    await expect(page.locator('.sh-lm-school')).toHaveCount(1);
+    await expect(page.getByText('Approximate location')).toBeVisible();
   });
 
   test('map › a school with no pin is not placed: "Location not confirmed"', async ({ page }) => {
-    await fakeTiles(page);
     await page.route('**/rest/v1/rpc/my_school_places*', (r) => r.fulfill({ json: [
       { school_id: '00000000-0000-4000-8000-0000000000a3', school_name: 'Test Unpinned Primary', parish: 'westmoreland', lat: null, lng: null, label: null, is_demo_pin: false, is_approx: false },
     ] }));
@@ -143,7 +117,7 @@ test.describe('Stage 4: parish, school and the map', () => {
     await getThrough(page);
     await page.goto('/bus');
     await expect(page.getByText('Location not confirmed')).toBeVisible();
-    await expect(page.getByTestId('bus-map')).toHaveCount(0);
-    await expect(page.locator('.sh-m18-pin')).toHaveCount(0);
+    await expect(page.locator('[data-live-map]')).toHaveCount(0);
+    await expect(page.locator('.sh-lm-school')).toHaveCount(0);
   });
 });

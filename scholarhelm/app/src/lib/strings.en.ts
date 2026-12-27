@@ -6,6 +6,7 @@ import { STEP4_EN } from './strings.step4';
 import { STEP4C_EN } from './strings.step4c';
 import { SCREENS_EN } from './strings.screens';
 import { CK3_EN } from './strings.ck3';
+import { CK4_EN } from './strings.ck4';
 
 export const EN = {
   // Shared
@@ -314,9 +315,6 @@ export const EN = {
   'warning.more.other': 'And {n} more',
 
   // School admin Home
-  'admin.sos': 'Bus SOS: {n} open',
-  'admin.sosBody': 'A driver has pressed SOS. Respond straight away.',
-  'admin.openNow': 'Open now',
   'admin.hereToday': 'Here today',
   'admin.onRoll': '{n} on roll',
   'admin.marked': '{here} of {n} marked here',
@@ -621,4 +619,5 @@ export const EN = {
   ...STEP4_EN,
   ...STEP4C_EN,
   ...CK3_EN,
+  ...CK4_EN,
 } as const;

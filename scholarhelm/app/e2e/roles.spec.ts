@@ -55,18 +55,6 @@ test.describe('sign in and Today, per role', () => {
     await expect(page.getByRole('link', { name: /emergency broadcast/i })).toBeVisible();
   });
 
-  test('driver starts the route and gets SOS', async ({ page }) => {
-    await signInWithEmail(page, 'demo.driver@demohigh.example');
-    await getThrough(page);
-    await expect(page.getByRole('heading', { name: 'Route 1 (morning)' })).toBeVisible();
-    const start = page.getByRole('button', { name: 'Start route' });
-    if (await start.isVisible()) await start.click();
-    await expect(page.getByRole('button', { name: 'SOS' })).toBeVisible();
-    await page.getByRole('button', { name: 'SOS' }).click();
-    await expect(page.getByRole('dialog', { name: 'Send SOS?' })).toBeVisible();
-    await page.getByRole('button', { name: 'Cancel' }).click();
-  });
-
   test('Ministry sees totals only', async ({ page }) => {
     await signInWithEmail(page, 'demo.ministry@ministry-demo.example');
     await enterCode(page);

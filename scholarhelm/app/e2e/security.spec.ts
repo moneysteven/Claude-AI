@@ -248,7 +248,7 @@ test.describe('session', () => {
     expect(await page.evaluate(() => localStorage.getItem('scholarhelm-auth'))).toContain('refresh_token');
   });
 
-  test('old driver phone secret cleared', async ({ page }) => {
+  test('old remembered-phone secret cleared', async ({ page }) => {
     await page.goto('/sign-in');
     await page.evaluate(() => {
       localStorage.setItem('scholarhelm-phone:00000000-0000-0000-0000-000000000001', JSON.stringify({ token: 'a'.repeat(64), expires_at: '2099-01-01T00:00:00Z' }));

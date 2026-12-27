@@ -16,7 +16,6 @@ for (const [name, email, code] of [
   ['02-parent-today', 'demo.parent@demohigh.example', false],
   ['03-teacher-today', 'demo.teacher@demohigh.example', false],
   ['04-admin-today', 'demo.admin@demohigh.example', true],
-  ['05-driver-route', 'demo.driver@demohigh.example', false],
   ['06-ministry-overview', 'demo.ministry@ministry-demo.example', true],
 ] as const) {
   test(name, async ({ page }) => {

@@ -32,9 +32,10 @@ export function contentSecurityPolicy(origin: string, header: boolean, trustedTy
     robotCheck ? `script-src 'self' ${turnstile}` : "script-src 'self'",
     ...(robotCheck ? [`frame-src ${turnstile}`] : []),
     `style-src 'self' ${BOOT_HASH}`,
-    "img-src 'self' data: blob: https://tile.openstreetmap.org",
+    "img-src 'self' data: blob:",
     "font-src 'self'",
-    `connect-src 'self' ${origin} ${wss}`,
+    // Checkpoint 4: the Live Map's free vector tiles (OpenFreeMap, no key).
+    `connect-src 'self' ${origin} ${wss} https://tiles.openfreemap.org`,
     "worker-src 'self'",
     "manifest-src 'self'",
     ...(header ? ["frame-ancestors 'none'"] : []),
@@ -158,7 +159,14 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // Stage 4: only the app's own files are kept on the phone.
           // School data is never cached by the service worker.
-          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+          globPatterns: ['**/*.{js,mjs,css,html,svg,png,webp,woff2}'],
+          // Checkpoint 4: the bundled map files (public/map, about 0.5 to 1.3 MB a parish)
+          // are kept once opened, so the Live Map works with no signal. Map data only, no school data.
+          runtimeCaching: [{
+            urlPattern: ({ url }: { url: URL }) => url.origin === self.location.origin && url.pathname.startsWith('/map/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'sh-map-data', expiration: { maxEntries: 40 } },
+          }],
           // The PNG logo is only for the reset email (email apps cannot show WebP).
           globIgnores: ['brand/logo-192.png'],
           navigateFallback: '/index.html',

@@ -79,14 +79,14 @@ describe('Academics rows and routes', () => {
     expect(academicRows('parent').map((r) => r.to)).toEqual(['/sba', '/study', '/merits']);
     expect(academicRows('teacher').map((r) => r.to)).toEqual(['/sba', '/study', '/merits', '/early-warning']);
     expect(academicRows('school_admin').map((r) => r.to)).toEqual(['/merits', '/early-warning']);
-    expect(academicRows('driver')).toEqual([]);
+    expect(academicRows('ministry_viewer')).toEqual([]);
     expect(academicRows('teacher', true).map((r) => r.to)).not.toContain('/sba');
   });
   it('lets each role open its pages, and no one else', () => {
     expect(allowedPaths('teacher')).toEqual(expect.arrayContaining(['/sba', '/sba/:id', '/study', '/merits', '/early-warning']));
     expect(allowedPaths('parent')).not.toContain('/early-warning');
     expect(allowedPaths('student')).not.toContain('/early-warning');
-    expect(allowedPaths('driver')).not.toContain('/merits');
+    expect(allowedPaths('ministry_viewer')).not.toContain('/merits');
   });
   it('leaves the bottom tabs alone', () => {
     expect(NAV.teacher.map((n) => n.to)).toEqual(['/today', '/register', '/classes', '/messages', '/more']);

@@ -1,0 +1,140 @@
+/* The Live Map (Checkpoint 4 and the "physical craft, depth and motion"
+   addendum, Sunday 27 December 2026). Full-bleed map from the status bar to
+   the bottom; floating glass controls; one draggable glass sheet. Map screen
+   only: a 4-size type scale (Hero 40, Title 21/600, Body 15, Caption 12) on
+   an 8 pt grid. Colours are tokens (--lm-* in styles.css). */
+.sh-lm { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--lm-land); font-size: 15px; line-height: 1.4; }
+.sh-lm-canvas { position: absolute; inset: 0; }
+.sh-lm-canvas canvas { outline: none; }
+.sh-lm-labels { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Horizon haze at the top when the camera is tilted. */
+.sh-lm-haze { position: absolute; inset: 0 0 auto 0; height: 160px; pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
+  background: linear-gradient(180deg, var(--lm-haze), transparent); }
+.sh-lm[data-pitched] .sh-lm-haze { opacity: 1; }
+
+/* Glass (map screen): the one Liquid Glass rule (.sh-glass in styles.css) gives the blur; this adds the
+   map's own tint, a 1 px specular edge and a layered shadow. */
+.sh-lm-glass { background: var(--lm-glass-bg); border: 1px solid var(--lm-glass-rim); box-shadow: var(--lm-glass-shadow); }
+html[data-contrast="high"] .sh-lm-glass { background: var(--color-white); border: 2px solid var(--color-black); }
+
+/* Top: the "● Bus 9 · Live" pill and the parish tag. */
+.sh-lm-top { position: absolute; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top)); display: flex; justify-content: center; gap: 8px; padding: 0 16px; pointer-events: none; z-index: 3; }
+.sh-lm-pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px;
+  font-size: 15px; font-weight: 600; color: var(--lm-pill-ink); white-space: nowrap; }
+.sh-lm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lm-stale); flex: none; }
+.sh-lm-dot[data-live] { background: var(--lm-live); animation: sh-lm-breathe 2.4s ease-in-out infinite; }
+.sh-lm-tag { display: inline-flex; align-items: center; min-height: 32px; margin-right: -10px; padding: 0 12px; border-radius: 999px; background: var(--lm-emerald-soft); font-size: 13px; font-weight: 600; color: var(--color-ink-600); }
+
+/* Floating round buttons (right side). */
+.sh-lm-ctrls { position: absolute; right: 16px; top: calc(64px + env(safe-area-inset-top)); display: grid; gap: 8px; z-index: 3; }
+.sh-lm-btn { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--lm-pill-ink); }
+.sh-lm-btn[aria-pressed="true"] { color: var(--lm-emerald); }
+.sh-lm-press { transition: transform 0.16s var(--spring); }
+.sh-lm-press:active { transform: scale(0.975); }
+
+/* The school: deep emerald crest pin, soft halo, white label pill. */
+.sh-lm-school { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.sh-lm-crest { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--lm-emerald); color: var(--lm-on-marker);
+  box-shadow: 0 0 0 3px var(--lm-pill), var(--lm-marker-shadow); }
+.sh-lm-crest::before { content: ""; position: absolute; inset: -14px; border-radius: 22px; background: var(--lm-emerald-soft); z-index: -1; }
+.sh-lm-label { padding: 4px 10px; border-radius: 999px; background: var(--lm-pill); color: var(--lm-pill-ink); font-size: 12px; font-weight: 600; line-height: 16px;
+  box-shadow: var(--lm-marker-shadow); white-space: nowrap; }
+
+/* Buses: the selected one emerald with radar ripples; the others small and grey with "Bus 4". */
+.sh-lm-bus { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; background: none; border: 0; padding: 0; min-width: 44px; min-height: 44px; }
+.sh-lm-bus-core { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--lm-bus-grey); color: var(--lm-on-marker);
+  box-shadow: 0 0 0 2.5px var(--lm-pill), var(--lm-marker-shadow); }
+.sh-lm-bus-core svg { width: 16px; height: 16px; }
+.sh-lm-bus .sh-lm-label { font-size: 12px; padding: 2px 8px; }
+.sh-lm-bus[data-selected] .sh-lm-bus-core { width: 44px; height: 44px; background: var(--lm-emerald); box-shadow: 0 0 0 3px var(--lm-pill), 0 0 24px var(--lm-emerald-glow), var(--lm-marker-shadow); }
+.sh-lm-bus[data-selected] .sh-lm-bus-core svg { width: 22px; height: 22px; }
+.sh-lm-ripple { position: absolute; left: 50%; top: 22px; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid var(--lm-emerald-edge);
+  background: var(--lm-emerald-soft); pointer-events: none; opacity: 0; animation: sh-lm-radar 2.4s var(--ease) infinite; }
+.sh-lm-ripple + .sh-lm-ripple { animation-delay: 1.2s; }
+.sh-lm-bus:not([data-selected]) .sh-lm-ripple { display: none; }
+.sh-lm-bus[data-stale] .sh-lm-ripple { display: none; }
+.sh-lm-bus[data-stale] .sh-lm-bus-core { opacity: 0.6; }
+.sh-lm-heading { position: absolute; top: -7px; left: 50%; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-bottom: 7px solid var(--lm-emerald); border-top: 0; }
+.sh-lm-bus:not([data-selected]) .sh-lm-heading { display: none; }
+
+/* The destination stop: a small white ring with a label pill. */
+.sh-lm-stop { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.sh-lm-stop i { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--lm-pill); border: 4px solid var(--lm-gold); box-shadow: var(--lm-marker-shadow); }
+
+/* My Bus Zone pin. */
+.sh-lm-zonepin { width: 18px; height: 18px; border-radius: 50%; background: var(--lm-emerald); border: 3px solid var(--lm-pill); box-shadow: var(--lm-marker-shadow); pointer-events: none; }
+
+/* The sheet: grabber, detents (collapsed, half, expanded), sits above the dock. */
+.sh-lm-sheet { position: absolute; left: 12px; right: 12px; bottom: calc(100px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 560px; border-radius: 28px;
+  display: flex; flex-direction: column; z-index: 4; overflow: hidden; }
+.sh-lm-sheet[data-anim] { transition: height 0.42s var(--spring); }
+.sh-lm-grab { touch-action: none; }
+.sh-lm-grab { display: grid; place-items: center; min-height: 32px; cursor: grab; flex: none; }
+.sh-lm-grab i { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--lm-stale); opacity: 0.55; }
+.sh-lm-body { overflow-y: auto; padding: 0 24px 24px; overscroll-behavior: contain; }
+.sh-lm-hero { margin: 0; font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em; color: var(--lm-pill-ink); font-variant-numeric: tabular-nums; }
+.sh-lm-title { margin: 0; font-size: 21px; line-height: 28px; font-weight: 600; color: var(--lm-pill-ink); }
+.sh-lm-sub { margin: 4px 0 0; font-size: 15px; line-height: 20px; color: var(--color-ink-600); }
+.sh-lm-cap { font-size: 12px; line-height: 16px; color: var(--color-ink-600); }
+.sh-lm-line { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 15px; }
+.sh-lm-demo { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: 999px; background: var(--color-gold); color: var(--color-gold-ink); font-size: 12px; font-weight: 600; }
+
+/* Route timeline: emerald dot (school) to gold dot (stop). */
+.sh-lm-tl { list-style: none; margin: 16px 0 0; padding: 4px 16px; border-radius: 18px; background: var(--lm-emerald-soft); }
+.sh-lm-tl li { position: relative; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; min-height: 48px; }
+.sh-lm-tl li > i { justify-self: center; width: 12px; height: 12px; border-radius: 50%; background: var(--lm-emerald); }
+.sh-lm-tl li:last-child > i { background: var(--lm-gold); }
+.sh-lm-tl li + li::before { content: ""; position: absolute; left: 11px; top: -18px; height: 36px; width: 2px; background: var(--lm-casing-major); }
+.sh-lm-tl li { min-height: 44px; }
+.sh-lm-tl b { font-weight: 600; font-size: 15px; }
+.sh-lm-tl span { font-size: 15px; color: var(--color-ink-600); font-variant-numeric: tabular-nums; }
+
+/* The one solid deep emerald button. */
+.sh-lm-cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 24px; border-radius: 16px; border: 0;
+  background: var(--lm-emerald); color: var(--lm-on-marker); font-size: 16px; font-weight: 600; }
+.sh-lm-cta[disabled] { opacity: 0.5; }
+.sh-lm-ghost { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 8px; border-radius: 14px; border: 0; background: transparent;
+  color: var(--lm-emerald); font-size: 15px; font-weight: 600; }
+.sh-lm-note { margin-top: 16px; padding: 12px 16px; border-radius: 16px; background: var(--lm-emerald-soft); font-size: 15px; }
+
+/* Other buses list (half and expanded). */
+.sh-lm-others { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.sh-lm-others button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--lm-casing-major); background: transparent; color: var(--lm-pill-ink); font-size: 15px; font-weight: 600; }
+.sh-lm-others button[aria-pressed="true"] { background: var(--lm-emerald); color: var(--lm-on-marker); border-color: transparent; }
+
+/* The iOS slider for the zone radius (4 stops). */
+.sh-lm-slider { width: 100%; height: 44px; margin: 8px 0 0; accent-color: var(--lm-emerald); }
+.sh-lm-ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-ink-600); }
+
+/* In-app alert (zone entered, bus left). */
+.sh-lm-toast { position: absolute; left: 16px; right: 16px; top: calc(64px + env(safe-area-inset-top)); margin: 0 auto; max-width: 480px; z-index: 5;
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 20px; font-size: 15px; font-weight: 600; color: var(--lm-pill-ink); }
+.sh-lm-toast button { margin-left: auto; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--lm-emerald); font-weight: 600; }
+.sh-lm-credits { margin-top: 24px; font-size: 12px; line-height: 16px; color: var(--color-ink-600); }
+.sh-lm-credits a { color: inherit; }
+
+@keyframes sh-lm-radar { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes sh-lm-breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.85); } }
+
+/* Reduce Motion: no pulse or breathing; positions still update, without easing. */
+@media (prefers-reduced-motion: reduce) {
+  .sh-lm-ripple, .sh-lm-dot[data-live] { animation: none; }
+  .sh-lm-ripple { display: none; }
+  .sh-lm-sheet[data-anim], .sh-lm-press, .sh-lm-haze { transition: none; }
+  .sh-lm-press:active { transform: none; }
+}
+html[data-motion="reduce"] .sh-lm-ripple { display: none; }
+html[data-motion="reduce"] .sh-lm-dot[data-live] { animation: none; }
+html[data-motion="reduce"] .sh-lm-sheet[data-anim], html[data-motion="reduce"] .sh-lm-press, html[data-motion="reduce"] .sh-lm-haze { transition: none; }
+html[data-motion="reduce"] .sh-lm-press:active { transform: none; }
+
+/* Full-bleed on phones: no top bar on the Live Map (the floating glass pill takes its place),
+   the demo pill small under the top pill. */
+@media (max-width: 1023.98px) {
+  [data-fullmap] .sh-topbar { display: none; }
+  /* Opened from a screen (students, staff): the bar with Back stays, so the map's glass sits below it. */
+  [data-shell]:not([data-fullmap]) .sh-lm-top { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+  [data-shell]:not([data-fullmap]) .sh-lm-ctrls, [data-shell]:not([data-fullmap]) .sh-lm-toast { top: calc(env(safe-area-inset-top, 0px) + 164px); }
+  [data-fullmap] .sh-demo-wrap { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 58px); padding: 0; z-index: 3; pointer-events: none; }
+  [data-fullmap] .sh-demo-wrap > span { pointer-events: auto; font-size: 11px; line-height: 15px; padding: 2px 9px; }
+}

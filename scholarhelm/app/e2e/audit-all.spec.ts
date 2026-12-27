@@ -19,7 +19,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
 
-type Role = 'student' | 'parent' | 'teacher' | 'school_admin' | 'driver' | 'ministry_viewer';
+type Role = 'student' | 'parent' | 'teacher' | 'school_admin' | 'ministry_viewer';
 // The app's own list of what each role may open (src/lib/nav.ts), loaded by
 // address so the test's TypeScript settings do not pull in the app's.
 const NAV_FILE = '../src/lib/nav.ts';
@@ -146,12 +146,6 @@ const ACCOUNTS: RoleDef[] = [
       { on: /^\/messages$/, link: /^\/messages\/(?!new$)[^/]+$/ },
       { on: /^\/sba$/, link: /^\/sba\/[^/]+$/ },
     ],
-  },
-  {
-    key: 'driver', role: 'driver',
-    signIn: (p) => signInWithEmail(p, 'demo.driver@demohigh.example'),
-    paths: () => allowedPaths('driver').filter((x) => x !== '/broadcast').concat([`/broadcast/${broadcastId}`]),
-    follow: [{ on: /^\/roster$/, link: /^\/roster\/[^/]+$/ }],
   },
   {
     key: 'ministry_viewer', role: 'ministry_viewer',

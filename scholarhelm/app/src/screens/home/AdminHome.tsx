@@ -6,7 +6,7 @@
 // emergency broadcast row.
 import { ClipboardList, FileWarning, Flag, Megaphone, Scale, Siren, UserPlus, Users, Wallet, ShieldAlert, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
-import { Alert, ButtonLink, Loadable } from '../../design';
+import { Loadable } from '../../design';
 import {
   EmptyIllustrated, Greeting, Hero, HeroBar, HeroButton, HeroNumber, QuickActions, Section, StatusPill, TaskCard,
 } from '../../design/bold';
@@ -71,12 +71,6 @@ export function AdminHome({ school }: { school: string | null }) {
           ].filter((w) => w.n > 0);
           return (
             <div className="space-y-8" data-home="">
-              {d.open_sos > 0 && (
-                <Alert tone="error" title={t('admin.sos', { n: d.open_sos })} action={<ButtonLink to="/alerts" variant="danger" icon={Siren}>{t('admin.openNow')}</ButtonLink>}>
-                  {t('admin.sosBody')}
-                </Alert>
-              )}
-
               <div className="space-y-6">
                 <Hero title={t('admin.hereToday')} label={t('admin.hereToday')} aside={t('admin.onRoll', { n: d.students })}>
                   {rate == null ? <p className="sh-display mb-1 mt-4 text-huge">{t('admin.waiting')}</p> : <HeroNumber value={Math.round(rate * 10) / 10} unit="%" />}

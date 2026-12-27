@@ -50,12 +50,6 @@ test('admin screens', async ({ page }) => {
   for (const p of ['/today', '/attendance', '/people', '/alerts', '/alerts/broadcast', '/fees', '/school-settings']) await check(page, p);
 });
 
-test('driver screens', async ({ page }) => {
-  await signInWithEmail(page, 'demo.driver@demohigh.example');
-  await getThrough(page);
-  for (const p of ['/today', '/roster']) await check(page, p);
-});
-
 test('Ministry screens', async ({ page }) => {
   await signInWithEmail(page, 'demo.ministry@ministry-demo.example');
   await enterCode(page);

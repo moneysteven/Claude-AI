@@ -15,7 +15,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const TEXT: [string, string][] = [
-  ['text-large', 'Large title'], ['text-title', 'Title'], ['text-title-sm', 'Section title'], ['text-driver', 'Driver button'],
+  ['text-large', 'Large title'], ['text-title', 'Title'], ['text-title-sm', 'Section title'],
   ['text-body', 'Body text for reading'], ['text-subhead', 'Chips and second lines'], ['text-caption', 'Caption and detail text'], ['text-footnote', 'Tab labels, the smallest'],
 ];
 const COLOURS = ['bg-page', 'bg-white', 'bg-fill', 'bg-helm', 'bg-tint', 'bg-good', 'bg-warn', 'bg-danger', 'bg-dot-green', 'bg-dot-orange', 'bg-dot-red', 'bg-ink-600', 'bg-line'];
@@ -46,7 +46,6 @@ export default function Gallery() {
               <Button variant="danger">Emergency</Button>
               <Button busy>Saving</Button>
             </div>
-            <div className="mt-3"><Button size="driver" full icon={Bus}>Start Route</Button></div>
           </Card>
         </Section>
         <Section title="Fields">
@@ -62,7 +61,7 @@ export default function Gallery() {
         </Section>
         <Section title="Chips">
           <ChipRow label="Which list">
-            {['Students', 'Attendance', 'Staff', 'Parents', 'Drivers'].map((t) => (
+            {['Students', 'Attendance', 'Staff', 'Parents'].map((t) => (
               <Chip key={t} selected={chip === t} onClick={() => setChip(t)}>{t}</Chip>
             ))}
           </ChipRow>

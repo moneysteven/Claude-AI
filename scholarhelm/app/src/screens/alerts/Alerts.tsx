@@ -1,23 +1,20 @@
 // The school admin's Alerts tab: everything waiting for a decision.
-// Bus SOS, reported messages, data requests and incidents, plus the
+// Reported messages, data requests and incidents, plus the
 // last emergency broadcasts. Every action goes through a server
 // function that checks the person is this school's admin.
 import { useState } from 'react';
 import {
-  ClipboardList, Flag, Megaphone, MapPin, ShieldQuestion, Siren, CheckCircle2,
+  ClipboardList, Flag, Megaphone, ShieldQuestion, CheckCircle2,
 } from 'lucide-react';
-import { Alert, Badge, Button, ButtonLink, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Toggle } from '../../design';
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, ListRow, Loadable, PageHeader, Toggle } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
-import { useSchoolKind } from '../../lib/schoolKind';
 import { t } from '../../lib/i18n';
 
-export interface Sos {
-  id: string; raised_at: string; acknowledged_at: string | null; note: string | null;
-  lat: number | null; lng: number | null; route: string; driver: string;
-}
+/** Bus SOS came from the Bus Driver role, removed in Checkpoint 4; the server's list is always empty now. */
+export type Sos = never;
 export interface ReportedMessage {
   report_id: string; message_id: string; reason: string; reported_at: string; reported_by: string;
   sender: string; body: string; sent_at: string; hidden: boolean; subject: string;
@@ -48,11 +45,6 @@ export const INCIDENT_STATUS: Record<IncidentStatus, string> = {
   open: 'Open', under_review: 'Being reviewed', closed: 'Closed',
 };
 
-/** A plain map link for an SOS location (OpenStreetMap, free, opened only when tapped). */
-export function mapLink(lat: number | null, lng: number | null): string | null {
-  if (lat === null || lng === null) return null;
-  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
-}
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
@@ -63,52 +55,6 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-3';
-
-function SosItem({ s, onDone }: { s: Sos; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const link = mapLink(s.lat, s.lng);
-
-  async function act(acknowledgeOnly: boolean) {
-    setBusy(true);
-    setError(null);
-    const { error: e } = await supabase.rpc('resolve_sos', { p_sos_id: s.id, p_acknowledge_only: acknowledgeOnly, p_note: acknowledgeOnly ? null : note });
-    setBusy(false);
-    if (e) return setError(friendlyError(e));
-    setOpen(false);
-    onDone();
-  }
-
-  return (
-    <li className="space-y-2 py-3">
-      <p className="font-semibold">{s.route}{t('sAlerts.sosFrom')} {s.driver}</p>
-      <p className="text-ink-600">{formatDay(s.raised_at)}, {formatTime(s.raised_at)} ({relativeTime(s.raised_at)})</p>
-      {s.note && <p>“{s.note}”</p>}
-      {link ? (
-        <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 font-semibold">
-          <MapPin aria-hidden="true" className="size-5" /> {t('sAlerts.openTheLocationIn')}
-        </a>
-      ) : <p className="text-ink-600">{t('sAlerts.noLocationWasShared')}</p>}
-      <p>{s.acknowledged_at ? <Badge kind="pending">{t('sAlerts.seen')} {relativeTime(s.acknowledged_at)}</Badge> : <Badge kind="absent">{t('sAlerts.notYetSeen')}</Badge>}</p>
-      {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
-      <div className="flex flex-wrap gap-2">
-        {!s.acknowledged_at && <Button variant="danger" busy={busy && !open} onClick={() => act(true)}>{t('sAlerts.iMDealingWith')}</Button>}
-        <Button variant="secondary" onClick={() => setOpen(true)}>{t('sAlerts.markResolved')}</Button>
-      </div>
-      <Dialog open={open} title={t('sAlerts.markTheSosResolved')} onClose={() => setOpen(false)}
-        actions={<>
-          <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
-          <Button busy={busy} disabled={note.trim().length < 3} onClick={() => act(false)}>{t('sAlerts.markResolved')}</Button>
-        </>}>
-        <Field id={`sos-${s.id}`} label={t('sAlerts.whatHappenedKeptOn')}>
-          <textarea id={`sos-${s.id}`} rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
-        </Field>
-      </Dialog>
-    </li>
-  );
-}
 
 function ReportItem({ r, onDone }: { r: ReportedMessage; onDone: () => void }) {
   const [reason, setReason] = useState('');
@@ -228,7 +174,7 @@ function IncidentItem({ i, onDone }: { i: Incident; onDone: () => void }) {
 }
 
 function Section<T>({ title, icon, items, empty, render }:
-  { title: string; icon: typeof Siren; items: T[]; empty: string; render: (item: T) => React.ReactNode }) {
+  { title: string; icon: typeof Flag; items: T[]; empty: string; render: (item: T) => React.ReactNode }) {
   return (
     <Card title={`${title} (${items.length})`}>
       {items.length === 0 ? <EmptyState icon={icon} title={empty} /> : <ul className="divide-y divide-line">{items.map(render)}</ul>}
@@ -239,8 +185,6 @@ function Section<T>({ title, icon, items, empty, render }:
 export default function AlertsHome() {
   const { active } = useAuth();
   const state = useRpc<AdminAlerts>(active?.school ? 'admin_alerts' : null, { p_school: active?.school?.id });
-  // Primary schools have no school bus, so no Bus SOS section (decision 118).
-  const noBus = useSchoolKind(active?.school?.id) === 'primary';
   return (
     <>
       <PageHeader title={t('shell.alerts')} subtitle="Everything waiting for you"
@@ -248,13 +192,6 @@ export default function AlertsHome() {
       <Loadable state={state} lines={4}>
         {(d) => (
           <div className="space-y-6">
-            {!noBus && d.sos.length > 0 && (
-              <Alert tone="error" title={`Bus SOS: ${d.sos.length} open`}>{t('sAlerts.dealWithTheseFirst')}</Alert>
-            )}
-            {!noBus && (
-              <Section title={t('sAlerts.busSos')} icon={Siren} items={d.sos} empty="No SOS open"
-                render={(s) => <SosItem key={s.id} s={s} onDone={state.reload} />} />
-            )}
             <Section title={t('sAlerts.reportedMessages')} icon={Flag} items={d.reports} empty="No reported messages"
               render={(r) => <ReportItem key={r.report_id} r={r} onDone={state.reload} />} />
             <Section title={t('sAlerts.dataRequests')} icon={ShieldQuestion} items={d.data_requests} empty="No open data requests"

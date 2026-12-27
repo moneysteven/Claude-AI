@@ -12,8 +12,10 @@ type Audience = 'everyone' | 'parents' | 'staff' | 'students' | 'drivers' | 'cla
 interface Notice { id: string; title: string; body: string; audience: Audience; class_id: string | null; publish_at: string; created_by: string }
 
 export const AUDIENCE_LABEL: Record<Audience, string> = {
-  everyone: 'Everyone', parents: 'All parents', staff: 'All staff', students: 'All students', drivers: 'Bus drivers', class: 'One class',
+  everyone: 'Everyone', parents: 'All parents', staff: 'All staff', students: 'All students', drivers: 'Bus drivers (old notices)', class: 'One class',
 };
+// Checkpoint 4: the Bus Driver role is gone, so it is no longer offered as an audience.
+const CHOOSABLE = (Object.keys(AUDIENCE_LABEL) as Audience[]).filter((a) => a !== 'drivers');
 
 function PostNotice({ onPosted }: { onPosted: () => void }) {
   const { active } = useAuth();
@@ -72,7 +74,7 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
           <div>
             <label htmlFor="pn-aud" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sNotices.whoIsItFor')}</label>
             <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
-              {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
+              {CHOOSABLE.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
             </select>
           </div>
         )}

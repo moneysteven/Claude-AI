@@ -3,7 +3,7 @@
 // more than one, and a short guide for their role.
 import { useState } from 'react';
 import {
-  Bell, BookOpen, Bus, Building2, ChartColumn, ClipboardCheck, EyeOff, House, KeyRound, LogOut, MapPin,
+  Bell, BookOpen, Bus, Building2, ChartColumn, ClipboardCheck, EyeOff, House, KeyRound, LogOut,
   MessageSquare, ShieldCheck, Siren, TriangleAlert, Users, type LucideIcon,
 } from 'lucide-react';
 import { Alert, Button, ListRow, Skeleton } from '../design';
@@ -84,7 +84,7 @@ export function PrivacyFirstRun() {
 export function ChooseRole() {
   const { ctx, setActive, signOut } = useAuth();
   const icons: Record<Role, LucideIcon> = {
-    student: BookOpen, parent: Users, teacher: ClipboardCheck, school_admin: Building2, driver: Bus, ministry_viewer: ChartColumn,
+    student: BookOpen, parent: Users, teacher: ClipboardCheck, school_admin: Building2, ministry_viewer: ChartColumn,
   };
   return (
     <AuthLayout title={t('sFirstRun.whichDoYouWant')} intro="You have more than one role. You can switch at any time from the menu.">
@@ -140,7 +140,7 @@ export const GUIDES: Record<Role, Step[]> = {
   parent: [
     { icon: House, title: 'Today', text: 'See each of your children: today’s attendance, the bus, and any alerts from the school.' },
     { icon: ClipboardCheck, title: 'Attendance', text: 'See the attendance record, and send an absence note with a photo or a few words.' },
-    { icon: Bus, title: 'Bus', text: 'When your child rides the school bus, see when they board and get off, and any delays.' },
+    { icon: Bus, title: 'Map', text: 'See your school’s buses live on the map, get told when your child’s bus leaves, and set My Bus Zone near home.' },
     { icon: MessageSquare, title: 'Messages', text: "Message your child's teachers during school hours. Every message is kept on record." },
     { icon: ShieldCheck, title: 'Your privacy choices', text: 'You decide on consent for each child, and you can ask to see or correct their data at any time.' },
   ],
@@ -152,14 +152,9 @@ export const GUIDES: Record<Role, Step[]> = {
   ],
   school_admin: [
     { icon: House, title: 'Today', text: 'Attendance across the school and everything that needs attention, as soon as you open the app.' },
-    { icon: Siren, title: 'Emergency broadcast', text: 'From Today, two taps and a confirmation reach every parent, staff member and driver.' },
-    { icon: TriangleAlert, title: 'Alerts', text: 'Bus SOS, reported messages, absence notes and data requests waiting for you.' },
+    { icon: Siren, title: 'Emergency broadcast', text: 'From Today, two taps and a confirmation reach every parent and staff member.' },
+    { icon: TriangleAlert, title: 'Alerts', text: 'Reported messages, absence notes and data requests waiting for you.' },
     { icon: ShieldCheck, title: 'Your account is protected', text: 'Admin sign-ins always need the code from your authenticator app.' },
-  ],
-  driver: [
-    { icon: MapPin, title: 'Start your route', text: 'Press Start route when you set off. The bus location is shared only while the route is running.' },
-    { icon: Users, title: 'Check each child on and off', text: 'Big buttons for each stop and each child. Parents are told automatically.' },
-    { icon: Siren, title: 'SOS', text: 'In an emergency, press SOS. The school and the parents of the children on the bus are alerted at once.' },
   ],
   ministry_viewer: [
     { icon: ChartColumn, title: 'Totals only', text: 'You see counts and percentages. You never see names or any record about one person.' },

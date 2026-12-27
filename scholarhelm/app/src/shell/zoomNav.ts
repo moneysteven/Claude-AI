@@ -151,7 +151,7 @@ export function motionAllowed(): boolean {
 
 /** Taps on these never grow into a screen: bars, switches, segmented controls, fields, the map. */
 const NOT_A_CARD = '.sh-topbar, .sh-tabbar, .sh-seg, [role="tablist"], [role="switch"], [role="slider"], input, select, textarea, '
-  + 'label, .sh-map, [data-testid="bus-map"], dialog, [data-page-back], [data-no-zoom], .sh-z-back';
+  + 'label, .sh-map, [data-testid="bus-map"], [data-live-map], dialog, [data-page-back], [data-no-zoom], .sh-z-back';
 const CARD = 'a[href], button, [role="button"]';
 
 interface Snapshot { sig: string; at: number; copy: HTMLElement; pageRect: DOMRect; tap: Omit<ZoomEntry, 'sig'> | null }

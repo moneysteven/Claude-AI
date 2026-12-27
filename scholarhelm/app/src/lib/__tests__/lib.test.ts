@@ -66,7 +66,11 @@ describe('student sign-in address', () => {
 });
 
 describe('navigation', () => {
-  const roles: Role[] = ['student', 'parent', 'teacher', 'school_admin', 'driver', 'ministry_viewer'];
+  const roles: Role[] = ['student', 'parent', 'teacher', 'school_admin', 'ministry_viewer'];
+  // Checkpoint 4: the Bus Driver role is gone (GPS trackers replace it).
+  it('has no Bus Driver role any more', () => {
+    expect(Object.keys(NAV)).not.toContain('driver');
+  });
   it('gives every role at most 5 tabs, starting with Today', () => {
     for (const r of roles) {
       expect(NAV[r].length).toBeLessThanOrEqual(5);
@@ -76,7 +80,7 @@ describe('navigation', () => {
   it('keeps roles out of each other’s pages', () => {
     expect(allowedPaths('student')).not.toContain('/register');
     expect(allowedPaths('parent')).not.toContain('/ministry/attendance');
-    expect(allowedPaths('driver')).not.toContain('/messages');
+    expect(allowedPaths('student')).not.toContain('/messages');
     expect(allowedPaths('ministry_viewer')).not.toContain('/people');
     expect(allowedPaths('teacher')).toContain('/register');
   });

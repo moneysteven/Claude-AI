@@ -6,7 +6,6 @@ import { Skeleton } from '../design';
 import { useAuth } from '../auth/AuthProvider';
 
 const AdminHome = lazy(() => import('./home/AdminHome').then((m) => ({ default: m.AdminHome })));
-const DriverHome = lazy(() => import('./home/DriverHome').then((m) => ({ default: m.DriverHome })));
 const FamilyHome = lazy(() => import('./home/FamilyHome').then((m) => ({ default: m.FamilyHome })));
 const MinistryHome = lazy(() => import('./home/MinistryHome').then((m) => ({ default: m.MinistryHome })));
 const StudentHome = lazy(() => import('./home/StudentHome').then((m) => ({ default: m.StudentHome })));
@@ -25,8 +24,6 @@ function Home() {
       return <TeacherHome school={school} />;
     case 'school_admin':
       return <AdminHome school={school} />;
-    case 'driver':
-      return <DriverHome school={school} />;
     case 'ministry_viewer':
       return <MinistryHome />;
   }

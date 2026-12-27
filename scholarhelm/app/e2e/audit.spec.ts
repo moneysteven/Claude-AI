@@ -18,7 +18,6 @@ const ROLES: { role: string; signIn: (p: Page) => Promise<void> }[] = [
   { role: 'guidance', signIn: (p) => signInWithEmail(p, 'demo.teacher5@demohigh.example') },
   { role: 'dean', signIn: (p) => signInWithEmail(p, 'demo.teacher6@demohigh.example') },
   { role: 'school_admin', signIn: (p) => signInWithEmail(p, 'demo.admin@demohigh.example') },
-  { role: 'driver', signIn: (p) => signInWithEmail(p, 'demo.driver@demohigh.example') },
   { role: 'ministry_viewer', signIn: (p) => signInWithEmail(p, 'demo.ministry@ministry-demo.example') },
 ];
 

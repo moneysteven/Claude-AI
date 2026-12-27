@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { audienceText } from '../alerts/Broadcast';
-import { mapLink } from '../alerts/Alerts';
 import { balanceText } from '../fees/Fees';
 import { adminLink } from '../account/Notifications';
 import { personDetail } from '../people/People';
@@ -9,17 +8,10 @@ import { allowedPaths } from '../../lib/nav';
 
 describe('emergency broadcast', () => {
   it('names who receives it in plain words', () => {
-    expect(audienceText(true, true, true)).toBe('parents, staff and drivers');
-    expect(audienceText(true, false, true)).toBe('parents and drivers');
-    expect(audienceText(false, true, false)).toBe('staff');
-    expect(audienceText(false, false, false)).toBe('nobody');
-  });
-});
-
-describe('SOS map link', () => {
-  it('links to the spot only when a location was shared', () => {
-    expect(mapLink(17.96, -76.88)).toBe('https://www.openstreetmap.org/?mlat=17.96&mlon=-76.88#map=17/17.96/-76.88');
-    expect(mapLink(null, null)).toBeNull();
+    expect(audienceText(true, true)).toBe('parents and staff');
+    expect(audienceText(true, false)).toBe('parents');
+    expect(audienceText(false, true)).toBe('staff');
+    expect(audienceText(false, false)).toBe('nobody');
   });
 });
 
@@ -38,14 +30,14 @@ describe('alert links', () => {
     expect(adminLink('/bus')).toBe('/bus');
   });
   it('lets every role open an emergency broadcast', () => {
-    for (const r of ['student', 'parent', 'teacher', 'school_admin', 'driver'] as const) {
+    for (const r of ['student', 'parent', 'teacher', 'school_admin'] as const) {
       expect(allowedPaths(r)).toContain('/broadcast');
     }
   });
   it('keeps the office pages for the right roles', () => {
     expect(allowedPaths('parent')).toContain('/fees');
     expect(allowedPaths('student')).not.toContain('/fees');
-    expect(allowedPaths('driver')).not.toContain('/welfare');
+    expect(allowedPaths('ministry_viewer')).not.toContain('/welfare');
     expect(allowedPaths('teacher')).not.toContain('/people');
     expect(allowedPaths('school_admin')).toContain('/alerts');
   });
