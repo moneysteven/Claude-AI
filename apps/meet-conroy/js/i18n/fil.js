@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Mga post at video",
  "Posts published": "Mga na-publish na post",
  "Posts, ads, Auto Post": "Mga post, ad, Auto Post",
+ "Powered by {site}": "Pinapagana ng {site}",
  "Pre-loved fashion": "Pre-loved na damit",
  "Pre-orders": "Mga pre-order",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Bukas na ang pre-order: {thing} mula sa {business}. {benefit}. {price}. Um-order bago ang [DAY] at handa na ang sa 'yo sa [DAY]. Ang deposito na [AMOUNT] ang magrereserba ng order mo. Mag-message sa amin sa WhatsApp para um-order.",

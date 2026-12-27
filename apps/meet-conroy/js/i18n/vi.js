@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Bài đăng và video",
  "Posts published": "Bài đã đăng",
  "Posts, ads, Auto Post": "Bài đăng, quảng cáo, Tự động đăng",
+ "Powered by {site}": "Vận hành bởi {site}",
  "Pre-loved fashion": "Thời trang đã qua sử dụng",
  "Pre-orders": "Đặt trước",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Mở đặt trước: {thing} từ {business}. {benefit}. {price}. Đặt trước [DAY] là có hàng [DAY]. Đặt cọc [AMOUNT] để giữ đơn. Nhắn tin cho chúng tôi qua WhatsApp để đặt.",

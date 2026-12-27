@@ -20,6 +20,8 @@ const PIN = '582039';
 const CARD_RUN = /\b(?:\d[ -]?){13,19}\b/;
 const CLIENTS = ['Shanique', 'Kerry-Ann', 'Simone', 'Tanya', 'Natalie', 'Jodi-Ann', 'Shelly-Ann', 'Alicia', 'Monique', 'Shanice', 'Rochelle', 'Tamara'];
 // Welcome step 1's page height before Night or Day joined it (CSS px): the step must not get taller
+// the page height of Welcome step 1 before the Night or Day tiles came in; measured without the "Powered by" line at the
+// end of the screen (27 December 2026, js/powered.js: on a tablet it follows Back / Continue, below the fold by design)
 const WELCOME_H = { 375: 915, 768: 1025, 1440: 900 };
 const OUT = path.join(__dirname, '..', 'qa', 'shots');
 
@@ -254,7 +256,7 @@ module.exports = async function moneyB(h) {
         const g = document.querySelector('.wl-mine [role="radiogroup"]'), radios = g ? [...g.querySelectorAll('[role="radio"]')] : [];
         const lab = g && document.getElementById(g.getAttribute('aria-labelledby'));
         return { n: radios.length, label: lab?.textContent.trim(), hint: document.querySelector('.wl-mine__hint')?.textContent.trim(), dir: document.documentElement.dir,
-          sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, beside: (() => { const a = document.querySelector('.wl-mine__cw')?.getBoundingClientRect(), b = g?.getBoundingClientRect(); return a && b ? Math.abs(a.top - b.top) < 2 : false; })(),
+          sw: document.documentElement.scrollWidth, sh: (() => { const p = document.querySelector('.wl__powered'), d = p?.style.display; if (p) p.style.display = 'none'; const h = document.documentElement.scrollHeight; if (p) p.style.display = d; return h; })(), beside: (() => { const a = document.querySelector('.wl-mine__cw')?.getBoundingClientRect(), b = g?.getBoundingClientRect(); return a && b ? Math.abs(a.top - b.top) < 2 : false; })(),
           checked: radios.find(r => r.getAttribute('aria-checked') === 'true')?.dataset.theme, tabs: radios.map(r => r.tabIndex).join(','), small: radios.filter(r => { const b = r.getBoundingClientRect(); return b.width < 44 || b.height < 44; }).length };
       });
       check(s0.n === 2 && !!s0.label && s0.checked === theme && s0.tabs === (theme === 'day' ? '-1,0' : '0,-1') && !s0.small, where, `a radio group of 2 (named "${s0.label}"), ${s0.checked} checked, roving tabindex ${s0.tabs}, 44 px targets`);

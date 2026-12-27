@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Piblikasyon ak videyo",
  "Posts published": "Piblikasyon ki pibliye",
  "Posts, ads, Auto Post": "Piblikasyon, reklam, Auto Post",
+ "Powered by {site}": "Teknoloji pa {site}",
  "Pre-loved fashion": "Rad dezyèm men",
  "Pre-orders": "Prekòmand",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Prekòmand yo louvri: {thing} nan {business}. {benefit}. {price}. Kòmande anvan [DAY] epi pa w la pare [DAY]. Yon depo [AMOUNT] kenbe kòmand ou. Ekri nou sou WhatsApp pou kòmande.",

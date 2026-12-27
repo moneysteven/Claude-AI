@@ -496,6 +496,36 @@ html.no-tabbar .fab-mic{bottom:calc(22px + var(--safe-b))}
    (a wide labelled pill would sit on top of the right-hand column's cards and their Download buttons) */
 @media (min-width:1024px){.fab-mic{inset-inline-end:32px;bottom:32px;background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--neural) border-box}}
 
+/* ---------------- "Powered by StevenScaleSolutions.com" (js/powered.js; the owner, 26 December 2026; docs/CHANGES-2026-12-27.md):
+   the end of every screen, in the normal flow (inside the view, so the view's bottom room keeps it above the tab bar, the
+   floating mic and any pinned bottom bar), quiet and small: a gold hairline with a tiny diamond, "POWERED BY" muted, the
+   name in gold. Text colours are the theme's AA pairs (--muted, --gold-text) on the ground; in Day one step deeper
+   (--gold-deep, a darker muted), because the line often sits in the soft shadow of the card above it, where the ground is
+   a little darker (tools/qa-footer.js measures AA on the pixels behind the text). The name never breaks. */
+.powered{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:clamp(36px,6vw,56px);text-align:center}
+.powered__rule{display:flex;align-items:center;gap:10px;width:min(200px,56%)}
+.powered__rule::before,.powered__rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold-line))}
+.powered__rule::after{background:linear-gradient(90deg,var(--gold-line),transparent)}
+.powered__gem{flex:none;width:5px;height:5px;transform:rotate(45deg);background:var(--metal);box-shadow:0 0 10px rgba(226,184,94,.4)}
+body.day .powered__gem{box-shadow:none}
+.powered__line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .6em;max-width:100%;margin:0}
+.powered__by{font:800 .8125rem/1.35 var(--font-body);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.powered__link{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding-inline:8px;margin-inline:-8px;border-radius:12px;
+  color:var(--gold-text);font:800 .9375rem/1.2 var(--font-body);letter-spacing:.01em;white-space:nowrap;transition:color var(--fast) var(--ease)}
+.powered__site{unicode-bidi:isolate}
+.powered__go{flex:none;opacity:.85;transition:transform var(--fast) var(--ease)}
+.powered__link:hover{color:var(--gold-hi)}
+body.day .powered__by{color:color-mix(in srgb,var(--muted) 85%,var(--text))}
+body.day .powered__link{color:var(--gold-deep)}
+body.day .powered__link:hover{color:var(--text)}
+.powered__link:hover .powered__site{text-decoration:underline 1px;text-underline-offset:4px;text-decoration-color:var(--gold-line)}
+.powered__link:hover .powered__go{transform:translate(2px,-2px)}
+:is(:lang(zh),:lang(ja),:lang(ko)) .powered__by{letter-spacing:.08em}
+/* joined scripts (Arabic, Devanagari): css/base.css untracks the words, as everywhere outside translate="no" (only the
+   name is translate="no") */
+[dir="rtl"] .powered__link:hover .powered__go{transform:translate(-2px,-2px)}
+@media (prefers-reduced-motion:reduce){.powered__link,.powered__go{transition:none}}
+
 /* ================================================================ BOTTOM SHEET / DIALOG */
 .sheet-layer{position:fixed;inset:0;z-index:var(--z-sheet);display:flex;align-items:flex-end;justify-content:center}
 .scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity var(--med) var(--ease)}
@@ -871,6 +901,10 @@ html.is-locked :is(#app,#tabbar,#fab-mic){visibility:hidden}   /* the app behind
 .lock{position:fixed;inset:0;z-index:var(--z-lock);display:grid;place-items:center;overflow-y:auto;isolation:isolate;
   padding:calc(28px + var(--safe-t)) 24px calc(28px + var(--safe-b));background:var(--ink);color:var(--text);animation:lockIn .3s var(--ease) both}
 .lock .ambient{position:absolute;inset:0;height:100%}
+/* "Powered by" (js/powered.js) at the foot of every lock: the card stays centred in the room above it; on a short screen
+   the line follows the card and the lock scrolls to it */
+.lock{grid-template-rows:1fr auto}
+.lock>.powered{position:relative;margin:20px -12px 0}
 .lock__stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;width:min(420px,100%);text-align:center}
 .lock__title{margin-top:8px}
 .lock__biz{font-weight:700;color:var(--muted)}

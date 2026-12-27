@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Posts und Videos",
  "Posts published": "Veröffentlichte Posts",
  "Posts, ads, Auto Post": "Posts, Anzeigen, Auto-Post",
+ "Powered by {site}": "Bereitgestellt von {site}",
  "Pre-loved fashion": "Secondhand-Mode",
  "Pre-orders": "Vorbestellungen",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Vorbestellungen sind offen: {thing} von {business}. {benefit}. {price}. Bestell bis [DAY] und deins ist am [DAY] fertig. Eine Anzahlung von [AMOUNT] sichert deine Bestellung. Schreib uns auf WhatsApp, um zu bestellen.",

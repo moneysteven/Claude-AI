@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Посты и видео",
  "Posts published": "Опубликованные посты",
  "Posts, ads, Auto Post": "Посты, реклама, Автопостинг",
+ "Powered by {site}": "Работает на {site}",
  "Pre-loved fashion": "Одежда с историей",
  "Pre-orders": "Предзаказы",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Открыт предзаказ: {thing} от {business}. {benefit}. {price}. Закажите до [DAY], и ваш заказ будет готов [DAY]. Предоплата [AMOUNT] закрепляет заказ. Напишите нам в WhatsApp, чтобы заказать.",

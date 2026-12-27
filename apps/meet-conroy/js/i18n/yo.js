@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Àtẹ̀jáde àti fídíò",
  "Posts published": "Àtẹ̀jáde tí a gbé jáde",
  "Posts, ads, Auto Post": "Àtẹ̀jáde, ìpolówó, Àtẹ̀jáde Aládàáṣe",
+ "Powered by {site}": "Agbára láti ọ̀dọ̀ {site}",
  "Pre-loved fashion": "Aṣọ àlòkù tó dára",
  "Pre-orders": "Ọ́dà ìṣáájú",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Ọ́dà ìṣáájú ti ṣí: {thing} láti {business}. {benefit}. {price}. Ẹ ṣe ọ́dà kí [DAY] tó dé, tiyín á sì ṣetán ní [DAY]. Owó ìdógò [AMOUNT] ló ń di ọ́dà yín mú. Ẹ kọ̀wé sí wa lórí WhatsApp láti ṣe ọ́dà.",

@@ -41,7 +41,7 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 3%: US$0.27 of US$9, Whop's fee
 // shows 2.7% + US$0.30); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing,plans,advice,heard]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3,money,money-b,money-fix,money-fix2,money-release,website,round5-a,round5-b,round5-d,pricing,plans,advice,heard,footer]   only the static + round 2 (+ round 3) checks
 //   (website: the owner's 17 December rules in the local Conroy: "a modern website" only, never the method; the fee answers)
 //   (pricing: Part C, the CRM price and Judy Enterprise decided by the owner on 23 December 2026, tools/qa-pricing.js: the
 //    totals for 1, 3 and 14 people and 25 and 60 client companies, one source for every price, the pre-cloud note, Judy
@@ -66,6 +66,14 @@
 //    360 / 390 / 1440, Night and Day, Spanish; js/heard.js drops unknown codes and cleans the words; the 19 dictionaries.
 //    Every other context starts as a device that has already answered (newContext's heardSeen); also runs on its own:
 //    node tools/qa-heard.js)
+//   (footer: the owner's request of 26 December 2026, tools/qa-footer.js: "Powered by StevenScaleSolutions.com" at the end
+//    of every route, every Welcome panel (business path, CRM path, "Open another account") and both locks (PIN, password)
+//    at 360 / 390 / 768 / 1440, Night and Day: exactly one line, on screen at the end of the scroll, never under the bottom
+//    menu, the mic or the pinned Back / Continue (elementFromPoint), nothing sideways, the link (new tab, noopener
+//    noreferrer, window.opener null), the name untranslated on one line, "Powered by" in all 20 languages (the locks and a
+//    first screen too when the dictionary is late), Arabic mirrored, WCAG AA on the pixels behind the text, one line after a
+//    re-render, no landmark, Conroy's question cards never opening under the bar, the shell only (no document carries it);
+//    also runs on its own: node tools/qa-footer.js)
 //   (round5-b: asking before guessing, tools/qa-round5-b.js: the question bank word for word in 20 languages, at most 3
 //    questions and 6 / 8 taps, Type my own and Skip on each, the main button with nothing answered, a fact never asked twice,
 //    "I used" after "just do it", no "Want me to", the sample's "Which day?", research's sample result, reduced motion)
@@ -2033,11 +2041,13 @@ async function round2Flows(browser, base, url) {
         await page.fill('#wl-acct-email', STAFF); await page.click('.wl__next');
         const ePw = await lockIs('pw');
         check(ePw && !await page.$('#lock .pin'), where, 'Continue with the CRM account\'s email: its own password comes first (the PIN never opens it)');
-        // Tab goes box → Show → Unlock → Forgot password? → Use another account → back to the box (never the read-only email line)
+        // Tab goes box → Show → Unlock → Forgot password? → Use another account → the "Powered by" link at the foot of the lock
+        // (27 December 2026, js/powered.js) → back to the box (never the read-only email line)
         const eTabs = [];
-        if (ePw) { await page.focus('#lock .pw__input'); for (let i = 0; i < 5; i++) { await page.keyboard.press('Tab'); eTabs.push(await page.evaluate(() => { const e = document.activeElement, d = e?.dataset || {};
-          return 'otherAccount' in d ? 'other' : 'forgot' in d ? 'forgot' : 'unlock' in d ? 'unlock' : 'eye' in d ? 'eye' : e?.classList.contains('pw__input') ? 'box' : e?.classList.contains('pw__who-v') ? 'email line' : (e?.className || e?.tagName); })); } }
-        check(eTabs.join() === 'eye,unlock,forgot,other,box', where, `with two accounts, Tab on the password lock: ${eTabs.join(' → ')}`);
+        if (ePw) { await page.focus('#lock .pw__input'); for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); eTabs.push(await page.evaluate(() => { const e = document.activeElement, d = e?.dataset || {};
+          return 'otherAccount' in d ? 'other' : 'forgot' in d ? 'forgot' : 'unlock' in d ? 'unlock' : 'eye' in d ? 'eye' : e?.classList.contains('pw__input') ? 'box' : e?.classList.contains('pw__who-v') ? 'email line'
+            : e?.classList.contains('powered__link') ? 'site' : (e?.className || e?.tagName); })); } }
+        check(eTabs.join() === 'eye,unlock,forgot,other,site,box', where, `with two accounts, Tab on the password lock: ${eTabs.join(' → ')}`);
         const eOther = await page.$('#lock.lock--pw [data-other-account]');
         check(!!eOther, where, 'the password lock is no dead end: "Use another account" is there too');
         if (eOther) await pickOther('a-main');
@@ -3325,6 +3335,13 @@ async function moneyFlows(browser, base, url) {
     if (want('heard')) {
       if (fs.existsSync(heardQA)) await require(heardQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
       else problem('heard', 'tools/qa-heard.js is missing');
+    }
+    // "Powered by StevenScaleSolutions.com" at the end of every screen (26 December): every route, every Welcome panel and
+    // both locks at 360 / 390 / 768 / 1440, Night and Day; one line, uncovered, AA, the link, every language; tools/qa-footer.js
+    const footerQA = path.join(__dirname, 'qa-footer.js');
+    if (want('footer')) {
+      if (fs.existsSync(footerQA)) await require(footerQA)({ browser, base, url, check, problem, ok, newContext, bizContext, watch, viewReady, openSheet, closeSheets, typeOnPad, grab, pdfText, auditSrc, want });
+      else problem('footer', 'tools/qa-footer.js is missing');
     }
 
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */

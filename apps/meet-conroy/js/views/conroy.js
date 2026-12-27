@@ -854,6 +854,7 @@ export function mount(root, ctx) {
 
       <h2 class="sr-only" id="cx-conv">Conversation with Conroy</h2>
       <ol class="cx-thread" role="log" aria-live="off" aria-labelledby="cx-conv"></ol>
+      <div class="cx-powered" data-powered-slot></div>
 
       <form class="cx-dock" novalidate>
         <div class="cx-dock__card">
@@ -888,6 +889,7 @@ export function mount(root, ctx) {
   const $ = s => root.querySelector(s);
   const cx = $('.cx'), thread = $('.cx-thread'), bar = $('.cx-bar');
   const input = $('#cx-input'), go = $('.cx-go'), dock = $('.cx-dock'), listen = $('.cx-listen'), privacy = $('.cx-privacy');
+  const poweredSlot = $('[data-powered-slot]');   // the shell's "Powered by" line goes here (js/powered.js), above the composer
   const brainBtns = [...root.querySelectorAll('.cx-brain')];
   const marks = brainBtns.map(b => b.querySelector('conroy-mark'));
   const saved = $('.cx-saved'), savedText = $('[data-saved-text]');
@@ -1197,16 +1199,19 @@ export function mount(root, ctx) {
   }
 
   /* ---------------------------------------------------------------- scrolling */
-  const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 180;
+  // "near the end" keeps its 180 px of slack above the "Powered by" line (js/powered.js), which sits under the newest message
+  const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 180 - (poweredSlot?.offsetHeight || 0);
   const toEnd = (smooth = true) => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth && !reduce ? 'smooth' : 'auto' });
   // round 5 B: a question card taller than the room between the bar and the message box opens at its top (the first
-  // question), not at its end; a card that fits goes to the end like any message
+  // question), not at its end; a card that fits goes to the end like any message. "Fits" is measured where the card would
+  // be at the very end of the page, so everything under it counts: the end of the thread, the "Powered by" line
+  // (js/powered.js) and the message box stuck to the bottom
   const toCard = (id, smooth = true) => {
     const li = thread.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!li) return toEnd(smooth);
     const top = (bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 0) + 8;   // where the sticky bar ends once scrolled
-    const bottom = window.innerHeight - (dock?.offsetHeight || 0);                                    // the message box is stuck to the bottom
     const r = li.getBoundingClientRect();
-    if (r.height <= bottom - top) return toEnd(smooth);
+    const end = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);          // scrollY at the very end
+    if (r.top + window.scrollY - end >= top) return toEnd(smooth);                                 // its top stays clear of the bar there
     window.scrollTo({ top: window.scrollY + r.top - top, behavior: smooth && !reduce ? 'smooth' : 'auto' });
   };
 

@@ -261,6 +261,7 @@ const UI_SAMPLE_JOBS = [
   ['Send a reminder to Mrs Brown about her debt', /invoices are still open/]];
 // A10: the answers before the advice work (masked the same way: day and month names → D, digits → #)
 const BEFORE = path.join(__dirname, 'qa-advice-business.json');
+const ADVICE_AT = new Date('2026-12-24T17:00:00Z');   // A10's clock: Thursday 24 December 2026, 12:00 in Jamaica (the day the answers were recorded)
 const DAYS = /\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:mon|tue|wed|thu|fri|sat|sun)\b/gi;
 const mask = s => String(s || '').replace(/\s+/g, ' ').trim().replace(DAYS, 'D').replace(/\d+/g, '#');
 
@@ -505,8 +506,15 @@ module.exports = async function adviceQA({ browser, base, url, check, problem, o
   {
     let before = null;
     try { before = JSON.parse(fs.readFileSync(BEFORE, 'utf8')); } catch (e) { problem('advice · business answers', `tools/qa-advice-business.json is missing or unreadable: ${e.message.split('\n')[0]}`); }
+    // The answers before the advice work were recorded on a Thursday (24 December 2026, git d0aa96d), and some of them
+    // follow the calendar: "How do I write a good caption?" writes for the next day the sample salon is open, and on a
+    // Saturday that is Sunday, which has its own reply ("Got you, Tasha. Here's a Sunday post you can use.", with other
+    // chips). Masking day names cannot hide a different sentence, so each chat here runs on the clock of a Thursday
+    // like the one they were recorded on (Thursday 24 December 2026, noon in Jamaica; the clock still moves). Conroy is
+    // unchanged; without this the check failed every Saturday (27 December 2026 review).
     const fresh = async (kind, q) => {
       const ctx = kind === 'sample' ? await newContext(browser, 1440) : await bizContext(browser, 390, kind);
+      await ctx.clock.install({ time: ADVICE_AT });
       const page = await ctx.newPage(); const drain = watch(page, base);
       try {
         await page.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(page, 'conroy'); await page.waitForTimeout(250);

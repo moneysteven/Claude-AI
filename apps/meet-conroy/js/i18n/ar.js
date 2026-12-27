@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "المنشورات والفيديوهات",
  "Posts published": "منشورات نُشرت",
  "Posts, ads, Auto Post": "منشورات، إعلانات، النشر التلقائي",
+ "Powered by {site}": "بدعم من {site}",
  "Pre-loved fashion": "أزياء مستعملة بحالة جيدة",
  "Pre-orders": "الطلبات المسبقة",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "الطلبات المسبقة مفتوحة: {thing} من {business}. {benefit}. {price}. اطلب قبل [DAY] ويكون طلبك جاهزًا [DAY]. عربون بقيمة [AMOUNT] يحجز طلبك. راسلنا على WhatsApp للطلب.",

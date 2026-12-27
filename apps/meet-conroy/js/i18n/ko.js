@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "게시물과 영상",
  "Posts published": "올린 게시물",
  "Posts, ads, Auto Post": "게시물, 광고, 자동 게시",
+ "Powered by {site}": "{site} 제공",
  "Pre-loved fashion": "중고 패션",
  "Pre-orders": "선주문",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "선주문 받아요: {business}의 {thing}. {benefit}. {price}. [DAY]까지 주문하시면 [DAY]에 준비돼요. 선금 [AMOUNT]이면 주문이 확정돼요. 주문은 WhatsApp으로 메시지 주세요.",

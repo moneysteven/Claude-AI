@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Post an video",
  "Posts published": "Post publish",
  "Posts, ads, Auto Post": "Post, ad, Auto Post",
+ "Powered by {site}": "Powa by {site}",
  "Pre-loved fashion": "Pre-loved fashion",
  "Pre-orders": "Pre-order dem",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Pre-order open: {thing} from {business}. {benefit}. {price}. Order by [DAY] an fi yuh ready [DAY]. A deposit a [AMOUNT] hold yuh order. Message wi pon WhatsApp fi order.",

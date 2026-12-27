@@ -46,6 +46,7 @@ import { icon } from './icons.js';
 import { t, getLang, ready as langReady } from './i18n.js';
 import { active as activeBusiness } from './business.js';
 import { createThinking, withThinking, WORDS as TB } from './thinking.js';
+import { poweredEl } from './powered.js';
 
 const R = document.documentElement;
 const LEN = 6;
@@ -557,6 +558,7 @@ function mountLock({ cls, html, launch, initial, onKey: routeKey }) {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-labelledby', 'lock-t');
   el.innerHTML = html;
+  el.appendChild(poweredEl());                          // the "Powered by" line under every lock (js/powered.js)
   const before = document.activeElement;               // where focus goes back to once the person is in
   document.body.appendChild(el);
   R.classList.add('is-locked');

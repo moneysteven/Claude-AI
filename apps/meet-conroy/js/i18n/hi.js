@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "पोस्ट और वीडियो",
  "Posts published": "पब्लिश की गई पोस्ट",
  "Posts, ads, Auto Post": "पोस्ट, विज्ञापन, ऑटो पोस्ट",
+ "Powered by {site}": "{site} द्वारा संचालित",
  "Pre-loved fashion": "सेकंड-हैंड फ़ैशन",
  "Pre-orders": "प्री-ऑर्डर",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "प्री-ऑर्डर खुले हैं: {business} से {thing}। {benefit}। {price}। [DAY] तक ऑर्डर करें और आपका ऑर्डर [DAY] को तैयार। [AMOUNT] का एडवांस आपका ऑर्डर पक्का करता है। ऑर्डर के लिए हमें WhatsApp पर मैसेज करें।",

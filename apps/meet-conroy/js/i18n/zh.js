@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "帖子和视频",
  "Posts published": "已发布的帖子",
  "Posts, ads, Auto Post": "帖子、广告、自动发布",
+ "Powered by {site}": "由 {site} 提供支持",
  "Pre-loved fashion": "二手时装",
  "Pre-orders": "预订",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "开放预订：{business} 的{thing}。{benefit}。{price}。[DAY] 前下单，[DAY] 就能取货。付 [AMOUNT] 定金即可锁定订单。在 WhatsApp 上给我们发消息下单。",

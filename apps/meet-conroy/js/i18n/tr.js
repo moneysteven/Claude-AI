@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Paylaşım ve videolar",
  "Posts published": "Yayınlanan paylaşımlar",
  "Posts, ads, Auto Post": "Paylaşımlar, reklamlar, Otomatik Paylaşım",
+ "Powered by {site}": "Altyapı: {site}",
  "Pre-loved fashion": "İkinci el moda",
  "Pre-orders": "Ön siparişler",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Ön siparişler açıldı: {business}’ten {thing}. {benefit}. {price}. [DAY] gününe kadar sipariş ver, seninki [DAY] günü hazır. [AMOUNT] kapora siparişini ayırır. Sipariş için bize WhatsApp’tan yaz.",

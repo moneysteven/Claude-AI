@@ -397,6 +397,12 @@ body.day .v-welcome .wl-pw{background:var(--char-2)}
 .v-welcome .wl-pin__email .pin__msg:empty{display:none}
 .v-welcome .wl-pin__email .pin__msg{min-height:0;text-align:start;max-width:none}
 
+/* ---------------------------------------------------------------- "Powered by" (js/powered.js, the owner, 26 December 2026)
+   the end of every panel: just above Back / Continue while they are pinned (the line scrolls up from under them and rests
+   above them at the end), after them where they sit in the flow; js/views/welcome.js moves the slot */
+.v-welcome .wl__powered .powered{margin-top:28px;padding-bottom:4px}
+.v-welcome .wl__foot+.wl__powered .powered{margin-top:clamp(28px,4vh,44px);padding-bottom:calc(20px + var(--safe-b))}
+
 /* ---------------------------------------------------------------- the main action, in thumb reach */
 .v-welcome .wl__foot{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;margin:0 calc(var(--pad) * -1);padding:18px var(--pad) calc(16px + var(--safe-b));
   background:linear-gradient(to bottom,transparent,var(--ink) 34%)}

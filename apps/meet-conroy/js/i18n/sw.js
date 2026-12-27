@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Machapisho na video",
  "Posts published": "Machapisho yaliyochapishwa",
  "Posts, ads, Auto Post": "Machapisho, matangazo, Chapisha Kiotomatiki",
+ "Powered by {site}": "Inaendeshwa na {site}",
  "Pre-loved fashion": "Mitumba ya mitindo",
  "Pre-orders": "Oda za mapema",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Oda za mapema ziko wazi: {thing} kutoka {business}. {benefit}. {price}. Agiza kabla ya [DAY] na yako itakuwa tayari [DAY]. Malipo ya awali ya [AMOUNT] yanashikilia oda yako. Tutumie ujumbe WhatsApp kuagiza.",

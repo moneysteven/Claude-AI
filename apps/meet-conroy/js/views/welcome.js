@@ -875,6 +875,9 @@ export function mount(root, ctx) {
           </section>
         </div>
 
+        <!-- the "Powered by" line (js/powered.js fills it): above Back / Continue while they are pinned to the
+             bottom of the screen, after them where they sit in the flow (placePoweredSlot below) -->
+        <div class="wl__powered" data-powered-slot></div>
         <div class="wl__foot">
           <button class="btn btn--ghost btn--lg wl__back" type="button" hidden>${icon('chevron-left', { cls: 'arrow' })}<span>Back</span></button>
           <button class="btn btn--gold btn--lg wl__next" type="button"><span>${NEXT.hello}</span>${icon('arrow-right', { cls: 'arrow' })}</button>
@@ -947,7 +950,19 @@ export function mount(root, ctx) {
     if (skip) skip.hidden = !extraMode && ['read', 'plan', 'here', 'heard', 'pin', 'enterprise', 'password'].includes(cur);
     // in its place on "How did you hear about us?": the quiet Skip that goes on without an answer
     if (heardSkip) heardSkip.hidden = cur !== 'heard';
+    placePoweredSlot();
   }
+  /* "Powered by" (js/powered.js, the owner, 26 December 2026): the end of the screen. While Back / Continue are pinned to the
+     bottom (phones; "How did you hear about us?" everywhere) the line sits just above them, so it is never under them; where
+     they sit in the flow (tablets, computers, the PIN pad's lone Back) it comes after them. */
+  function placePoweredSlot() {
+    const slot = root.querySelector('[data-powered-slot]'), foot = root.querySelector('.wl__foot');
+    if (!slot || !foot) return;
+    const pinned = getComputedStyle(foot).position === 'sticky';
+    if (pinned && slot.nextElementSibling !== foot) foot.before(slot);
+    else if (!pinned && foot.nextElementSibling !== slot) foot.after(slot);
+  }
+  for (const q of ['(min-width: 640px)', '(min-width: 1024px)']) matchMedia(q).addEventListener('change', placePoweredSlot, { signal: ctx.signal });
 
   /* ---------------------------------------------------------------- errors on any field (by id) */
   function err(id, msg) {

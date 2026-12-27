@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "Posts en video’s",
  "Posts published": "Geplaatste posts",
  "Posts, ads, Auto Post": "Posts, advertenties, Auto-post",
+ "Powered by {site}": "Mogelijk gemaakt door {site}",
  "Pre-loved fashion": "Tweedehands mode",
  "Pre-orders": "Voorbestellingen",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "Voorbestellen kan nu: {thing} van {business}. {benefit}. {price}. Bestel vóór [DAY] en die van jou is klaar op [DAY]. Een aanbetaling van [AMOUNT] houdt je bestelling vast. Stuur ons een WhatsApp om te bestellen.",

@@ -3606,6 +3606,7 @@ export default {
  "Posts and videos": "投稿と動画",
  "Posts published": "公開した投稿",
  "Posts, ads, Auto Post": "投稿、広告、自動投稿",
+ "Powered by {site}": "提供：{site}",
  "Pre-loved fashion": "古着ファッション",
  "Pre-orders": "予約注文",
  "Pre-orders are open: {thing} from {business}. {benefit}. {price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.": "予約注文を受付中：{business}の{thing}。{benefit}。{price}。[DAY]までにご注文いただければ、[DAY]にご用意できます。[AMOUNT]の手付金でご注文を確保します。ご注文はWhatsAppでメッセージをください。",

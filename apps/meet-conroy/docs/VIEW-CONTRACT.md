@@ -128,6 +128,13 @@ Long work → the Thinking Brain (§17, `js/thinking.js`) with plain words, over
 - Full-height screens (chat): `min-height: calc(100svh - var(--topbar-h) - var(--safe-t))`; set `meta.tabbar:false`
   if your composer needs the bottom edge (the tab bar then slides away and `--tabbar-space` shrinks).
 - Safe areas: `--safe-t/-b/-l/-r` tokens exist; the shell already handles the top bar and tab bar.
+- **"Powered by StevenScaleSolutions.com" (27 December 2026, the owner; `js/powered.js`, docs/CHANGES-2026-12-27.md).**
+  The router puts one `<div class="powered" data-powered>` at the very end of your `root` after `mount()` and keeps it
+  last if you re-render (`root.innerHTML = …` is fine). Do not add your own, do not style it, do not put anything under
+  it. If the end of your screen is not the end of `root` (a composer or a pinned bar after your content), put
+  `<div data-powered-slot></div>` where the line belongs and it goes there instead (Conroy: above the composer;
+  Welcome: above Back / Continue while they are pinned, after them otherwise). Every lock gets one from `js/lock.js`.
+  Never on documents, PDFs, e-books, emails or shared cards. Checks: `node tools/qa.js --r2=footer`.
 
 ---
 
