@@ -1,16 +1,40 @@
 {
-  "_how_to_edit": "Each weekly night is one {...} block. It becomes one ticket on the site and one name in the moving strip under the top of the page. To switch a night off, change \"active\": true to \"active\": false. 'stub' is the short word printed big on the ticket (THU, FRI, SAT and so on). 'tone' picks the ticket colour: navy, cream, crimson, rose or olive. 'confirm' is a note for the owner that shows on the ticket until it is removed. 'scratch' is optional: the deals listed inside it sit under a scratch-off panel. Each deal has a name and a price in Jamaican dollars as a plain number (2000 shows as J$2,000). 'marqueeExtras' adds more names to the moving strip. Write [Owner to fill in: ...] for anything you do not know yet. Save the file and the website updates.",
-  "marqueeExtras": ["Cups Up"],
+  "_how_to_edit": "Each weekly night is one {...} block. It becomes one ticket on the site and one name in the moving strip under the top of the page. To switch a night off, change \"active\": true to \"active\": false. 'stub' is the short word printed big on the ticket (TUE, WED, THU and so on). 'tone' picks the ticket colour: navy, cream, crimson, rose or olive. 'confirm' is a note for the owner that shows on the ticket until it is removed. 'scratch' is optional: the deals listed inside it sit under a scratch-off panel. Prices are not shown on the website: each ticket has a 'Request a quote' link instead, and 'quote' is what the enquiry form is set to when it is pressed (one of the choices on the form; leave it out for 'A weekly night'). 'marqueeExtras' adds more names to the moving strip. Write [Owner to fill in: ...] for anything you do not know yet. Save the file and the website updates.",
+  "marqueeExtras": [
+    "Cups Up",
+    "Back To School Treat",
+    "Customer Appreciation Day"
+  ],
   "specials": [
     {
-      "id": "whiskey-wings-thursdays",
+      "id": "whiskey-wings-tuesdays",
       "active": true,
-      "title": "Whiskey & Wings Thursdays",
+      "title": "Whiskey & Wings Tuesdays",
+      "stub": "TUE",
+      "subtitle": "",
+      "when": "Every Tuesday · [Owner to fill in: time]",
+      "text": "Whiskey and wings, every Tuesday.",
+      "tone": "navy"
+    },
+    {
+      "id": "karaoke-wednesdays",
+      "active": true,
+      "title": "Karaoke Wednesdays",
+      "stub": "WED",
+      "subtitle": "",
+      "when": "Every Wednesday · [Owner to fill in: time]",
+      "text": "Karaoke, every Wednesday.",
+      "tone": "crimson"
+    },
+    {
+      "id": "ladies-night-thursdays",
+      "active": true,
+      "title": "Ladies Night Thursdays",
       "stub": "THU",
       "subtitle": "",
       "when": "Every Thursday · [Owner to fill in: time]",
-      "text": "Whiskey and wings, every Thursday.",
-      "tone": "navy"
+      "text": "Ladies night, every Thursday.",
+      "tone": "rose"
     },
     {
       "id": "flasking-fridays",
@@ -28,39 +52,29 @@
           {
             "name": "Buckets of 6",
             "items": [
-              { "name": "Red Stripe", "price": 2000 },
-              { "name": "Small Heineken", "price": 2000 },
-              { "name": "Tall Heineken", "price": 2500 },
-              { "name": "Dragon", "price": 2500 },
-              { "name": "Guinness", "price": 2500 },
-              { "name": "Flavoured beer", "price": 2000 }
+              { "name": "Red Stripe" },
+              { "name": "Small Heineken" },
+              { "name": "Tall Heineken" },
+              { "name": "Dragon" },
+              { "name": "Guinness" },
+              { "name": "Flavoured beer" }
             ]
           },
           {
             "name": "Flasks",
             "items": [
-              { "name": "Worthy Park, with any chaser", "price": 1500 },
-              { "name": "KNG 62", "price": 2000 },
-              { "name": "VX", "price": 2500 },
-              { "name": "Campari & Rum Cream", "price": 1800 },
-              { "name": "White rum", "price": 2000 },
-              { "name": "JB", "price": 2000 },
-              { "name": "Smirnoff", "price": 2000 }
+              { "name": "Worthy Park, with any chaser" },
+              { "name": "KNG 62" },
+              { "name": "VX" },
+              { "name": "Campari & Rum Cream" },
+              { "name": "White rum" },
+              { "name": "JB" },
+              { "name": "Smirnoff" }
             ]
           }
-        ],
-        "note": "[Owner to confirm current prices]"
-      }
-    },
-    {
-      "id": "karaoke-saturdays",
-      "active": true,
-      "title": "Karaoke Saturdays",
-      "stub": "SAT",
-      "subtitle": "",
-      "when": "Every Saturday · [Owner to fill in: time]",
-      "text": "Karaoke, every Saturday.",
-      "tone": "crimson"
+        ]
+      },
+      "quote": "Buckets, flasks or beer"
     },
     {
       "id": "after-work-jam",
@@ -70,8 +84,19 @@
       "subtitle": "Heineken Happy Hour · 6–9 p.m.",
       "when": "Fridays · from 9 p.m. till late",
       "text": "Heineken Happy Hour from 6 to 9 p.m., then the After Work Jam from 9 p.m. till late with DJ Lenoy “Young Lawd”.",
-      "tone": "rose",
+      "tone": "olive",
       "confirm": "[Owner to confirm this runs at the new location]"
+    },
+    {
+      "id": "beer-specials",
+      "active": true,
+      "title": "Beer Specials",
+      "stub": "BEER",
+      "subtitle": "",
+      "when": "[Owner to fill in: which days]",
+      "text": "Specials on beer, from the coolers.",
+      "tone": "navy",
+      "quote": "Buckets, flasks or beer"
     },
     {
       "id": "games-night",
@@ -80,8 +105,8 @@
       "stub": "PLAY",
       "subtitle": "",
       "when": "[Owner to fill in: day and time]",
-      "text": "Games night, with beer specials.",
-      "tone": "olive"
+      "text": "Ludo, Jenga, domino, checkers and other card games.",
+      "tone": "crimson"
     }
   ]
 }

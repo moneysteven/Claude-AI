@@ -1,10 +1,8 @@
 {
-  "_how_to_edit": "Each tab on the menu is one entry in 'sections'. Add a dish by copying one {...} block inside 'items'. 'price' is a plain number in Jamaican dollars (1200 shows as J$1,200); leave it as null until you know it. 'dineIn' and 'toGo' control the Dine-in and To go stamps on a dish: true shows the stamp, false or null hides it. 'description' and 'note' are optional: use \"\" to leave them out. 'favourites' is the label of house favourites shown beside the menu: each entry is a name, with an optional short 'note'. Save the file and the website updates.",
-  "currency": "J$",
+  "_how_to_edit": "Each tab on the menu is one entry in 'sections'. Add a dish or a drink by copying one {...} block inside 'items'. Prices are not shown on the website: every tab has a 'Request a quote' button instead, which opens the enquiry form with that tab chosen. 'quote' is what the form is set to when that button is pressed. 'columns': 2 sets a long list of names in two columns. 'dineIn' and 'toGo' control the Dine-in and To go stamps on a dish: true shows the stamp, false or null hides it. 'description' and 'note' are optional: use \"\" to leave them out. 'favourites' is the label of house favourites shown beside the menu: each entry is a name, with an optional short 'note'. Save the file and the website updates.",
   "favourites": {
     "kicker": "From the kitchen",
     "title": "Jamaican favourites",
-    "note": "[Owner to fill in: J$ prices for the favourites]",
     "items": [
       { "name": "Fried chicken" },
       { "name": "BBQ & fried wings" },
@@ -23,36 +21,58 @@
   },
   "sections": [
     {
-      "id": "breakfast",
-      "label": "Breakfast",
-      "note": "[Owner to fill in: full breakfast menu and J$ prices]",
-      "items": [
-        { "name": "[Owner to fill in: breakfast dish]", "description": "[Owner to fill in: what comes with it]", "price": null, "dineIn": true, "toGo": true },
-        { "name": "[Owner to fill in: breakfast dish]", "description": "", "price": null, "dineIn": true, "toGo": true },
-        { "name": "[Owner to fill in: breakfast dish]", "description": "", "price": null, "dineIn": true, "toGo": true }
-      ]
-    },
-    {
       "id": "lunch",
       "label": "Lunch",
-      "note": "[Owner to fill in: full lunch menu and J$ prices]",
+      "note": "[Owner to fill in: full lunch menu]",
       "items": [
-        { "name": "[Owner to fill in: lunch dish]", "description": "[Owner to fill in: what comes with it]", "price": null, "dineIn": true, "toGo": true },
-        { "name": "[Owner to fill in: lunch dish]", "description": "", "price": null, "dineIn": true, "toGo": true },
-        { "name": "[Owner to fill in: lunch dish]", "description": "", "price": null, "dineIn": true, "toGo": true }
-      ]
+        { "name": "[Owner to fill in: lunch dish]", "description": "[Owner to fill in: what comes with it]", "dineIn": true, "toGo": true },
+        { "name": "[Owner to fill in: lunch dish]", "description": "", "dineIn": true, "toGo": true },
+        { "name": "[Owner to fill in: lunch dish]", "description": "", "dineIn": true, "toGo": true }
+      ],
+      "quote": "Food"
     },
     {
       "id": "drinks",
       "label": "Drinks",
-      "note": "A full bar. These are on the shelf. [Owner to fill in: full drinks list and J$ prices]",
+      "quote": "Drinks",
+      "columns": 2,
+      "note": "A full bar. These are on the shelf. [Owner to fill in: anything else on the drinks list]",
       "items": [
-        { "name": "Appleton Estate", "description": "", "price": null, "dineIn": null, "toGo": null },
-        { "name": "Wray & Nephew", "description": "", "price": null, "dineIn": null, "toGo": null },
-        { "name": "Hennessy", "description": "", "price": null, "dineIn": null, "toGo": null },
-        { "name": "Johnnie Walker", "description": "", "price": null, "dineIn": null, "toGo": null },
-        { "name": "Campari", "description": "", "price": null, "dineIn": null, "toGo": null },
-        { "name": "Baileys", "description": "", "price": null, "dineIn": null, "toGo": null }
+        { "name": "Appleton Estate", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Wray & Nephew", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Worthy Park", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Kingston 62", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Hennessy", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Rémy Martin", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Courvoisier", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Johnnie Walker", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Jameson", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Jack Daniel's", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Crown Royal", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Grey Goose", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Absolut", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Tanqueray", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Bombay Sapphire", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Jose Cuervo", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Campari", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Baileys", "description": "", "dineIn": null, "toGo": null }
+      ]
+    },
+    {
+      "id": "beer",
+      "label": "Beer",
+      "quote": "Buckets, flasks or beer",
+      "columns": 2,
+      "note": "Ice cold, from the coolers. [Owner to fill in: anything else in the coolers]",
+      "items": [
+        { "name": "Red Stripe", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Heineken", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Guinness", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Dragon", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Legend", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Corona", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Modelo", "description": "", "dineIn": null, "toGo": null },
+        { "name": "Stella Artois", "description": "", "dineIn": null, "toGo": null }
       ]
     }
   ]

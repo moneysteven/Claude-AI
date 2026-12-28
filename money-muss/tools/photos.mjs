@@ -12,6 +12,11 @@ export const PHOTOS = [
   'bar-clean',
   'drinks-red-stripe',
   'drinks-guinness-bucket',
+  'bar-shelf',
+  'beer-cooler',
+  'conference-door',
+  'conference-wall',
+  'conference-tables',
 ];
 
 // Extra treatments cut from the same real file. "duo" is the crimson two-tone used

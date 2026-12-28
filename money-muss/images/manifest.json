@@ -120,5 +120,100 @@
   },
   "drinks-guinness-bucket": {
     "present": false
+  },
+  "bar-shelf": {
+    "present": true,
+    "source": "images/bar-shelf.jpg",
+    "width": 2576,
+    "height": 1932,
+    "widths": [
+      480,
+      768,
+      1080,
+      1440,
+      1920
+    ],
+    "colour": "#B8A898",
+    "formats": [
+      "avif",
+      "webp",
+      "jpg"
+    ]
+  },
+  "beer-cooler": {
+    "present": true,
+    "source": "images/beer-cooler.jpg",
+    "width": 1932,
+    "height": 2576,
+    "widths": [
+      480,
+      768,
+      1080,
+      1440,
+      1920
+    ],
+    "colour": "#F84848",
+    "formats": [
+      "avif",
+      "webp",
+      "jpg"
+    ]
+  },
+  "conference-door": {
+    "present": true,
+    "source": "images/conference-door.jpg",
+    "width": 1932,
+    "height": 2576,
+    "widths": [
+      480,
+      768,
+      1080,
+      1440,
+      1920
+    ],
+    "colour": "#B8B8A8",
+    "formats": [
+      "avif",
+      "webp",
+      "jpg"
+    ]
+  },
+  "conference-wall": {
+    "present": true,
+    "source": "images/conference-wall.jpg",
+    "width": 1932,
+    "height": 2576,
+    "widths": [
+      480,
+      768,
+      1080,
+      1440,
+      1920
+    ],
+    "colour": "#E8C8A8",
+    "formats": [
+      "avif",
+      "webp",
+      "jpg"
+    ]
+  },
+  "conference-tables": {
+    "present": true,
+    "source": "images/conference-tables.jpg",
+    "width": 1932,
+    "height": 2576,
+    "widths": [
+      480,
+      768,
+      1080,
+      1440,
+      1920
+    ],
+    "colour": "#B8A898",
+    "formats": [
+      "avif",
+      "webp",
+      "jpg"
+    ]
   }
 }

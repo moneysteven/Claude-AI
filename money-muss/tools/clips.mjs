@@ -7,6 +7,8 @@
 // source      the original's file name in video/source, when it is not the clip's own name
 // fps         frames a second of the web copy (30 unless given)
 // from / to   the part of the original that is used, in seconds (to: null = the end)
+// turn        for a clip filmed sideways that the phone did not mark as turned: 90 turns it a quarter clockwise,
+//             -90 a quarter anticlockwise, 180 upside down
 // speed       1 = real time, 0.5 = half speed (the phone films at 60 frames a second, so this stays smooth)
 // loop        "forward" plays and starts again; "boomerang" plays forward then backward, so the loop has no seam
 // look        "warm" = the same warm grade as the photos; "duo" = the crimson two-tone used behind the bar type;
@@ -49,6 +51,29 @@ export const CLIPS = [
     what: 'the Money Muss sign on the front wall (in the Visit section)',
     from: 0, to: 1.2, speed: 0.5, loop: 'boomerang', look: 'warm',
     shapes: [{ key: 'square', aspect: [1, 1], width: 600, focus: 0.46 }],
+  },
+  {
+    // The conference room, walked round from its door. It was filmed sideways, so it is turned upright here; the
+    // first moments (the door going by) are left out, so its first frame, the picture shown before it plays, is the room.
+    name: 'conference-walk',
+    what: 'a walk round the conference room: the tables, the chairs and the air conditioning (in the conference room section)',
+    fps: 24, from: 3.2, to: 15.5, speed: 1, loop: 'forward', look: 'warm', turn: 90,
+    shapes: [{ key: 'tall', aspect: [9, 16], width: 540, focus: 0.5 }],
+  },
+  {
+    // Out on the patio: the red umbrellas, then the gazebo. It ends before the phone turns down to the steps.
+    name: 'patio-walk',
+    what: 'the patio under the red umbrellas, then the gazebo (in the inside-or-out section)',
+    fps: 24, from: 0, to: 13, speed: 1, loop: 'forward', look: 'warm',
+    shapes: [{ key: 'tall', aspect: [9, 16], width: 540, focus: 0.5 }],
+  },
+  {
+    // From the patio along the covered walkway to the row of gaming machines. It ends before the picture washes
+    // out in the sun.
+    name: 'games-walk',
+    what: 'from the patio along the covered walkway to the gaming machines (in the inside-or-out section)',
+    fps: 24, from: 0, to: 9.3, speed: 1, loop: 'forward', look: 'warm',
+    shapes: [{ key: 'tall', aspect: [9, 16], width: 540, focus: 0.5 }],
   },
 ];
 

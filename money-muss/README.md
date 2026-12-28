@@ -10,10 +10,21 @@ The look comes from the owner's logo: the charcoal inside its ring, the champagn
 of its script, the plum of the script's shadow and its rose martini glass. The page sits
 on night, plum and navy grounds lit with a low rose and gold glow, with one champagne
 band (the yearly events) and the red of the walls in the strip, the bar section and the
-gallery. Gloock headlines, Bricolage Grotesque poster lettering, DM Mono for prices,
+gallery. Gloock headlines, Bricolage Grotesque poster lettering, DM Mono for small print,
 dates and times, and the logo's own kind of script (Great Vibes) in gold for the patois
-lines: "Wah gwaan.", "Yuh cyaan miss it.", "Mek wi link.", "Likkle more." The weekly
+lines: "Wah gwaan.", "Yuh choose.", "Yuh cyaan miss it.", "Mek wi link.", "Likkle more." The weekly
 nights are lottery tickets, and gold rules with the rose martini divide the sections.
+
+The owner's house rules, which the page and `npm run check` keep to:
+
+- **No breakfast.** Money Muss does not serve it, so it is not mentioned anywhere.
+- **No prices.** Nothing on the site shows a price. Every menu tab, every weekly night
+  and the conference room has a **Request a quote** button instead. It takes the
+  visitor to the enquiry form with "What is it for" already chosen and the message
+  started ("I would like a quote for Beer."). Without scripts it is a plain link to the form.
+- It is the **Restaurant** & Lounge: the section under the hero is "Restaurant, lounge & games".
+- It is **air-conditioned inside, with seating outside**, and has a **conference room**
+  for meetings and functions (with its own section, photos and video).
 
 ## Look at it on your own computer
 
@@ -65,7 +76,7 @@ Run this at any time for the current list, with file names and line numbers:
 npm run check
 ```
 
-It **fails** until all nine photos are in `images/`, and it lists every placeholder.
+It **fails** until all fourteen photos are in `images/`, and it lists every placeholder.
 
 | What | Where to put it |
 |---|---|
@@ -73,12 +84,11 @@ It **fails** until all nine photos are in `images/`, and it lists every placehol
 | Exact street address in Dunbars River | `index.html`, search for `exact street address` |
 | Closing time and days open | `index.html`, search for `closing time` |
 | Confirm the two phone numbers are current | `index.html`, search for `current numbers` |
-| Full menu and J$ prices, and prices for the favourites | `data/menu.json` |
+| Full lunch menu, and anything else on the drinks list or in the coolers (names only: there are no prices on the site) | `data/menu.json` |
 | Confirm the Friday line-up runs at the new location (Flasking Fridays; Heineken Happy Hour, then After Work Jam) | `data/specials.json`, the `confirm` lines |
-| Confirm the Flasking Fridays bucket and flask prices (taken from the flyer) | `data/specials.json`, the `note` line |
-| Times for Whiskey & Wings Thursdays and Karaoke Saturdays; day and time for Games Night | `data/specials.json` |
+| Times for Whiskey & Wings Tuesdays, Karaoke Wednesdays and Ladies Night Thursdays; the days for Beer Specials; day and time for Games Night | `data/specials.json` |
+| How many persons the conference room holds | `index.html`, search for `the room holds` |
 | WhatsApp number and email for enquiries, and the form key | `data/site.json` |
-| Next Cups Up date, next Back To School Treat date | `index.html`, search for `Next date` |
 | Founding story and the owner's name, if she wants it shown | `index.html`, search for `founding story` |
 | Website address, once there is a domain | `tools/build.mjs`, `{{SITE_URL}}` near the top |
 | The exact map pin (the map and directions search "Dunbars River, Westmoreland, Jamaica" until then) | `index.html`, search for `google.com/maps` |
@@ -86,13 +96,13 @@ It **fails** until all nine photos are in `images/`, and it lists every placehol
 Everything not yet known shows on the page as `[Owner to fill in: …]` or
 `[Owner to confirm …]` in a dashed box, so nothing is guessed and nothing can be missed.
 
-Opening hours are shown as "Breakfast from 6:30 a.m. · Lunch from 11:00 a.m.". Once the
+Opening hours are shown as "Lunch from 11:00 a.m.". Once the
 closing time and days are known, also add an `openingHoursSpecification` to the
 structured data near the top of `index.html`; it is left out until then on purpose.
 
 ## Photos
 
-The site uses these nine files and no others. No stock, no AI-made pictures, and no
+The site uses these fourteen files and no others. No stock, no AI-made pictures, and no
 photo with a person in it.
 
 Six of them are stills taken from the owner's walk-through, after every person was
@@ -100,6 +110,12 @@ taken out of it (see "The opening video" below): the front, the patio, the bar
 shelves, the gaming machines, the staircase and the lounge. Each was checked by eye,
 reflections included. Real photos can replace any of them at any time: save the new
 file under the same name and run the build. The two drinks photos are still to come.
+
+Five are the owner's own phone photos, turned upright and with their camera details
+taken out: the back bar, the beer coolers and three of the conference room. In the
+back-bar photo, two staff members can be seen through a gap in the shelves; their
+faces are softened so nobody can be recognised (the original is untouched in the
+owner's camera roll).
 
 | File | Where it shows |
 |---|---|
@@ -112,6 +128,11 @@ file under the same name and run the build. The two drinks photos are still to c
 | `images/bar-clean.jpg` | The gallery |
 | `images/drinks-red-stripe.jpg` | About print, the bar headline, the gallery |
 | `images/drinks-guinness-bucket.jpg` | The print beside the menu, the gallery |
+| `images/bar-shelf.jpg` | The gallery ("The back bar") |
+| `images/beer-cooler.jpg` | The gallery ("The coolers") |
+| `images/conference-wall.jpg` | The conference room ("Air-conditioned.") |
+| `images/conference-tables.jpg` | The conference room ("Tables and chairs.") |
+| `images/conference-door.jpg` | The conference room ("From the door."), cropped to its lower part |
 
 To add or replace a photo:
 
@@ -122,7 +143,7 @@ To add or replace a photo:
 npm run build
 ```
 
-The build makes AVIF, WebP and JPEG copies of all nine at five widths into
+The build makes AVIF, WebP and JPEG copies of all of them at up to five widths into
 `images/opt/`, gives every photo the same warm grade (lifted blacks, a little
 red-orange warmth, a light vignette), makes the crimson two-tone of `bar-clean`, and
 puts each photo into every place that uses it. Every photo loads only as it comes
@@ -149,15 +170,18 @@ blur every person out first.
 
 ## Videos
 
-Three clips filmed at Money Muss play on the page. They are the owner's own footage.
-None has sound.
+Seven clips filmed at Money Muss play on the page. They are the owner's own footage.
+None has sound (the sound on the originals is left out).
 
 | Clip | Original | Where it plays |
 |---|---|---|
 | `intro-walk` | `video/source/intro-walk-smooth.mp4` (37.5 s: the whole walk-through with nobody in it; the walk up to the front door is one smooth glide) | The opening video, at the top of the page (see below) |
 | `intro-fill` | the same file, blurred and darkened | Fills the sides of a wide screen behind the opening video. Phones never fetch it |
-| `bar-pan` | `video/source/bar-pan.mov` (first 2.3 s, played forward and back) | Behind "Bar, lounge & games", in the crimson two-tone, wide on a computer and tall on a phone |
+| `bar-pan` | `video/source/bar-pan.mov` (first 2.3 s, played forward and back) | Behind "Restaurant, lounge & games", in the crimson two-tone, wide on a computer and tall on a phone |
 | `sign-out-front` | `video/source/sign-out-front.mov` (first 1.2 s, half speed, forward and back) | The square print beside the map ("Look for the sign.") |
+| `patio-walk` | `video/source/patio-walk.mp4` (IMG_1719, first 13 s) | "Inside or out": the patio under the red umbrellas, then the gazebo |
+| `games-walk` | `video/source/games-walk.mp4` (IMG_1720, first 9.3 s, before the picture washes out in the sun) | "Inside or out": along the walkway to the gaming machines |
+| `conference-walk` | `video/source/conference-walk.mp4` (IMG_1716, 3.2 s to 15.5 s; it was filmed sideways, so it is turned upright: `turn: 90` in `tools/clips.mjs`) | The conference room section |
 
 How they behave:
 
@@ -249,15 +273,20 @@ lounge is the first thing a visitor sees.
 
 No code needed. Edit the file, save, and the site shows the change.
 
-- `data/menu.json`: the Breakfast, Lunch and Drinks tabs. Each dish has a name, an
-  optional description, a price in J$ as a plain number, and `dineIn` / `toGo`
-  stamps. `favourites` is the "Jamaican favourites" label: names only.
+- `data/menu.json`: the Lunch, Drinks and Beer tabs. Each dish has a name, an
+  optional description and `dineIn` / `toGo` stamps; there are no prices. `quote` is
+  what the tab's "Request a quote" button chooses on the form, and `"columns": 2` sets
+  a long list of names (the drinks, the beer) in two columns. The drinks and beer are
+  the bottles that can be seen in the owner's photos of the back bar and the coolers.
+  `favourites` is the "Jamaican favourites" label: names only.
 - `data/specials.json`: the weekly nights. Each one becomes a ticket, and its name
   joins the moving strip under the top of the page. Set `"active": false` to switch
-  one off; the heading ("Five reasons to pass through") counts whatever is on.
-  `scratch` puts a price list under the scratch-off panel (the Flasking Fridays
-  buckets and flasks). `confirm` and `note` are reminders for the owner that show on
-  the ticket until they are deleted. `marqueeExtras` adds names to the strip.
+  one off; the heading ("Seven reasons to pass through") counts whatever is on.
+  `scratch` puts a list of deals under the scratch-off panel (the Flasking Fridays
+  buckets and flasks, by name). `quote` is what the ticket's "Request a quote" link
+  chooses on the form ("A weekly night" when it is left out). `confirm` and `note` are
+  reminders for the owner that show on the ticket until they are deleted.
+  `marqueeExtras` adds names to the strip.
 - `data/site.json`: where booking enquiries go (see the next section), and the
   Christmas touches (see "Christmas" below).
 

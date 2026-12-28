@@ -894,19 +894,52 @@ function initLightbox() {
   }
 }
 
+/* ------------------------------------------------------------------ yearly dates */
+
+// The three yearly dates come round on fixed rules: the last Friday of April (Cups Up), the last Saturday of
+// August (the Back To School Treat) and the 24th of December (Customer Appreciation Day). The page carries the next
+// one as it was when it was built; this works it out again on the visitor's own calendar, so it never goes stale.
+// data-next: "last-<weekday 0-6, Sunday 0>-<month 01-12>" or "<month>-<day>".
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function dateIn(rule, year) {
+  const last = /^last-([0-6])-(\d{2})$/.exec(rule);
+  if (last) {
+    const d = new Date(year, Number(last[2]), 0);                   // the last day of that month
+    d.setDate(d.getDate() - ((d.getDay() - Number(last[1]) + 7) % 7));
+    return d;
+  }
+  const fixed = /^(\d{2})-(\d{2})$/.exec(rule);
+  return fixed ? new Date(year, Number(fixed[1]) - 1, Number(fixed[2])) : null;
+}
+function initDates() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const pad = (n) => String(n).padStart(2, '0');
+  for (const el of $$('[data-next]')) {
+    const time = $('time', el);
+    let next = dateIn(el.dataset.next, today.getFullYear());
+    if (!time || !next) continue;
+    if (next < today) next = dateIn(el.dataset.next, today.getFullYear() + 1);
+    const words = `${DAYS[next.getDay()]} ${next.getDate()} ${MONTHS[next.getMonth()]}`;
+    time.dateTime = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+    time.textContent = next.getTime() === today.getTime() ? `today, ${words}` : `${words} ${next.getFullYear()}`;
+  }
+}
+
 /* ------------------------------------------------------------------ enquiry form + WhatsApp */
 
 const digits = (v) => String(v || '').replace(/\D/g, '');
 
 function enquiryText(data) {
   return [
-    'Hello Money Muss, I would like to book a function.',
+    'Hello Money Muss, I would like to make an enquiry.',
     `Name: ${data.name}`,
     `Phone: ${data.phone}`,
     data.email ? `Email: ${data.email}` : '',
     `Date: ${data.date}`,
-    `Guests: ${data.guests}`,
-    `Type of event: ${data.type}`,
+    `How many persons: ${data.guests}`,
+    `What it is for: ${data.type}`,
     data.message ? `Message: ${data.message}` : '',
   ].filter(Boolean).join('\n');
 }
@@ -918,6 +951,22 @@ async function initEnquiry() {
   const status = $('#form-status');
   const send = $('.form__send', form);
 
+  // "Request a quote" (on each menu tab, the deals, each weekly night and the conference room) is a link to this
+  // form; initAnchors takes the page there. This chooses what it is for and starts the message, unless the visitor
+  // has already written one of their own.
+  let started = '';
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-quote]');
+    if (!link) return;
+    const select = form.elements.type;
+    const choice = [...select.options].find((o) => o.value === link.dataset.quote);
+    select.value = choice ? choice.value : 'Something else';
+    select.dispatchEvent(new Event('change'));
+    const message = form.elements.message;
+    const line = `I would like a quote for ${link.dataset.quoteFor || link.dataset.quote}.`;
+    if (!message.value.trim() || message.value === started) { message.value = line; started = line; }
+  });
+
   const site = (await siteData()) || {};          // if the file cannot be read, the form keeps its unconfigured state
   const number = digits(site.whatsappNumber);
   const email = String(site.enquiryEmail || '').trim();
@@ -926,7 +975,7 @@ async function initEnquiry() {
 
   // The WhatsApp buttons stay out of the page entirely until there is a number to send to.
   if (number) {
-    const href = `https://wa.me/${number}?text=${encodeURIComponent('Hello Money Muss, I would like to ask about booking an event.')}`;
+    const href = `https://wa.me/${number}?text=${encodeURIComponent('Hello Money Muss, I would like to make an enquiry.')}`;
     for (const link of [$('#wa-button'), $('#wa-bar')]) {
       if (!link) continue;
       link.href = href;
@@ -949,9 +998,9 @@ async function initEnquiry() {
     name: (v) => (v.trim().length >= 2 ? '' : 'Enter your name.'),
     phone: (v) => (digits(v).length >= 7 ? '' : 'Enter a phone number we can reach you on, with at least 7 digits.'),
     email: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Check the email address. It should look like name@example.com.'),
-    date: (v) => (!v ? 'Choose the date of your event.' : v < iso ? 'Choose a date from today onwards.' : ''),
-    guests: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 ? '' : 'Enter the number of guests, for example 20.'),
-    type: (v) => (v ? '' : 'Choose the type of event.'),
+    date: (v) => (!v ? 'Choose the date.' : v < iso ? 'Choose a date from today onwards.' : ''),
+    guests: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 ? '' : 'Enter how many persons, for example 20.'),
+    type: (v) => (v ? '' : 'Choose what it is for.'),
   };
 
   const showError = (name, message) => {
@@ -1004,7 +1053,7 @@ async function initEnquiry() {
 
     const data = Object.fromEntries(['name', 'phone', 'email', 'date', 'guests', 'type', 'message'].map((k) => [k, form.elements[k].value.trim()]));
     const text = enquiryText(data);
-    const subject = `Function enquiry: ${data.type}, ${data.date}`;
+    const subject = `Enquiry: ${data.type}, ${data.date}, ${data.guests} persons`;
     const mailto = email ? `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` : '';
 
     // 1. A Web3Forms key (or another form service's address) in data/site.json: the enquiry is sent from here.
@@ -1351,6 +1400,7 @@ function start() {
   initScratch();
   initData();
   initSeason();
+  initDates();
   initNav();
   initLightbox();
   initEnquiry();

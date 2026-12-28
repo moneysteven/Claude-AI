@@ -162,10 +162,6 @@ let total = 0;
 for (const file of ['data/menu.json', 'data/specials.json', 'data/site.json']) {
   const text = await read(file);
   const found = [...text.matchAll(TODO)].filter((m) => !text.slice(text.lastIndexOf('\n', m.index), m.index).includes('_how_to_edit'));
-  if (file === 'data/menu.json') {
-    const prices = (text.match(/"price":\s*null/g) || []).length;
-    if (prices) { console.log(`  ${file}  ${prices} prices are still empty ("price": null)`); total += 1; }
-  }
   if (file === 'data/site.json') {
     const site = JSON.parse(text);
     for (const key of ['web3formsKey', 'enquiryEmail', 'whatsappNumber']) if (!site[key]) { console.log(`  ${file}  "${key}" is empty`); total += 1; }
@@ -271,10 +267,22 @@ console.log('\n5. LOCATION AND MOTION GUARD\n');
   const oldHours = everywhere.filter((f) => /opens 10/i.test(texts[f]));
   if (oldHours.length) fail(`the old opening time is still in: ${oldHours.join(', ')}`); else pass('no "Opens 10:00 a.m." anywhere');
   const html = texts['index.html'];
-  for (const phrase of ['Dunbars River, Westmoreland', 'formerly Guangos, beside Yaadman', 'Breakfast from 6:30 a.m.', 'Lunch from 11:00 a.m.', '[Owner to fill in: exact street address]', '[Owner to fill in: closing time and days open]', '[Owner to confirm current numbers]']) {
+  for (const phrase of ['Dunbars River, Westmoreland', 'formerly Guangos, beside Yaadman', 'Lunch from 11:00 a.m.', '[Owner to fill in: exact street address]', '[Owner to fill in: closing time and days open]', '[Owner to confirm current numbers]', 'Air-conditioned', 'Seating outside', 'Restaurant, lounge and games', 'How many persons', 'Conference room or meeting', '[Owner to fill in: how many persons the room holds]']) {
     if (!html.includes(phrase)) fail(`index.html no longer says "${phrase}"`);
   }
-  pass('the new address, hours and their owner notes are on the page');
+  pass('the address, hours, seating, conference room and their owner notes are on the page');
+  // The owner's rules: no breakfast (it is not served), and no prices anywhere (each offer has "Request a quote").
+  const served = ['index.html', 'README.md', 'data/menu.json', 'data/specials.json', ...SCRIPTS].filter((f) => texts[f]);
+  const breakfast = served.filter((f) => /breakfast/i.test(texts[f].replace(/no breakfast/gi, '')));
+  if (breakfast.length) fail(`breakfast is still mentioned in: ${breakfast.join(', ')}`); else pass('no breakfast anywhere on the site');
+  const priced = ['index.html', 'data/menu.json', 'data/specials.json'].filter((f) => /J\$\s?\d|"price"\s*:|"currency"\s*:/.test(texts[f]));
+  if (priced.length) fail(`prices are still in: ${priced.join(', ')}`); else pass('no prices on the site');
+  const quotes = (html.match(/data-quote="/g) || []).length;
+  const options = new Set([...(html.match(/<select id="f-type"[\s\S]*?<\/select>/) || [''])[0].matchAll(/<option>([^<]+)<\/option>/g)].map((m) => m[1].replace(/&amp;/g, '&')));
+  const unknown = [...new Set([...html.matchAll(/data-quote="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&')))].filter((q) => !options.has(q));
+  if (quotes < 10) fail(`only ${quotes} "Request a quote" buttons: every menu tab, weekly night and the conference room should have one`);
+  else if (unknown.length) fail(`"Request a quote" choices that are not on the form: ${unknown.join(', ')}`);
+  else pass(`${quotes} "Request a quote" buttons, each one choosing an option the form has`);
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   if (ld.geo) fail('the structured data carries map coordinates, which have not been verified for the new place'); else pass('structured data: no unverified map coordinates');
   if (ld.openingHoursSpecification || ld.openingHours) fail('the structured data carries opening hours before the closing time is known'); else pass('structured data: no opening hours until the closing time is known');

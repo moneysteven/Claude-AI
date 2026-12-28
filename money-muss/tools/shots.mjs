@@ -189,7 +189,7 @@ async function filmAll(width) {
     await jump((await topOf('.tabs')) - Math.round(v.height * 0.22));
     await page.waitForTimeout(1300);
     const tab = (key) => () => (touch ? page.tap(`.tabs__tab[data-tab="${key}"]`) : page.click(`.tabs__tab[data-tab="${key}"]`));
-    await film(page, 'menu-tabs', width, 9, [{ at: 150, run: tab('lunch') }, { at: 1050, run: tab('drinks') }, { at: 1950, run: tab('breakfast') }]);
+    await film(page, 'menu-tabs', width, 9, [{ at: 150, run: tab('drinks') }, { at: 1050, run: tab('beer') }, { at: 1950, run: tab('lunch') }]);
     await page.close();
   }
   // 3. The weekly nights arriving: the headline rises, the tickets fade up in turn, the serials roll.

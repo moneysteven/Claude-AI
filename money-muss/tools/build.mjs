@@ -400,6 +400,33 @@ function preloadHTML(html, manifest, clips = {}) {
   return '';
 }
 
+// The yearly dates (data-next on the events stubs) each come round on a rule: "last-5-04" is the last Friday of
+// April, "12-24" the 24th of December. The next one from the day of the build is written in here, for visitors
+// without scripts; the page works it out again on the visitor's own calendar (initDates in js/main.js).
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function dateIn(rule, year) {
+  const last = /^last-([0-6])-(\d{2})$/.exec(rule);
+  if (last) {
+    const d = new Date(Date.UTC(year, Number(last[2]), 0));
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - Number(last[1]) + 7) % 7));
+    return d;
+  }
+  const fixed = /^(\d{2})-(\d{2})$/.exec(rule);
+  return fixed ? new Date(Date.UTC(year, Number(fixed[1]) - 1, Number(fixed[2]))) : null;
+}
+function nextDates(html) {
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  return html.replace(/(data-next="([^"]+)"[^>]*>[^<]*<time datetime=")[^"]*(">)[^<]*(<\/time>)/g, (all, open, rule, mid, close) => {
+    let next = dateIn(rule, today.getUTCFullYear());
+    if (!next) return all;
+    if (next < today) next = dateIn(rule, today.getUTCFullYear() + 1);
+    const iso = next.toISOString().slice(0, 10);
+    return `${open}${iso}${mid}${DAY_NAMES[next.getUTCDay()]} ${next.getUTCDate()} ${MONTH_NAMES[next.getUTCMonth()]} ${next.getUTCFullYear()}${close}`;
+  });
+}
+
 // The structured data keeps its facts in index.html; only the address-dependent fields are filled in here.
 function structuredData(html) {
   return html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (all, open, body, close) => {
@@ -498,6 +525,7 @@ async function buildHTML(manifest, clips) {
     run('logo', () => `  <picture class="lost__logo"><source type="image/avif" srcset="${at('brand/logo-96.avif')} 1x, ${at('brand/logo-192.avif')} 2x"><source type="image/webp" srcset="${at('brand/logo-96.webp')} 1x, ${at('brand/logo-192.webp')} 2x"><img src="${at('brand/logo-192.png')}" width="96" height="96" alt="Money Muss Restaurant &amp; Lounge"></picture>`);
     run('home', () => `    <a class="stubbtn" href="${at()}"><span class="stubbtn__paper"><span class="stubbtn__main">Back to the front</span><span class="stubbtn__stub" aria-hidden="true"><b>Admit</b><b>one</b></span></span></a>`);
     html = structuredData(html);
+    html = nextDates(html);
     // Lets the stylesheet know which photos exist, so a frame without its photo is never drawn.
     // (The owner's video clips are listed with them: a frame waiting for a clip is left out in the same way.)
     html = html.replace(/(<html[^>]*data-photos=")[^"]*(")/, `$1${[...PHOTOS.filter((n) => manifest[n].present), ...CLIPS.map((c) => c.name).filter((n) => clips[n].present)].join(' ')}$2`);

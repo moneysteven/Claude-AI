@@ -162,6 +162,9 @@ function soften(frame, w, h, band) {
   return frame;
 }
 
+// A clip filmed sideways that the phone did not mark as turned ("turn" in tools/clips.mjs): turned upright first.
+const TURNS = { 90: 'transpose=clock,', '-90': 'transpose=cclock,', 270: 'transpose=cclock,', 180: 'hflip,vflip,' };
+
 // Reads the cut, cropped, sized and tone-mapped frames from ffmpeg, one Buffer per frame.
 async function* decode(file, clip, shape, info) {
   const [aw, ah] = shape.aspect;
@@ -178,7 +181,8 @@ async function* decode(file, clip, shape, info) {
     ? 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=pc,format=rgb24'
     : 'scale=out_color_matrix=bt709:out_range=pc,format=rgb24';
   const blur = shape.blur ? `,gblur=sigma=${shape.blur}` : '';
-  const filters = `fps=${(clip.fps || FPS) / clip.speed},crop=${cw}:${ch}:${x}:${y},scale=${outW}:${outH}:flags=lanczos${blur},${toRgb}`;
+  const turn = TURNS[String(clip.turn || 0)] || '';
+  const filters = `fps=${(clip.fps || FPS) / clip.speed},${turn}crop=${cw}:${ch}:${x}:${y},scale=${outW}:${outH}:flags=lanczos${blur},${toRgb}`;
   const args = ['-v', 'error', '-ss', String(clip.from || 0)];
   if (clip.to) args.push('-t', String(clip.to - (clip.from || 0)));
   args.push('-i', file, '-map', '0:v:0', '-vf', filters, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-');
@@ -231,7 +235,8 @@ async function makeClip(clip, file, old) {
   const p = probe(file);
   const v = p.streams.find((s) => s.codec_type === 'video');
   const rotation = Math.abs(Number(((v.side_data_list || []).find((d) => d.rotation !== undefined) || {}).rotation || (v.tags && v.tags.rotate) || 0)) % 180;
-  const info = { w: rotation === 90 ? v.height : v.width, h: rotation === 90 ? v.width : v.height, transfer: v.color_transfer, duration: Number(p.format.duration) };
+  const upright = (rotation === 90) !== (Math.abs(Number(clip.turn) || 0) % 180 === 90);      // the phone's own turn, then ours
+  const info = { w: upright ? v.height : v.width, h: upright ? v.width : v.height, transfer: v.color_transfer, duration: Number(p.format.duration) };
   const outputs = [];
   const fresh = old && old.stamp === stamp && old.shapes.every((s) => s.files.every((f) => existsSync(join(ROOT, f.src))) && stillFiles(s.still).every((f) => existsSync(join(ROOT, f))));
   if (fresh) { log(`  video  ${clip.name}  [unchanged]`); return old; }

@@ -18,28 +18,21 @@ export function withTodos(value) {
   return esc(value).replace(TODO_RE, (m) => `<span class="todo">${m}</span>`);
 }
 
-const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
-
-export function priceHTML(price, currency = 'J$') {
-  if (price === null || price === undefined || price === '') {
-    return '<span class="todo">[Owner to fill in: price]</span>';
-  }
-  if (isNumber(price)) return `${esc(currency)}${price.toLocaleString('en-US')}`;
-  return withTodos(price);
+// No prices on the website: every menu tab, deal and weekly night has a "Request a quote" button instead. It is a
+// plain link to the enquiry form; with scripts on, it also chooses "quote" on the form's "What is it for" list and
+// starts the message with "for" (see initQuotes in main.js).
+export function quoteHTML(quote, what, cls = 'arrowlink quote') {
+  return `<a class="${cls}" href="#book" data-quote="${esc(quote)}" data-quote-for="${esc(what)}">Request a quote<span class="sr-only">: ${esc(what)}</span><svg aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>`;
 }
-
-// A real price rolls into place like a slot reel (see initRolls in main.js); a placeholder never does.
-const rollAttr = (price) => (isNumber(price) ? ' data-roll' : '');
 
 /* ------------------------------------------------------------------ menu */
 
-function dishHTML(item, currency) {
+function dishHTML(item) {
   const stamps = [];
   if (item.dineIn === true) stamps.push('Dine-in');
   if (item.toGo === true) stamps.push('To go');
-  const open = item.price === null || item.price === undefined || item.price === '';
-  return `<li class="dish${open ? ' dish--open' : ''}">
-<div class="dish__row"><span class="dish__name">${withTodos(item.name)}</span><span class="dish__dots" aria-hidden="true"></span><span class="dish__price"${rollAttr(item.price)}>${priceHTML(item.price, currency)}</span></div>${
+  return `<li class="dish">
+<p class="dish__name">${withTodos(item.name)}</p>${
     item.description ? `\n<p class="dish__desc">${withTodos(item.description)}</p>` : ''
   }${
     stamps.length ? `\n<p class="dish__stamps">${stamps.map((t) => `<span class="inkstamp">${t}</span>`).join('')}</p>` : ''
@@ -48,7 +41,6 @@ function dishHTML(item, currency) {
 }
 
 export function menuHTML(menu) {
-  const currency = menu.currency || 'J$';
   const sections = (menu.sections || []).filter((s) => s && s.id && s.label);
   if (!sections.length) return '';
   const tabs = sections
@@ -56,12 +48,13 @@ export function menuHTML(menu) {
     .join('');
   const panels = sections
     .map((s, i) => {
-      const items = (s.items || []).map((item) => dishHTML(item, currency)).join('\n');
+      const items = (s.items || []).map((item) => dishHTML(item)).join('\n');
       return `<div class="menu-panel${i === 0 ? ' is-active' : ''}" id="menu-${esc(s.id)}" data-panel="${esc(s.id)}">
 <h3 class="menu-panel__title">${esc(s.label)}</h3>${s.note ? `\n<p class="menu-panel__note">${withTodos(s.note)}</p>` : ''}
-<ul class="dishes" data-stagger>
+<ul class="dishes${Number(s.columns) === 2 ? ' dishes--two' : ''}" data-stagger>
 ${items}
 </ul>
+<p class="menu-panel__quote"><span>Prices on request.</span> ${quoteHTML(s.quote || s.label, s.label)}</p>
 </div>`;
     })
     .join('\n');
@@ -107,13 +100,13 @@ export function countPhrase(data) {
   return `${WORDS[n] || String(n)} reason${n === 1 ? '' : 's'}`;
 }
 
-// The deals under the scratch panel: a short price list per group.
-function scratchHTML(scratch, currency) {
+// The deals under the scratch panel: what is in each deal, by name.
+function scratchHTML(scratch) {
   const groups = (scratch.groups || [])
     .map((g) => {
       const rows = (g.items || [])
         .filter((d) => d && d.name)
-        .map((d) => `<li><span class="deal__name">${withTodos(d.name)}</span><span class="deal__dots" aria-hidden="true"></span><span class="deal__price"${rollAttr(d.price)}>${priceHTML(d.price, currency)}</span></li>`)
+        .map((d) => `<li>${withTodos(d.name)}</li>`)
         .join('\n');
       return rows ? `<div class="deals__group">
 <h4 class="deals__name">${withTodos(g.name)}</h4>
@@ -134,11 +127,11 @@ ${groups}
 </div>${scratch.note ? `\n<p class="ticket__confirm">${withTodos(scratch.note)}</p>` : ''}`;
 }
 
-function ticketHTML(s, i, currency) {
+function ticketHTML(s, i) {
   const tone = TONES.includes(s.tone) ? s.tone : TONES[i % TONES.length];
   const stub = String(s.stub || '').trim().slice(0, 5).toUpperCase();
   const serial = String(i + 1).padStart(4, '0');
-  const scratch = s.scratch ? scratchHTML(s.scratch, currency) : '';
+  const scratch = s.scratch ? scratchHTML(s.scratch) : '';
   return `<article class="ticket ticket--${tone}${scratch ? ' ticket--big' : ''}">
 <div class="ticket__paper">
 <div class="ticket__stub" aria-hidden="true"><span class="ticket__day" data-len="${stub.length}">${esc(stub)}</span></div>
@@ -146,7 +139,7 @@ function ticketHTML(s, i, currency) {
 <h3 class="ticket__title">${withTodos(s.title)}</h3>${s.subtitle ? `\n<p class="ticket__sub">${withTodos(s.subtitle)}</p>` : ''}
 <p class="ticket__when">${withTodos(s.when)}</p>
 <p class="ticket__text">${withTodos(s.text)}</p>${scratch}${s.confirm ? `\n<p class="ticket__confirm">${withTodos(s.confirm)}</p>` : ''}
-<p class="ticket__serial" aria-hidden="true" data-roll>No. MM ${serial}</p>
+<p class="ticket__foot">${quoteHTML(s.quote || 'A weekly night', String(s.title), 'arrowlink quote quote--ticket')}<span class="ticket__serial" aria-hidden="true" data-roll>No. MM ${serial}</span></p>
 </div>
 </div>
 </article>`;
@@ -157,8 +150,7 @@ export function specialsHTML(data) {
   if (!live.length) {
     return '<p class="tickets__empty">No weekly nights are listed right now. Call us to hear what is on.</p>';
   }
-  const currency = (data && data.currency) || 'J$';
-  return live.map((s, i) => ticketHTML(s, i, currency)).join('\n');
+  return live.map((s, i) => ticketHTML(s, i)).join('\n');
 }
 
 // "christmas" in data/site.json, as the one word the page carries: "on", "off" or "auto 11-15 01-06"

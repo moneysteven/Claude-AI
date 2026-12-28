@@ -184,5 +184,122 @@
         }
       }
     ]
+  },
+  "conference-walk": {
+    "present": true,
+    "source": "video/source/conference-walk.mp4",
+    "stamp": "{\"VERSION\":6,\"size\":4732554,\"time\":1798471950134,\"clip\":{\"name\":\"conference-walk\",\"what\":\"a walk round the conference room: the tables, the chairs and the air conditioning (in the conference room section)\",\"fps\":24,\"from\":3.2,\"to\":15.5,\"speed\":1,\"loop\":\"forward\",\"look\":\"warm\",\"turn\":90,\"shapes\":[{\"key\":\"tall\",\"aspect\":[9,16],\"width\":540,\"focus\":0.5}]},\"GRADE\":{\"saturation\":1.06,\"gain\":[0.945,0.93,0.895],\"lift\":[15,12,10],\"vignette\":0.26}}",
+    "look": "warm",
+    "loop": "forward",
+    "shapes": [
+      {
+        "key": "tall",
+        "media": "",
+        "width": 540,
+        "height": 960,
+        "seconds": 12.33,
+        "files": [
+          {
+            "src": "video/opt/conference-walk-tall.av1.mp4",
+            "type": "video/mp4; codecs=\"av01.0.04M.08\"",
+            "bytes": 203803
+          },
+          {
+            "src": "video/opt/conference-walk-tall.h264.mp4",
+            "type": "video/mp4; codecs=\"avc1.64001F\"",
+            "bytes": 709215
+          }
+        ],
+        "still": {
+          "width": 540,
+          "height": 960,
+          "avif": "video/opt/conference-walk-tall-still.avif",
+          "avifSmall": "video/opt/conference-walk-tall-still-small.avif",
+          "webp": "video/opt/conference-walk-tall-still.webp",
+          "webpSmall": "video/opt/conference-walk-tall-still-small.webp",
+          "jpg": "video/opt/conference-walk-tall-still.jpg",
+          "jpgSmall": "video/opt/conference-walk-tall-still-small.jpg",
+          "smallWidth": 378
+        }
+      }
+    ]
+  },
+  "patio-walk": {
+    "present": true,
+    "source": "video/source/patio-walk.mp4",
+    "stamp": "{\"VERSION\":6,\"size\":4589774,\"time\":1798471950138,\"clip\":{\"name\":\"patio-walk\",\"what\":\"the patio under the red umbrellas, then the gazebo (in the inside-or-out section)\",\"fps\":24,\"from\":0,\"to\":13,\"speed\":1,\"loop\":\"forward\",\"look\":\"warm\",\"shapes\":[{\"key\":\"tall\",\"aspect\":[9,16],\"width\":540,\"focus\":0.5}]},\"GRADE\":{\"saturation\":1.06,\"gain\":[0.945,0.93,0.895],\"lift\":[15,12,10],\"vignette\":0.26}}",
+    "look": "warm",
+    "loop": "forward",
+    "shapes": [
+      {
+        "key": "tall",
+        "media": "",
+        "width": 540,
+        "height": 960,
+        "seconds": 13,
+        "files": [
+          {
+            "src": "video/opt/patio-walk-tall.av1.mp4",
+            "type": "video/mp4; codecs=\"av01.0.04M.08\"",
+            "bytes": 774660
+          },
+          {
+            "src": "video/opt/patio-walk-tall.h264.mp4",
+            "type": "video/mp4; codecs=\"avc1.64001F\"",
+            "bytes": 1459379
+          }
+        ],
+        "still": {
+          "width": 540,
+          "height": 960,
+          "avif": "video/opt/patio-walk-tall-still.avif",
+          "avifSmall": "video/opt/patio-walk-tall-still-small.avif",
+          "webp": "video/opt/patio-walk-tall-still.webp",
+          "webpSmall": "video/opt/patio-walk-tall-still-small.webp",
+          "jpg": "video/opt/patio-walk-tall-still.jpg",
+          "jpgSmall": "video/opt/patio-walk-tall-still-small.jpg",
+          "smallWidth": 378
+        }
+      }
+    ]
+  },
+  "games-walk": {
+    "present": true,
+    "source": "video/source/games-walk.mp4",
+    "stamp": "{\"VERSION\":6,\"size\":3255503,\"time\":1798471950142,\"clip\":{\"name\":\"games-walk\",\"what\":\"from the patio along the covered walkway to the gaming machines (in the inside-or-out section)\",\"fps\":24,\"from\":0,\"to\":9.3,\"speed\":1,\"loop\":\"forward\",\"look\":\"warm\",\"shapes\":[{\"key\":\"tall\",\"aspect\":[9,16],\"width\":540,\"focus\":0.5}]},\"GRADE\":{\"saturation\":1.06,\"gain\":[0.945,0.93,0.895],\"lift\":[15,12,10],\"vignette\":0.26}}",
+    "look": "warm",
+    "loop": "forward",
+    "shapes": [
+      {
+        "key": "tall",
+        "media": "",
+        "width": 540,
+        "height": 960,
+        "seconds": 9.33,
+        "files": [
+          {
+            "src": "video/opt/games-walk-tall.av1.mp4",
+            "type": "video/mp4; codecs=\"av01.0.04M.08\"",
+            "bytes": 678800
+          },
+          {
+            "src": "video/opt/games-walk-tall.h264.mp4",
+            "type": "video/mp4; codecs=\"avc1.64001F\"",
+            "bytes": 1192710
+          }
+        ],
+        "still": {
+          "width": 540,
+          "height": 960,
+          "avif": "video/opt/games-walk-tall-still.avif",
+          "avifSmall": "video/opt/games-walk-tall-still-small.avif",
+          "webp": "video/opt/games-walk-tall-still.webp",
+          "webpSmall": "video/opt/games-walk-tall-still-small.webp",
+          "jpg": "video/opt/games-walk-tall-still.jpg",
+          "jpgSmall": "video/opt/games-walk-tall-still-small.jpg",
+          "smallWidth": 378
+        }
+      }
+    ]
   }
 }
