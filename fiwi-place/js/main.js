@@ -129,6 +129,8 @@
   // ---- Booking, quote, review and viewing pages (full-screen forms emailed to FiWi Place) ----
   var FORM_ENDPOINT = 'https://formsubmit.co/ajax/fiwiplacejaofficial@gmail.com';
   var FORM_CC = 'roanthephotographer@gmail.com'; // a copy of every form goes here too (comma-separate to add more)
+  var SEND_SLOW_MS = 6000;   // after this the button says "Still sending..."
+  var SEND_LIMIT_MS = 20000; // after this we stop waiting and show the copy / call options
   var pages = {};
   var openPage = null;
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -423,15 +425,26 @@
       data._replyto = data.email;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Sending...';
-      fetch(FORM_ENDPOINT, {
+      // never leave the visitor on "Sending..." if the email service is slow or doesn't answer
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var slowTimer = setTimeout(function () { submitBtn.textContent = 'Still sending...'; }, SEND_SLOW_MS);
+      var limitTimer;
+      var tooSlow = new Promise(function (resolve, reject) {
+        limitTimer = setTimeout(function () {
+          if (ctrl) ctrl.abort();
+          reject(new Error('The email service took too long to answer'));
+        }, SEND_LIMIT_MS);
+      });
+      Promise.race([fetch(FORM_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(data)
+        body: JSON.stringify(data),
+        signal: ctrl ? ctrl.signal : undefined
       }).then(function (res) {
         return res.json().then(function (body) {
           if (!res.ok || String(body.success) !== 'true') throw new Error(body.message || 'Send failed');
         });
-      }).then(function () {
+      }), tooSlow]).then(function () {
         form.reset();
         refresh();
         showView('done');
@@ -440,6 +453,8 @@
           .map(function (k) { return k + ': ' + data[k]; }).join('\n');
         showView('fallback');
       }).then(function () {
+        clearTimeout(slowTimer);
+        clearTimeout(limitTimer);
         submitBtn.disabled = false;
         submitBtn.textContent = submitLabel;
       });
@@ -550,6 +565,26 @@
     });
   });
 
+  // Booking card: Private Dinner Options only applies to a private dinner, so it is greyed out
+  // (and cleared) once another event is picked; picking a setting first chooses Private Dinner
+  var widgetEvent = document.getElementById('eventType');
+  var widgetMenu = document.getElementById('menuOption');
+  var widgetMenuHint = widgetMenu.options[0];
+  var widgetMenuLabel = widgetMenuHint.textContent;
+  function syncWidgetMenu() {
+    var off = widgetEvent.value !== '' && widgetEvent.value !== 'Private Dinner';
+    if (off) widgetMenu.value = '';
+    widgetMenu.disabled = off;
+    widgetMenuHint.textContent = off ? 'Private Dinner only' : widgetMenuLabel;
+    widgetMenu.closest('.widget-field').classList.toggle('is-off', off);
+  }
+  widgetEvent.addEventListener('change', syncWidgetMenu);
+  widgetMenu.addEventListener('change', function () {
+    if (widgetMenu.value && !widgetEvent.value) { widgetEvent.value = 'Private Dinner'; syncWidgetMenu(); }
+  });
+  window.addEventListener('pageshow', syncWidgetMenu); // a restored page keeps its old choices
+  syncWidgetMenu();
+
   // Booking card: open the booking page with what the visitor picked
   function widgetNotes() {
     var menu = document.getElementById('menuOption').value;
@@ -559,15 +594,34 @@
     if (shuttle) parts.push('Shuttle / transportation requested');
     return parts.join('\n');
   }
+  // take out the note lines the booking card added last time (lines the visitor changed stay)
+  function removeWidgetLines(text, old) {
+    var lines = text.split('\n');
+    old.split('\n').forEach(function (line) {
+      var i = lines.indexOf(line);
+      if (i !== -1) lines.splice(i, 1);
+    });
+    return lines.join('\n').replace(/^\n+|\n+$/g, '');
+  }
   function openFromWidget(page) {
     var ev = document.getElementById('eventType').value;
     var menu = document.getElementById('menuOption').value;
     var setting = menu.indexOf('setting:') === 0 ? menu.slice(8) : '';
     if (setting && !ev) ev = 'Private Dinner';
-    page.open(ev, widgetNotes());
+    var box = page.element.querySelector('textarea[name="Special requests"], textarea[name="Additional details"]');
+    var lastNotes = page.element.getAttribute('data-widget-notes');
+    if (box && lastNotes) box.value = removeWidgetLines(box.value, lastNotes);
+    var notes = widgetNotes();
+    page.element.setAttribute('data-widget-notes', notes);
+    page.open(ev, notes);
+    var radios = page.element.querySelectorAll('input[name="Private dinner setting"]');
     if (setting) {
       var radio = page.element.querySelector('input[name="Private dinner setting"][value="' + setting + '"]');
       if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+    } else if (ev && ev !== 'Private Dinner' && radios.length) {
+      // another event was picked, so a private dinner setting from earlier doesn't come back
+      radios.forEach(function (r) { r.checked = false; });
+      radios[0].dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
   document.getElementById('bookingWidget').addEventListener('submit', function (e) {

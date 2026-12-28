@@ -472,6 +472,13 @@ a { color: inherit; text-decoration: none; }
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 .widget-field select:hover { border-color: rgba(77, 51, 36, 0.3); }
+/* Private Dinner Options while another event is picked */
+.widget-field select:disabled,
+.widget-field select:disabled:hover {
+  cursor: not-allowed; color: #857d73; border-color: rgba(77, 51, 36, 0.08);
+  background-color: rgba(214, 208, 199, 0.55);
+}
+.widget-field.is-off label { color: #8f877d; }
 .widget-checkbox {
   display: flex;
   align-items: center;
@@ -1280,7 +1287,6 @@ fieldset > .q-field { margin-top: 14px; }
   background: none; border: 0; padding: 0; cursor: pointer;
   font: inherit; color: var(--eyebrow-light); text-decoration: underline; text-underline-offset: 3px;
 }
-.q-menu-link a { color: var(--eyebrow-light); text-decoration: underline; text-underline-offset: 3px; }
 a.credit-ig { text-decoration: none; transition: transform 0.2s ease; }
 a.credit-ig:hover { transform: scale(1.08); }
 
