@@ -44,7 +44,7 @@ export function useFreshCheck(): { ensure: () => Promise<boolean>; dialog: React
   return { ensure, dialog };
 }
 
-function FreshForm({ onDone }: { onDone: () => void }) {
+export function FreshForm({ onDone }: { onDone: () => void }) {
   const { hasVerifiedFactor, session } = useAuth();
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');

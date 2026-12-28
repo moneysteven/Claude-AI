@@ -11,7 +11,7 @@ import { AUTH_KEY, authStorage, hasLockedSession } from '../lib/sharedDevice';
 import { forgetTrustedDevice, showTrustedDevice } from '../lib/trustedDevice';
 import { forgetUnlockHere } from '../lib/unlock';
 
-export type SignOutReason = 'user' | 'everywhere' | 'expired';
+export type SignOutReason = 'user' | 'everywhere' | 'expired' | 'deleted';
 
 interface AuthValue {
   ready: boolean;                    // first session check finished
@@ -209,6 +209,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The server ends every sign-in of this person (their refresh tokens
       // stop working at once) and forgets every remembered phone.
       await supabase.rpc('sign_out_everywhere').then(() => undefined, () => undefined);
+      clearAllPhoneSecrets();
+      await forgetTrustedDevice();
+    }
+    if (reason === 'deleted') {
+      // The account is gone on the server (every sign-in ended with it); forget it on this phone too.
       clearAllPhoneSecrets();
       await forgetTrustedDevice();
     }

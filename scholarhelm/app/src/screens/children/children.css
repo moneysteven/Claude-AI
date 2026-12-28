@@ -33,14 +33,14 @@
 /* ---- The parent's scanner: the whole screen, over the dock ---- */
 .sh-scan {
   position: fixed; inset: 0; z-index: 60; background: var(--color-scan-backdrop); color: var(--color-scan-ink);
-  display: flex; flex-direction: column; overflow: hidden;
+  display: flex; flex-direction: column; overflow: hidden auto;
 }
 .sh-scan-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sh-scan-shade { position: absolute; inset: 0; pointer-events: none; }
 .sh-scan-top, .sh-scan-middle, .sh-scan-bottom { position: relative; z-index: 1; }
 .sh-scan-top {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
+  padding: calc(16px + var(--sh-safe-top)) max(16px, var(--sh-safe-right)) 8px max(16px, var(--sh-safe-left));
 }
 .sh-scan-title { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--color-scan-ink); text-align: center; flex: 1; letter-spacing: -0.01em; }
 .sh-scan-round {
@@ -49,12 +49,13 @@
 .sh-scan-round[aria-pressed="true"] { background: var(--color-scan-ink); color: var(--color-scan-backdrop); }
 .sh-scan-round-space { width: 48px; height: 48px; flex: none; }
 .sh-scan-middle {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); text-align: center;
+  flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  padding: 0 max(24px, var(--sh-safe-right)) 0 max(24px, var(--sh-safe-left)); text-align: center;
 }
 /* The frame: a clear square, the rest of the picture dimmed (one big shadow), with rounded white corners. */
 .sh-scan-frame {
-  position: relative; width: min(256px, 68vw); aspect-ratio: 1; border-radius: 32px;
+  /* Checkpoint 7: in landscape the frame shrinks so "Type code instead" stays above the home indicator. */
+  position: relative; width: min(256px, 68vw, 38dvh); aspect-ratio: 1; border-radius: 32px;
   box-shadow: 0 0 0 200vmax var(--color-scan-shade);
 }
 .sh-scan-corner { position: absolute; width: 48px; height: 48px; border: 0 solid var(--color-scan-frame); }
@@ -70,7 +71,7 @@
 }
 .sh-scan-bottom {
   display: flex; justify-content: center;
-  padding: 16px max(24px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  padding: 16px max(24px, var(--sh-safe-right)) calc(24px + var(--sh-safe-bottom)) max(24px, var(--sh-safe-left));
 }
 .sh-scan-pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px;

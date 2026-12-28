@@ -79,7 +79,7 @@
 
 /* The subject sheet: layered frosted glass (the one .sh-glass rule) with its own warm tint, rim and shadow. */
 dialog.sh-subj { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: none; padding: 0; border: 0; color: var(--color-ink);
-  height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); border-radius: 32px 32px 0 0; overflow: hidden; display: none; flex-direction: column;
+  height: calc(100dvh - var(--sh-safe-top) - 24px); border-radius: 32px 32px 0 0; overflow: hidden; display: none; flex-direction: column;
   border-top: 1px solid var(--ck5-sheet-rim); box-shadow: var(--ck5-sheet-shadow); transform: translateY(var(--sheet-y, 40%)); transition: transform 0.42s var(--ease); }
 dialog.sh-subj::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ck5-sheet-tint); pointer-events: none; }
 dialog.sh-subj[open] { display: flex; animation: sh-subj-in 0.48s var(--ease); }
@@ -93,7 +93,7 @@ html[data-contrast="high"] dialog.sh-subj { border: 2px solid var(--color-black)
 .sh-subj-grab { display: block; width: 40px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--color-ink-500); opacity: 0.4; }
 .sh-subj-bar { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .sh-subj-title { margin: 0; font-family: var(--font-display); font-size: 21px; line-height: 28px; font-weight: 600; letter-spacing: -0.4px; }
-.sh-subj-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px calc(var(--sheet-hidden, 0px) + 32px + env(safe-area-inset-bottom, 0px)); }
+.sh-subj-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px calc(var(--sheet-hidden, 0px) + 32px + var(--sh-safe-bottom)); }
 .sh-subj-sum { padding: 8px 0 16px; }
 .sh-subj-big { display: flex; align-items: baseline; gap: 16px; margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 48px; letter-spacing: -2px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sh-subj-big .sh-subj-word { letter-spacing: 0; font-family: var(--font-sans); }

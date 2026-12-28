@@ -100,6 +100,8 @@ function signOutMessage(reason: string | null): string | null {
       return t('auth.outEverywhere');
     case 'expired':
       return t('auth.outExpired');
+    case 'deleted':
+      return t('auth.outDeleted');
     default:
       return null;
   }

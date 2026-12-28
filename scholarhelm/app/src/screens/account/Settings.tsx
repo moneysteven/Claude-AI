@@ -14,6 +14,7 @@ import { friendlyError, supabase } from '../../lib/supabase';
 import { Card, PageHeader, Toggle } from '../../design';
 import { UnlockSwitch } from '../../auth/UnlockScreens';
 import { DevicesSignedIn } from './Devices';
+import { DeleteAccountCard } from './DeleteAccount';
 import { applyPrefs, loadPrefs, savePrefs, type DisplayPrefs } from '../../lib/prefs';
 import { t } from '../../lib/i18n';
 
@@ -56,6 +57,7 @@ export default function Settings() {
   // "/bus-settings" for a family lands here, at their bus switch.
   useEffect(() => {
     if (location.hash === '#bus') document.getElementById('bus')?.scrollIntoView({ block: 'center' });
+    if (location.hash === '#delete-account') document.getElementById('delete-account')?.scrollIntoView({ block: 'center' });
   }, [location.hash]);
   const family = active?.role === 'parent' || active?.role === 'student';
   const [prefs, setPrefs] = useState<DisplayPrefs>(loadPrefs);
@@ -81,6 +83,8 @@ export default function Settings() {
         {family && <BusSwitch />}
         <UnlockSwitch />
         <DevicesSignedIn />
+        {/* Checkpoint 7: Delete my account (Apple requires it), for every role. */}
+        <DeleteAccountCard />
       </div>
     </>
   );

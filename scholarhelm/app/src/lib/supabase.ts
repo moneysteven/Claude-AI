@@ -168,7 +168,7 @@ export const storage = {
  * Calls one of our Edge Functions (POST, JSON). Signed in: with the
  * person's token. `signedOut`: with the public key only (the set-up page).
  */
-export async function callFunction<T>(name: 'create_accounts' | 'set-up' | 'send-setup-code', body: unknown, signedOut = false):
+export async function callFunction<T>(name: 'create_accounts' | 'set-up' | 'send-setup-code' | 'delete-account', body: unknown, signedOut = false):
   Promise<{ ok: true; data: T } | { ok: false; status: number; error: string; body: Record<string, unknown> }> {
   let res: Response;
   try {

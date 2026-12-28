@@ -324,6 +324,18 @@ html[data-contrast="high"] .sh-card,
 html[data-contrast="high"] .sh-control { border-width: 2px; border-color: var(--color-black); }
 html[data-contrast="high"] a { text-decoration: underline; }
 
+/* Checkpoint 7 (owner, 28 December 2026): "Respect iPhone safe areas, Dynamic Island and the
+   home indicator on every screen." Every screen reads the insets through these four, never
+   env() directly. The --sh-test-safe-* variables are unset on phones (0px), so the real inset
+   always wins; the browser tests set them (59px top, 34px bottom, 59px at the sides in landscape)
+   to stand in for an iPhone's notch, Dynamic Island and home indicator (e2e/ck7-safe-areas.spec.ts). */
+:root {
+  --sh-safe-top: max(env(safe-area-inset-top, 0px), var(--sh-test-safe-top, 0px));
+  --sh-safe-right: max(env(safe-area-inset-right, 0px), var(--sh-test-safe-right, 0px));
+  --sh-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--sh-test-safe-bottom, 0px));
+  --sh-safe-left: max(env(safe-area-inset-left, 0px), var(--sh-test-safe-left, 0px));
+}
+
 /* Colours used by a few drawings (map, Google mark): tokens like the rest. */
 :root {
   --color-map: #eef0ea;
@@ -487,9 +499,9 @@ dialog[data-closing] { animation: sh-dialog-out 0.24s var(--ease) forwards; }
 dialog[data-closing]::backdrop { animation: sh-fade 0.24s var(--ease) reverse forwards; }
 @media (max-width: 639.98px) {
   dialog.sh-sheet.sh-card[open] {
-    margin: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain;
-    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px));
+    margin: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - var(--sh-safe-top) - 16px); overflow-y: auto; overscroll-behavior: contain;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: calc(24px + var(--sh-safe-bottom));
+    padding-left: max(24px, var(--sh-safe-left)); padding-right: max(24px, var(--sh-safe-right));
     animation: sh-sheet-in 0.42s var(--ease);
   }
   dialog.sh-sheet.sh-card[data-closing] { animation: sh-sheet-out 0.3s var(--ease) forwards; }
@@ -511,7 +523,13 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.24s var(--ease) reverse fo
 
 /* ---------- Top bar and tab bar: frosted like iOS (V14) ----------
    The tab bar is always frosted; the top bar frosts once the page has scrolled. */
-.sh-topbar { background: var(--color-page); padding-top: env(safe-area-inset-top, 0px); }
+.sh-topbar { background: var(--color-page); padding-top: var(--sh-safe-top); }
+/* Checkpoint 7: landscape on a phone with a notch or Dynamic Island puts it at the left or the
+   right. The shell (top bar, pages, side bar) keeps clear of both sides; the dock, sheets and the
+   map's buttons keep clear on their own (they are fixed to the screen). */
+[data-shell] { padding-left: var(--sh-safe-left); padding-right: var(--sh-safe-right); }
+.sh-auth-main { padding-top: calc(0.75rem + var(--sh-safe-top)); padding-bottom: calc(3rem + var(--sh-safe-bottom));
+  padding-left: max(1.25rem, var(--sh-safe-left)); padding-right: max(1.25rem, var(--sh-safe-right)); }
 /* The hairline under the top bar fades in once the page scrolls (opacity, not a shadow change). */
 .sh-topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0.5px; background: var(--color-line); opacity: 0; transition: opacity 0.25s var(--ease); pointer-events: none; }
 .sh-topbar[data-scrolled]::after { opacity: 1; }
@@ -519,7 +537,7 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.24s var(--ease) reverse fo
   background: var(--color-bar); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
 }
 .sh-tabbar { border-top: 0.5px solid var(--color-line); }
-.sh-tabbar { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.sh-tabbar { padding-left: var(--sh-safe-left); padding-right: var(--sh-safe-right); }
 /* A child switcher put in the middle of the top bar replaces the school name there. */
 .sh-centre:has(.sh-switch) { justify-content: center; }
 .sh-centre:has(.sh-switch) .sh-centre-default { display: none; }
@@ -993,7 +1011,7 @@ html[data-contrast="high"] .sh-glass { background: var(--color-white); -webkit-b
 .sh-sunlight { background: linear-gradient(180deg, var(--color-sun-1), var(--color-sun-2) 45%, var(--color-sun-3)); }
 
 /* The dock: a floating glass pill above the home indicator, clear of the side edges. */
-.sh-dock-wrap { pointer-events: none; padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.sh-dock-wrap { pointer-events: none; padding: 0 max(16px, var(--sh-safe-right)) calc(10px + var(--sh-safe-bottom)) max(16px, var(--sh-safe-left)); }
 .sh-tabbar.sh-dock { pointer-events: auto; max-width: 440px; padding: 5px 6px; border-radius: 999px; border-top-width: 1px; }
 .sh-dock .sh-dock-tab { border-radius: 999px; letter-spacing: 0; }
 .sh-dock .sh-tab-icon::before { inset: -4px -16px; background: var(--ck2-capsule); box-shadow: inset 0 0 0 1px var(--ck2-capsule-edge); }
@@ -1084,8 +1102,8 @@ html[data-contrast="high"] {
 /* The page: no top bar on phones (the two glass pills take its place), the demo pill small and quiet under them. */
 @media (max-width: 1023.98px) {
   [data-sky] .sh-topbar { display: none; }
-  [data-sky] #main { padding-top: env(safe-area-inset-top, 0px); }
-  [data-sky] .sh-demo-wrap { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 68px); padding: 0; pointer-events: none; }
+  [data-sky] #main { padding-top: var(--sh-safe-top); }
+  [data-sky] .sh-demo-wrap { position: absolute; left: 0; right: 0; top: calc(var(--sh-safe-top) + 68px); padding: 0; pointer-events: none; }
 }
 [data-sky] .sh-demo-wrap > span { pointer-events: auto; font-size: 11px; line-height: 15px; padding: 2px 9px; }
 
@@ -1096,7 +1114,7 @@ html[data-contrast="high"] {
 .sh-sky-rays line { stroke: var(--color-sun-ray); stroke-linecap: round; }
 .sh-sky-leaves path { fill: var(--color-leaf); }
 
-.sh-home { position: relative; display: flex; flex-direction: column; min-height: calc(100dvh - 9rem - env(safe-area-inset-top, 0px)); }
+.sh-home { position: relative; display: flex; flex-direction: column; min-height: calc(100dvh - 9rem - var(--sh-safe-top)); }
 .sh-home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
 .sh-home-head .sh-top-pill { margin: 0; min-height: 48px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; gap: 6px; padding: 6px 12px 6px 7px; }
 .sh-home-school { flex: 0 1 auto; min-width: 0; }
@@ -1345,6 +1363,6 @@ html[data-contrast="high"] {
 /* Parent's Progress tab on a phone: no top bar (the header and school sit on the backdrop), like Home. */
 @media (max-width: 1023.98px) {
   [data-progress-page] .sh-topbar { display: none; }
-  [data-progress-page] #main { padding-top: env(safe-area-inset-top, 0px); }
+  [data-progress-page] #main { padding-top: var(--sh-safe-top); }
 }
 .sh-ring-groove { stroke: var(--ck5-groove); }

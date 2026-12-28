@@ -56,6 +56,8 @@ const AddStudent = lazy(() => import('./screens/people/AddStudent'));
 const ImportPeople = lazy(() => import('./screens/people/Import'));
 const LinkSlip = lazy(() => import('./screens/people/LinkSlip'));
 const SetUp = lazy(() => import('./auth/SetUp'));
+// Checkpoint 7: the public Privacy Policy (works signed out).
+const PrivacyPolicy = lazy(() => import('./screens/legal/PrivacyPolicy'));
 const CalendarPage = lazy(() => import('./screens/life/Calendar'));
 const Slips = lazy(() => import('./screens/life/Slips'));
 const Meetings = lazy(() => import('./screens/life/Meetings'));
@@ -111,6 +113,7 @@ export function App() {
       <Route path="/forgot-password" element={<Suspense fallback={<Skeleton />}><ForgotPassword /></Suspense>} />
       <Route path="/reset-password" element={<Suspense fallback={<Skeleton />}><ResetPassword /></Suspense>} />
       <Route path="/set-up" element={<Suspense fallback={<Skeleton />}><SetUp /></Suspense>} />
+      <Route path="/privacy-policy" element={<Suspense fallback={<Skeleton />}><PrivacyPolicy /></Suspense>} />
       <Route
         element={
           <Suspense fallback={<div className="mx-auto max-w-md p-6"><Skeleton lines={3} /></div>}>

@@ -2,6 +2,7 @@
 // "B and C mixed"): the plain grey page, the demo label, the app icon, a
 // rounded title, then the content. Longer screens put it on a chunky card.
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { DemoBanner } from '../shell/DemoBanner';
 import { t } from '../lib/i18n';
 import { BackButton } from '../shell/BackButton';
@@ -10,7 +11,8 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
   { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; bare?: boolean; top?: ReactNode; onBack?: () => void }) {
   return (
     <div className="relative min-h-dvh">
-      <main id="main" className={`mx-auto px-5 pb-12 pt-3 ${wide ? 'max-w-2xl' : 'max-w-[420px]'}`}>
+      {/* Checkpoint 7: clear of the notch, Dynamic Island and home indicator (sh-auth-main in styles.css). */}
+      <main id="main" className={`sh-auth-main mx-auto px-5 pb-12 pt-3 ${wide ? 'max-w-2xl' : 'max-w-[420px]'}`}>
         {/* V17: a soft sea-green wash behind the logo and title (flat behind the text, fading below). */}
         <div className="sh-auth-wash -mt-3 pt-3">
         {/* V20: the steps after "Who are you?" get the round back button, top left. */}
@@ -34,6 +36,10 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
         <div aria-hidden="true" className="sh-auth-fade" />
         <div className={bare ? '' : 'sh-card rounded-card border border-transparent bg-white p-5'}>{children}</div>
         <p className="mt-8 text-center text-caption text-ink-600">{t('auth.poweredBy')}</p>
+        {/* Checkpoint 7: the Privacy Policy, readable before signing in. */}
+        <p className="mt-1 text-center text-caption">
+          <Link to="/privacy-policy" className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold text-ink-600 underline">{t('policy.link')}</Link>
+        </p>
       </main>
     </div>
   );

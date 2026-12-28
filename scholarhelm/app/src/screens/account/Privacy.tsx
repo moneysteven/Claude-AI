@@ -1,6 +1,7 @@
 // Privacy: the notice, consent for each child, and asking to see,
 // correct or delete a child's information.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { Alert, Badge, Button, Card, Dialog, Loadable, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -205,6 +206,13 @@ export default function Privacy() {
             <p>{t('sPrivacy.ownerToFillIn')}</p>
           )}
           <p className="mt-2 text-caption text-ink-600">{t('sPrivacy.designedToSupportCompliance')}</p>
+        </Card>
+        {/* Checkpoint 7: the full Privacy Policy, and where to delete the account. */}
+        <Card title={t('policy.link')}>
+          <div className="flex flex-col items-start gap-1">
+            <Link to="/privacy-policy" className="inline-flex min-h-11 items-center font-semibold text-helm underline">{t('policy.read')}</Link>
+            <Link to="/settings#delete-account" className="inline-flex min-h-11 items-center font-semibold text-helm underline">{t('policy.deleteWhere')}</Link>
+          </div>
         </Card>
       </div>
     </>
