@@ -1,0 +1,30 @@
+ok - bus admin: the demo admin (with the code), teacher and parent sign in
+ok - bus admin › signed out, the bus list is refused
+ok - bus admin: a parent cannot open the bus list
+ok - bus admin: a teacher cannot add a bus
+ok - bus admin: nobody reads the tracker table (secrets are only ever hashed there)
+ok - bus admin › the admin lists the buses, with no secret
+ok - bus admin › the admin adds a bus
+ok - bus admin › Add tracker returns the tracker ID and secret, once
+ok - bus admin: the secret is never shown again
+ok - tracker › a JSON report with speed is stored
+ok - tracker: speed (km/h) and accuracy are stored
+ok - tracker › a wrong secret is refused (401)
+ok - tracker › a bus_id that is not the tracker's own bus is ignored (form body, knots)
+ok - tracker: the position went to the tracker's own bus, in km/h
+ok - tracker: the bus it named did not move
+ok - tracker › a bus_id alone (no tracker id or secret) is refused
+ok - tracker: two spellings of the same field are refused, not guessed
+ok - bus admin › Replace secret: same ID, new secret
+ok - tracker: the old secret stops at once
+ok - bus admin › Remove tracker
+ok - tracker: a removed tracker cannot report
+ok - exports › /rpc/export_class_list does not exist
+ok - exports › /rpc/class_list_export does not exist
+ok - exports › /rpc/export_marks does not exist
+ok - exports › /rpc/gradebook_export does not exist
+ok - exports › /rpc/mark_sheet_csv does not exist
+ok - exports › /rpc/export_people does not exist
+ok - exports: the server says staff downloads are off
+
+# bus admin API tests: 28 passed, 0 failed
