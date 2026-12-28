@@ -25,6 +25,10 @@ function cleanUp() {
        delete from public.buses where name like 'Bus 77%';
        update public.school_settings set feature_bus = true, bus_live_minutes = 3
         where school_id in (select id from public.schools where is_demo);`);
+  // Each admin sign-in here trusts its browser, which uses the admin's daily limit of 10 trusted
+  // devices; put it back so later tests (phone.spec.ts) start as they would without these.
+  sql(`delete from public.rate_limit_counters where bucket in ('remember_phone', 'fn_remember_this_phone', 'fn_use_remembered_phone')
+         and subject = (select id::text from auth.users where email = '${ADMIN}')`);
 }
 
 async function asAdmin(page: Page) {

@@ -14,7 +14,9 @@ const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'u
 const dir = path.resolve(import.meta.dirname, '../../docs/design/bus-admin');
 const PICTURE_BUS = 'Bus 4 (DEMO)';
 const cleanUp = () => sql(`delete from public.bus_trackers where bus_id in (select id from public.buses where name = '${PICTURE_BUS}');
-  delete from public.buses where name = '${PICTURE_BUS}';`);
+  delete from public.buses where name = '${PICTURE_BUS}';
+  delete from public.rate_limit_counters where bucket in ('remember_phone', 'fn_remember_this_phone', 'fn_use_remembered_phone')
+    and subject = (select id::text from auth.users where email = 'demo.admin@demohigh.example');`);
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(cleanUp);
 test.afterAll(cleanUp);
