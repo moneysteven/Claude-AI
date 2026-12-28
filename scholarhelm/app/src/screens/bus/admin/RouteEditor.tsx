@@ -18,6 +18,7 @@ import { t, tn } from '../../../lib/i18n';
 import type { LL } from '../../../lib/busMath';
 import { routeFormProblem, timeBox, withSchoolEnd, type AdminBusList, type AdminRoute, type AdminStop } from './data';
 import { PickMap, type PickMapApi, type PickMode } from './PickMap';
+import { cleanStopName } from '../../../lib/stopName';
 import './busadmin.css';
 
 export default function RouteEditor() {
@@ -79,7 +80,8 @@ function Editor({ list, busId, busName, route, onSaved }: { list: AdminBusList; 
     const { data, error } = await supabase.rpc('save_route', {
       p_school: list.school.id, p_route_id: route?.id ?? null, p_bus_id: busId, p_name: name, p_direction: direction,
       p_run_starts: starts || null, p_run_ends: ends || null,
-      p_stops: stops.map((s) => ({ id: s.id ?? null, name: s.name, lat: Number(s.lat.toFixed(6)), lng: Number(s.lng.toFixed(6)), planned_time: s.planned_time || null })),
+      // Checkpoint 6: stop names are tidied (no house numbers, no "(3)", capitals) before they are saved.
+      p_stops: stops.map((s) => ({ id: s.id ?? null, name: cleanStopName(s.name), lat: Number(s.lat.toFixed(6)), lng: Number(s.lng.toFixed(6)), planned_time: s.planned_time || null })),
       p_path: line.length >= 2 ? line.map((p) => [Number(p[0].toFixed(5)), Number(p[1].toFixed(5))]) : null,
     });
     if (!error && (route?.cross_parish ?? false) !== cross) {

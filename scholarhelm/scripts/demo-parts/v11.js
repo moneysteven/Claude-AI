@@ -23,7 +23,7 @@
   function v11Tia() {
     let t = S.registry.find((x) => x.id === "w-tia"); if (t) return t;
     const m = S.parents.find((p) => p.phone === "876-555-0101"); if (!m) return null;
-    t = { id: "w-tia", no: "DWH-2026-0090", pin: "", dob: "", schoolId: "DWH", name: "Tia Williams", classId: "DWH:9A", parentId: m.id, path: false, busId: "wbus5", stopId: "s2" };
+    t = { id: "w-tia", no: makeNo(schoolById("DWH"), 90) /* Checkpoint 6: the same ID form as every student */, pin: "", dob: "", schoolId: "DWH", name: "Tia Williams", classId: "DWH:9A", parentId: m.id, path: false, busId: "wbus5", stopId: "s2" };
     S.registry.push(t); return t;
   }
   try { v11Tia(); } catch (_) { /* state not ready */ }

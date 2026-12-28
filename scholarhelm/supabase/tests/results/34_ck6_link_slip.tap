@@ -1,0 +1,37 @@
+ok 1 - slip › who: a signed-out visitor cannot ask for a slip
+ok 2 - slip: the function checks the caller itself (security definer)
+ok 3 - slip: one function, for one student (no class or school batch)
+ok 4 - slip: it takes one student and nothing else
+
+ok 5 - slip: another school's admin cannot get the code
+
+ok 6 - slip: the admin needs the authenticator sign-in
+
+ok 7 - slip: a teacher cannot get the code
+
+ok 8 - slip: a parent cannot get the code, even of their own child
+
+ok 9 - slip: a student cannot use the admin slip, even for themselves
+ok 10 - slip: a student still reads only their own code
+
+ok 11 - slip: an unknown student is refused the same way
+ok 12 - slip: the admin still cannot read the codes table directly
+ok 13 - slip › admin: the admin of the pupil's school gets the pupil's permanent code
+ok 14 - slip: the first name
+ok 15 - slip: the surname
+ok 16 - slip: the class
+ok 17 - slip: the school's name
+ok 18 - slip: nothing else in the answer (no date of birth, no email, no number)
+ok 19 - slip: the date of birth is not in the answer
+ok 20 - slip: the pupil has no login, and the slip still works
+ok 21 - slip › audit: the print request is in the audit log
+ok 22 - slip: the code itself is never in the audit log
+ok 23 - slip: the log says which admin asked
+
+ok 24 - slip: printing again works
+ok 25 - slip: and each print request is logged
+
+ok 26 - slip: each school's admin prints their own pupils' slips
+
+ok 27 - slip: more than 60 slips in an hour is refused
+1..27

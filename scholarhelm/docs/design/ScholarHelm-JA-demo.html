@@ -7826,6 +7826,30 @@ body.v31-scanning { overflow: hidden; }
 :root[data-theme="dark"] .bz.v33 .v33-pin b { background: #1f2329; color: #f2f2f7; }
 :root[data-motion="reduce"] .bz.v33 .v33-live { transition: none; }
 @media (prefers-reduced-motion: reduce) { .bz.v33 .v33-live { transition: none; } }
+/* V34: Checkpoint 6 (owner, 28 December 2026). The school admin's parent link slip: one sheet of paper
+   in black on white, whatever the theme, opened over the page; only the slip is printed. */
+.v34-slip-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 16px 0 8px; }
+#v34-slip-page { position: fixed; inset: 0; z-index: 9999; overflow: auto; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  background: var(--ck2-bg, #f2f2f7); color: var(--ck2-ink, #1c1c1e); }
+body.v34-slip-open { overflow: hidden; }
+.v34-slip-bar { display: flex; justify-content: space-between; gap: 8px; max-width: 420px; margin: 0 auto 16px; }
+.v34-slip-bar .btn { min-height: 44px; min-width: 88px; }
+.v34-slip { max-width: 420px; margin: 0 auto; padding: 24px; border: 1px dashed #1c1c1e; border-radius: 16px; background: #fff; color: #000; text-align: center; }
+.v34-slip-school { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.v34-slip-title { margin: 8px 0 16px; font-size: 22px; line-height: 28px; font-weight: 700; }
+.v34-slip-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 16px; text-align: left; }
+.v34-slip-who dt { font-size: 12px; line-height: 16px; color: #3c3c43; }
+.v34-slip-who dd { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; }
+.v34-slip-qr { width: 200px; margin: 0 auto; background: #fff; }
+.v34-slip-qr svg { display: block; width: 100%; height: auto; }
+.v34-slip-code { margin: 8px 0 16px; font-family: inherit; font-variant-numeric: tabular-nums; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: 0.08em; }
+.v34-slip-steps { margin: 0; font-size: 15px; line-height: 20px; text-align: left; }
+@media print {
+  body.v34-slip-open > *:not(#v34-slip-page) { display: none !important; }
+  #v34-slip-page { position: static; padding: 0; background: #fff !important; overflow: visible; }
+  #v34-slip-page [data-v34-noprint] { display: none !important; }
+  .v34-slip { border-color: #000; }
+}
 </style>
 
 <header class="navbar" id="navbar">
@@ -8131,6 +8155,8 @@ body.v31-scanning { overflow: hidden; }
     const FIX = [["POR", "port Antonio infant", "Port Antonio Infant"], ["STA", "Caribbean School Of Architecture", "Caribbean School of Architecture"], ["STA", "Fundaciones preparatory", "Fundaciones Preparatory"], ["STA", "Professional Development Institute (Girl's Town)", "Professional Development Institute (Girls' Town)"], ["STC", "time and patience basic school", "Time and Patience Basic School"], ["STC", "Juan De Bolas Primary", "Juan de Bolas Primary"], ["STE", "Salvation Army school", "Salvation Army School"], ["STE", "Junction Kinder-prep", "Junction Kinder-Prep"], ["STN", "St Christophers' School for the Deaf", "St. Christopher's School for the Deaf"], ["STT", "Georgia basic school", "Georgia Basic School"], ["STT", "Mt Lebanus Basic school", "Mt. Lebanus Basic School"], ["WML", "Savanna La Mar Infant School", "Savanna-la-Mar Infant School"], ["WML", "Savanna La Mar Primary School", "Savanna-la-Mar Primary School"], ["WML", "St Hope Preparatory School", "St. Hope Preparatory School"], ["STJ", "N.E.S.T Prep", "N.E.S.T. Prep"]], NOT = [["KGN", "Alpha Institute"], ["STA", "Caribbean School of Architecture"], ["STA", "Institute of International Recognized Qualifications"], ["STA", "Institute of Management Science"], ["STA", "Professional Development Institute (Girls' Town)"], ["STA", "Vector Technology Institute"], ["STA", "Vocational Training Development Institute"], ["STE", "All American Institute of Medical Sciences"], ["STA", "Pre-School"]];
     FIX.forEach(([pc, from, to]) => { const hit = SCHOOLS.filter((x) => x.parish === pc && x.name === from); if (hit.length !== 1) throw new Error("V25 name fix: " + from); hit[0].oldName = hit[0].oldName || from; hit[0].name = to; });
     NOT.forEach(([pc, n]) => { const hit = SCHOOLS.filter((x) => x.parish === pc && x.name === n && x.type === "unknown"); if (hit.length !== 1) throw new Error("V25 not a school: " + n); hit[0].notSchool = true; hit[0].dupOf = hit[0].dupOf || "notschool"; });
+    // V34 (Checkpoint 6): the owner's community coordinates for the two Westmoreland primaries with no pin.
+    [["WML", "Cairn Curran Primary", 18.22804, -78.0122, "Cairn Curran"], ["WML", "Chantilly Primary", 18.21392, -77.97214, "Lennox Bigwoods"]].forEach(([pc, n, la, ln, town]) => { const hit = SCHOOLS.filter((x) => x.parish === pc && x.name === n); if (hit.length !== 1) throw new Error("V34 pin: " + n); if (isFinite(hit[0].lat) && hit[0].lat) throw new Error("V34 pin already set: " + n); Object.assign(hit[0], { lat: la, lng: ln, town: hit[0].town || town, approx: true, exact: false, located: "community", pinSource: "Owner, 26 December 2026 (community coordinates)" }); });
     SCHOOLS.forEach((x) => { if (!["dhs", "dps", "DWH"].includes(x.id) && !(isFinite(x.lat) && isFinite(x.lng) && x.lat)) x.noPin = true; });
   })();
   const TYPE_LABEL = { high: "High school", primary: "Primary school", "all-age": "All-age school", early: "Basic school", unknown: "School" };
@@ -18882,7 +18908,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function v11Tia() {
     let t = S.registry.find((x) => x.id === "w-tia"); if (t) return t;
     const m = S.parents.find((p) => p.phone === "876-555-0101"); if (!m) return null;
-    t = { id: "w-tia", no: "DWH-2026-0090", pin: "", dob: "", schoolId: "DWH", name: "Tia Williams", classId: "DWH:9A", parentId: m.id, path: false, busId: "wbus5", stopId: "s2" };
+    t = { id: "w-tia", no: makeNo(schoolById("DWH"), 90) /* Checkpoint 6: the same ID form as every student */, pin: "", dob: "", schoolId: "DWH", name: "Tia Williams", classId: "DWH:9A", parentId: m.id, path: false, busId: "wbus5", stopId: "s2" };
     S.registry.push(t); return t;
   }
   try { v11Tia(); } catch (_) { /* state not ready */ }
@@ -19384,12 +19410,12 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function v13Kids(kids) {
     return `<section class="v13-group">${v13Sec(kids.length > 1 ? "Your children" : "Your child")}
       <div class="v13-kids n${Math.min(kids.length, 3)}">${kids.map((k) => {
-        const on = k.schoolId === "dhs", p = on ? attPct(k) : 0, tone = on ? v13Tone(p) : "";
+        const on = kidOnApp(k) /* Checkpoint 6: one status for every screen */, p = on ? attPct(k) : 0, tone = on ? v13Tone(p) : "";
         return `<button type="button" class="v13-kid${curKid() && curKid().id === k.id && kids.length > 1 ? " sel" : ""}" data-go="child" data-kid="${k.id}">
           <span class="v13-ringw">${v13Ring(p, 72, tone)}<span class="v13-kav">${esc(first(k.name).charAt(0))}</span></span>
           <b>${esc(first(k.name))}</b><small>${esc(v13Grade(k))}</small>${on ? v13Pill(`${p}% attendance`, tone) : v13Pill("Not on the app yet")}</button>`;
       }).join("")}</div>
-      ${kids.some((k) => k.schoolId === "dhs") ? `<p class="v13-foot">This term so far. The school's target is 90%.</p>` : ""}</section>`;
+      ${kids.some((k) => kidOnApp(k)) ? `<p class="v13-foot">This term so far. The school's target is 90%.</p>` : ""}</section>`;
   }
   // ---------- From the school ----------
   function v13FromSchool(kids) {
@@ -19417,7 +19443,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const k = curKid() || kids[0];
     let hero = "";
     if (k) {
-      const on = k.schoolId === "dhs", reg = on ? v10RegWithToday(k) : [], days = reg.length, here = reg.filter((x) => x.v !== "absent").length, p = on ? attPct(k) : 0;
+      const on = kidOnApp(k), reg = on ? v10RegWithToday(k) : [], days = reg.length, here = reg.filter((x) => x.v !== "absent").length, p = on ? attPct(k) : 0;
       hero = v13Hero({ label: "Attendance this term", tag: v13Grade(k),
         num: on ? String(p) : "Not yet", n: on ? p : null, unit: on ? "%" : "", cls: on ? "" : "v13-lesson",
         status: on ? (p >= 90 ? `Above the 90% target · ${here} of ${days} days` : `Below the 90% target · ${here} of ${days} days`) : `${esc(schoolById(k.schoolId).name)} isn't on ScholarHelm JA yet. ${esc(first(k.name))}'s attendance shows here once it joins.`,
@@ -20121,6 +20147,30 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function lvTownNear(lat, lng, maxKm) { let best = null, bd = maxKm; for (const p of lvPlaces()) { const d = lvKm({ lat, lng }, p); if (d < bd) { bd = d; best = p.name; } } return best; }
   function lvRoadName(n) { return n && !/^[A-Z]\d+$/.test(n) && n.length > 3 ? n.replace(/\s+-\s+/g, " – ") : ""; }
   function lvLabelNear(lat, lng) { let best = "", bd = 450; for (const l of STREET_LABELS) { if (Math.abs(l[1] - lat) > 0.005 || Math.abs(l[2] - lng) > 0.005) continue; const d = lvM(lat, lng, l[1], l[2]); if (d < bd && lvRoadName(l[0])) { bd = d; best = lvRoadName(l[0]); } } return best; }
+  // A clean, readable stop name (Checkpoint 6, owner 28 December 2026). The same rules as the real
+  // app's cleanStopName (app/src/lib/stopName.ts): parts that are only a house number or unit code
+  // ("No.51b", "2C", "#4") go, "(3)" counters go, a part said twice is said once, and each word gets a
+  // capital ("Little London square" -> "Little London Square"). Words already written with a capital
+  // ("St.", "McKenzie", "JUTC") are kept as typed.
+  function lvCleanStopName(raw) {
+    const SMALL = ["of", "the", "and", "de", "la", "at", "on"];
+    const word = (w, first) => {
+      if (!/[a-z]/i.test(w)) return w;
+      const lower = w.toLowerCase();
+      if (!first && SMALL.includes(w)) return w;
+      if (w === lower) return lower.replace(/(^|[-'’(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    };
+    const seen = new Set(), parts = [];
+    String(raw || "").replace(/\s*\(\s*\d+\s*\)/g, "").split(/[,;]/).forEach((p0) => {
+      let p = p0.replace(/\s+/g, " ").trim().replace(/^(no\.?|#)\s*\d+[a-z]?\b\s*/i, "").trim();
+      if (!p || /^(no\.?|#|lot|apt\.?|unit|shop)?\s*[a-z]?\d+[a-z]?$/i.test(p)) return;
+      p = p.split(" ").map((w, i) => word(w, i === 0)).join(" ");
+      if (seen.has(p.toLowerCase())) return;
+      seen.add(p.toLowerCase()); parts.push(p);
+    });
+    return parts.join(", ").slice(0, 80).trim();
+  }
   // Builds `count` routes into the school from different directions. Each: { path: [[lat,lng]...], stops: [{name,lat,lng}] }.
   function lvBuildRoutes(sc, count) {
     if (sc.noPin) return []; // V25: no confirmed position, so no route into it
@@ -20158,16 +20208,18 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         let i = 0; while (i < cum.length - 1 && cum[i] < len * f) i++;
         const [la, ln] = r.path[i], wi = r.ways[Math.min(i, r.ways.length - 1)];
         const road = lvRoadName(wi >= 0 && OSM_ROADS[wi] ? OSM_ROADS[wi][1] : "") || lvLabelNear(la, ln), town = lvTownNear(la, ln, 6);
-        let name = road && town ? `${road}, ${town}` : road || (town ? `${town}` : `${parishName(sc.parish)} stop`);
-        if (used.has(name)) name = town && !used.has(`${town} square`) ? `${town} square` : `${name} (${stops.length + 1})`;
-        used.add(name); stops.push({ id: "s" + (stops.length + 1), name, lat: la, lng: ln });
+        // Checkpoint 6 (owner, 28 December 2026): clean, readable names only. The road and the district
+        // ("St. Pauls, Little London"), else the road, else the district, else "Stop 2". Never an
+        // invented "square", a house number or a "(3)" (SPEC Stage 5, item 3).
+        const name = [`${road}, ${town}`, road, town].map(lvCleanStopName).find((n) => n && !used.has(n.toLowerCase())) || `Stop ${stops.length + 1}`;
+        used.add(name.toLowerCase()); stops.push({ id: "s" + (stops.length + 1), name, lat: la, lng: ln });
       });
-      const startTown = lvTownNear(r.path[0][0], r.path[0][1], 15) || stops[0].name.split(",")[0];
+      const startTown = lvCleanStopName(lvTownNear(r.path[0][0], r.path[0][1], 15) || "") || stops[0].name.split(",").pop().trim();
       return { path: r.path, stops, from: startTown };
     });
   }
   function lvRoutesFor(sc, count) {
-    const k = `sc-live-routes:v1:${sc.id}`;
+    const k = `sc-live-routes:v2:${sc.id}`; // v2 (Checkpoint 6): routes saved with the old messy stop names are made again
     try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.length >= count && c[0].path && c[0].path.length > 5) return c; } catch (_) { /* rebuild */ }
     const r = lvBuildRoutes(sc, count);
     try { localStorage.setItem(k, JSON.stringify(r)); } catch (_) { /* storage is optional */ }
@@ -20218,7 +20270,32 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     // The open bus map (if any) starts again on the new route.
     try { if (BZ.map) { BZ.map.destroy(); BZ.map = null; } BZ.busId = null; BZ.s0 = null; BZ.inZone = null; if (BZ.el) BZ.el.innerHTML = ""; } catch (_) { /* bus tab not open */ }
     lvApply.sig = a.sig;
+    lvRenumber();
     return true;
+  }
+  // Checkpoint 6 (owner, 28 December 2026, SPEC Stage 6 item 5): a student ID always starts with the
+  // code of the student's own school as it is now (parish and school number), so with Little London
+  // High picked the IDs read WML-001-26-0001-x, never STA-001-... The sequence and year are kept and
+  // the Luhn check digit is worked out again. Older "DWH-2026-0090" style numbers get the same form.
+  function lvStudentNo(k) {
+    const sc = k && schoolById(k.schoolId); if (!sc || sc.num == null || !sc.parish) return k ? k.no : "";
+    const num = String(sc.num).padStart(3, "0"), m = /^[A-Z]{3}-\d{3}-(\d{2})-(\d{4})-\d$/.exec(k.no || ""), old = /(\d{1,4})$/.exec(k.no || "");
+    const yy = m ? m[1] : todayISO().slice(2, 4), seq = m ? m[2] : String(old ? Number(old[1]) : 1).padStart(4, "0");
+    return `${sc.parish}-${num}-${yy}-${seq}-${luhn(num + yy + seq)}`;
+  }
+  // Checkpoint 6 (owner, 28 December 2026): ONE answer to "is this child on the app?", used by Home,
+  // Attendance and the bus alike (SPEC Stage 6 item 4). A child is on the app when their school keeps
+  // their record here: the three school slots (whose real school fills them) and the primary school's
+  // pupils. Tia Williams (Grange Hill High, the second high school slot) is on the app, so she shows
+  // her attendance everywhere; a child whose school has no record here shows "Not on the app yet"
+  // everywhere, with no attendance and no bus.
+  function kidOnApp(k) {
+    if (!k) return false;
+    try { if (typeof PR !== "undefined" && PR && PR.kids && PR.kids.some((x) => x.id === k.id)) return true; } catch (_) { /* primary data not made yet */ }
+    return lvSlotIds().includes(k.schoolId) && !!findStudent(k.id);
+  }
+  function lvRenumber() {
+    try { [...(S.students || []), ...(S.registry || [])].forEach((k) => { const no = lvStudentNo(k); if (no && no !== k.no) k.no = no; }); } catch (_) { /* state not made yet */ }
   }
   function lvSetMain(realId) {
     const r = lvReal(realId) || (schoolById(realId) && lvReal(schoolById(realId).liveOf)); if (!r) return;
@@ -20356,6 +20433,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // Whichever way the school was picked (sign-in card, sign-up, Settings), the slots follow it.
   const lvRender0 = render;
   render = function () {
+    lvRenumber(); // Checkpoint 6: IDs follow the student's own school, whatever was saved or made earlier
     const sid = S.stuSchool, cur = lvAssign().main, sx = sid && schoolById(sid);
     const mainSlot = cur ? (lvLevel(cur) === "primary" ? "dps" : "dhs") : null;
     if (sx && lvReal(sid) && sid !== (cur && cur.id)) lvSetMain(sid);
@@ -21594,6 +21672,9 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (S.role === "admin") return v22AdminAtt();
     const kids = myKids();
     const cards = kids.map((k) => {
+      // Checkpoint 6: the same status as Home (kidOnApp): no attendance for a child who is not on the app yet.
+      if (!kidOnApp(k)) return `<section class="group" aria-label="${esc(k.name)}"><div class="group-head"><span class="group-title">${esc(k.name)}</span><span class="pill">Not on the app yet</span></div>
+        <div class="card pad"><span class="sub">${esc((schoolById(k.schoolId) || {}).name || "The school")} isn't on ScholarHelm JA yet. ${esc(first(k.name))}'s attendance shows here once it joins.</span></div></section>`;
       let h = []; try { h = attHistory(k); } catch (_) { h = []; }
       const ab = h.filter((x) => x.v === "absent").length, la = h.filter((x) => x.v === "late").length, ex = h.filter((x) => x.v === "excused").length, days = h.length;
       const recent = h.filter((x) => x.v !== "present").slice(0, 5);
@@ -24213,7 +24294,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       if (gone.length) { V32.note = { ok: false, text: "Families use a stop you took out. Put it back, or move those families to another stop first." }; return rerenderKeepScroll(); }
       const sc = v32School(), path = d.path.slice();
       if (path.length) { const endAt = d.dir === "to" ? path[path.length - 1] : path[0]; if (dist({ lat: endAt[0], lng: endAt[1] }, sc) > 30) { if (d.dir === "to") path.push([sc.lat, sc.lng]); else path.unshift([sc.lat, sc.lng]); } }
-      Object.assign(b, { v32name: d.name.trim(), v32dir: d.dir, v32dep: d.departs, v32arr: d.arrives, stops: d.stops.map((s) => ({ ...s })), route: path.length ? path : b.route });
+      Object.assign(b, { v32name: d.name.trim(), v32dir: d.dir, v32dep: d.departs, v32arr: d.arrives, stops: d.stops.map((s) => ({ ...s, name: lvCleanStopName(s.name) || s.name })) /* Checkpoint 6: tidied as in the real app */, route: path.length ? path : b.route });
       d.path = b.route.map((p) => [p[0], p[1]]); audit(`${v32Name(b)}: route saved`); V32.note = { ok: true, text: "Route saved." }; return rerenderKeepScroll();
     }
   }, true);
@@ -24569,6 +24650,66 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // Signing out (the bundled map is removed) removes the live map too; leaving the tab only hides it.
   const v33Sync0 = bzSync;
   bzSync = function () { v33Sync0(); if (!BZ.map) v33DropLive(); };
+  // ======== V34: Checkpoint 6 (owner, 28 December 2026) ========
+  // The bug fixes (the two Westmoreland pins, clean stop names, student IDs from the picked school,
+  // one status for Tia) are made at their source layers (demo-v34-patches.py, live.js, v11.js,
+  // v13.js, v22.js). This part adds the owner-approved "Print parent link slip" for the school
+  // admin (owner, 28 December 2026: "Young pupils without a login: YES, let School Admins print the
+  // student's permanent QR/link code slip"). Per student only, never a whole class (class exports
+  // stay off until the attorney's review). The admin of that student's own school only. Every print
+  // is written in the audit log. The slip has the school, the student's name, the class, the QR,
+  // the code and short steps for the parent, and never the date of birth. It opens the browser's
+  // print dialog; nothing is downloaded.
+  const V34_STEPS = "Open ScholarHelm JA, go to My Children, tap + Add child, scan this code and confirm your child's date of birth. Keep this slip private.";
+  function v34CanPrint(k) { try { return S.role === "admin" && !!k && k.schoolId === admSchool().id; } catch (_) { return false; } }
+  function v34SlipHtml(k) {
+    const code = v31Code(k), sc = schoolById(k.schoolId) || {};
+    return `<div class="v34-slip" data-link-slip="">
+      <p class="v34-slip-school">${v31Esc(sc.name || "")}</p>
+      <h2 class="v34-slip-title">Parent link slip</h2>
+      <dl class="v34-slip-who"><div><dt>Student</dt><dd data-slip-name="">${v31Esc(k.name)}</dd></div><div><dt>Class</dt><dd>${v31Esc(cname(k.classId))}</dd></div></dl>
+      <div class="v34-slip-qr" role="img" aria-label="QR code for parent code ${v31Esc(code)}">${v31Qr(code)}</div>
+      <p class="v34-slip-code" data-slip-code="">${v31Esc(code)}</p>
+      <p class="v34-slip-steps">${v31Esc(V34_STEPS)}</p>
+    </div>`;
+  }
+  function v34OpenSlip(k) {
+    if (!v34CanPrint(k)) return;
+    audit(`Parent link slip printed for ${k.name} (the code is not logged)`);
+    let el = document.getElementById("v34-slip-page");
+    if (el) el.remove();
+    el = document.createElement("div");
+    el.id = "v34-slip-page"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `Parent link slip for ${k.name}`);
+    el.innerHTML = `<div class="v34-slip-bar" data-v34-noprint=""><button type="button" class="btn gray small" data-v34-slip-close="">Close</button><button type="button" class="btn filled small" data-v34-slip-print="${v31Esc(k.id)}">Print</button></div>${v34SlipHtml(k)}`;
+    document.body.appendChild(el);
+    document.body.classList.add("v34-slip-open");
+    el.querySelector("[data-v34-slip-print]").focus();
+    try { window.print(); } catch (_) { /* no print dialog in this viewer */ }
+  }
+  function v34CloseSlip() {
+    const el = document.getElementById("v34-slip-page"); if (el) el.remove();
+    document.body.classList.remove("v34-slip-open");
+  }
+  const v34Admin0 = v31AdminCard;
+  v31AdminCard = function () {
+    let h = v34Admin0();
+    const k = V31.adminKid && findStudent(V31.adminKid);
+    if (!k) return h;
+    const btn = v34CanPrint(k)
+      ? `<div class="v34-slip-row"><button type="button" class="btn tinted small v31-press" data-v34-slip="${v31Esc(k.id)}">Print parent link slip</button><span class="sub">For a pupil with no login: a slip with the QR and code, so a parent can add ${v31Esc(first(k.name))} straight away. Each print goes in the audit log.</span></div>`
+      : `<div class="v34-slip-row"><span class="sub">Only ${v31Esc((schoolById(k.schoolId) || {}).name || "the school")}'s admins can print ${v31Esc(first(k.name))}'s parent link slip.</span></div>`;
+    return h.replace('<button type="button" class="link-btn v31-left" data-v31-admin-kid="">', `${btn}<button type="button" class="link-btn v31-left" data-v31-admin-kid="">`);
+  };
+  document.addEventListener("click", (e) => {
+    const hit = (s) => e.target.closest && e.target.closest(s);
+    let el;
+    if ((el = hit("[data-v34-slip]"))) { e.preventDefault(); v34OpenSlip(findStudent(el.dataset.v34Slip)); return; }
+    if ((el = hit("[data-v34-slip-print]"))) { e.preventDefault(); const k = findStudent(el.dataset.v34SlipPrint); if (!v34CanPrint(k)) return; audit(`Parent link slip printed for ${k.name} (the code is not logged)`); try { window.print(); } catch (_) { /* no print dialog */ } return; }
+    if (hit("[data-v34-slip-close]")) { e.preventDefault(); v34CloseSlip(); }
+  }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.getElementById("v34-slip-page")) v34CloseSlip(); });
+  window.__v34 = { slipAudits: (name) => (S.audit || []).filter((r) => r.text === `Parent link slip printed for ${name} (the code is not logged)`).length, auditHasCode: (code) => (S.audit || []).some((r) => String(r.text).includes(code)), cleanStop: lvCleanStopName, studentNo: (id) => { const k = findStudent(id); return k ? k.no : null; }, onApp: (id) => kidOnApp(findStudent(id)),
+    school: (name) => { const x = SCHOOLS.find((s) => s.name === name); return x ? { name: x.name, lat: x.lat, lng: x.lng, approx: !!x.approx, noPin: !!x.noPin, town: x.town || "" } : null; } };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

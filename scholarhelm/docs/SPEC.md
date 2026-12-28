@@ -1208,3 +1208,19 @@ Done: `CHANGES-2026-12-28-bus-admin.md`; the installer guide `BUS-TRACKER-SETUP.
 ## Owner, 28 December 2026 (after the Map tab)
 
 "Hide Home bus line" (answer to: hide Home's bus line too until real trackers are connected?)
+
+## Owner, 28 December 2026: confirmations and "next" (Checkpoint 6)
+
+The owner's message, word for word:
+
+> Confirmed on the defaults:
+> - Students under 13: keep as-is for now and I'll confirm with my attorney before real launch.
+> - Young pupils without a login: YES, let School Admins print the student's permanent QR/link code slip so parents of primary/infant school kids can still scan and link immediately.
+> - Spotlight comment (75%+) and Early warning list (under 90% attendance, orange below 75%): approved, keep both.
+> - I'll test the Map on my iPhone and handle the Google/Turnstile keys when we reach Checkpoints 7 and 8.
+>
+> next
+
+"next" started Checkpoint 6 of the final locked design prompt ("FIX THESE KNOWN BUGS": the two Westmoreland pins, clean stop names, student IDs from the picked school, Tia's status), with the parent link slip added.
+
+Done: `CHANGES-2026-12-28-checkpoint6.md`; decisions 259 to 264 in `OWNER-DECISIONS.md`; pictures in `design/ck6/`.

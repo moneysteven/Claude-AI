@@ -4,7 +4,8 @@
 // wrong link. It needs a reason, which goes in the audit log, and the parent
 // is told the school removed the link. Opened from People, Students.
 import { useState } from 'react';
-import { UserRound } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { Printer, UserRound } from 'lucide-react';
 import { Alert, Button, Dialog, Loadable, TextField } from '../../design';
 import '../children/children.css';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -27,6 +28,9 @@ function GuardiansSheet({ student, onClose }: { student: { id: string; name: str
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   // "Smith, Ana" reads as "Ana Smith" in sentences.
   const child = student ? student.name.split(', ').reverse().join(' ') : '';
+  // Checkpoint 6 (owner, 28 December 2026): one student's parent link slip, for a pupil with no login.
+  const navigate = useNavigate();
+  const firstName = student ? (student.name.split(', ')[1] ?? student.name) : '';
 
   async function unlink(l: Link) {
     setBusy(true);
@@ -63,6 +67,12 @@ function GuardiansSheet({ student, onClose }: { student: { id: string; name: str
       ) : (
         <div className="space-y-3" data-guardians-sheet="">
           <p className="text-ink-600">{t('guard.of', { name: child })}</p>
+          <div className="space-y-2" data-slip-offer="">
+            <Button variant="secondary" icon={Printer} onClick={() => { const id = student.id; close(); navigate(`/people/link-slip?student=${encodeURIComponent(id)}`); }} data-open-slip="">
+              {t('slip.button')}
+            </Button>
+            <p className="text-caption text-ink-600">{t('slip.buttonHelp', { name: firstName })}</p>
+          </div>
           {note && <Alert tone={note.ok ? 'success' : 'error'} title={note.ok ? t('kids.done') : t('kids.notDone')}>{note.text}</Alert>}
           <Loadable state={state} lines={2}>
             {(links) => links.length === 0 ? <p className="text-ink-600">{t('guard.none')}</p> : (

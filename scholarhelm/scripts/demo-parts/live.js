@@ -107,6 +107,30 @@
   function lvTownNear(lat, lng, maxKm) { let best = null, bd = maxKm; for (const p of lvPlaces()) { const d = lvKm({ lat, lng }, p); if (d < bd) { bd = d; best = p.name; } } return best; }
   function lvRoadName(n) { return n && !/^[A-Z]\d+$/.test(n) && n.length > 3 ? n.replace(/\s+-\s+/g, " – ") : ""; }
   function lvLabelNear(lat, lng) { let best = "", bd = 450; for (const l of STREET_LABELS) { if (Math.abs(l[1] - lat) > 0.005 || Math.abs(l[2] - lng) > 0.005) continue; const d = lvM(lat, lng, l[1], l[2]); if (d < bd && lvRoadName(l[0])) { bd = d; best = lvRoadName(l[0]); } } return best; }
+  // A clean, readable stop name (Checkpoint 6, owner 28 December 2026). The same rules as the real
+  // app's cleanStopName (app/src/lib/stopName.ts): parts that are only a house number or unit code
+  // ("No.51b", "2C", "#4") go, "(3)" counters go, a part said twice is said once, and each word gets a
+  // capital ("Little London square" -> "Little London Square"). Words already written with a capital
+  // ("St.", "McKenzie", "JUTC") are kept as typed.
+  function lvCleanStopName(raw) {
+    const SMALL = ["of", "the", "and", "de", "la", "at", "on"];
+    const word = (w, first) => {
+      if (!/[a-z]/i.test(w)) return w;
+      const lower = w.toLowerCase();
+      if (!first && SMALL.includes(w)) return w;
+      if (w === lower) return lower.replace(/(^|[-'’(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    };
+    const seen = new Set(), parts = [];
+    String(raw || "").replace(/\s*\(\s*\d+\s*\)/g, "").split(/[,;]/).forEach((p0) => {
+      let p = p0.replace(/\s+/g, " ").trim().replace(/^(no\.?|#)\s*\d+[a-z]?\b\s*/i, "").trim();
+      if (!p || /^(no\.?|#|lot|apt\.?|unit|shop)?\s*[a-z]?\d+[a-z]?$/i.test(p)) return;
+      p = p.split(" ").map((w, i) => word(w, i === 0)).join(" ");
+      if (seen.has(p.toLowerCase())) return;
+      seen.add(p.toLowerCase()); parts.push(p);
+    });
+    return parts.join(", ").slice(0, 80).trim();
+  }
   // Builds `count` routes into the school from different directions. Each: { path: [[lat,lng]...], stops: [{name,lat,lng}] }.
   function lvBuildRoutes(sc, count) {
     if (sc.noPin) return []; // V25: no confirmed position, so no route into it
@@ -144,16 +168,18 @@
         let i = 0; while (i < cum.length - 1 && cum[i] < len * f) i++;
         const [la, ln] = r.path[i], wi = r.ways[Math.min(i, r.ways.length - 1)];
         const road = lvRoadName(wi >= 0 && OSM_ROADS[wi] ? OSM_ROADS[wi][1] : "") || lvLabelNear(la, ln), town = lvTownNear(la, ln, 6);
-        let name = road && town ? `${road}, ${town}` : road || (town ? `${town}` : `${parishName(sc.parish)} stop`);
-        if (used.has(name)) name = town && !used.has(`${town} square`) ? `${town} square` : `${name} (${stops.length + 1})`;
-        used.add(name); stops.push({ id: "s" + (stops.length + 1), name, lat: la, lng: ln });
+        // Checkpoint 6 (owner, 28 December 2026): clean, readable names only. The road and the district
+        // ("St. Pauls, Little London"), else the road, else the district, else "Stop 2". Never an
+        // invented "square", a house number or a "(3)" (SPEC Stage 5, item 3).
+        const name = [`${road}, ${town}`, road, town].map(lvCleanStopName).find((n) => n && !used.has(n.toLowerCase())) || `Stop ${stops.length + 1}`;
+        used.add(name.toLowerCase()); stops.push({ id: "s" + (stops.length + 1), name, lat: la, lng: ln });
       });
-      const startTown = lvTownNear(r.path[0][0], r.path[0][1], 15) || stops[0].name.split(",")[0];
+      const startTown = lvCleanStopName(lvTownNear(r.path[0][0], r.path[0][1], 15) || "") || stops[0].name.split(",").pop().trim();
       return { path: r.path, stops, from: startTown };
     });
   }
   function lvRoutesFor(sc, count) {
-    const k = `sc-live-routes:v1:${sc.id}`;
+    const k = `sc-live-routes:v2:${sc.id}`; // v2 (Checkpoint 6): routes saved with the old messy stop names are made again
     try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.length >= count && c[0].path && c[0].path.length > 5) return c; } catch (_) { /* rebuild */ }
     const r = lvBuildRoutes(sc, count);
     try { localStorage.setItem(k, JSON.stringify(r)); } catch (_) { /* storage is optional */ }
@@ -204,7 +230,32 @@
     // The open bus map (if any) starts again on the new route.
     try { if (BZ.map) { BZ.map.destroy(); BZ.map = null; } BZ.busId = null; BZ.s0 = null; BZ.inZone = null; if (BZ.el) BZ.el.innerHTML = ""; } catch (_) { /* bus tab not open */ }
     lvApply.sig = a.sig;
+    lvRenumber();
     return true;
+  }
+  // Checkpoint 6 (owner, 28 December 2026, SPEC Stage 6 item 5): a student ID always starts with the
+  // code of the student's own school as it is now (parish and school number), so with Little London
+  // High picked the IDs read WML-001-26-0001-x, never STA-001-... The sequence and year are kept and
+  // the Luhn check digit is worked out again. Older "DWH-2026-0090" style numbers get the same form.
+  function lvStudentNo(k) {
+    const sc = k && schoolById(k.schoolId); if (!sc || sc.num == null || !sc.parish) return k ? k.no : "";
+    const num = String(sc.num).padStart(3, "0"), m = /^[A-Z]{3}-\d{3}-(\d{2})-(\d{4})-\d$/.exec(k.no || ""), old = /(\d{1,4})$/.exec(k.no || "");
+    const yy = m ? m[1] : todayISO().slice(2, 4), seq = m ? m[2] : String(old ? Number(old[1]) : 1).padStart(4, "0");
+    return `${sc.parish}-${num}-${yy}-${seq}-${luhn(num + yy + seq)}`;
+  }
+  // Checkpoint 6 (owner, 28 December 2026): ONE answer to "is this child on the app?", used by Home,
+  // Attendance and the bus alike (SPEC Stage 6 item 4). A child is on the app when their school keeps
+  // their record here: the three school slots (whose real school fills them) and the primary school's
+  // pupils. Tia Williams (Grange Hill High, the second high school slot) is on the app, so she shows
+  // her attendance everywhere; a child whose school has no record here shows "Not on the app yet"
+  // everywhere, with no attendance and no bus.
+  function kidOnApp(k) {
+    if (!k) return false;
+    try { if (typeof PR !== "undefined" && PR && PR.kids && PR.kids.some((x) => x.id === k.id)) return true; } catch (_) { /* primary data not made yet */ }
+    return lvSlotIds().includes(k.schoolId) && !!findStudent(k.id);
+  }
+  function lvRenumber() {
+    try { [...(S.students || []), ...(S.registry || [])].forEach((k) => { const no = lvStudentNo(k); if (no && no !== k.no) k.no = no; }); } catch (_) { /* state not made yet */ }
   }
   function lvSetMain(realId) {
     const r = lvReal(realId) || (schoolById(realId) && lvReal(schoolById(realId).liveOf)); if (!r) return;
@@ -342,6 +393,7 @@
   // Whichever way the school was picked (sign-in card, sign-up, Settings), the slots follow it.
   const lvRender0 = render;
   render = function () {
+    lvRenumber(); // Checkpoint 6: IDs follow the student's own school, whatever was saved or made earlier
     const sid = S.stuSchool, cur = lvAssign().main, sx = sid && schoolById(sid);
     const mainSlot = cur ? (lvLevel(cur) === "primary" ? "dps" : "dhs") : null;
     if (sx && lvReal(sid) && sid !== (cur && cur.id)) lvSetMain(sid);

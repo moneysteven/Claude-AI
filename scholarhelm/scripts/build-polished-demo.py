@@ -893,6 +893,11 @@ exec(open(os.path.join(HERE, "demo-v32-patches.py"), encoding="utf-8").read())
 # they can be reached, the bundled map otherwise (own file). v33.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v33-patches.py"), encoding="utf-8").read())
 
+# ---- V34, Checkpoint 6 of the FINAL LOCKED DESIGN prompt (28 December 2026): the known bug fixes (the two
+# Westmoreland pins here; stop names, student IDs and one status for every child at their source parts)
+# and the school admin's parent link slip (own file). v34.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v34-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

@@ -255,7 +255,7 @@
       if (gone.length) { V32.note = { ok: false, text: "Families use a stop you took out. Put it back, or move those families to another stop first." }; return rerenderKeepScroll(); }
       const sc = v32School(), path = d.path.slice();
       if (path.length) { const endAt = d.dir === "to" ? path[path.length - 1] : path[0]; if (dist({ lat: endAt[0], lng: endAt[1] }, sc) > 30) { if (d.dir === "to") path.push([sc.lat, sc.lng]); else path.unshift([sc.lat, sc.lng]); } }
-      Object.assign(b, { v32name: d.name.trim(), v32dir: d.dir, v32dep: d.departs, v32arr: d.arrives, stops: d.stops.map((s) => ({ ...s })), route: path.length ? path : b.route });
+      Object.assign(b, { v32name: d.name.trim(), v32dir: d.dir, v32dep: d.departs, v32arr: d.arrives, stops: d.stops.map((s) => ({ ...s, name: lvCleanStopName(s.name) || s.name })) /* Checkpoint 6: tidied as in the real app */, route: path.length ? path : b.route });
       d.path = b.route.map((p) => [p[0], p[1]]); audit(`${v32Name(b)}: route saved`); V32.note = { ok: true, text: "Route saved." }; return rerenderKeepScroll();
     }
   }, true);

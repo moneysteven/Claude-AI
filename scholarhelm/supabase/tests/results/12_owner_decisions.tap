@@ -49,7 +49,7 @@ ok 23 - map: a parent at another school sees no position
 ok 24 - photos: switched off by default
 ok 25 - photos: a note with a photo is refused while off
 ok 26 - photos: a typed reason still works
-a449e520-0a84-497c-9798-2d24e212d831
+eb897fac-850d-4001-8b63-6a5713491c4f
 
 ok 27 - photos: a photo the upload check never saw is refused
 ok 28 - photos: accepted once the owner switches them on

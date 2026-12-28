@@ -192,12 +192,12 @@
   function v13Kids(kids) {
     return `<section class="v13-group">${v13Sec(kids.length > 1 ? "Your children" : "Your child")}
       <div class="v13-kids n${Math.min(kids.length, 3)}">${kids.map((k) => {
-        const on = k.schoolId === "dhs", p = on ? attPct(k) : 0, tone = on ? v13Tone(p) : "";
+        const on = kidOnApp(k) /* Checkpoint 6: one status for every screen */, p = on ? attPct(k) : 0, tone = on ? v13Tone(p) : "";
         return `<button type="button" class="v13-kid${curKid() && curKid().id === k.id && kids.length > 1 ? " sel" : ""}" data-go="child" data-kid="${k.id}">
           <span class="v13-ringw">${v13Ring(p, 72, tone)}<span class="v13-kav">${esc(first(k.name).charAt(0))}</span></span>
           <b>${esc(first(k.name))}</b><small>${esc(v13Grade(k))}</small>${on ? v13Pill(`${p}% attendance`, tone) : v13Pill("Not on the app yet")}</button>`;
       }).join("")}</div>
-      ${kids.some((k) => k.schoolId === "dhs") ? `<p class="v13-foot">This term so far. The school's target is 90%.</p>` : ""}</section>`;
+      ${kids.some((k) => kidOnApp(k)) ? `<p class="v13-foot">This term so far. The school's target is 90%.</p>` : ""}</section>`;
   }
   // ---------- From the school ----------
   function v13FromSchool(kids) {
@@ -225,7 +225,7 @@
     const k = curKid() || kids[0];
     let hero = "";
     if (k) {
-      const on = k.schoolId === "dhs", reg = on ? v10RegWithToday(k) : [], days = reg.length, here = reg.filter((x) => x.v !== "absent").length, p = on ? attPct(k) : 0;
+      const on = kidOnApp(k), reg = on ? v10RegWithToday(k) : [], days = reg.length, here = reg.filter((x) => x.v !== "absent").length, p = on ? attPct(k) : 0;
       hero = v13Hero({ label: "Attendance this term", tag: v13Grade(k),
         num: on ? String(p) : "Not yet", n: on ? p : null, unit: on ? "%" : "", cls: on ? "" : "v13-lesson",
         status: on ? (p >= 90 ? `Above the 90% target · ${here} of ${days} days` : `Below the 90% target · ${here} of ${days} days`) : `${esc(schoolById(k.schoolId).name)} isn't on ScholarHelm JA yet. ${esc(first(k.name))}'s attendance shows here once it joins.`,

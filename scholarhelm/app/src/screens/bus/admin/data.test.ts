@@ -46,6 +46,8 @@ describe('bus admin › routes', () => {
     expect(routeFormProblem({ name: 'R', stops: [{ name: 'A' }], run_starts: '16:00', run_ends: '15:00' })).toMatch(/arrival/);
     expect(routeFormProblem({ name: 'R', stops: [{ name: 'A' }], run_starts: '15:00', run_ends: '' })).toMatch(/both/);
     expect(routeFormProblem({ name: 'R', stops: [{ name: 'A' }], run_starts: '15:00', run_ends: '16:00' })).toBeNull();
+    // Checkpoint 6: a stop whose name is only a house number or unit code needs a real name.
+    expect(routeFormProblem({ name: 'R', stops: [{ name: 'A' }, { name: 'No.51b, 2C' }], run_starts: '', run_ends: '' })).toMatch(/stop 2/);
     expect(timeBox('07:30:00')).toBe('07:30');
     expect(timeBox(null)).toBe('');
   });

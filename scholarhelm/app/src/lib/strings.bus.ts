@@ -165,6 +165,7 @@ export const BUS_EN = {
   'ba.checksTitle': 'Route checks',
   'ba.ready': 'Ready',
   'ba.needsStops': 'Add at least one stop.',
+  'ba.stopNeedsName': 'Give stop {n} a name, like a road or a landmark (a house number alone is not enough).',
   'ba.needsName': 'Give the route a name.',
   'ba.needsTimes': 'Give both times, or neither. The arrival must be after the departure.',
 

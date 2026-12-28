@@ -114,4 +114,19 @@ export const QR_EN = {
   'guard.done': '{name} is no longer linked to {child}.',
   'guard.close': 'Close',
   'guard.cancel': 'Cancel',
+
+  // Checkpoint 6 (owner, 28 December 2026): the school admin prints one student's parent link slip
+  'slip.button': 'Print parent link slip',
+  'slip.buttonHelp': 'For a pupil with no login: a slip with the QR and code, so a parent can add {name} straight away. Each print goes in the audit log.',
+  'slip.pageTitle': 'Parent link slip',
+  'slip.title': 'Parent link slip',
+  'slip.student': 'Student',
+  'slip.class': 'Class',
+  'slip.noClass': 'No class',
+  'slip.steps': "Open ScholarHelm JA, go to My Children, tap + Add child, scan this code and confirm your child's date of birth. Keep this slip private.",
+  'slip.qrLabel': 'QR code for parent code {code}',
+  'slip.print': 'Print',
+  'slip.back': 'Back to People',
+  'slip.onScreen': 'This slip opens the print dialog. Nothing is saved on this device. Hand it to the parent in person.',
+  'slip.noStudent': 'No student was chosen. Go back to People and pick a student.',
 } as const;

@@ -5,6 +5,7 @@ import type { LL } from '../../../lib/busMath';
 import { distanceM, liveMs } from '../../../lib/busMath';
 import { supabaseBase } from '../../../lib/supabase';
 import { t, tn } from '../../../lib/i18n';
+import { cleanStopName } from '../../../lib/stopName';
 
 export interface AdminTracker { id: string; label: string; created_at: string; last_report_at: string | null; locked: boolean }
 export interface AdminRouteRow {
@@ -87,6 +88,9 @@ export function timeBox(v: string | null | undefined): string {
 export function routeFormProblem(f: { name: string; stops: { name: string }[]; run_starts: string; run_ends: string }): string | null {
   if (!f.name.trim()) return t('ba.needsName');
   if (f.stops.length === 0) return t('ba.needsStops');
+  // Checkpoint 6: every stop needs a readable name once it is tidied (cleanStopName).
+  const unnamed = f.stops.findIndex((s) => !cleanStopName(s.name));
+  if (unnamed >= 0) return t('ba.stopNeedsName', { n: unnamed + 1 });
   if (Boolean(f.run_starts) !== Boolean(f.run_ends) || (f.run_starts && f.run_ends && f.run_ends <= f.run_starts)) return t('ba.needsTimes');
   return null;
 }

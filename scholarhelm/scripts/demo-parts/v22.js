@@ -120,6 +120,9 @@
     if (S.role === "admin") return v22AdminAtt();
     const kids = myKids();
     const cards = kids.map((k) => {
+      // Checkpoint 6: the same status as Home (kidOnApp): no attendance for a child who is not on the app yet.
+      if (!kidOnApp(k)) return `<section class="group" aria-label="${esc(k.name)}"><div class="group-head"><span class="group-title">${esc(k.name)}</span><span class="pill">Not on the app yet</span></div>
+        <div class="card pad"><span class="sub">${esc((schoolById(k.schoolId) || {}).name || "The school")} isn't on ScholarHelm JA yet. ${esc(first(k.name))}'s attendance shows here once it joins.</span></div></section>`;
       let h = []; try { h = attHistory(k); } catch (_) { h = []; }
       const ab = h.filter((x) => x.v === "absent").length, la = h.filter((x) => x.v === "late").length, ex = h.filter((x) => x.v === "excused").length, days = h.length;
       const recent = h.filter((x) => x.v !== "present").slice(0, 5);
