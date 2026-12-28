@@ -898,6 +898,11 @@ exec(open(os.path.join(HERE, "demo-v33-patches.py"), encoding="utf-8").read())
 # and the school admin's parent link slip (own file). v34.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v34-patches.py"), encoding="utf-8").read())
 
+# ---- V35, Checkpoint 7 of the FINAL LOCKED DESIGN prompt (28 December 2026): Delete my account in Settings,
+# the Privacy Policy (the real app's own words), and every safe-area inset read through --sh-safe-* so the
+# browser tests can stand in for an iPhone's notch and home indicator. v35.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v35-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

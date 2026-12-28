@@ -1,0 +1,46 @@
+/* V35: Checkpoint 7 (owner, 28 December 2026). The insets every screen reads (--sh-safe-*: the real
+   inset on a phone, or the test value in the browser tests), Delete my account and the Privacy Policy. */
+:root {
+  --sh-safe-top: max(env(safe-area-inset-top, 0px), var(--sh-test-safe-top, 0px));
+  --sh-safe-right: max(env(safe-area-inset-right, 0px), var(--sh-test-safe-right, 0px));
+  --sh-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--sh-test-safe-bottom, 0px));
+  --sh-safe-left: max(env(safe-area-inset-left, 0px), var(--sh-test-safe-left, 0px));
+}
+.v35-policy-foot { margin: 4px 0 0; text-align: center; }
+.v35-policy-foot .link-btn, .v35-left { min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600; text-decoration: underline; }
+.v35-left { justify-self: start; padding-left: 0; }
+#v35-policy-page { position: fixed; inset: 0; z-index: 9998; overflow: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(var(--sh-safe-top) + 12px) max(16px, var(--sh-safe-right)) calc(var(--sh-safe-bottom) + 24px) max(16px, var(--sh-safe-left));
+  background: var(--ck2-bg, #f2f2f7); color: var(--ck2-ink, #1c1c1e); }
+body.v35-policy-open { overflow: hidden; }
+.v35-pp-bar { display: flex; justify-content: flex-end; max-width: 680px; margin: 0 auto 8px; }
+.v35-pp-bar .btn { min-height: 44px; min-width: 88px; }
+.v35-pp { max-width: 680px; margin: 0 auto; }
+.v35-pp-banner { margin: 0 0 16px; padding: 12px 14px; border-radius: 16px; border: 1px solid currentColor; color: var(--orange-ink, #a8580c); background: var(--card, #fff); }
+.v35-pp-title { margin: 0 0 4px; font-size: 28px; line-height: 34px; font-weight: 700; }
+.v35-pp-dates { margin: 0 0 8px; color: var(--label2, #6b665b); }
+.v35-pp-sec { margin-top: 12px; }
+.v35-pp-sec h2 { margin: 0 0 6px; font-size: 20px; line-height: 26px; }
+.v35-pp-sec p { margin: 6px 0; }
+.v35-pp-sec ul { margin: 6px 0; padding-left: 22px; }
+.v35-pp-sec li { margin: 4px 0; }
+.v35-del-sheet .sso-box { width: min(420px, 100%); max-height: calc(100dvh - var(--sh-safe-top) - 24px); overflow-y: auto; }
+.v35-del { display: grid; gap: 10px; }
+.v35-step { font-size: 13px; font-weight: 600; color: var(--label2); }
+.v35-h { font-size: 15px; }
+.v35-list { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: 15px; }
+.v35-p { margin: 0; font-size: 15px; }
+.v35-form { display: grid; gap: 10px; }
+.v35-danger { background: var(--red, #c42f25); color: #fff; border-color: transparent; }
+.v35-danger:disabled { opacity: 0.5; }
+.v35-err { display: block; }
+.sso-cancel { min-height: 44px; }
+/* Landscape: the notch and the rounded corners sit at the sides. The page, its sticky bar and the
+   floating Map buttons move in from them. */
+body { padding-left: var(--sh-safe-left); padding-right: var(--sh-safe-right); box-sizing: border-box; }
+.bz .v28-ctl { right: calc(var(--sh-safe-right) + 16px); }
+/* 44pt: every tap target is at least 44 by 44 (Apple's minimum), as in the real app. */
+#role-btn, #note-btn, #compose, #z-back, .v13-search { min-width: 44px; min-height: 44px; }
+.v13-switch { min-height: 44px; }
+.seg[style*="--n"] { min-width: calc(var(--n) * 44px + 8px); }
+.btn.small, .chip, button.pill, .seg > button, [role="tab"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), summary { min-height: 44px; }
