@@ -456,3 +456,27 @@ Phone numbers (step 4c): `people_import_prepare` accepts Jamaican mobiles with a
 ### Hidden roles off on the server
 
 `private.role_switches` holds `driver` and `ministry_viewer`, both off. While off, `rls.role_enabled` is false, every driver and Ministry function answers `not_allowed`, and their read rules match nothing. The test runners switch them on for the older tests that check how they work, and off again at the end.
+
+## Delete my account (added Monday 28 December 2026, Checkpoint 7)
+
+`POST /functions/v1/delete-account` `{confirm: "DELETE"}` with the person's own token (gateway JWT check off; the database checks the person). The app calls it from Settings, Delete my account (`app/src/screens/account/DeleteAccount.tsx`), after the person has confirmed it's them (password, authenticator code, or a fresh Google or Apple sign-in) and typed DELETE.
+
+| Result | Meaning |
+|---|---|
+| 200 `{deleted: true}` | Done at once: the details below are removed and the Supabase Auth user is deleted with the service key, which ends every sign-in on every device. |
+| 200 `{deleted: false, demo: true}` | A demo account (`profiles.is_demo`): nothing was deleted; the attempt is written to the audit log. |
+| 400 `invalid_input` | Not "DELETE", or no body. |
+| 401 `not_signed_in` | No token, an expired token, or an account already deleted. |
+| 403 `reauth_required` | The last proof of who they are is more than 5 minutes old. |
+| 409 `last_admin {detail}` | The only school admin of a school: "You are the only school admin at [school]. Add another school admin first, then delete your account." |
+| 429 `rate_limited` | More than 5 tries in an hour. |
+| 502 `auth_delete_pending` | The details are gone but the sign-in could not be deleted after 3 tries; asking again tries again (the database part answers "again" and does nothing twice). The account cannot be used in the meantime. |
+
+| Function | Who | Returns | Errors |
+|---|---|---|---|
+| `delete_my_account(p_confirm)` | the signed-in person, for their own account | `{deleted, user_id, again}` or `{deleted: false, demo: true}` | `not_signed_in`, `invalid_input`, `reauth_required`, `rate_limited`, `last_admin` |
+| `delete_my_account_check()` | the signed-in person | `{demo, last_admin_of}` so the sheet can say so before the steps | `not_signed_in` |
+
+What `delete_my_account` removes: push subscriptions, the person's own notifications and notice reads, My Bus Zone, bus preferences and notify-me requests, trusted devices and remembered phones, platform operator rows. Guardian links are ended with `removed_how = 'account_deleted'`; a student record keeps the record but loses its sign-in (`students.user_id` emptied); memberships are ended; the profile is kept as "Deleted account" with no phone or email, so school records that name the person still add up. School records (attendance, marks, reports, messages) are not touched. Who is told (in-app notices): a student's linked parents and the school admins; for a parent, the school admins; for staff, the other school admins. Each school gets one audit row (table `accounts`) with ids only; the audit rows written while deleting keep only ids and dates.
+
+`profiles.id` no longer cascades from `auth.users` (many school-record tables point at profiles); the trigger `scholarhelm_account_deleted` on `auth.users` removes the profile when nothing points at it and otherwise keeps the "Deleted account" tombstone. `private.account_deletions` lists deleted accounts so an old token is refused by `require_signed_in`.

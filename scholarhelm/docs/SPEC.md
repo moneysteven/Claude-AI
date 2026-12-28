@@ -1224,3 +1224,11 @@ The owner's message, word for word:
 "next" started Checkpoint 6 of the final locked design prompt ("FIX THESE KNOWN BUGS": the two Westmoreland pins, clean stop names, student IDs from the picked school, Tia's status), with the parent link slip added.
 
 Done: `CHANGES-2026-12-28-checkpoint6.md`; decisions 259 to 264 in `OWNER-DECISIONS.md`; pictures in `design/ck6/`.
+
+## Owner, 28 December 2026: "next" (Checkpoint 7)
+
+The owner's words, exactly: "next".
+
+"next" started Checkpoint 7 of the final locked design prompt: "7. Delete my account, privacy policy route, safe areas. Stop." In the prompt's words: "Add a "Delete my account" flow in Settings (Apple requires it)."; "Add a hosted Privacy Policy page/route and link it in the app and store listing."; "Safe areas: respect env(safe-area-inset-top/bottom), the Dynamic Island and the home indicator on every screen. 44pt minimum touch targets. iOS-style sheets and switches."
+
+Done: `CHANGES-2026-12-28-checkpoint7.md`; decisions 272 to 282 in `OWNER-DECISIONS.md`; `STORE-LISTING.md`; pictures in `design/ck7/`. Then stop and wait for "next".

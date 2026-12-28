@@ -24884,7 +24884,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (!me) { V35.err = "Your session has ended. Please sign in again."; return v35Draw(); }
     if (t) { if (!(await auTotpOk(t.secret, String(v.code || "")))) { V35.err = "That code isn't right."; return v35Draw(); } }
     else if (!auPwOk(me, String(v.pw || ""))) { V35.err = "That password isn't right."; return v35Draw(); }
-    V35.step = "type"; v35Draw();
+    V35.err = ""; V35.step = "type"; v35Draw();
   }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.getElementById("v35-policy-page")) v35ClosePolicy(); });
   window.__v35 = { policy: () => V35_POLICY, step: () => V35.step, tabs: () => tabsFor().map((t) => t[0]), audits: () => (S.audit || []).filter((r) => r.text === "Delete my account on a test account: nothing was deleted").length };

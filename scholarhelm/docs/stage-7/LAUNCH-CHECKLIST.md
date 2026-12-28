@@ -41,6 +41,8 @@ Also needed before real data. These are not database checks, but they are open:
 - [ ] (you) Who helps staff who lose their authenticator phone. [Owner to fill in]
 - [ ] (you) Each pilot school's grading scale and incident list entered in School settings.
 - [ ] (you) The backup routine agreed: how often, how many copies, where kept (`BACKUPS.md`).
+- [ ] (attorney) The Privacy Policy text (`app/src/legal/privacy-policy.json`), replacing the draft banner and the "[Owner to fill in]" placeholders. The store listings use `/privacy-policy.html` on the hosted address (`docs/STORE-LISTING.md`).
+- [ ] (attorney) The words in Delete my account about what the school keeps ("[Awaiting attorney]", `docs/CHANGES-2026-12-28-checkpoint7.md`).
 
 ## C. Switching live mode on (you only, by hand)
 

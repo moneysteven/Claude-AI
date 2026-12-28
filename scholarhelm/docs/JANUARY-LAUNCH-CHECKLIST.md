@@ -21,7 +21,7 @@ No real student, parent or staff data goes into the app until every box in `BEFO
 | [ ] | Line up 12 or more testers for Google Play | You | For example parents and teachers at the pilot school. Each needs a Google account. |
 | [ ] | Set up a support email address | You | Shown in the app stores and in the app, for parents to contact you. |
 | [ ] | Checkpoint 6: bug fixes, the 2 Westmoreland pins, the parent link slip | Claude | In progress. |
-| [ ] | Checkpoint 7: Delete my account, privacy policy page, safe areas | Claude | Uses the attorney's privacy policy text when it arrives; until then a clear placeholder marked "awaiting attorney". |
+| [x] | Checkpoint 7: Delete my account, privacy policy page, safe areas | Claude | Done 28 December 2026 (`CHANGES-2026-12-28-checkpoint7.md`). The privacy policy is a draft marked "Draft: awaiting attorney review" until the attorney's text arrives; the store address is in `STORE-LISTING.md`. |
 
 ## Week 2: Monday 4 January to Sunday 10 January
 

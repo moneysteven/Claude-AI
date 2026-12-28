@@ -1,0 +1,80 @@
+ok 1 - delete › who: a signed-out visitor cannot call it
+ok 2 - delete: a signed-in person can
+ok 3 - delete: it checks the caller itself (security definer)
+ok 4 - delete: it takes only the word DELETE (never someone else's id)
+ok 5 - delete: a deleted sign-in no longer takes the profile (and the school's records) with it
+
+ok 6 - delete › demo: a demo account gets "nothing was deleted"
+ok 7 - delete: the check before the sheet says it is a demo account
+ok 8 - delete: the demo parent's link is still there
+ok 9 - delete: the demo parent's profile is unchanged
+ok 10 - delete: no demo account is marked deleted
+ok 11 - delete: the demo attempt is in the audit log
+
+ok 12 - delete: signed out, refused
+
+ok 13 - delete: anything but DELETE is refused
+ok 14 - delete: an empty answer is refused
+
+ok 15 - delete › re-auth: a sign-in over 5 minutes old must confirm it is them first
+
+ok 16 - delete: 6 minutes is too old too
+
+ok 17 - delete › last admin: the check names the school
+ok 18 - delete: the only school admin of a school cannot delete their account
+ok 19 - delete: the last admin keeps their role
+
+ok 20 - delete: a former admin does not count as another admin
+
+ok 21 - delete: with another admin, the check is clear
+
+ok 22 - delete › parent: the parent's account is deleted
+ok 23 - delete: the answer names the account for the Edge Function (the person's own id)
+ok 24 - delete: the parent's links to children are removed
+ok 25 - delete: and marked as removed by the account deletion
+ok 26 - delete: their role at the school ends
+ok 27 - delete: push subscriptions are removed
+ok 28 - delete: My Bus Zone is removed
+ok 29 - delete: personal settings (the bus switch) are removed
+ok 30 - delete: notify-me requests are removed
+ok 31 - delete: devices and passkeys are removed
+ok 32 - delete: their own notifications are removed
+ok 33 - delete: the profile kept for the school's records has no name
+ok 34 - delete: and no phone or email
+ok 35 - delete › kept: the child's attendance is kept
+ok 36 - delete: the child's marks are kept
+ok 37 - delete: consents already given stay in the school's records
+ok 38 - delete: the child's student record is kept
+ok 39 - delete › told: the school admin is told the parent's link to the child was removed
+ok 40 - delete: the account is marked deleted (id only)
+ok 41 - delete › audit: one audit row for the school
+ok 42 - delete: nothing in the audit log of the deletion has the parent's name, phone or email
+ok 43 - delete: the changes themselves are in the audit log (ids only)
+
+ok 44 - delete › after: an open sign-in of the deleted account is refused
+ok 45 - delete: and cannot link a child again
+ok 46 - delete: asking again only retries the sign-in (nothing is deleted twice)
+
+ok 47 - delete › student: the student's login is deleted
+ok 48 - delete: the student record has no login now
+ok 49 - delete: the student record itself is kept
+ok 50 - delete: the student's marks are kept
+ok 51 - delete: the parent's link to the student stays
+ok 52 - delete › told: the linked parent is told
+
+ok 53 - delete › staff: a teacher's account is deleted
+ok 54 - delete: the registers they took are kept
+ok 55 - delete: the assessments they set are kept
+ok 56 - delete › told: the school admin is told a staff account was deleted
+
+ok 57 - delete: with a second admin, the first admin can delete their account
+ok 58 - delete: the other admin is told
+
+ok 59 - delete: now the second admin is the last one
+ok 60 - delete › sign-in: the profile named in the school's records is kept when the sign-in goes
+ok 61 - delete: the sign-in's deletion is recorded
+ok 62 - delete: and the registers still say who took them
+ok 63 - delete: a profile nothing refers to goes with its sign-in
+
+ok 64 - delete › limit: more than 5 tries in an hour is refused
+1..64

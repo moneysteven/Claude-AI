@@ -1,0 +1,28 @@
+# Store listing: what to put where
+
+Checkpoint 7, Monday 28 December 2026. For the App Store and Google Play listings (Checkpoint 8 builds the apps). Nothing here is submitted yet.
+
+## Privacy Policy address
+
+Both stores ask for a web address for the privacy policy that opens without signing in.
+
+| What | Path | Notes |
+|---|---|---|
+| Static page for the stores | `/privacy-policy.html` | A plain web page with no JavaScript (`app/public/privacy-policy.html`). Use this one in the store listings. |
+| The same page inside the app | `/privacy-policy` | Opens signed out too. Linked from the sign-in screens, Settings, Privacy and the Delete my account sheet. |
+
+The full address is the hosted app's address followed by the path, for example `https://[Owner to fill in: hosted address]/privacy-policy.html`. There is no hosted address yet (`JANUARY-LAUNCH-CHECKLIST.md`, week 2).
+
+Both pages carry the banner "Draft: awaiting attorney review" and placeholders such as "[Owner to fill in: support email]" until the attorney's text arrives. Replace the words in `app/src/legal/privacy-policy.json` only; the app page, the static file and the preview are all made from it. After changing it, run `UPDATE_PRIVACY_HTML=1 npx vitest run src/legal` in `app/` to rewrite the static file, then `python3 scripts/build-polished-demo.py` for the preview.
+
+## Account deletion (Apple's rule, and Google Play's)
+
+- In the app: Settings, Delete my account, for every role. The account is deleted at once; nobody needs to email anyone.
+- Google Play also asks for a web address where people can ask for deletion without the app. Use the Privacy Policy address above: its "Deleting your account" section explains the in-app steps and the contact. [Owner to fill in: support email, so that section has a real contact]
+
+## Still for the owner
+
+- [ ] Support email address (shown in the stores and in the policy).
+- [ ] The attorney's privacy policy text, effective date, and anything they want on the store's privacy questions.
+- [ ] The hosted address, then check that `/privacy-policy.html` opens on a phone with no sign-in.
+- [ ] Apple's "App Privacy" answers and Google's "Data safety" form: Claude can draft them at Checkpoint 8 from the facts in this repository, for the attorney to check.

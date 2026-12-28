@@ -1,0 +1,26 @@
+ok - delete: no token, refused
+ok - delete: the throwaway account signs in
+ok - delete: a word other than DELETE is refused
+ok - delete: no word is refused
+ok - delete: after the refusals, the sign-in is still there
+ok - delete › demo: a demo account gets "nothing was deleted"
+ok - delete: the demo parent still signs in
+ok - delete › throwaway: the account is deleted
+ok - delete: the sign-in is gone from Supabase Auth
+ok - delete: every session ended
+ok - delete: the email sign-in method is gone
+ok - delete: the account cannot sign in again
+ok - delete: the old sign-in cannot be renewed
+ok - delete: the old token gets nothing more
+ok - delete: the profile kept for the school's records has no name or email
+ok - delete: the link to the child is removed
+ok - delete › kept: the child's school record is kept
+ok - delete: the child's marks are kept
+ok - delete: the school admin is told
+ok - delete: the audit row has no name or email
+ok - delete: asking again with the old token only says it is deleted
+ok - delete: and nothing is deleted or logged twice
+ok - delete: the old token cannot link a child again
+ok - delete: and gets no role back
+
+# 24 passed, 0 failed

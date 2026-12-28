@@ -290,8 +290,10 @@ grant execute on function public.delete_my_account(text) to authenticated;
 
 -- Before the sheet opens: is this the last admin of a school, and is it a demo account?
 -- (The same rules are checked again when deleting.)
+-- Volatile (POST only, like the logged list functions): it reads only the caller's own account and
+-- answers no person's name, so it is not a list to log (tests/database/20_loopholes_round).
 create or replace function public.delete_my_account_check()
-returns jsonb language plpgsql stable security definer set search_path = ''
+returns jsonb language plpgsql volatile security definer set search_path = ''
 as $$
 declare v_uid uuid := private.require_signed_in(); v_last text;
 begin

@@ -116,6 +116,7 @@ async function throughTheSheet(page: Page, tag: string | null) {
   if (tag) await shot(page, `preview-delete-reauth-${tag}`);
   await sheet.getByRole('button', { name: 'Confirm' }).click();
   await expect(sheet.locator('[data-delete-step="type"]')).toBeVisible();
+  await expect(sheet).not.toContainText("That password isn't right."); // the earlier error is gone
   const next = sheet.getByRole('button', { name: 'Continue' });
   await sheet.getByLabel('Type DELETE to confirm').fill('delete');
   await expect(next).toBeDisabled();
