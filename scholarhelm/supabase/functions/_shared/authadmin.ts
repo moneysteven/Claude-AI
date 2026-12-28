@@ -31,3 +31,11 @@ export async function setPassword(id: string, password: string): Promise<'ok' | 
   const code = String(json.error_code ?? json.code ?? '');
   return res.status === 422 || /weak|password/.test(code) ? 'weak' : 'error';
 }
+
+/** Deletes an account and says whether it is gone (true also when it was already gone). */
+export async function deleteUserChecked(id: string): Promise<boolean> {
+  const res = await admin(`users/${id}`, { method: 'DELETE' }).catch(() => null);
+  if (!res) return false;
+  await res.body?.cancel();
+  return res.ok || res.status === 404;
+}

@@ -510,6 +510,7 @@
   "functions": {
     "bus-tracker": { "verify_jwt": false },
     "create_accounts": { "verify_jwt": false },
+    "delete-account": { "verify_jwt": false },
     "pin": { "verify_jwt": false },
     "send-setup-code": { "verify_jwt": false },
     "set-up": { "verify_jwt": false },
