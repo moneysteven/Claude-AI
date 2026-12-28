@@ -419,7 +419,7 @@ Decisions 250 to 258. Details in `CHANGES-2026-12-28-map-real.md`.
 
 ## Scale and reliability audit, 28 December 2026
 
-Decisions 265 to 264. Details, timings and the hosted settings in `SCALE-AUDIT-2026-12-28.md`.
+Decisions 265 to 271. Details, timings and the hosted settings in `SCALE-AUDIT-2026-12-28.md`.
 
 | # | Decision | Default in use | Who, when | How to change |
 |---|---|---|---|---|
