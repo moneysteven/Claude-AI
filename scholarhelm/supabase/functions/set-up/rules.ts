@@ -3,14 +3,8 @@
 export const PARISHES = ['kingston', 'st_andrew', 'st_thomas', 'portland', 'st_mary', 'st_ann', 'trelawny', 'st_james',
   'hanover', 'westmoreland', 'st_elizabeth', 'manchester', 'clarendon', 'st_catherine'];
 
-/** The same hidden sign-in address the app builds (app/src/lib/studentEmail.ts). */
-export function studentLogin(schoolCode: string, number: string): string | null {
-  const code = schoolCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const num = number.trim().toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9-]/g, '');
-  if (!/^[A-Z0-9]{2,8}$/.test(code) || !/^[A-Z0-9-]{3,20}$/.test(num)) return null;
-  return `${num.toLowerCase()}@${code.toLowerCase()}.students.scholarhelm.invalid`;
-}
-
+// 27 December 2026 (owner): everyone, students too, sets up with the email
+// the school has for them. The old school code + student number route is gone.
 export interface Claim { login: string; code: string; password: string }
 
 export function claimInput(b: Record<string, unknown>): Claim | null {
@@ -20,9 +14,7 @@ export function claimInput(b: Record<string, unknown>): Claim | null {
   let login: string | null = null;
   if (typeof b.email === 'string' && b.email.trim()) {
     const e = b.email.trim().toLowerCase();
-    login = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 254 ? e : null;
-  } else if (typeof b.school_code === 'string' && typeof b.student_number === 'string') {
-    login = studentLogin(b.school_code, b.student_number);
+    login = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 254 && !e.endsWith('.invalid') ? e : null;
   }
   return login ? { login, code, password } : null;
 }

@@ -1,6 +1,6 @@
   // ======== V21 (25 December 2026): signing in works as it does in the real app ========
-  // The coordinator's decisions on the real-app audit: email (or school code and student number)
-  // and a password with the real rules; Show or Hide; a Caps Lock warning; "Shared computer, don't
+  // The coordinator's decisions on the real-app audit: email and a password with the real rules
+  // (V30, owner 27 December 2026: students too; the school code and student number sign-in is gone); Show or Hide; a Caps Lock warning; "Shared computer, don't
   // save"; lock for 15 minutes after 5 wrong passwords, with growing waits before that; forgot
   // password by an emailed link (a test inbox stands in for email) that works once for 15 minutes;
   // set-up codes; an authenticator app with a QR code, a set-up key and 10 backup codes (required
@@ -23,7 +23,7 @@
     if (words.some((w) => low.includes(w))) return "Don't use your own name or your school's name.";
     return "";
   }
-  // ---------- Who an email or student number belongs to ----------
+  // ---------- Who an email belongs to (students too, since V30) ----------
   const auPrim = () => lvLevel(lvAssign().main) === "primary";
   function auFind(role, email) {
     const e = auNorm(email); if (!e) return null;
@@ -36,12 +36,11 @@
     const acc = accountFor(role, e); if (!acc) return null;
     return { role, acc, email: e, staff: role === "teacher" || role === "admin", name: role === "teacher" ? acc.teacher : acc.name };
   }
-  // A student signs in with the school code and their student number.
-  const auSchoolCode = () => `${lvInitials(HOME.name)}-${HOME.parish}`;
-  function auFindStudent(no) {
-    const n = String(no || "").trim().toUpperCase().replace(/\s+/g, "");
-    const st = [...S.students, ...S.registry].find((x) => String(x.no).toUpperCase().replace(/\s+/g, "") === n && x.schoolId === "dhs");
-    return st ? { role: "student", acc: st, email: "student:" + st.no, name: st.name, student: true } : null;
+  // V30 (owner, 27 December 2026): a student signs in with their email, like everyone else. This finds
+  // a student by email; an old "student:<number>" session kept on this phone is not restored.
+  function auFindStudent(email) {
+    const e = auNorm(email); if (!e.includes("@")) return null;
+    const hit = auFind("student", e); return hit ? { ...hit, student: true } : null;
   }
   const auPwOk = (hit, pw) => { const own = auLs.get("sc-v21-pw", {})[hit.email]; return own ? own === auHash(pw) : pw === AU_PW; };
   // ---------- Lock after 5 wrong passwords, growing waits before that ----------
@@ -120,7 +119,7 @@
     if (v === "forgot") return `${auBack()}<div class="auth">${auHero("Forgot your password?", "We'll email you a link to set a new one.")}
       <form id="au-forgot" class="group" novalidate><label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></label>
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Send Reset Link</button>
-      <p class="footnote">Students: ask your form teacher to reset your password.</p></form></div>`;
+</form></div>`;
     if (v === "sent") return `${auBack()}<div class="auth">${auHero("Check your email", `If ${esc(c.email)} has an account, a link is on its way. It works once and lasts 15 minutes.`)}
       <div class="group"><button type="button" class="btn filled big" data-au="inbox">Open Test Inbox</button><button type="button" class="btn gray big" data-au="cancel">Back to Sign In</button></div></div>`;
     if (v === "reset") return `${auBack()}<div class="auth">${auHero("Set a new password", c.tfa ? "First, the 6-digit code from your authenticator app." : `For ${esc(c.email)}.`)}
@@ -130,21 +129,16 @@
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Save New Password</button>
       <p class="footnote">Every other device signed in to this account is signed out.</p></form></div>`;
     if (v === "badlink") return `${auBack()}<div class="auth">${auHero("Link not valid", "This link has been used or is more than 15 minutes old.")}<div class="group"><button type="button" class="btn filled big" data-au="forgot">Send a New Link</button></div></div>`;
-    if (v === "setupcode") {
-      const stu = c.kind === "student";
-      return `${auBack()}<div class="auth">${auHero("Set up your account", "With the set-up code the school gave you. It works once, for 7 days.")}
-      <div class="seg lg" role="radiogroup" aria-label="Who is setting up" style="--n:2;--i:${stu ? 1 : 0}"><span class="seg-thumb" aria-hidden="true"></span><button type="button" role="radio" aria-checked="${!stu}" data-au-kind="family">Parent or staff</button><button type="button" role="radio" aria-checked="${stu}" data-au-kind="student">Student</button></div>
-      <form id="au-setup" class="group" novalidate>${stu ? `<label class="field"><span class="field-label">School code</span><input class="big-input" name="school" value="${esc(auSchoolCode())}" autocapitalize="characters"></label><label class="field"><span class="field-label">Student number</span><input class="big-input" name="no" autocapitalize="characters"></label>`
-        : `<label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="email"></label>`}
+    if (v === "setupcode") return `${auBack()}<div class="auth">${auHero("Set up your account", "With the set-up code the school gave you. It works once, for 7 days.")}
+      <form id="au-setup" class="group" novalidate><label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="email"></label>
       <label class="field"><span class="field-label">Set-up code</span><input class="big-input" name="code" maxlength="10" autocapitalize="characters" placeholder="10 letters and numbers" spellcheck="false"></label>
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Continue</button>
-      <p class="footnote">No code? Ask the school office. Codes the school makes arrive in Test Inbox in this preview.</p></form></div>`;
-    }
+      <p class="footnote">Use the email your school has for you (students too). No code? Ask the school office. Codes the school makes arrive in Test Inbox in this preview.</p></form></div>`;
     if (v === "choose") return `${auBack("setupcode")}<div class="auth">${auHero("Choose a password", `For ${esc(c.name)}.`)}
       <form id="au-choose" class="group" novalidate>${auPwField("pw", "Password", "new-password")}${auPwField("pw2", "Password again", "new-password")}${auCaps}
       <p class="au-rule">At least 15 characters, with letters and numbers. Not a common password, and not your name or school.</p>
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Save Password</button></form></div>`;
-    if (v === "allset") return `<div class="auth">${auHero("All set", `Your account is ready. Sign in with ${c.student ? "your school code, student number" : esc(c.email)} and your new password.`)}<div class="group"><button type="button" class="btn filled big" data-au="cancel">Sign In</button></div></div>`;
+    if (v === "allset") return `<div class="auth">${auHero("All set", `Your account is ready. Sign in with ${esc(c.email)} and your new password.`)}<div class="group"><button type="button" class="btn filled big" data-au="cancel">Sign In</button></div></div>`;
     if (v === "setup") return `${auBack()}<div class="auth">${auHero("Protect your account", c.staff ? "Staff accounts need an authenticator app, such as Google Authenticator or Microsoft Authenticator." : "Add an authenticator app for a 6-digit code when you sign in.")}
       <div class="card pad au-qr"><div class="au-qr-img" aria-label="QR code for your authenticator app" role="img">${auQr(c.secret, c.email)}</div>
       <p>Scan this with your authenticator app, or type the set-up key:</p><code class="au-key">${esc(c.secret.replace(/(.{4})/g, "$1 ").trim())}</code><button type="button" class="link-btn" data-copy="${esc(c.secret)}">Copy Key</button></div>
@@ -162,12 +156,10 @@
       ${c.useBackup ? "" : `<button type="button" class="link-btn" data-au="peek">No authenticator on this phone? Show the current code</button><p class="au-peek" id="au-peek" aria-live="polite"></p>`}</form></div>`;
     void roleLabel; return "";
   }
+  // V30: every role, students too: Apple and Google first (ssoButtons, V30), then email and password.
   function auSignInForm(role) {
-    const isStu = role === "student";
-    return `<form id="au-signin" class="group" novalidate data-role="${role}">
-      ${isStu ? `<label class="field"><span class="field-label">School code</span><input class="big-input" name="school" value="${esc(auSchoolCode())}" autocapitalize="characters" spellcheck="false"></label>
-        <label class="field"><span class="field-label">Student number</span><input class="big-input" name="no" autocapitalize="characters" spellcheck="false" placeholder="On your ID card"></label>`
-        : `<label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com"></label>`}
+    return `${ssoButtons()}<form id="au-signin" class="group" novalidate data-role="${role}">
+      <label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com"></label>
       ${auPwField("pw", "Password", "current-password")}${auCaps}
       <label class="au-check"><input type="checkbox" name="shared"> Shared computer, don't save</label>
       <div class="form-error" id="au-error" role="alert"></div>
@@ -183,15 +175,15 @@
     return `${back}<div class="auth">${authHero("Sign In", `to ScholarHelm JA for ${ROLE_FOR[S.role]}`)}<!--bio-->${auSignInForm(S.role)}
       ${S.role === "admin" ? `<div class="auth-new"><span>School not on ScholarHelm JA yet?</span><button class="link-btn" data-onboard="1">Register your school</button></div>` : ""}</div>`;
   };
-  // Students: school code, student number and password.
+  // Students: the same as everyone (V30 also sends the student landing straight here).
   const auSigninView0 = signinView;
   signinView = function () {
     if (AU.view) return auScreens();
     void auSigninView0;
-    return `${backBtn("Students", "list")}<div class="auth">${authHero("Sign In", "with your school code, student number and password")}
-      ${stuSchoolPick()}${bioButton() ? `${bioButton()}<div class="or"><span>or</span></div>` : ""}${auSignInForm("student")}</div>`;
+    return `${backBtn("Students", "list")}<div class="auth">${authHero("Sign In", `to ScholarHelm JA for ${ROLE_FOR.student}`)}
+      ${bioButton()}${auSignInForm("student")}</div>`;
   };
-  // Apple, Google and texted codes are off until the school switches them on.
+  // Texted codes stay off until the school switches them on. Apple and Google: V30 (every role).
   ssoButtons = function () { return ""; };
   const auCodeEmail = (it) => it.email || (it.cls ? emailOf("teacher", getClass(it.cls)) : "");
   // ---------- Submitting the forms ----------
@@ -200,11 +192,10 @@
     e.preventDefault(); e.stopImmediatePropagation();
     const v = Object.fromEntries(new FormData(f).entries()), err = (m) => formError("au-error", m), c = AU.ctx || {};
     if (f.id === "au-signin") {
-      const role = f.dataset.role, hit = role === "student" ? (String(v.school || "").trim().toUpperCase() === auSchoolCode() ? auFindStudent(v.no) : null) : auFind(role, v.email);
-      const key = role === "student" ? "stu:" + String(v.no || "").trim().toUpperCase() : "pw:" + auNorm(v.email);
+      const role = f.dataset.role, hit = auFind(role, v.email);
+      const key = "pw:" + auNorm(v.email);
       const lk = auLock(key); if (lk) return err(lk);
-      if (role === "student" && String(v.school || "").trim().toUpperCase() !== auSchoolCode()) return err(`That school code isn't right. ${HOME.name}'s code is ${auSchoolCode()}.`);
-      if (role !== "student" && !/^\S+@\S+\.\S+$/.test(v.email || "")) return err("Enter your email address.");
+      if (!/^\S+@\S+\.\S+$/.test(v.email || "")) return err("Enter your email address.");
       if (!v.pw) return err("Enter your password.");
       if (!hit || !auPwOk(hit, v.pw)) return err(auFail(key));
       auClearFails(key); AU.shared = !!v.shared; AU.show = false;
@@ -228,8 +219,8 @@
       const codes = auLs.get("sc-v21-codes", []), code = String(v.code || "").trim().toUpperCase();
       const it = codes.find((x) => x.code === code);
       if (!it || it.used || it.exp < Date.now()) return err(it && it.used ? "That code has been used. Ask the school for a new one." : it ? "That code is more than 7 days old. Ask the school for a new one." : "That set-up code isn't right. Check each letter and number.");
-      const who = c.kind === "student" ? (String(v.school || "").trim().toUpperCase() === auSchoolCode() && it.no && it.no.toUpperCase() === String(v.no || "").trim().toUpperCase() ? auFindStudent(v.no) : null) : (auNorm(v.email) === auCodeEmail(it) ? auFind(it.role, auCodeEmail(it)) : null);
-      if (!who) return err(c.kind === "student" ? "The school code or student number doesn't match this set-up code." : "That email doesn't match this set-up code.");
+      const who = auNorm(v.email) === auCodeEmail(it) ? auFind(it.role, auCodeEmail(it)) : null;
+      if (!who) return err("That email doesn't match this set-up code.");
       AU.view = "choose"; AU.ctx = { ...who, codeId: it.code, kind: c.kind }; return render();
     }
     if (f.id === "au-choose") {
@@ -290,7 +281,7 @@
     try {
       const r = S.role; if (!r || !signedIn(r)) return null;
       if (isPrimRole(r)) { const p = r === "pparent" ? PR.parents.find((x) => x.id === S.auth.pparent) : r === "pteacher" ? PR.teachers.find((x) => x.id === S.auth.pteacher) : PR.admin; return p && { email: auNorm(p.email), name: p.name, staff: r !== "pparent" }; }
-      if (r === "student") { const st = findStudent(S.stu.signedIn); return st && { email: "student:" + st.no, name: st.name, student: true }; }
+      if (r === "student") { const st = findStudent(S.stu.signedIn); return st && { email: auNorm(st.email || emailOf("student", st)), name: st.name, student: true }; }
       if (r === "parent") { const p = S.parents.find((x) => x.id === S.auth.parent); return p && { email: emailOf("parent", p), name: p.name }; }
       if (r === "teacher") { const c = classes.find((x) => x.schoolId === "dhs" && x.teacher === S.auth.teacher); return { email: c ? emailOf("teacher", c) : auNorm(S.auth.teacher).replace(/[^a-z]+/g, ".") + "@" + lvDomain("dhs"), name: S.auth.teacher, staff: true }; }
       if (r === "admin") { const a = S.staff.find((x) => x.id === S.auth.admin); return a && { email: auNorm(a.email), name: a.name, staff: true }; }
@@ -370,7 +361,7 @@
   signOut = function () { auForget(); AU.view = null; AU.ctx = null; const r = auOut0(); if (!S.role && S.tab === "settings") { S.tab = "role"; render(); } return r; };
   function auRestore(sess) {
     if (sess.how === "acc") return auUse0(sess.k);
-    const hit = sess.role === "student" ? auFindStudent(String(sess.email).replace(/^student:/, "")) : auFind(String(sess.role).replace(/^p(?=parent|teacher|admin)/, ""), sess.email);
+    const hit = sess.role === "student" ? auFindStudent(sess.email) : auFind(String(sess.role).replace(/^p(?=parent|teacher|admin)/, ""), sess.email);
     if (hit) auFinish(hit);
   }
   function auLockScreen(sess) {
@@ -400,7 +391,7 @@
     auAcc0(); const sh = $(".demo-acc-sheet"); if (!sh) return;
     const mail = {
       parent: () => emailOf("parent", S.parents.find((x) => x.phone === "876-555-0101")),
-      student: () => { const t = everyone().find((k) => k.name === "Tajay Brown"); return t ? `School code ${auSchoolCode()}, number ${t.no}` : ""; },
+      student: () => { const t = everyone().find((k) => k.name === "Tajay Brown"); return t ? emailOf("student", t) : ""; },
       teacher: () => emailOf("teacher", classes.find((x) => x.id === "c11b")),
       admin: () => (S.staff.find((x) => x.adminId === "ADM-DHS-01") || {}).email,
       "prim-parent": () => (PR.parents.find((p) => p.phone === "876-555-0170") || {}).email,

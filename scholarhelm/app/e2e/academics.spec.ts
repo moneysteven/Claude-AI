@@ -3,7 +3,7 @@
 // with axe (serious or critical problems fail). Run on a fresh demo load.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const shellTitle = '[data-shell] #page-title';
 
@@ -49,7 +49,7 @@ test.describe.serial('academics', () => {
   });
 
   test('student: ticks a topic, sees SBA and merit points', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/me');
     expect(await academicsRows(page)).toEqual(['SBA progress', 'What to study', 'Merit points']);
@@ -113,7 +113,7 @@ test.describe.serial('academics', () => {
   });
 
   test('the student now sees stage 3 after the teacher ticked stage 2', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/sba');
     await expect(page.getByText('Stage 3 of 4: First draft, due Monday 8 February 2027')).toBeVisible();

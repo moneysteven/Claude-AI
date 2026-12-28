@@ -1,22 +1,29 @@
 // invite › the `set-up` Edge Function's input rules (Deno, no server). The
 // served function is tested in scripts/api-step4-test.mjs.
 import { assertEquals } from 'jsr:@std/assert@1.0.13';
-import { claimInput, PARISHES, studentLogin } from '../set-up/rules.ts';
+import { claimInput, PARISHES } from '../set-up/rules.ts';
 
-Deno.test('invite › set-up input: an email or a school code and student number, a code and a password', () => {
+Deno.test('invite › set-up input: an email, a code and a password (students too)', () => {
   assertEquals(claimInput({ email: ' New.Parent@Demo.Example ', code: 'abcde-fghjk', password: 'x'.repeat(15) }),
     { login: 'new.parent@demo.example', code: 'ABCDEFGHJK', password: 'x'.repeat(15) });
-  assertEquals(claimInput({ school_code: 'dhs', student_number: 'dhs-0501', code: 'ABCDEFGHJK', password: 'p' })?.login,
-    'dhs-0501@dhs.students.scholarhelm.invalid');
+  assertEquals(claimInput({ email: 'demo.student@demohigh.example', code: 'ABCDEFGHJK', password: 'p' })?.login,
+    'demo.student@demohigh.example');
   for (const bad of [
     {}, { email: 'nope', code: 'ABCDEFGHJK', password: 'p' }, { email: 'a@b.c', code: 'SHORT', password: 'p' },
-    { email: 'a@b.c', code: 'ABCDEFGHJK', password: 'x'.repeat(129) }, { school_code: 'D', student_number: '1', code: 'ABCDEFGHJK', password: 'p' },
+    { email: 'a@b.c', code: 'ABCDEFGHJK', password: 'x'.repeat(129) },
     { email: ['a@b.c'], code: 'ABCDEFGHJK', password: 'p' },
   ]) assertEquals(claimInput(bad as Record<string, unknown>), null, JSON.stringify(bad));
 });
 
-Deno.test('picker › the 14 parishes, and the same student address as the app', () => {
+// 27 December 2026 (owner): "remove to sign up with student ID". The old
+// school code + student number route is refused, and so is the hidden
+// student address it used to make.
+Deno.test('invite › set-up input: the old school code and student number route is refused', () => {
+  assertEquals(claimInput({ school_code: 'DHS', student_number: 'DHS-0501', code: 'ABCDEFGHJK', password: 'p' }), null);
+  assertEquals(claimInput({ school_code: 'dhs', student_number: 'dhs-0501', code: 'ABCDEFGHJK', password: 'x'.repeat(15) }), null);
+  assertEquals(claimInput({ email: 'dhs-0501@dhs.students.scholarhelm.invalid', code: 'ABCDEFGHJK', password: 'p' }), null);
+});
+
+Deno.test('picker › the 14 parishes', () => {
   assertEquals(PARISHES.length, 14);
-  assertEquals(studentLogin(' dhs ', 'DHS-0001'), 'dhs-0001@dhs.students.scholarhelm.invalid');
-  assertEquals(studentLogin('DHS', 'x'), null);
 });

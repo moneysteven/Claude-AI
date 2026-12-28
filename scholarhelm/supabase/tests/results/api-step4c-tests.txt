@@ -28,10 +28,11 @@ ok - codes › email answers email_off while it is off (API)
 ok - codes: a badly shaped code is refused before anything else (API)
 ok - codes › the email can go only to the address the account signs in with (API)
 ok - codes › a wrong code cannot be emailed (API)
-ok - codes › students have no email: refused (API)
+ok - codes › a student's code goes only to their own sign-in email (API)
+ok - codes › a student with no sign-in email yet: refused (API)
 ok - codes: a parent cannot email a code (API)
 ok - codes › another school's admin cannot email the code (API)
 ok - codes › the code is never written to the audit log (API)
 ok - codes: the email check is audit-logged (API)
 
-step 4c API: 35 passed, 0 failed
+step 4c API: 36 passed, 0 failed

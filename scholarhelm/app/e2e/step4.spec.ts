@@ -4,7 +4,7 @@
 // demo load; anything a test adds is taken away at the end.
 import { expect, test } from '@playwright/test';
 import { noSeriousA11yProblems, removeE2eAccounts, sql } from './step4-shared';
-import { chooseRole, getThrough, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail } from './helpers';
 
 test.describe.serial('step 4 undo', () => {
   test.afterAll(() => {
@@ -145,8 +145,8 @@ test.describe.serial('step 4 accounts', () => {
     const n = Date.now() % 100000;
     const csv = [
       'Kind,First name,Last name,Email,Phone,Student number,Class,Children,Relationship',
-      `student,Ackee,Testpupil,,,E2E-${n}1,7A,,`,
-      `student,Bammy,Testpupil,,,E2E-${n}2,8A,,`,
+      `student,Ackee,Testpupil,ackee.e2e${n}@demo.example,,E2E-${n}1,7A,,`,
+      `student,Bammy,Testpupil,bammy.e2e${n}@demo.example,,E2E-${n}2,8A,,`,
       `parent,=HYPERLINK("http://x"),Testparent,p1.e2e${n}@demo.example,+1876 55${String(n).padStart(5, '0')},,,DHS-0004,mother`,
     ].join('\n');
     await page.getByLabel('Choose an Excel or CSV file').setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
@@ -169,21 +169,4 @@ test.describe.serial('step 4 accounts', () => {
     expect(sql(`select p.phone from public.profiles p join auth.users u on u.id = p.id where u.email = 'p1.e2e${n}@demo.example'`)).toBe(`+187655${String(n).padStart(5, '0')}`);
   });
 
-  // Stage 4 (owner, 26 December 2026): parish, then Primary or High school, then the school.
-  test('picker › parish then school', async ({ page }) => {
-    await page.goto('/sign-in');
-    await chooseRole(page, 'Student');
-    await page.getByRole('button', { name: 'Find your school' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Find your school' });
-    await expect(dialog.getByRole('heading', { name: 'Choose your parish' })).toBeVisible();
-    await noSeriousA11yProblems(page);
-    await dialog.getByRole('button', { name: /^St Andrew/ }).click();
-    await expect(dialog.getByRole('heading', { name: 'Primary or high school?' })).toBeVisible();
-    await dialog.getByRole('button', { name: 'High school' }).click();
-    await expect(dialog.getByRole('heading', { name: 'High schools in St Andrew' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Demo Primary School/ })).toHaveCount(0);
-    await dialog.getByRole('button', { name: /Demo High School/ }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.getByLabel('School code')).toHaveValue('DHS');
-  });
 });

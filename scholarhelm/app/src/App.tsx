@@ -52,6 +52,7 @@ const StudentFees = lazy(() => import('./screens/fees/Fees').then((m) => ({ defa
 const Welfare = lazy(() => import('./screens/welfare/Welfare'));
 const People = lazy(() => import('./screens/people/People'));
 const InvitePerson = lazy(() => import('./screens/people/Invite'));
+const AddStudent = lazy(() => import('./screens/people/AddStudent'));
 const ImportPeople = lazy(() => import('./screens/people/Import'));
 const SetUp = lazy(() => import('./auth/SetUp'));
 const CalendarPage = lazy(() => import('./screens/life/Calendar'));
@@ -149,6 +150,7 @@ export function App() {
         <Route path="/report" element={wrap('/report', <Report />)} />
         <Route path="/search" element={wrap('/search', <Search />)} />
         <Route path="/people/invite" element={wrap('/people/invite', <InvitePerson />)} />
+        <Route path="/people/add-student" element={wrap('/people/add-student', <AddStudent />)} />
         <Route path="/people/import" element={wrap('/people/import', <ImportPeople />)} />
         <Route path="/school-settings" element={wrap('/school-settings', <SchoolSettings />)} />
         <Route path="/sba" element={wrap('/sba', <Sba />)} />

@@ -1,7 +1,7 @@
 // Welfare, the admin's Alerts tab, emergency broadcast, fees and
 // People, end to end with the demo accounts (fake data only).
 import { expect, test } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const shellTitle = '[data-shell] #page-title';
 const receipt = `E2E-${Date.now().toString(36).toUpperCase()}`;
@@ -88,7 +88,7 @@ test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
   });
 
   test('a student cannot open fees, alerts or people', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     for (const path of ['/fees', '/alerts', '/people', '/welfare', '/school-settings']) {
       await page.goto(path);

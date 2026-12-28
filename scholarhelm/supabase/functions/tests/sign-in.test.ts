@@ -25,3 +25,10 @@ Deno.test('lockout › only a wrong password counts (not a robot check failure o
 Deno.test('lockout › every answer but a sign-in takes the same minimum time', () => {
   assertEquals(MIN_ANSWER_MS >= 300, true);
 });
+
+// 27 December 2026 (owner): students sign in with an email like everyone else.
+Deno.test('lockout › sign-in input: a student signs in by email; the old student-number address is refused', () => {
+  assertEquals(validInput({ email: 'demo.student@demohigh.example', password: 'x' })?.email, 'demo.student@demohigh.example');
+  assertEquals(validInput({ email: 'dhs-0001@dhs.students.scholarhelm.invalid', password: 'x' }), null);
+  assertEquals(validInput({ email: ' DHS-0001@DHS.Students.ScholarHelm.Invalid ', password: 'x' }), null);
+});

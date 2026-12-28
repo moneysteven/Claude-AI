@@ -33,6 +33,7 @@ export const REDESIGNED = [
   'src/auth/SetUp.tsx',
   'src/screens/people/Codes.tsx',
   'src/screens/people/Invite.tsx',
+  'src/screens/people/AddStudent.tsx',
   'src/screens/people/Import.tsx',
   'src/screens/life/Calendar.tsx',
   'src/screens/life/Slips.tsx',

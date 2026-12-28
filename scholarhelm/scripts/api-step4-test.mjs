@@ -139,15 +139,34 @@ async function main() {
   r = await fn('set-up', { action: 'claim', email: parentEmail, code: again, password: 'Fake-parent-pass-2029' });
   check(r.status !== 200 && r.json?.error === 'wrong_code', 'invite › wrong code five times needs a new code (API)', show(r));
 
-  // A student, from an import: signs in with the school code and number.
+  // A student, from an import. Owner, 27 December 2026: students sign in with
+  // an email like everyone else (this used to be the school code and number).
   const number = `API-${String(stamp).slice(-6)}`;
+  const studentEmail = `api-student-${stamp}@example.test`;
   r = await fn('create_accounts', { school_id: school, source: 'import',
-    people: [{ kind: 'student', first_name: 'Api', last_name: 'Student', student_number: number, class: '7A' }] }, admin);
+    people: [{ kind: 'student', first_name: 'Api', last_name: 'Student', student_number: number, class: '7A', email: studentEmail }] }, admin);
   const stu = r.json?.accounts?.[0];
-  check(r.status === 200 && stu?.ok && stu.login === `${number.toLowerCase()}@dhs.students.scholarhelm.invalid`, 'admin › import people from csv (API: a student)', show(r));
+  check(r.status === 200 && stu?.ok && stu.login === studentEmail && stu.student_number === number, 'admin › import people from csv (API: a student with their email)', show(r));
   made.push(sql(`select id from auth.users where email = '${stu?.login}'`));
   r = await fn('set-up', { action: 'claim', school_code: 'dhs', student_number: number, code: stu?.code, password: 'Fake-student-pass-2027' });
-  check(r.status === 200, 'invite: a student sets a password with the school code, number and code', show(r));
+  check(r.status === 400 && r.json?.error === 'invalid_input', 'student id › the old school code and student number set-up is refused (API)', show(r));
+  r = await fn('set-up', { action: 'claim', email: studentEmail, code: stu?.code, password: 'Fake-student-pass-2027' });
+  check(r.status === 200, 'invite: a student sets a password with their email and code', show(r));
+  r = await fn('sign-in', { email: studentEmail, password: 'Fake-student-pass-2027' });
+  check(r.status === 200 && typeof r.json?.access_token === 'string', 'student › a student signs in with their email and password (API)', show(r));
+  r = await fn('sign-in', { email: `${number.toLowerCase()}@dhs.students.scholarhelm.invalid`, password: 'Fake-student-pass-2027' });
+  check(r.status === 400 && r.json?.error === 'invalid_input', 'student id › the old student-number sign-in address is refused (API)', show(r));
+  r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.student@demohigh.example', password: 'Demo-only-2027-JA' } });
+  check(r.status === 200, 'student › the demo student signs in by email straight to Supabase Auth too (API)', show(r));
+
+  // A student with no email yet: the school record only, no account, no code.
+  const number2 = `API-${String(stamp).slice(-5)}N`;
+  r = await fn('create_accounts', { school_id: school, source: 'import',
+    people: [{ kind: 'student', first_name: 'Api', last_name: 'Noemail', student_number: number2, class: '7A' }] }, admin);
+  const rec = r.json?.accounts?.[0];
+  check(r.status === 200 && rec?.ok && rec.no_email === true && !rec.login && !rec.code, 'add student › no email yet: only the school record (API)', show(r));
+  check(sql(`select count(*) from public.students where student_number = '${number2}' and user_id is null`) === '1'
+    && sql(`select count(*) from auth.users where email like '%${number2.toLowerCase()}%'`) === '0', 'add student: no sign-in account is made for it');
 
   // picker › parish then school (served)
   r = await fn('set-up', { action: 'schools', parish: 'st_andrew' });
@@ -170,6 +189,8 @@ async function cleanup() {
     } catch (e) { console.log(`# cleanup: ${e.message}`); }
   }
   sql(`delete from private.code_tries where kind = 'setup'`);
+  sql(`delete from private.account_setups where student_number like 'API-%' and user_id is null`);
+  sql(`delete from public.students where student_number like 'API-%' and user_id is null`);
 }
 
 try { await main(); } catch (e) { check(false, 'step 4 API tests ran to the end', e.message); }

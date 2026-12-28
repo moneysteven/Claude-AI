@@ -4,7 +4,7 @@
 // beside the other slip tests.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 import { noSeriousA11yProblems, removeE2eAccounts, sql } from './step4-shared';
 import { makeXlsx } from '../src/test/xlsxFixture';
 
@@ -41,7 +41,7 @@ test.describe('step 4c calendar', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test(`calendar › dots are the brand green (${scheme === 'light' ? 'Day' : 'Night'})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await signInAsStudent(page, 'DHS', 'DHS-0001');
+      await signInWithEmail(page, DEMO_STUDENT);
       await getThrough(page);
       await page.goto('/calendar');
       await expect(page.locator('[data-day="2026-12-17"] [data-dot]')).toBeVisible();
@@ -67,13 +67,14 @@ test.describe.serial('step 4c import', () => {
     await page.goto('/people/import');
     await expect(page.getByText('Choose an Excel (.xlsx) or CSV file')).toBeVisible();
     const n = Date.now() % 100000;
-    const head = ['Kind', 'First name', 'Last name', 'Student number', 'Class'];
+    // Students sign in with an email since 27 December 2026 (owner); with one, they get a set-up code.
+    const head = ['Kind', 'First name', 'Last name', 'Student number', 'Class', 'Email'];
     // A formula cell: the whole file is refused on this computer, before anything is sent.
-    const withFormula = makeXlsx([head, ['student', 'Ackee', 'f:HYPERLINK("http://x")', `E2E-${n}1`, '7A']]);
+    const withFormula = makeXlsx([head, ['student', 'Ackee', 'f:HYPERLINK("http://x")', `E2E-${n}1`, '7A', `ackee.e2e${n}x@demo.example`]]);
     await page.getByLabel('Choose an Excel or CSV file').setInputFiles({ name: 'people.xlsx', mimeType: XLSX_TYPE, buffer: Buffer.from(withFormula) });
     await expect(page.getByRole('alert').filter({ hasText: 'This file has a formula (in cell C2)' })).toBeVisible();
     // A clean file: the preview, then the accounts and codes.
-    const clean = makeXlsx([head, ['student', 'Ackee', 'Xlsxpupil', `E2E-${n}1`, '7A'], ['student', 'Bammy', 'Xlsxpupil', `E2E-${n}2`, '8A']]);
+    const clean = makeXlsx([head, ['student', 'Ackee', 'Xlsxpupil', `E2E-${n}1`, '7A', `ackee.e2e${n}x@demo.example`], ['student', 'Bammy', 'Xlsxpupil', `E2E-${n}2`, '8A', `bammy.e2e${n}x@demo.example`]]);
     await page.getByLabel('Choose an Excel or CSV file').setInputFiles({ name: 'people.xlsx', mimeType: XLSX_TYPE, buffer: Buffer.from(clean) });
     await expect(page.getByRole('heading', { name: '2 people to add' })).toBeVisible();
     await expect(page.locator('[data-from-xlsx]')).toHaveText('Read from people.xlsx (the first sheet).');
@@ -94,7 +95,8 @@ test.describe.serial('step 4c import', () => {
     const csv = [
       'Kind,First name,Last name,Email,Student number,Class,Children,Relationship',
       `parent,Opal,Onefile,opal.e2e${n}@demo.example,,,E2E-${n}5,mother`,
-      `student,Omar,Onefile,,E2E-${n}5,7A,,`,
+      // Students sign in with an email since 27 December 2026 (owner); with one, they get a code too.
+      `student,Omar,Onefile,omar.e2e${n}@demo.example,E2E-${n}5,7A,,`,
     ].join('\n');
     await page.getByLabel('Or paste the cells here').fill(csv);
     await page.getByRole('button', { name: 'Read the list' }).click();
@@ -173,7 +175,7 @@ test.describe('step 4c report download', () => {
   });
 
   test('report › a student reads and prints but has no download', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/report');
     await expect(page.locator('[data-report]')).toContainText('Report for Christmas term');

@@ -7,7 +7,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const shotDir = `${here}../../docs/design/v20-app`;
@@ -102,7 +102,7 @@ for (const scheme of SCHEMES) {
 
   test(`v20 shots › sheet (${scheme})`, async ({ browser }) => {
     const { ctx, page, errors } = await phone(browser, scheme);
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/timetable');
     await expect(page.locator('[data-shell] #page-title')).toBeVisible();

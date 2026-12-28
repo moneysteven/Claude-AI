@@ -1,0 +1,8 @@
+/* V30 (owner, 27 December 2026): Google, Apple and email sign-in for every role. Same design tokens. */
+.v30-sso { margin-top: 4px; }
+.v30-or span { white-space: nowrap; }
+.v30-sso-sheet .card.list { margin: 10px 0; }
+.v30-sso-sheet .sso-acc .main { min-width: 0; }
+.v30-sso-sheet .sso-acc .title { overflow-wrap: anywhere; }
+.v30-sso-sheet .v30-other { display: grid; gap: 8px; margin: 6px 0 10px; }
+.v30-foot { text-align: center; }

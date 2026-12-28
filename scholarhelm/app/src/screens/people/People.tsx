@@ -1,8 +1,11 @@
 // People at the school, for the school admin: students, staff and
 // parents. Step 4: invite a parent, import from a spreadsheet, and give
 // someone a new one-time set-up code when they forget their password.
+// Owner, 27 December 2026: a student with no sign-in email yet says so,
+// with "Add email" (students sign in with an email like everyone else).
 import { useState, type ReactNode } from 'react';
-import { FileUp, GraduationCap, KeyRound, Search, UserPlus, UserRound, Users } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { FileUp, GraduationCap, KeyRound, MailPlus, Search, UserPlus, UserRound, Users } from 'lucide-react';
 import { Alert, Button, ButtonLink, Card, DataTable, Dialog, EmptyState, ListRow, Loadable, PageHeader, TextField, useWide, useWidePage } from '../../design';
 import { useFreshCheck } from '../../auth/FreshCheck';
 import { CodeCard, type MadeAccount } from './Codes';
@@ -14,7 +17,7 @@ import { t } from '../../lib/i18n';
 import { LockedAccounts } from './LockedAccounts';
 
 export type PeopleKind = 'students' | 'staff' | 'parents';
-interface Person { id: string; name: string; detail: string | null; extra: string | null }
+interface Person { id: string; name: string; detail: string | null; extra: string | null; has_login?: boolean | null }
 
 const TABS: { kind: PeopleKind; label: string }[] = [
   { kind: 'students', label: 'Students' },
@@ -68,7 +71,21 @@ export default function People() {
     setNewCode({ ...r, kind: kind === 'students' ? 'student' : 'parent', ok: true,
       student_number: kind === 'students' ? (p.detail ?? '').split(' · ').pop() ?? null : null });
   }
-  const codeButton = (p: Person) => (
+  const navigate = useNavigate();
+  /** "Smith, Ana" and "7A · DHS-0002" back into the Add a student form. */
+  function addEmail(p: Person) {
+    const [lastName = '', firstName = ''] = p.name.split(', ');
+    const [className = '', number = ''] = (p.detail ?? '').split(' · ');
+    navigate('/people/add-student', { state: { student: { first: firstName, last: lastName, number, className: className === 'No class' ? '' : className } } });
+  }
+  const codeButton = (p: Person) => kind === 'students' && p.has_login === false ? (
+    <span className="flex items-center gap-2" data-no-email="">
+      <span className="text-caption text-ink-600">{t('people.noEmailYet')}</span>
+      <Button variant="secondary" icon={MailPlus} onClick={() => addEmail(p)} aria-label={t('people.addEmailLabel', { name: p.name })}>
+        {t('people.addEmail')}
+      </Button>
+    </span>
+  ) : (
     <Button variant="ghost" icon={KeyRound} onClick={() => setCodeFor(p)} aria-label={t('people.newCodeLabel', { name: p.name })}>
       <span className="sr-only">{t('people.newCode')}</span>
     </Button>
@@ -100,6 +117,7 @@ export default function People() {
           <p className="mb-3 text-ink-600">{t('people.addIntro')}</p>
           <div className="flex flex-wrap gap-2">
             <ButtonLink to="/people/invite" icon={UserPlus}>{t('people.invite')}</ButtonLink>
+            <ButtonLink to="/people/add-student" variant="secondary" icon={GraduationCap}>{t('people.addStudent')}</ButtonLink>
             <ButtonLink to="/people/import" variant="secondary" icon={FileUp}>{t('people.import')}</ButtonLink>
           </div>
         </Card>

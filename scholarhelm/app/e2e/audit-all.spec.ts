@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 type Role = 'student' | 'parent' | 'teacher' | 'school_admin' | 'ministry_viewer';
 // The app's own list of what each role may open (src/lib/nav.ts), loaded by
@@ -126,7 +126,7 @@ const ACCOUNTS: RoleDef[] = [
   },
   {
     key: 'student', role: 'student',
-    signIn: (p) => signInAsStudent(p, 'DHS', 'DHS-0001'),
+    signIn: (p) => signInWithEmail(p, DEMO_STUDENT),
     paths: () => allowedPaths('student').filter((x) => x !== '/broadcast').concat([`/broadcast/${broadcastId}`, '/', '/no-such-page']),
   },
   {

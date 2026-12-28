@@ -19,7 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const shotDir = `${here}../../docs/design/v19`;
@@ -221,7 +221,7 @@ for (const scheme of SCHEMES) {
   test(`v19 shots › student (${scheme})`, async ({ browser }) => {
     test.setTimeout(240_000);
     const { ctx, page, errors } = await phone(browser, scheme);
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await open(page, '/today', 'student-home', scheme);
     await look(page, ['/timetable', '/homework', '/notices', '/me'], scheme);

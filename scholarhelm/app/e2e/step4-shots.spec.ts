@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { chooseRole, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 import { sql } from './step4-shared';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -54,16 +54,6 @@ for (const scheme of SCHEMES) {
     await page.goto('/set-up');
     await expect(page.getByRole('heading', { name: 'Set up your account' })).toBeVisible();
     await shot(page, 'set-up', scheme);
-    await page.goto('/sign-in');
-    await chooseRole(page, 'Student');
-    await page.getByRole('button', { name: 'Find your school' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Find your school' });
-    await expect(dialog.getByRole('heading', { name: 'Choose your parish' })).toBeVisible();
-    await shot(page, 'picker-parish', scheme);
-    await dialog.getByRole('button', { name: /^St Andrew/ }).click();
-    await dialog.getByRole('button', { name: 'High school' }).click();
-    await expect(dialog.getByRole('heading', { name: 'High schools in St Andrew' })).toBeVisible();
-    await shot(page, 'picker-school', scheme);
     await ctx.close();
   });
 
@@ -186,7 +176,7 @@ for (const scheme of SCHEMES) {
 
   test(`shots › student (${scheme})`, async ({ browser }) => {
     const { ctx, page } = await phone(browser, scheme);
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/homework');
     const add = page.getByRole('button', { name: /^Add your work: a photo or PDF for / }).first();

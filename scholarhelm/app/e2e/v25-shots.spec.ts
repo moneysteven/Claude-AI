@@ -8,7 +8,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser } from '@playwright/test';
-import { chooseRole, getThrough, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail } from './helpers';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const dir = `${here}../../docs/design/v25`;
@@ -26,49 +26,9 @@ async function phone(browser: Browser, scheme: 'light' | 'dark') {
 
 for (const scheme of ['light', 'dark'] as const) {
   const mode = scheme === 'light' ? 'day' : 'night';
-  test(`shots › picker (${mode})`, async ({ browser }) => {
-    mkdirSync(dir, { recursive: true });
-    const { ctx, page } = await phone(browser, scheme);
-    await page.goto('/sign-in');
-    await chooseRole(page, 'Student');
-    await page.getByRole('button', { name: 'Find your school' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Find your school' });
-    await expect(dialog.getByRole('heading', { name: 'Choose your parish' })).toBeVisible();
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: `${dir}/app-picker-1-parish-${mode}.png` });
-    await dialog.getByRole('button', { name: /^St Andrew/ }).click();
-    await expect(dialog.getByRole('heading', { name: 'Primary or high school?' })).toBeVisible();
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${dir}/app-picker-2-type-${mode}.png` });
-    await dialog.getByRole('button', { name: 'High school' }).click();
-    await expect(dialog.getByRole('heading', { name: 'High schools in St Andrew' })).toBeVisible();
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${dir}/app-picker-3-school-list-${mode}.png` });
-    await ctx.close();
-  });
-
-  test(`shots › picker, location not confirmed (${mode})`, async ({ browser }) => {
-    const { ctx, page } = await phone(browser, scheme);
-    await page.route('**/functions/v1/set-up', async (r) => {
-      const body = r.request().postDataJSON() as { action: string };
-      if (body.action === 'parishes') return r.fulfill({ json: { counts: { westmoreland: 3 } } });
-      return r.fulfill({ json: { schools: [
-        { name: 'Test Pinned Primary', short_code: 'TPP', primary: true, is_demo: true, level: 'primary', has_pin: true },
-        { name: 'Test Unpinned Primary', short_code: 'TUP', primary: true, is_demo: true, level: 'primary', has_pin: false },
-      ] } });
-    });
-    await page.goto('/sign-in');
-    await chooseRole(page, 'Student');
-    await page.getByRole('button', { name: 'Find your school' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Find your school' });
-    await dialog.getByRole('button', { name: /^Westmoreland/ }).click();
-    await dialog.getByRole('button', { name: 'Primary' }).click();
-    await expect(dialog.getByText('Location not confirmed')).toBeVisible();
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${dir}/app-picker-3-school-location-not-confirmed-${mode}.png` });
-    await ctx.close();
-  });
-
+  // Owner, 27 December 2026: the school finder filled in the school code on
+  // the student sign-in, which was removed (students sign in with an email),
+  // so its pictures are no longer taken.
   test(`shots › map at street zoom, zoomed out (${mode})`, async ({ browser }) => {
     const { ctx, page } = await phone(browser, scheme);
     await signInWithEmail(page, 'demo.parent@demohigh.example');

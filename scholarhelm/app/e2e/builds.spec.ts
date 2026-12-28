@@ -4,7 +4,7 @@
 // Takes the same screens from whichever build is being served; the script
 // runs it once per build and compares the pictures pixel by pixel.
 import { test } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const OUT = process.env.COMPARE ?? '';
 test.skip(!OUT, 'Run ../scripts/compare-builds.sh');
@@ -44,7 +44,7 @@ for (const [who, email, paths] of SCREENS) {
 }
 
 test('student', async ({ page }) => {
-  await signInAsStudent(page, 'DHS', 'DHS-0001');
+  await signInWithEmail(page, DEMO_STUDENT);
   await getThrough(page);
   await shot(page, 'student_home');
 });

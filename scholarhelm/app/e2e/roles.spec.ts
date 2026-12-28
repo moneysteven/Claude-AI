@@ -1,7 +1,7 @@
 // Each demo role signs in and sees its own Today screen, and cannot open
 // another role's pages. Uses only the fake demo accounts.
 import { expect, test } from '@playwright/test';
-import { chooseRole, enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { chooseRole, enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 test.describe('sign in and Today, per role', () => {
   test('wrong password gives a plain message', async ({ page }) => {
@@ -15,7 +15,7 @@ test.describe('sign in and Today, per role', () => {
   });
 
   test('student', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await expect(page.locator('[data-shell] #page-title')).toContainText('Kemar');
     await expect(page.getByRole('heading', { name: "Today's lessons" })).toBeVisible();

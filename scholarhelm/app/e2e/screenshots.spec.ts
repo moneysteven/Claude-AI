@@ -1,7 +1,7 @@
 // Screenshots for the stage notes. Only runs with SHOTS=1:
 //   SHOTS=1 npx playwright test screenshots
 import { test } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const OUT = '../docs/stage-4/screenshots';
 test.skip(!process.env.SHOTS, 'Set SHOTS=1 to take screenshots');
@@ -28,7 +28,7 @@ for (const [name, email, code] of [
 }
 
 test('07-student-today', async ({ page }) => {
-  await signInAsStudent(page, 'DHS', 'DHS-0001');
+  await signInWithEmail(page, DEMO_STUDENT);
   await getThrough(page);
   await page.waitForLoadState('networkidle');
   await page.screenshot({ path: `${OUT}/07-student-today.png`, fullPage: true });

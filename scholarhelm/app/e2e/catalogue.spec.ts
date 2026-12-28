@@ -5,7 +5,7 @@
 // audit and the self-contained review file are built from these.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { test, type Page } from '@playwright/test';
-import { chooseRole, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { chooseRole, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const OUT = process.env.CATALOGUE ?? '';
 test.skip(!OUT, 'Set CATALOGUE=<folder>');
@@ -14,7 +14,7 @@ test.setTimeout(240_000);
 
 const COMMON = ['/settings', '/settings/security', '/settings/devices', '/notifications', '/privacy', '/help', '/about'];
 const ROLES: { role: string; signIn: (p: Page) => Promise<void>; paths: string[]; follow: [string, string][] }[] = [
-  { role: 'student', signIn: (p) => signInAsStudent(p, 'DHS', 'DHS-0001'),
+  { role: 'student', signIn: (p) => signInWithEmail(p, DEMO_STUDENT),
     paths: ['/today', '/timetable', '/homework', '/notices', '/marks', '/me', ...COMMON], follow: [] },
   { role: 'parent', signIn: (p) => signInWithEmail(p, 'demo.parent@demohigh.example'),
     paths: ['/today', '/attendance', '/bus', '/messages', '/marks', '/fees', '/notices', '/welfare', '/more', ...COMMON],

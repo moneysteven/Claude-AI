@@ -3,11 +3,11 @@
 // test and the old "map of the school until trackers are fitted" test were
 // replaced. The Live Map itself is tested in ck4-live-map.spec.ts.
 import { expect, test } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 test.describe('school bus', () => {
   test('a student opens the Live Map from Me', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/more');
     await page.getByRole('link', { name: /School bus/ }).click();

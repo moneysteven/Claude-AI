@@ -7,7 +7,7 @@
 // - Every inner screen each role can open has the back button, and it works;
 //   the tabs themselves have none. Fake demo accounts only; nothing is changed.
 import { expect, test, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true });
 const title = (page: Page) => page.locator('[data-shell] #page-title');
@@ -133,7 +133,7 @@ test.describe('V20: open from the card, close back into it', () => {
   });
 
   test('a sheet with only Done has the back button too', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/timetable');
     await expect(title(page)).toBeVisible();
@@ -163,7 +163,7 @@ const INNER: Array<{ who: string; signIn: (p: Page) => Promise<void>; tabs: stri
       '/attendance', '/messages', '/more', '/fees', '/welfare', '/progress', '/sba', '/study', '/merits', '/calendar', '/summary', '/slips', '/meetings', '/report', '/messages/new'],
   },
   {
-    who: 'student', signIn: (p) => signInAsStudent(p, 'DHS', 'DHS-0001'),
+    who: 'student', signIn: (p) => signInWithEmail(p, DEMO_STUDENT),
     tabs: ['/today', '/timetable', '/homework', '/notices', '/me'],
     pages: ['/settings', '/help', '/about', '/privacy', '/notifications', '/marks', '/bus', '/sba', '/study', '/merits', '/calendar', '/report', '/more'],
   },

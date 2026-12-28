@@ -146,7 +146,9 @@ select tests.login('admin_a');
 create temp table one_file on commit drop as
   select public.people_import_prepare(tests.uid('school_a'), '[
     {"kind": "parent", "first_name": "Opal", "last_name": "Onefile", "email": "opal.onefile@demo.example", "children": "DHS-0600; DHS-0001", "relationship": "mother"},
-    {"kind": "student", "first_name": "Omar", "last_name": "Onefile", "student_number": "DHS-0600", "class": "7A"}]'::jsonb) as r;
+    {"kind": "student", "first_name": "Omar", "last_name": "Onefile", "student_number": "DHS-0600", "class": "7A", "email": "omar.onefile@demo.example"}]'::jsonb) as r;
+-- Owner, 27 December 2026: the student row carries the student's sign-in email
+-- (before, the student signed in with the school code and student number).
 grant select on one_file to public;
 select is((select r ->> 'ok' from one_file), 'true', 'import › parent row names a child in the same file');
 select is((select r -> 'accounts' -> 0 ->> 'kind' || ',' || (r -> 'accounts' -> 1 ->> 'kind') from one_file), 'student,parent',
@@ -240,8 +242,11 @@ select is(public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'a
   'codes › the email can go only to the address the account signs in with');
 select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE-23457')$$, 'PT403', null,
   'codes › a wrong code cannot be emailed');
+-- 27 December 2026: students now have a real sign-in email; only an old
+-- hidden student-number address is refused (see 31_signin_email for a
+-- student's code going to their own email).
 select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000002', 'ABCDE-23456')$$, 'PT400', null,
-  'codes › students have no email: refused');
+  'codes › an old hidden student-number address has no email: refused');
 select tests.login('admin_a', 'aal2', '10 minutes');
 select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-000000000001', 'ABCDE-23456')$$, 'PT403', 'reauth_required',
   'codes: emailing a code needs a fresh sign-in');

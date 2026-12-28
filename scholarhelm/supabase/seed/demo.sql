@@ -11,7 +11,7 @@
 -- (the live-mode switch refuses to turn on while any demo data exists).
 --
 -- Demo logins (all marked DEMO; password for all: Demo-only-2027-JA)
---   Student   school code DHS, student number DHS-0001
+--   Student   demo.student@demohigh.example    (Kemar, 7A; student number DHS-0001)
 --   Parent    demo.parent@demohigh.example     (two children)
 --   Teacher   demo.teacher@demohigh.example    (form teacher of 7A, Mathematics)
 --   Admin     demo.admin@demohigh.example      (principal; MFA required)
@@ -183,7 +183,7 @@ begin
   -- the demo parent. Student 1 is the demo student login.
   parent_u := pg_temp.person('parent', 'Andrea', 'Demofamily', 'demo.parent@demohigh.example', '+18765550101');
   perform pg_temp.member('parent', parent_u, s, 'parent');
-  student_u := pg_temp.person('student', 'Kemar', 'Demofamily', 'dhs-0001@dhs.students.scholarhelm.invalid', null);
+  student_u := pg_temp.person('student', 'Kemar', 'Demofamily', 'demo.student@demohigh.example', null);
   perform pg_temp.member('student', student_u, s, 'student');
 
   for i in 1..40 loop

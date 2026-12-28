@@ -1,6 +1,6 @@
 // Gradebook, homework and notices, end to end with demo accounts.
 import { expect, test } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const shellTitle = '[data-shell] #page-title';
 
@@ -34,7 +34,7 @@ test.describe.serial('marks, homework and notices', () => {
   });
 
   test('the student cannot see the mark until the teacher releases it', async ({ page, browser }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/marks');
     await page.waitForLoadState('networkidle');
@@ -58,7 +58,7 @@ test.describe.serial('marks, homework and notices', () => {
   });
 
   test('student sees the mark with a letter grade, ticks the homework done', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/marks');
     await page.getByRole('button', { name: /Mathematics/ }).click();
@@ -108,7 +108,7 @@ test.describe.serial('marks, homework and notices', () => {
   });
 
   test('a student cannot open the gradebook', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/classes');
     await expect(page.locator(shellTitle)).toHaveText('Page not found');

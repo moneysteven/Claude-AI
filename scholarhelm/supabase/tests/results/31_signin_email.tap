@@ -1,0 +1,41 @@
+ok 1 - student id › the hidden student-number address builder is removed
+ok 2 - student id › an old student-number account gets no token with a password
+ok 3 - student id › nor by any other route
+ok 4 - student id › the refusal says to use an email
+ok 5 - google › an account with no school profile gets no token (an unknown Google account never gets in)
+ok 6 - google › the refusal says to ask the school
+ok 7 - google › a student the school set up signs in with Google, claims unchanged
+ok 8 - google › so does a parent
+ok 9 - email › a student signs in with an email and password
+ok 10 - google: only Supabase Auth runs the hook
+
+ok 11 - add student › the email is optional
+ok 12 - add student › a student with no email is marked "no sign-in email yet"
+ok 13 - add student › with no email there is no login and no set-up code
+ok 14 - add student › a student with an email (a parent's Gmail is fine) signs in with it
+ok 15 - add student › and gets a set-up code
+ok 16 - add student › a hidden .invalid address is refused
+ok 17 - add student › the same student number twice in one list is refused
+ok 18 - add student: staff still need an email
+ok 19 - add student: parents still need an email
+ok 20 - add student › with no email only the school record is made
+ok 21 - add student: a row with an email cannot be finished without its account
+ok 22 - add student › the record is on the school list, with no account
+ok 23 - add student › no hidden student-number account is made
+ok 24 - add student: only a student can be added with no email (database rule)
+
+ok 25 - people › a student with no email shows "No sign-in email yet"
+ok 26 - people › a student with a sign-in account does not
+ok 27 - people › no set-up code for a student with no email yet
+ok 28 - add student › adding the same student again with no email is refused (add their email instead)
+ok 29 - add student › the email can be added later
+ok 30 - add student: the account is made
+ok 31 - add student › still one school record
+ok 32 - add student › now linked to the sign-in account
+ok 33 - add student › the student's profile keeps their sign-in email
+ok 34 - add student: undo the account
+ok 35 - add student: undo the record-only row
+ok 36 - add student › undo removes the record it made
+
+ok 37 - codes › a student's set-up code can be emailed to their own sign-in email
+1..37

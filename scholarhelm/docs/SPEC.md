@@ -1116,6 +1116,13 @@ How I read it: do Checkpoint 5 of the final locked design prompt above (Progress
 
 Done: `CHANGES-2026-12-27-checkpoint5.md`; decisions 200 to 212 in `OWNER-DECISIONS.md`; iPhone pictures in `design/ck5/`.
 
+## Sunday 27 December 2026: sign in with Google, Apple or email for everyone; no student ID sign-in
+The owner's words, exactly: "Up, everyone should have an option that says sign in with Gmail or email, as how every app would have different sign-in options. And please remove to sign up with student ID and all of that."
+
+How I read it: after "Who are you?", every role (Parent, Student, Teacher, School admin) gets the same choices: Continue with Google, Continue with email (email and password, with "Forgot your password?"), and Continue with Apple (the App Store asks for Apple wherever Google is offered). Face ID / fingerprint quick sign-in stays. Sign-in by school code and student number, and the student PIN sign-in, are removed everywhere. Student numbers stay on school records (report cards, fees, SBAs, exports). Accounts are still made by the school only, and Google or Apple only sign in an email the school has put on an account. A student's email is optional for now.
+
+Done: `CHANGES-2026-12-27-sign-in.md`; decisions 213 to 221 in `OWNER-DECISIONS.md`; pictures in `design/signin-dec27/`.
+
 ## Sunday 27 December 2026: physical craft, depth and motion addendum
 The owner's text, word for word. During Checkpoint 4 only the Live Map parts were applied (decision 186); the app-wide parts wait for a later checkpoint.
 

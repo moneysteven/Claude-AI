@@ -4,7 +4,7 @@
 // Fails if a link leads to "Page not found" or an error screen.
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const OUT = process.env.AUDIT ?? '';
 test.skip(!OUT, 'Set AUDIT=<file>');
@@ -12,7 +12,7 @@ test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 test.setTimeout(600_000);
 
 const ROLES: { role: string; signIn: (p: Page) => Promise<void> }[] = [
-  { role: 'student', signIn: (p) => signInAsStudent(p, 'DHS', 'DHS-0001') },
+  { role: 'student', signIn: (p) => signInWithEmail(p, DEMO_STUDENT) },
   { role: 'parent', signIn: (p) => signInWithEmail(p, 'demo.parent@demohigh.example') },
   { role: 'teacher', signIn: (p) => signInWithEmail(p, 'demo.teacher@demohigh.example') },
   { role: 'guidance', signIn: (p) => signInWithEmail(p, 'demo.teacher5@demohigh.example') },

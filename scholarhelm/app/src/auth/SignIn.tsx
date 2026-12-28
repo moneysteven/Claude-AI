@@ -1,22 +1,26 @@
 // Sign in, laid out as in the original demo. The first time, the screen only
 // asks "Who are you?" (owner, 10 December 2026); after a role is picked it
 // shows: logo, "Sign In", the role this phone remembers, Apple / Google / Email buttons, then the phone number.
-// Parents and staff sign in with their email; students with their school
-// code and student number. Accounts are created by the school only.
+// Owner, 27 December 2026: every role (parents, students, teachers and
+// school admins) gets the same choices: Google, Apple (App Store rule 4.8
+// asks for it wherever Google is offered) and email with a password, plus
+// Face ID or fingerprint for a returning person. Students no longer sign
+// in with a school code and student number. Accounts are created by the
+// school only: Google and Apple work only for an email the school has put
+// on an account (new sign-ups are off, and the sign-in hook refuses an
+// account with no school profile).
 // The remembered role only changes the wording on this screen: what a
 // person can see is decided by the server from their account, never by this.
 import { tap } from '../lib/haptics';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, MapPin, ScanFace, School, Users } from 'lucide-react';
+import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
 import { useRobotCheck } from './RobotCheck';
 import { passwordSignIn, supabase } from '../lib/supabase';
 import { formatTime } from '../lib/format';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
-import { studentSignInEmail } from '../lib/studentEmail';
 import { AuthLayout } from './AuthLayout';
-import { SchoolPicker } from './SchoolPicker';
 import { biometricName, canUseBiometric, capital, wasCancelled } from './biometric';
 import { SIGNOUT_REASON_KEY, useAuth } from './AuthProvider';
 import { useAppStatus } from '../shell/DemoBanner';
@@ -24,8 +28,7 @@ import { createZoomNav, type ZoomNav } from '../shell/zoomNav';
 import { t, type StringKey } from '../lib/i18n';
 import { isComputer } from '../lib/device';
 import { recordRight, recordWrong, waitLeft, waitWords } from '../lib/tries';
-
-type Mode = 'email' | 'student';
+import { oauthReturnError } from './oauthReturn';
 
 /** The roles a person can say they are, for the wording on this screen only.
  *  Owner, 14 December 2026: only parents, students, teachers and school admins. */
@@ -70,22 +73,25 @@ function GoogleG() {
   );
 }
 
-// Apple and Google sign-in go through Supabase Auth only. Step 2b: each
-// button is hidden until the owner switches it on (see .env.example), and so
-// is "Text me a code" (no text message provider is chosen).
-// Google is free but needs a Google Cloud sign-in key; Apple needs a paid
-// Apple Developer account.
-const GOOGLE_ON = import.meta.env.VITE_GOOGLE_SIGN_IN === 'on';
-const APPLE_ON = import.meta.env.VITE_APPLE_SIGN_IN === 'on';
+// Apple and Google sign-in go through Supabase Auth only. Owner, 27 December
+// 2026: both show for every role. A build can still hide one with "off"
+// (see .env.example). "Text me a code" stays hidden until it is switched
+// on (no text message provider is chosen).
+// Google is free but needs a Google Cloud sign-in key in Supabase; Apple
+// needs the Apple Developer account the App Store needs anyway.
+const GOOGLE_ON = import.meta.env.VITE_GOOGLE_SIGN_IN !== 'off';
+const APPLE_ON = import.meta.env.VITE_APPLE_SIGN_IN !== 'off';
+const OAUTH_KEY = 'sh-oauth-provider';
 const SMS_ON = import.meta.env.VITE_SMS_SIGN_IN === 'on';
 
 const ssoBtn = 'sh-control relative inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-control px-4 text-body font-semibold select-none';
 
-const DEMO_LOGINS: { role: string; mode: Mode; email?: string; code?: string; number?: string }[] = [
-  { role: 'Parent', mode: 'email', email: 'demo.parent@demohigh.example' },
-  { role: 'Teacher', mode: 'email', email: 'demo.teacher@demohigh.example' },
-  { role: 'Student', mode: 'student', code: 'DHS', number: 'DHS-0001' },
-  { role: 'Admin', mode: 'email', email: 'demo.admin@demohigh.example' },
+// DEMO accounts only (fake data). Every role signs in with an email.
+const DEMO_LOGINS: { role: string; email: string }[] = [
+  { role: 'Parent', email: 'demo.parent@demohigh.example' },
+  { role: 'Teacher', email: 'demo.teacher@demohigh.example' },
+  { role: 'Student', email: 'demo.student@demohigh.example' },
+  { role: 'Admin', email: 'demo.admin@demohigh.example' },
 ];
 
 function signOutMessage(reason: string | null): string | null {
@@ -105,12 +111,7 @@ export function SignIn() {
   const [computer] = useState(isComputer);
   const [emailOpen, setEmailOpen] = useState(computer);
   const [phone, setPhone] = useState('');
-  const mode: Mode = role === 'student' ? 'student' : 'email';
   const [email, setEmail] = useState('');
-  const [schoolCode, setSchoolCode] = useState('');
-  const [schoolName, setSchoolName] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [studentNumber, setStudentNumber] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [locked, setLocked] = useState<string | null>(null); // the account is locked: when to try again
@@ -131,6 +132,15 @@ export function SignIn() {
       setNotice(signOutMessage(r));
     } catch {
       /* ignore */
+    }
+    // Back from Google or Apple without a sign-in: say why, then tidy the address.
+    let provider: string | null = null;
+    try { provider = sessionStorage.getItem(OAUTH_KEY); sessionStorage.removeItem(OAUTH_KEY); } catch { /* ignore */ }
+    const why = oauthReturnError(window.location.search, window.location.hash, provider);
+    if (why) {
+      setError(why);
+      setEmailOpen(true);
+      window.history.replaceState(window.history.state, '', window.location.pathname);
     }
   }, []);
 
@@ -214,9 +224,26 @@ export function SignIn() {
 
   async function oauth(provider: 'google' | 'apple') {
     setError(null);
-    const { error: err } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/today` } });
-    if (err) setError(t('auth.oauthFailed'));
+    setSharedDevice(false);
+    try { sessionStorage.setItem(OAUTH_KEY, provider); } catch { /* ignore */ }
+    // Back to this page: a refusal (an address the school has not added) is explained here.
+    const { error: err } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/sign-in` } });
+    if (err) { setError(t('auth.oauthFailed')); setEmailOpen(true); }
   }
+  const ssoButtons = (
+    <>
+      {APPLE_ON && (
+        <button type="button" className={`${ssoBtn} bg-ink text-page`} onClick={() => void oauth('apple')} data-sso="apple">
+          <AppleLogo /> {t('auth.apple')}
+        </button>
+      )}
+      {GOOGLE_ON && (
+        <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} onClick={() => void oauth('google')} data-sso="google">
+          <GoogleG /> {t('auth.google')}
+        </button>
+      )}
+    </>
+  );
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -224,15 +251,8 @@ export function SignIn() {
     setLocked(null);
     const errs: Record<string, string> = {};
     let loginEmail: string | null = null;
-    if (mode === 'email') {
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) errs.email = t('auth.errEmail');
-      else loginEmail = email.trim().toLowerCase();
-    } else {
-      if (!schoolCode.trim()) errs.code = t('auth.errCode');
-      if (!studentNumber.trim()) errs.number = t('auth.errNumber');
-      loginEmail = studentSignInEmail(schoolCode, studentNumber);
-      if (!errs.code && !errs.number && !loginEmail) errs.number = t('auth.errCheck');
-    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) errs.email = t('auth.errEmail');
+    else loginEmail = email.trim().toLowerCase();
     if (!password) errs.password = t('auth.errPassword');
     setFieldError(errs);
     if (Object.keys(errs).length || !loginEmail) return;
@@ -264,9 +284,7 @@ export function SignIn() {
       if (r.error === 'locked') {
         setLocked(r.until ? t('auth.locked', { time: formatTime(r.until) }) : t('auth.lockedSoon'));
       } else if (r.error === 'too_many') setError(t('auth.errTooMany'));
-      else if (r.error === 'wrong') setError(`${mode === 'student'
-        ? t('auth.errStudent')
-        : t('auth.errWrong')}${next > 0 ? ` ${t('tries.wait', { time: waitWords(next) })}` : ''}`);
+      else if (r.error === 'wrong') setError(`${t('auth.errWrong')}${next > 0 ? ` ${t('tries.wait', { time: waitWords(next) })}` : ''}`);
       else if (r.error === 'captcha') setError(t('auth.errCaptcha'));
       else if (r.error === 'offline' || !navigator.onLine) setError(t('auth.errOffline'));
       else setError(t('auth.errOther'));
@@ -279,9 +297,7 @@ export function SignIn() {
     const key: RoleKey = d.role === 'Admin' ? 'admin' : (d.role.toLowerCase() as RoleKey);
     chooseRole(key);
     setEmailOpen(true);
-    setEmail(d.email ?? '');
-    setSchoolCode(d.code ?? '');
-    setStudentNumber(d.number ?? '');
+    setEmail(d.email);
     setPassword('Demo-only-2027-JA');
     setError(null);
     setFieldError({});
@@ -289,40 +305,16 @@ export function SignIn() {
 
   const form = (
     <form onSubmit={submit} noValidate className="space-y-4 text-left">
-      {mode === 'email' ? (
-        <TextField
-          label={t('auth.emailLabel')}
-          type="email"
-          autoComplete="username"
-          inputMode="email"
-          placeholder={t('auth.emailPlaceholder')}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={fieldError.email}
-        />
-      ) : (
-        <>
-          <TextField
-            label={t('auth.schoolCode')}
-            autoComplete="organization"
-            autoCapitalize="characters"
-            value={schoolCode}
-            onChange={(e) => { setSchoolCode(e.target.value); setSchoolName(null); }}
-            help={schoolName ?? t('auth.schoolCodeHelp')}
-            error={fieldError.code}
-          />
-          <Button type="button" variant="secondary" icon={MapPin} onClick={() => setPicking(true)}>{t('picker.open')}</Button>
-          <SchoolPicker open={picking} onClose={() => setPicking(false)} onPick={(c, n) => { setSchoolCode(c); setSchoolName(n); }} />
-          <TextField
-            label={t('auth.studentNumber')}
-            autoComplete="username"
-            autoCapitalize="characters"
-            value={studentNumber}
-            onChange={(e) => setStudentNumber(e.target.value)}
-            error={fieldError.number}
-          />
-        </>
-      )}
+      <TextField
+        label={t('auth.emailLabel')}
+        type="email"
+        autoComplete="username"
+        inputMode="email"
+        placeholder={t('auth.emailPlaceholder')}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        error={fieldError.email}
+      />
       <PasswordField
         ref={passwordRef}
         label={t('auth.password')}
@@ -345,18 +337,14 @@ export function SignIn() {
       {error && <Alert tone="error" title={t('auth.notSignedIn')}>{error}</Alert>}
       {locked && (
         <Alert tone="warning" title={t('auth.lockedTitle')}>
-          <span data-locked="">{locked}</span> {mode === 'email' ? t('auth.lockedHelp') : t('auth.lockedHelpStudent')}
+          <span data-locked="">{locked}</span> {t('auth.lockedHelp')}
         </Alert>
       )}
       <Button type="submit" full icon={LogIn} busy={busy} className="min-h-[52px]">
         {t('auth.signInButton')}
       </Button>
       <p className="text-center text-caption">
-        {mode === 'email' ? (
-          <Link to="/forgot-password" className="inline-flex min-h-11 items-center">{t('auth.forgot')}</Link>
-        ) : (
-          <span className="text-ink-600">{t('auth.forgotStudent')}</span>
-        )}
+        <Link to="/forgot-password" className="inline-flex min-h-11 items-center">{t('auth.forgot')}</Link>
       </p>
       <p className="text-center text-caption">
         <Link to="/set-up" className="inline-flex min-h-11 items-center">{t('setup.link')}</Link>
@@ -418,38 +406,18 @@ export function SignIn() {
       </div>
 
       <div className="mt-4 space-y-3">
-        {mode === 'student' ? (
-          computer ? (
-            <>
-              <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>
-              {bioButton}
-            </>
-          ) : (
-            <>
-              {bioButton}
-              <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>
-            </>
-          )
-        ) : computer ? (
+        {computer ? (
           <>
-            {/* Computer: the password form first, then Face ID or Windows Hello. */}
+            {/* Computer: the password form first, then Google and Apple, then Face ID or Windows Hello. */}
             <div className="sh-card rounded-card border border-transparent bg-white p-4" data-first="password">{form}</div>
+            {ssoButtons}
             {bioButton}
           </>
         ) : (
           <>
-            {/* Phone: Face ID or fingerprint first. Apple, Google and text-message codes are hidden until each is switched on (docs/PHASES.md, step 2b). */}
+            {/* Phone: Face ID or fingerprint first, then Apple, Google and email, the same for every role. Text-message codes stay hidden until switched on (docs/PHASES.md, step 2b). */}
             {bioButton}
-            {APPLE_ON && (
-              <button type="button" className={`${ssoBtn} bg-ink text-page`} onClick={() => void oauth('apple')}>
-                <AppleLogo /> {t('auth.apple')}
-              </button>
-            )}
-            {GOOGLE_ON && (
-              <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} onClick={() => void oauth('google')}>
-                <GoogleG /> {t('auth.google')}
-              </button>
-            )}
+            {ssoButtons}
             <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} aria-expanded={emailOpen}
               onClick={() => setEmailOpen((o) => !o)}>
               <Mail aria-hidden="true" className="size-5" /> {t('auth.email')}

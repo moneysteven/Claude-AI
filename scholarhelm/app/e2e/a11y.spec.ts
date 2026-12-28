@@ -4,7 +4,7 @@
 // the problems: a person using a screen reader should still try the app.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 async function check(page: Page, path: string) {
   await page.goto(path);
@@ -26,7 +26,7 @@ test('sign-in screen', async ({ page }) => {
 });
 
 test('student screens', async ({ page }) => {
-  await signInAsStudent(page, 'DHS', 'DHS-0001');
+  await signInWithEmail(page, DEMO_STUDENT);
   await getThrough(page);
   for (const p of ['/today', '/timetable', '/homework', '/notices', '/marks', '/me']) await check(page, p);
 });

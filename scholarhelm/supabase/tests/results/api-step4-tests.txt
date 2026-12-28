@@ -19,10 +19,16 @@ ok - invite: a used code never works again
 ok - invite: the admin gives a new set-up code (forgot password)
 ok - invite: the fifth wrong code asks for a new code
 ok - invite › wrong code five times needs a new code (API)
-ok - admin › import people from csv (API: a student)
-ok - invite: a student sets a password with the school code, number and code
+ok - admin › import people from csv (API: a student with their email)
+ok - student id › the old school code and student number set-up is refused (API)
+ok - invite: a student sets a password with their email and code
+ok - student › a student signs in with their email and password (API)
+ok - student id › the old student-number sign-in address is refused (API)
+ok - student › the demo student signs in by email straight to Supabase Auth too (API)
+ok - add student › no email yet: only the school record (API)
+ok - add student: no sign-in account is made for it
 ok - picker › parish then school (API)
 ok - picker: an unknown parish is refused
 ok - picker: the directory is not open to the browser directly
 
-step 4 API: 26 passed, 0 failed
+step 4 API: 32 passed, 0 failed

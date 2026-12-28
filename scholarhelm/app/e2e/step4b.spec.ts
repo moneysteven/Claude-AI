@@ -1,7 +1,7 @@
 // Step 4b (docs/PHASES.md), end to end with the demo accounts. Run on a
 // fresh demo load; anything a test adds is taken away at the end.
 import { expect, test } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 import { freshPage, noSeriousA11yProblems, signSlip, sql } from './step4-shared';
 
 test.describe.serial('step 4b calendar', () => {
@@ -35,7 +35,7 @@ test.describe.serial('step 4b calendar', () => {
   });
 
   test('calendar › dot on days with events', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/calendar');
     await expect(page.getByRole('heading', { name: 'December 2026', exact: true })).toBeVisible();
@@ -234,7 +234,7 @@ test.describe.serial('step 4b hand-in', () => {
   });
 
   test('handin › attachment goes through upload checks', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/homework');
     const row = page.locator('li').filter({ hasText: 'Fractions practice sheet' }).first();

@@ -31,7 +31,11 @@ export async function chooseRole(page: Page, label: string) {
   await page.getByRole('button', { name: new RegExp(`^${label}\\b`) }).click();
 }
 
+/** The DEMO student. Owner, 27 December 2026: students sign in with an email like everyone else. */
+export const DEMO_STUDENT = 'demo.student@demohigh.example';
+
 function roleFor(email: string): string {
+  if (/student/.test(email)) return 'Student';
   if (/teacher|dean|guidance|counsellor/.test(email)) return 'Teacher';
   if (/admin|principal|office/.test(email)) return 'School admin';
   // Owner, 14 December 2026: no Ministry tile on "Who are you?"; that account
@@ -47,15 +51,6 @@ export async function signInWithEmail(page: Page, email: string, password = PASS
   if (!(await page.getByLabel('Email', { exact: true }).isVisible())) await page.getByRole('button', { name: 'Continue with Email' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-}
-
-export async function signInAsStudent(page: Page, school: string, number: string) {
-  await page.goto('/sign-in');
-  await chooseRole(page, 'Student');
-  await page.getByLabel('School code').fill(school);
-  await page.getByLabel('Student number').fill(number);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 

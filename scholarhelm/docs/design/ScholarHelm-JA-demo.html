@@ -6700,6 +6700,14 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
 .gb-list .row .main { min-width: 0; }
 .gb-list .row .gb-in { width: 64px; flex: none; }
 .v22-att-top .v29-gw { margin: 0 12px 0 4px; align-self: center; }
+/* V30 (owner, 27 December 2026): Google, Apple and email sign-in for every role. Same design tokens. */
+.v30-sso { margin-top: 4px; }
+.v30-or span { white-space: nowrap; }
+.v30-sso-sheet .card.list { margin: 10px 0; }
+.v30-sso-sheet .sso-acc .main { min-width: 0; }
+.v30-sso-sheet .sso-acc .title { overflow-wrap: anywhere; }
+.v30-sso-sheet .v30-other { display: grid; gap: 8px; margin: 6px 0 10px; }
+.v30-foot { text-align: center; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -8093,7 +8101,7 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
   const ROLES = {
     parent: { name: "Parent", blurb: "See the bus live, when your child gets on and reaches school, today's attendance and SBAs, and message the school.", icon: I.people,
       tabs: [["home", "Home", I.home], ["bus", "Bus", I.bus], ["timetable", "Calendar", I.clock], ["grades", "Grades", I.sba], ["school", "School", I.texts]] },
-    student: { name: "Student", blurb: "Sign up with your school ID. See where your bus is so you leave home on time, plus your timetable, homework, grades and SBAs.", icon: I.sba,
+    student: { name: "Student", blurb: "Sign in with Google, Apple or your email. See where your bus is so you leave home on time, plus your timetable, homework, grades and SBAs.", icon: I.sba,
       tabs: [["home", "Home", I.home], ["bus", "Bus", I.bus], ["timetable", "Timetable", I.clock], ["mygrades", "Grades", I.sba], ["school", "School", I.texts]] },
     teacher: { name: "Teacher", blurb: "Take the register (present, late, absent), update SBAs and message parents.", icon: I.office,
       tabs: [["office", "Register", I.office], ["timetable", "Timetable", I.clock], ["gradebook", "Grades", I.sba], ["texts", "Messages", I.texts], ["students", "Students", I.idcard]] },
@@ -8988,7 +8996,7 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
         <div class="group-head"><span class="group-title">${esc(HOME.name)}</span><span class="sub" style="font-size:14px">${S.students.length} students · ${parishName(HOME.parish)}</span></div>
         <input class="search" id="stu-search" type="search" placeholder="Search by name or ID" value="${esc(S.stu.q)}" autocomplete="off" aria-label="Search students">
         <div class="card list" id="stu-list">${stuList()}</div>
-        <p class="footnote">Staff view of this school. Students at any school in Jamaica register the same way and sign in with their ID and PIN to see only their own information.${S.registry.length ? ` ${plural(S.registry.length, "student")} registered at other schools in this preview.` : ""}</p>
+        <p class="footnote">Staff view of this school. Students sign in with Google, Apple or the email the school added, and see only their own information.${S.registry.length ? ` ${plural(S.registry.length, "student")} registered at other schools in this preview.` : ""}</p>
       </section>`;
   };
   const findStudent = (id) => S.students.find((x) => x.id === id) || S.registry.find((x) => x.id === id);
@@ -9125,7 +9133,7 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
       const cred = await bioCreate(st), all = bioLoad();
       all[st.id] = { id: st.id, cred, at: Date.now(), student: st, parent: parentOf(st) };
       bioSave(all);
-      banner({ app: "ScholarHelm JA", title: `${bioName()} is on`, body: `Next time, sign in with ${bioName()} instead of your ID and PIN.` });
+      banner({ app: "ScholarHelm JA", title: `${bioName()} is on`, body: `Next time, sign in with ${bioName()} instead of your password.` });
     } catch (_) { banner({ app: "ScholarHelm JA", title: `${bioName()} wasn't set up`, body: "You can turn it on later from your profile." }); }
     rerenderKeepScroll();
   }
@@ -9136,7 +9144,7 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
       restoreBio();
       S.stu.signedIn = acc.id; S.tab = "home"; stuGo("profile", acc.id);
       banner({ app: "ScholarHelm JA", title: `Welcome back, ${first(acc.student.name)}`, body: `Signed in with ${bioName()}.` });
-    } catch (_) { banner({ app: "ScholarHelm JA", title: "Didn't sign in", body: "Try again, or use your ID and PIN." }); }
+    } catch (_) { banner({ app: "ScholarHelm JA", title: "Didn't sign in", body: "Try again, or use your email and password." }); }
   }
   // Students registered on this phone come back after the page reloads (this preview keeps no server).
   function restoreBio() {
@@ -9152,7 +9160,7 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
   const bioIcon = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16M9 9v1.5M15 9v1.5M12 10v3.5h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>';
   function bioOffer(st) {
     if (bioLoad()[st.id] || S.bioSkip) return "";
-    return `<div class="card pad bio-offer">${bioIcon}<div><b>Sign in faster next time</b><span>Use ${bioName()} instead of typing your ID and PIN.</span></div>
+    return `<div class="card pad bio-offer">${bioIcon}<div><b>Sign in faster next time</b><span>Use ${bioName()} instead of typing your password.</span></div>
       <div class="bio-actions"><button class="btn filled small" data-bio-enroll="${st.id}">Turn On ${bioName()}</button><button class="btn gray small" data-bio-skip="1">Not Now</button></div></div>`;
   }
   // ---------- Face ID / fingerprint for everyone else (parents, teachers, admins, drivers) ----------
@@ -9373,14 +9381,13 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
           <label class="frow" id="bus-stop-row" hidden><span>Your stop</span><select name="busStop">${busOptions(school.id)}</select></label>
           <p class="footnote" id="bus-note" style="margin:0 16px 10px">${buses.some((b) => b.schoolId === school.id) ? "Yes: you get live bus tracking, an alert when the bus is near and a text when you get on. No: no bus features." : "This school hasn't set up its buses on ScholarHelm JA yet."}</p>
         </div>
-        <div class="group-head"><span class="group-title">Private PIN</span></div>
+        <div class="group-head"><span class="group-title">Sign-in</span></div>
         <div class="card form-group">
-          <label class="frow"><span>4-digit PIN</span><input name="pin" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" required></label>
-          <label class="frow"><span>Confirm PIN</span><input name="pin2" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" required></label>
+          <label class="frow"><span>Sign-in email (optional)</span><input name="email" type="email" inputmode="email" placeholder="student@example.com"></label>
         </div>
-        <p class="footnote">Only the student and their parent should know the PIN. They need it with the ID number to sign in.</p>
+        <p class="footnote">The student signs in with this email, with Google or Apple, or with a password. A parent's Gmail is fine for a younger pupil. Leave it empty if the school doesn't have it yet: the student shows "No sign-in email yet".</p>
         <div class="form-error" id="reg-error" role="alert"></div>
-        <button class="btn filled big" type="submit">Create Student ID</button>
+        <button class="btn filled big" type="submit">Add Student</button>
       </form>`;
   }
   // Each choice narrows the next one: parish → school → grade → class.
@@ -9398,7 +9405,7 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
   }
   function cardView(st) {
     return `${backBtn("Students", "list")}
-      <div class="largetitle"><h1>Welcome, ${esc(first(st.name))}!</h1><p>Here is your student ID. Write it down or take a screenshot. You'll need it with your PIN to sign in.</p></div>
+      <div class="largetitle"><h1>Welcome, ${esc(first(st.name))}!</h1><p>Here is your student card. The number is for school records. You sign in with your email.</p></div>
       ${idCard(st, "flip")}
       <div class="card list kv">
         <div class="row"><span class="k">Student ID</span><span class="v mono">${esc(st.no)}<button class="copy" data-copy="${esc(st.no)}" aria-label="Copy ID">${I.copy}</button></span></div>
@@ -9408,7 +9415,7 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
         <div class="row"><span class="k">Parent</span><span class="v">${esc(parentOf(st).name)}</span></div>
         ${st.busId ? `<div class="row"><span class="k">Bus</span><span class="v">${st.busId ? esc(bus(st.busId).number + " · " + bus(st.busId).stops.find((x) => x.id === st.stopId).name) : "Doesn't take the bus"}</span></div>` : ""}
       </div>
-      <p class="footnote">The student ID number is how students sign up and sign in. Print it on the back of the school ID card.</p>
+      <p class="footnote">The student number goes on report cards, fees and SBAs. It is not used to sign in.</p>
       ${bioOffer(st)}
       <button class="btn filled big" data-profile="${st.id}" data-signin="1">Open My Profile</button>`;
   }
@@ -9512,8 +9519,8 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
     if (name.split(" ").length < 2) return formError("reg-error", "Enter the student's first and last name.");
     if (!parentName) return formError("reg-error", "Enter the parent or guardian's name.");
     if (!normPhone(v.phone)) return formError("reg-error", PHONE_ERR);
-    if (!/^\d{4}$/.test(v.pin || "")) return formError("reg-error", "The PIN must be exactly 4 numbers.");
-    if (v.pin !== v.pin2) return formError("reg-error", "The two PINs don't match.");
+    const v30mail = String(v.email || "").trim().toLowerCase();
+    if (v30mail && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(v30mail)) return formError("reg-error", "Type an email address like name@example.com, or leave it empty.");
     const phone = normPhone(v.phone);
     let parent = S.parents.find((x) => x.phone === phone);
     if (!parent) { parent = { id: "p" + Date.now(), name: parentName, phone, channel: v.channel, radius: 1000, zone: null, notify: { text: true, push: true, sound: true } }; S.parents.push(parent); }
@@ -9523,10 +9530,10 @@ html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * {
     S.seq[school.id] = S.seq[school.id] || 1;
     const cls = getClass(v.classId);
     if (school.id === "dhs" && !classes.includes(cls)) classes.push(cls);
-    const st = { id: "st" + Date.now(), no: makeNo(school, S.seq[school.id]++), pin: v.pin, dob: v.dob || "", schoolId: school.id, name, classId: cls.id, parentId: parent.id, path: !!v.path, busId, stopId };
+    const st = { id: "st" + Date.now(), email: v30mail, noEmail: !v30mail, no: makeNo(school, S.seq[school.id]++), pin: "", dob: v.dob || "", schoolId: school.id, name, classId: cls.id, parentId: parent.id, path: !!v.path, busId, stopId };
     // Students at this school join everything here; others go on the national register.
     (school.id === "dhs" ? S.students : S.registry).push(st);
-    send(parent, `${school.id === "dhs" ? school.name : "ScholarHelm JA"}: ${name} is now registered at ${school.name} in ${gradeLabel(cls.grade)}, class ${cls.name}. Student ID: ${st.no}. Keep this number safe; it's needed with the PIN to sign in.`, "Registered");
+    send(parent, `${school.id === "dhs" ? school.name : "ScholarHelm JA"}: ${name} is now registered at ${school.name} in ${gradeLabel(cls.grade)}, class ${cls.name}. Student number: ${st.no}, for school records. ${v30mail ? `${first(name)} signs in with ${v30mail}.` : "No sign-in email yet: ask the school to add one."}`, "Registered");
     S.stu.signedIn = st.id;
     stuGo("card", st.id);
   }
@@ -12275,7 +12282,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   const SUPPORT_EMAIL = "info@stevenscalesolutions.com";
   const APP_GUIDE = `ScholarHelm JA is a school app for Jamaica. Roles: Parent, Student, Teacher (plus Dean of Discipline and Guidance Counsellor), Bus Driver, Gate Security, School Admin/Principal.
 Parents: sign in with phone number and a texted code; Face ID in Settings; Today summary; weekly summary; live bus; grades; messages to the school; early pickup (approved adults only, code + ID at the gate); book a meeting; absence note by photo; add school calendar to phone; privacy page (copy of data, corrections).
-Students: sign in with school ID and PIN; timetable, homework, grades, exam countdown, study streak, Study Assistant, past papers, careers, bus.
+Students: sign in with Google, Apple or the email the school added; timetable, homework, grades, exam countdown, study streak, Study Assistant, past papers, careers, bus.
 Teachers: staff ID and PIN; register (everyone starts present, tap who is absent or late, save; Undo); gradebook; homework; Assistant (mark photos, lesson plans, papers); report comments; seating plan; staff notices; parent meetings; absence notes; room booking; report absence or leave.
 Dean: log incidents, points, lateness, hotspots, suspensions, contracts. Counsellor: referrals, at-risk list, private case notes (PIN every time), wellbeing, child protection checklist (CPFSA 211).
 Principal/Admin: morning briefing, Today, ask questions in search, Assistant records, PATH, board pack, staff notices, staff attendance, Security & Privacy (staff access, activity log), Front Gate log, People, Transport, Notices, Billing.
@@ -13629,6 +13636,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       <form id="roster-form" class="group" autocomplete="off" novalidate>
         <div class="card list form-card">
           <label class="frow"><span>Student</span><input name="name" placeholder="First and last name" value="${esc(d.sname || "")}"></label>
+          <label class="frow"><span>Sign-in email (optional)</span><input name="semail" type="email" inputmode="email" placeholder="student@example.com" value="${esc(d.semail || "")}"></label>
           <label class="frow"><span>Class</span><input name="cls" list="adm-cls2" placeholder="e.g. 7A" value="${esc(d.cls || "")}" autocapitalize="characters"></label>
           <datalist id="adm-cls2">${(sch.id === "dhs" ? dhsClasses() : classes.filter((c) => c.schoolId === sch.id)).map((c) => `<option value="${esc(c.name)}">${esc(gradeShort(c.grade))}</option>`).join("")}</datalist>
           <label class="frow"><span>Parent</span><input name="parentName" placeholder="Parent or guardian's name" value="${esc(d.parentName || "")}"></label>
@@ -13828,24 +13836,26 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   }
   function rosterSubmit(f) {
     const v = Object.fromEntries(new FormData(f).entries()), sch = admSchool();
-    S.admDraft = { ...S.admDraft, sname: v.name, cls: v.cls, parentName: v.parentName, phone: v.phone, channel: v.channel };
+    S.admDraft = { ...S.admDraft, sname: v.name, semail: v.semail, cls: v.cls, parentName: v.parentName, phone: v.phone, channel: v.channel };
     const name = (v.name || "").trim().replace(/\s+/g, " "), k = (v.cls || "").toUpperCase().replace(/GRADE|CLASS|FORM|\s/g, "");
     if (name.split(" ").length < 2) return formError("roster-error", "Enter the student's first and last name.");
     if (!/^(\d{1,2}|K)[A-Z]$/.test(k)) return formError("roster-error", "Enter the class, like 7A or 11B.");
     const cls = sch.id === "dhs" ? dhsClasses().find((c) => c.name === k) : getClass(`${sch.id}:${k}`);
     if (!cls) return formError("roster-error", `There's no class ${k} at ${sch.name}.`);
     if (!cls.grade) cls.grade = k === "K" ? 0 : parseInt(k, 10);
+    const v30se = String(v.semail || "").trim().toLowerCase();
+    if (v30se && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(v30se)) return formError("roster-error", "Type the student's email like name@example.com, or leave it empty.");
     if (!(v.parentName || "").trim()) return formError("roster-error", "Enter the parent or guardian's name.");
     const phone = normPhone(v.phone); if (!phone) return formError("roster-error", PHONE_ERR);
     let parent = S.parents.find((x) => x.phone === phone);
     if (!parent) { parent = { id: "p" + Date.now(), name: v.parentName.trim(), phone, channel: v.channel, radius: 1000, zone: null, notify: { text: true, push: true, sound: true } }; S.parents.push(parent); }
     const b = v.bus && bus(v.bus);
     S.seq[sch.id] = S.seq[sch.id] || 1;
-    const st = { id: "st" + Date.now(), no: makeNo(sch, S.seq[sch.id]++), pin: "", active: false, dob: "", schoolId: sch.id, name, classId: cls.id, parentId: parent.id, path: false, busId: b ? b.id : null, stopId: b ? b.stops[0].id : null };
+    const st = { id: "st" + Date.now(), email: v30se, noEmail: !v30se, no: makeNo(sch, S.seq[sch.id]++), pin: "", active: false, dob: "", schoolId: sch.id, name, classId: cls.id, parentId: parent.id, path: false, busId: b ? b.id : null, stopId: b ? b.stops[0].id : null };
     (sch.id === "dhs" ? S.students : S.registry).push(st);
-    send(parent, `${sch.name}: ${name} is now on ScholarHelm JA in class ${cls.name}. Sign in with this phone number to follow ${first(name)}'s day. ${first(name)} can sign up on their own phone with student ID ${st.no}.`, "Registered");
+    send(parent, `${sch.name}: ${name} is now on ScholarHelm JA in class ${cls.name}. Sign in with this phone number to follow ${first(name)}'s day. ${v30se ? `${first(name)} signs in with ${v30se}.` : `${first(name)} has no sign-in email yet.`}`, "Registered");
     audit(`Student added: ${name} (${cls.name}), parent ${parent.name}`);
-    banner({ app: "ScholarHelm JA", title: `${name} added to ${cls.name}`, body: `Student ID ${st.no}. ${parent.name} can sign in now with ${phone}; ${first(name)} signs up with the ID.` });
+    banner({ app: "ScholarHelm JA", title: `${name} added to ${cls.name}`, body: `Student number ${st.no}. ${v30se ? `Signs in with ${v30se}.` : "No sign-in email yet."}` });
     S.admDraft = {}; rerenderKeepScroll();
   }
 
@@ -14420,7 +14430,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   };
   views.myid = () => {
     const me = findStudent(S.me), b = me.busId && buses.find((x) => x.id === me.busId);
-    return `<div class="largetitle"><h1>My ID</h1><p>Your school ID. Your ID number is how you sign in to ScholarHelm JA.</p></div>
+    return `<div class="largetitle"><h1>My ID</h1><p>Your school ID. Your ID number is for school records; you sign in with your email.</p></div>
       ${whoPicker()}${idCard(me, "big")}
       <div class="card list kv">
         <div class="row"><span class="k">ID number</span><span class="v mono">${esc(me.no)}</span></div>
@@ -15023,7 +15033,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (el.dataset.bioaEnroll) return bioaEnroll();
     if (el.dataset.bioaSkip) return bioaSkip();
     if (el.dataset.bioSkip) { S.bioSkip = true; return rerenderKeepScroll(); }
-    if (el.dataset.bioOff) { const all = bioLoad(); delete all[el.dataset.bioOff]; bioSave(all); banner({ app: "ScholarHelm JA", title: `${bioName()} is off`, body: "Sign in with your ID and PIN next time." }); return rerenderKeepScroll(); }
+    if (el.dataset.bioOff) { const all = bioLoad(); delete all[el.dataset.bioOff]; bioSave(all); banner({ app: "ScholarHelm JA", title: `${bioName()} is off`, body: "Sign in with your email and password next time." }); return rerenderKeepScroll(); }
     if (el.dataset.ttMine) { S.ttClass = el.dataset.ttMine; return rerenderKeepScroll(); }
     if (el.id === "tt-reset") {
       const pre = `${el.dataset.class}|${el.dataset.wd}|`;
@@ -19251,8 +19261,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     lvLabels(); lvSettingsCard();
   };
   // ======== V21 (25 December 2026): signing in works as it does in the real app ========
-  // The coordinator's decisions on the real-app audit: email (or school code and student number)
-  // and a password with the real rules; Show or Hide; a Caps Lock warning; "Shared computer, don't
+  // The coordinator's decisions on the real-app audit: email and a password with the real rules
+  // (V30, owner 27 December 2026: students too; the school code and student number sign-in is gone); Show or Hide; a Caps Lock warning; "Shared computer, don't
   // save"; lock for 15 minutes after 5 wrong passwords, with growing waits before that; forgot
   // password by an emailed link (a test inbox stands in for email) that works once for 15 minutes;
   // set-up codes; an authenticator app with a QR code, a set-up key and 10 backup codes (required
@@ -19275,7 +19285,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (words.some((w) => low.includes(w))) return "Don't use your own name or your school's name.";
     return "";
   }
-  // ---------- Who an email or student number belongs to ----------
+  // ---------- Who an email belongs to (students too, since V30) ----------
   const auPrim = () => lvLevel(lvAssign().main) === "primary";
   function auFind(role, email) {
     const e = auNorm(email); if (!e) return null;
@@ -19288,12 +19298,11 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const acc = accountFor(role, e); if (!acc) return null;
     return { role, acc, email: e, staff: role === "teacher" || role === "admin", name: role === "teacher" ? acc.teacher : acc.name };
   }
-  // A student signs in with the school code and their student number.
-  const auSchoolCode = () => `${lvInitials(HOME.name)}-${HOME.parish}`;
-  function auFindStudent(no) {
-    const n = String(no || "").trim().toUpperCase().replace(/\s+/g, "");
-    const st = [...S.students, ...S.registry].find((x) => String(x.no).toUpperCase().replace(/\s+/g, "") === n && x.schoolId === "dhs");
-    return st ? { role: "student", acc: st, email: "student:" + st.no, name: st.name, student: true } : null;
+  // V30 (owner, 27 December 2026): a student signs in with their email, like everyone else. This finds
+  // a student by email; an old "student:<number>" session kept on this phone is not restored.
+  function auFindStudent(email) {
+    const e = auNorm(email); if (!e.includes("@")) return null;
+    const hit = auFind("student", e); return hit ? { ...hit, student: true } : null;
   }
   const auPwOk = (hit, pw) => { const own = auLs.get("sc-v21-pw", {})[hit.email]; return own ? own === auHash(pw) : pw === AU_PW; };
   // ---------- Lock after 5 wrong passwords, growing waits before that ----------
@@ -19372,7 +19381,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (v === "forgot") return `${auBack()}<div class="auth">${auHero("Forgot your password?", "We'll email you a link to set a new one.")}
       <form id="au-forgot" class="group" novalidate><label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></label>
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Send Reset Link</button>
-      <p class="footnote">Students: ask your form teacher to reset your password.</p></form></div>`;
+</form></div>`;
     if (v === "sent") return `${auBack()}<div class="auth">${auHero("Check your email", `If ${esc(c.email)} has an account, a link is on its way. It works once and lasts 15 minutes.`)}
       <div class="group"><button type="button" class="btn filled big" data-au="inbox">Open Test Inbox</button><button type="button" class="btn gray big" data-au="cancel">Back to Sign In</button></div></div>`;
     if (v === "reset") return `${auBack()}<div class="auth">${auHero("Set a new password", c.tfa ? "First, the 6-digit code from your authenticator app." : `For ${esc(c.email)}.`)}
@@ -19382,21 +19391,16 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Save New Password</button>
       <p class="footnote">Every other device signed in to this account is signed out.</p></form></div>`;
     if (v === "badlink") return `${auBack()}<div class="auth">${auHero("Link not valid", "This link has been used or is more than 15 minutes old.")}<div class="group"><button type="button" class="btn filled big" data-au="forgot">Send a New Link</button></div></div>`;
-    if (v === "setupcode") {
-      const stu = c.kind === "student";
-      return `${auBack()}<div class="auth">${auHero("Set up your account", "With the set-up code the school gave you. It works once, for 7 days.")}
-      <div class="seg lg" role="radiogroup" aria-label="Who is setting up" style="--n:2;--i:${stu ? 1 : 0}"><span class="seg-thumb" aria-hidden="true"></span><button type="button" role="radio" aria-checked="${!stu}" data-au-kind="family">Parent or staff</button><button type="button" role="radio" aria-checked="${stu}" data-au-kind="student">Student</button></div>
-      <form id="au-setup" class="group" novalidate>${stu ? `<label class="field"><span class="field-label">School code</span><input class="big-input" name="school" value="${esc(auSchoolCode())}" autocapitalize="characters"></label><label class="field"><span class="field-label">Student number</span><input class="big-input" name="no" autocapitalize="characters"></label>`
-        : `<label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="email"></label>`}
+    if (v === "setupcode") return `${auBack()}<div class="auth">${auHero("Set up your account", "With the set-up code the school gave you. It works once, for 7 days.")}
+      <form id="au-setup" class="group" novalidate><label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="email"></label>
       <label class="field"><span class="field-label">Set-up code</span><input class="big-input" name="code" maxlength="10" autocapitalize="characters" placeholder="10 letters and numbers" spellcheck="false"></label>
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Continue</button>
-      <p class="footnote">No code? Ask the school office. Codes the school makes arrive in Test Inbox in this preview.</p></form></div>`;
-    }
+      <p class="footnote">Use the email your school has for you (students too). No code? Ask the school office. Codes the school makes arrive in Test Inbox in this preview.</p></form></div>`;
     if (v === "choose") return `${auBack("setupcode")}<div class="auth">${auHero("Choose a password", `For ${esc(c.name)}.`)}
       <form id="au-choose" class="group" novalidate>${auPwField("pw", "Password", "new-password")}${auPwField("pw2", "Password again", "new-password")}${auCaps}
       <p class="au-rule">At least 15 characters, with letters and numbers. Not a common password, and not your name or school.</p>
       <div class="form-error" id="au-error" role="alert"></div><button class="btn filled big" type="submit">Save Password</button></form></div>`;
-    if (v === "allset") return `<div class="auth">${auHero("All set", `Your account is ready. Sign in with ${c.student ? "your school code, student number" : esc(c.email)} and your new password.`)}<div class="group"><button type="button" class="btn filled big" data-au="cancel">Sign In</button></div></div>`;
+    if (v === "allset") return `<div class="auth">${auHero("All set", `Your account is ready. Sign in with ${esc(c.email)} and your new password.`)}<div class="group"><button type="button" class="btn filled big" data-au="cancel">Sign In</button></div></div>`;
     if (v === "setup") return `${auBack()}<div class="auth">${auHero("Protect your account", c.staff ? "Staff accounts need an authenticator app, such as Google Authenticator or Microsoft Authenticator." : "Add an authenticator app for a 6-digit code when you sign in.")}
       <div class="card pad au-qr"><div class="au-qr-img" aria-label="QR code for your authenticator app" role="img">${auQr(c.secret, c.email)}</div>
       <p>Scan this with your authenticator app, or type the set-up key:</p><code class="au-key">${esc(c.secret.replace(/(.{4})/g, "$1 ").trim())}</code><button type="button" class="link-btn" data-copy="${esc(c.secret)}">Copy Key</button></div>
@@ -19414,12 +19418,10 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       ${c.useBackup ? "" : `<button type="button" class="link-btn" data-au="peek">No authenticator on this phone? Show the current code</button><p class="au-peek" id="au-peek" aria-live="polite"></p>`}</form></div>`;
     void roleLabel; return "";
   }
+  // V30: every role, students too: Apple and Google first (ssoButtons, V30), then email and password.
   function auSignInForm(role) {
-    const isStu = role === "student";
-    return `<form id="au-signin" class="group" novalidate data-role="${role}">
-      ${isStu ? `<label class="field"><span class="field-label">School code</span><input class="big-input" name="school" value="${esc(auSchoolCode())}" autocapitalize="characters" spellcheck="false"></label>
-        <label class="field"><span class="field-label">Student number</span><input class="big-input" name="no" autocapitalize="characters" spellcheck="false" placeholder="On your ID card"></label>`
-        : `<label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com"></label>`}
+    return `${ssoButtons()}<form id="au-signin" class="group" novalidate data-role="${role}">
+      <label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com"></label>
       ${auPwField("pw", "Password", "current-password")}${auCaps}
       <label class="au-check"><input type="checkbox" name="shared"> Shared computer, don't save</label>
       <div class="form-error" id="au-error" role="alert"></div>
@@ -19435,15 +19437,15 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     return `${back}<div class="auth">${authHero("Sign In", `to ScholarHelm JA for ${ROLE_FOR[S.role]}`)}<!--bio-->${auSignInForm(S.role)}
       ${S.role === "admin" ? `<div class="auth-new"><span>School not on ScholarHelm JA yet?</span><button class="link-btn" data-onboard="1">Register your school</button></div>` : ""}</div>`;
   };
-  // Students: school code, student number and password.
+  // Students: the same as everyone (V30 also sends the student landing straight here).
   const auSigninView0 = signinView;
   signinView = function () {
     if (AU.view) return auScreens();
     void auSigninView0;
-    return `${backBtn("Students", "list")}<div class="auth">${authHero("Sign In", "with your school code, student number and password")}
-      ${stuSchoolPick()}${bioButton() ? `${bioButton()}<div class="or"><span>or</span></div>` : ""}${auSignInForm("student")}</div>`;
+    return `${backBtn("Students", "list")}<div class="auth">${authHero("Sign In", `to ScholarHelm JA for ${ROLE_FOR.student}`)}
+      ${bioButton()}${auSignInForm("student")}</div>`;
   };
-  // Apple, Google and texted codes are off until the school switches them on.
+  // Texted codes stay off until the school switches them on. Apple and Google: V30 (every role).
   ssoButtons = function () { return ""; };
   const auCodeEmail = (it) => it.email || (it.cls ? emailOf("teacher", getClass(it.cls)) : "");
   // ---------- Submitting the forms ----------
@@ -19452,11 +19454,10 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     e.preventDefault(); e.stopImmediatePropagation();
     const v = Object.fromEntries(new FormData(f).entries()), err = (m) => formError("au-error", m), c = AU.ctx || {};
     if (f.id === "au-signin") {
-      const role = f.dataset.role, hit = role === "student" ? (String(v.school || "").trim().toUpperCase() === auSchoolCode() ? auFindStudent(v.no) : null) : auFind(role, v.email);
-      const key = role === "student" ? "stu:" + String(v.no || "").trim().toUpperCase() : "pw:" + auNorm(v.email);
+      const role = f.dataset.role, hit = auFind(role, v.email);
+      const key = "pw:" + auNorm(v.email);
       const lk = auLock(key); if (lk) return err(lk);
-      if (role === "student" && String(v.school || "").trim().toUpperCase() !== auSchoolCode()) return err(`That school code isn't right. ${HOME.name}'s code is ${auSchoolCode()}.`);
-      if (role !== "student" && !/^\S+@\S+\.\S+$/.test(v.email || "")) return err("Enter your email address.");
+      if (!/^\S+@\S+\.\S+$/.test(v.email || "")) return err("Enter your email address.");
       if (!v.pw) return err("Enter your password.");
       if (!hit || !auPwOk(hit, v.pw)) return err(auFail(key));
       auClearFails(key); AU.shared = !!v.shared; AU.show = false;
@@ -19480,8 +19481,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       const codes = auLs.get("sc-v21-codes", []), code = String(v.code || "").trim().toUpperCase();
       const it = codes.find((x) => x.code === code);
       if (!it || it.used || it.exp < Date.now()) return err(it && it.used ? "That code has been used. Ask the school for a new one." : it ? "That code is more than 7 days old. Ask the school for a new one." : "That set-up code isn't right. Check each letter and number.");
-      const who = c.kind === "student" ? (String(v.school || "").trim().toUpperCase() === auSchoolCode() && it.no && it.no.toUpperCase() === String(v.no || "").trim().toUpperCase() ? auFindStudent(v.no) : null) : (auNorm(v.email) === auCodeEmail(it) ? auFind(it.role, auCodeEmail(it)) : null);
-      if (!who) return err(c.kind === "student" ? "The school code or student number doesn't match this set-up code." : "That email doesn't match this set-up code.");
+      const who = auNorm(v.email) === auCodeEmail(it) ? auFind(it.role, auCodeEmail(it)) : null;
+      if (!who) return err("That email doesn't match this set-up code.");
       AU.view = "choose"; AU.ctx = { ...who, codeId: it.code, kind: c.kind }; return render();
     }
     if (f.id === "au-choose") {
@@ -19542,7 +19543,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     try {
       const r = S.role; if (!r || !signedIn(r)) return null;
       if (isPrimRole(r)) { const p = r === "pparent" ? PR.parents.find((x) => x.id === S.auth.pparent) : r === "pteacher" ? PR.teachers.find((x) => x.id === S.auth.pteacher) : PR.admin; return p && { email: auNorm(p.email), name: p.name, staff: r !== "pparent" }; }
-      if (r === "student") { const st = findStudent(S.stu.signedIn); return st && { email: "student:" + st.no, name: st.name, student: true }; }
+      if (r === "student") { const st = findStudent(S.stu.signedIn); return st && { email: auNorm(st.email || emailOf("student", st)), name: st.name, student: true }; }
       if (r === "parent") { const p = S.parents.find((x) => x.id === S.auth.parent); return p && { email: emailOf("parent", p), name: p.name }; }
       if (r === "teacher") { const c = classes.find((x) => x.schoolId === "dhs" && x.teacher === S.auth.teacher); return { email: c ? emailOf("teacher", c) : auNorm(S.auth.teacher).replace(/[^a-z]+/g, ".") + "@" + lvDomain("dhs"), name: S.auth.teacher, staff: true }; }
       if (r === "admin") { const a = S.staff.find((x) => x.id === S.auth.admin); return a && { email: auNorm(a.email), name: a.name, staff: true }; }
@@ -19622,7 +19623,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   signOut = function () { auForget(); AU.view = null; AU.ctx = null; const r = auOut0(); if (!S.role && S.tab === "settings") { S.tab = "role"; render(); } return r; };
   function auRestore(sess) {
     if (sess.how === "acc") return auUse0(sess.k);
-    const hit = sess.role === "student" ? auFindStudent(String(sess.email).replace(/^student:/, "")) : auFind(String(sess.role).replace(/^p(?=parent|teacher|admin)/, ""), sess.email);
+    const hit = sess.role === "student" ? auFindStudent(sess.email) : auFind(String(sess.role).replace(/^p(?=parent|teacher|admin)/, ""), sess.email);
     if (hit) auFinish(hit);
   }
   function auLockScreen(sess) {
@@ -19652,7 +19653,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     auAcc0(); const sh = $(".demo-acc-sheet"); if (!sh) return;
     const mail = {
       parent: () => emailOf("parent", S.parents.find((x) => x.phone === "876-555-0101")),
-      student: () => { const t = everyone().find((k) => k.name === "Tajay Brown"); return t ? `School code ${auSchoolCode()}, number ${t.no}` : ""; },
+      student: () => { const t = everyone().find((k) => k.name === "Tajay Brown"); return t ? emailOf("student", t) : ""; },
       teacher: () => emailOf("teacher", classes.find((x) => x.id === "c11b")),
       admin: () => (S.staff.find((x) => x.adminId === "ADM-DHS-01") || {}).email,
       "prim-parent": () => (PR.parents.find((p) => p.phone === "876-555-0170") || {}).email,
@@ -20019,7 +20020,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   const v21Duties = () => V21A.get("sc-v21-duties", {});
   function v21AddCode(o) { const all = V21A.get("sc-v21-codes", []); const it = { code: v21Code(), exp: Date.now() + 7 * 864e5, at: Date.now(), ...o }; all.unshift(it); V21A.set("sc-v21-codes", all.slice(0, 400)); return it; }
   function v21CodeCard(it) {
-    const slip = `${HOME.name}\nScholarHelm JA set-up code for ${it.name}\n\nCode: ${it.code}\nSign-in email: ${it.email || "your student number"}\nWorks once, until ${fmtDate(v21Day(it.exp), true)}.\nOpen ScholarHelm JA, choose your role, then Set up your account.`;
+    const slip = `${HOME.name}\nScholarHelm JA set-up code for ${it.name}\n\nCode: ${it.code}\nSign-in email: ${it.email || ""}\nWorks once, until ${fmtDate(v21Day(it.exp), true)}.\nOpen ScholarHelm JA, choose your role, then Set up your account.`;
     return `<div class="card pad v21-code-card"><span class="sub">Set-up code for ${esc(it.name)} (shown once)</span><b class="v21-code">${esc(it.code)}</b><span class="sub">Works once, for 7 days. Sign-in email: ${esc(it.email || "")}</span>
       <div class="tool-actions"><button type="button" class="btn gray small" data-v21a="code-print" data-v21-text="${esc(slip)}">Print Slip</button><button type="button" class="btn gray small" data-v21a="code-wa" data-v21-text="${esc(slip)}">Copy for WhatsApp</button><button type="button" class="btn filled small" data-v21a="code-mail:${esc(it.code)}">Send by Email</button></div></div>`;
   }
@@ -22420,6 +22421,81 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     }
   };
   window.__v29 = { data: (id) => v29Data(findStudent(id) || curKid()) };
+  // ======== V30: sign-in with Google, Apple or email for everyone (owner, 27 December 2026) ========
+  // The owner: "everyone should have an option that says sign in with Gmail or email ... And please
+  // remove to sign up with student ID and all of that." After "Who are you?" every role (Parent,
+  // Student, Teacher, School admin) sees the same: Continue with Apple, Continue with Google, then
+  // email and password with "Forgot your password?". Apple stays because the App Store asks for it
+  // wherever Google sign-in is offered. Face ID / fingerprint quick sign-in stays. The school code,
+  // student number and PIN sign-in is gone; the student number stays on school records only.
+  // Google and Apple only sign in an email the school has put on an account (the real app: Supabase
+  // with sign-ups off and a check in the access token hook). Simulated here: no real account is used.
+  const V30_NOT_LINKED = (kind) => `This ${kind === "apple" ? "Apple" : "Google"} account isn't linked to a school account yet. Ask your school to add this email.`;
+  // A student's sign-in email: the one the school typed, or none ("No sign-in email yet").
+  const v30StuEmail = (k) => (k && !k.noEmail ? auNorm(k.email || emailOf("student", k)) : "");
+  const v30AccountFor0 = accountFor;
+  accountFor = function (role, email) {
+    if (role !== "student") return v30AccountFor0(role, email);
+    const e = auNorm(email); if (!e) return null;
+    if (mineFor && mineFor(role, e)) return v30AccountFor0(role, e);
+    return everyone().find((k) => v30StuEmail(k) === e) || null;
+  };
+  ssoButtons = function () {
+    return `<div class="sso v30-sso">
+      <button type="button" class="sso-btn apple" data-v30-sso="apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-3.9zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Continue with Apple</button>
+      <button type="button" class="sso-btn google" data-v30-sso="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.7H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14c-.2-.7-.4-1.3-.4-2s.1-1.4.4-2V7.2H2.1a11 11 0 0 0 0 9.6L5.7 14z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.2L5.7 10c.9-2.6 3.4-4.6 6.3-4.6z"/></svg>Continue with Google</button>
+      <p class="sso-note">Simulated in this preview: no real Apple or Google account is used. Only an email the school has added can sign in.</p>
+    </div><div class="or v30-or"><span>or continue with email</span></div>`;
+  };
+  // The account picker: one account the school has added, and one it hasn't.
+  function v30Picker(kind) {
+    const role = S.role;
+    let good = "";
+    try {
+      if (auPrim()) good = role === "parent" ? (PR.parents.find((p) => p.phone === "876-555-0170") || {}).email : role === "teacher" ? (PR.teachers.find((x) => x.staffId === "DPS-3B") || {}).email : PR.admin.email;
+      else good = role === "student" ? v30StuEmail(everyone().find((k) => k.name === "Tajay Brown") || findStudent("st0")) : role === "parent" ? emailOf("parent", S.parents.find((x) => x.phone === "876-555-0101")) : role === "teacher" ? emailOf("teacher", classes.find((c) => c.id === "c11b")) : (S.staff.find((x) => x.adminId === "ADM-DHS-01") || S.staff[0]).email;
+    } catch (_) { good = ""; }
+    const accounts = [...(good ? [auNorm(good)] : []), "new.person@gmail.com"];
+    const el = sheet(`<b>${kind === "apple" ? "Sign in with Apple" : "Choose a Google account"}</b><span class="sub">to continue to ScholarHelm JA</span>
+      <div class="card list">${accounts.map((a) => `<button type="button" class="row tap sso-acc" data-v30-acc="${esc(a)}"><span class="avatar" style="--av:${avColor(a)};width:34px;height:34px;font-size:13px">${esc(a[0].toUpperCase())}</span><span class="main"><span class="title">${esc(a)}</span></span></button>`).join("")}</div>
+      <form class="v30-other"><label class="field"><span class="field-label">Use another account</span><input class="ios" type="email" name="e" autocomplete="off" placeholder="you@gmail.com"></label><button class="btn gray small" type="submit">Continue</button></form>
+      <span class="sub">Simulated in this preview: no real ${kind === "apple" ? "Apple" : "Google"} account is used.</span>`);
+    el.classList.add("v30-sso-sheet");
+    const pick = (email) => {
+      closeSheet(el);
+      const hit = auFind(role, email);
+      if (!hit) return formError("au-error", V30_NOT_LINKED(kind));
+      auClearFails("pw:" + auNorm(email)); AU.shared = false; AU.show = false;
+      return auAfterPassword(hit);
+    };
+    el.addEventListener("click", (e) => { const a = e.target.closest("[data-v30-acc]"); if (a) pick(a.dataset.v30Acc); });
+    el.querySelector(".v30-other").addEventListener("submit", (e) => { e.preventDefault(); e.stopPropagation(); const v = String(e.target.querySelector("input").value || "").trim(); if (v) pick(v); });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-v30-sso]"); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation(); v30Picker(b.dataset.v30Sso);
+  }, true);
+  // Students: the same screen as everyone (the old landing had the student ID, sign-up and finder).
+  signinView = function () {
+    if (AU.view) return auScreens();
+    const back = ROLE_LOCK ? "" : `<div class="thread-head"><button class="back" data-role-back="1">${I.chev}Back</button></div>`;
+    const note = ROLE_LOCK ? "" : `<p class="role-remembered">Signing in as <b>Student</b>. This phone remembers. <button type="button" class="link-btn" data-role-back="1">Change role</button></p>`;
+    return `${back}<div class="auth">${authHero("Sign In", `to ScholarHelm JA for ${ROLE_FOR.student}`).replace("<!--bio-->", "")}${note}
+      ${bioButton() ? `${bioButton()}<div class="or"><span>or</span></div>` : ""}${auSignInForm("student")}
+      <p class="footnote v30-foot">No sign-in email yet? Ask your school office to add one. A parent's Gmail is fine for a younger pupil.</p></div>`;
+  };
+  studentLanding = function () { return signinView(); };
+  // The old student sign-up screens are not reachable any more.
+  const v30StuGo0 = stuGo;
+  stuGo = function (view, id) { return v30StuGo0(view === "activate" || view === "signin" ? "list" : view, id); };
+  // Test Accounts: the student row shows an email like everyone's.
+  const v30Demo0 = demoAccounts;
+  demoAccounts = function () {
+    v30Demo0();
+    const sh = $(".demo-acc-sheet"); if (!sh) return;
+    const t = everyone().find((k) => k.name === "Tajay Brown"), b = sh.querySelector('[data-demo-acc="student"]'), row = b && b.closest(".demo-acc-row"), m = row && row.querySelector(".au-acc-mail code");
+    if (m && t) m.textContent = v30StuEmail(t);
+  };
   // ======== V18 (owner, 16 Dec): the map looks like a modern phone map ========
   // Helpers for the patches in scripts/demo-map18-patches.py. The map is still our own
   // drawing of Jamaica from the bundled data (no map pictures, no keys, nothing from the

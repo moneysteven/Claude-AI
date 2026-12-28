@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const APP = path.join(import.meta.dirname, '..');
 const DOCS = path.join(APP, '..', 'docs');
@@ -22,7 +22,7 @@ function* sourceFiles(dir: string): Generator<string> {
 
 const ROLES: Record<string, (p: Page) => Promise<void>> = {
   parent: (p) => signInWithEmail(p, 'demo.parent@demohigh.example'),
-  student: (p) => signInAsStudent(p, 'DHS', 'DHS-0001'),
+  student: (p) => signInWithEmail(p, DEMO_STUDENT),
   teacher: (p) => signInWithEmail(p, 'demo.teacher@demohigh.example'),
   admin: async (p) => {
     await signInWithEmail(p, 'demo.admin@demohigh.example');
@@ -188,12 +188,15 @@ test.describe('ui', () => {
     }
   });
 
-  test('unavailable sign-in buttons hidden', async ({ page }) => {
+  // Owner, 27 December 2026: Google, Apple and email for everyone (this test
+  // used to check that Google and Apple were hidden). Text-message codes stay
+  // hidden: no text message provider is chosen.
+  test('Google, Apple and email shown; unavailable text codes hidden', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /^Parent\b/ }).click();
     await expect(page.getByRole('button', { name: 'Continue with Email' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Continue with Apple/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Continue with Google/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Continue with Apple/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue with Google/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Text me a code/i })).toHaveCount(0);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatDay, formatMoney, formatPercent, formatTime, greeting, relativeTime, todayJm } from '../format';
 import { checkPassword } from '../password';
-import { isStudentEmail, studentSignInEmail } from '../studentEmail';
+import { oauthReturnError } from '../../auth/oauthReturn';
 import { allowedPaths, isActive, NAV } from '../nav';
 import type { Role } from '../types';
 
@@ -53,15 +53,27 @@ describe('password', () => {
   });
 });
 
-describe('student sign-in address', () => {
-  it('builds the hidden address from school code and student number', () => {
-    expect(studentSignInEmail(' dhs ', 'dhs-0001')).toBe('dhs-0001@dhs.students.scholarhelm.invalid');
-    expect(isStudentEmail('dhs-0001@dhs.students.scholarhelm.invalid')).toBe(true);
-    expect(isStudentEmail('demo.parent@demohigh.example')).toBe(false);
+// Owner, 27 December 2026: the student-number sign-in (a hidden address
+// built from the school code and student number) was replaced by Google,
+// Apple and email for every role. These check the new return from Google
+// or Apple: an address the school has not added gets a plain message.
+describe('sign-in with Google or Apple', () => {
+  it('says nothing when the return is clean', () => {
+    expect(oauthReturnError('', '', 'google')).toBeNull();
+    expect(oauthReturnError('?code=abc', '', 'google')).toBeNull();
   });
-  it('rejects nonsense', () => {
-    expect(studentSignInEmail('', '123')).toBeNull();
-    expect(studentSignInEmail('DHS', '1')).toBeNull();
+  it('explains an unknown Google account or Apple ID in plain words', () => {
+    expect(oauthReturnError('?error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed+for+this+instance', '', 'google'))
+      .toBe("This Google account isn't linked to a school account yet. Ask your school to add this email.");
+    expect(oauthReturnError('', '#error=server_error&error_description=This+account+is+not+linked+to+a+school+account+yet.', 'apple'))
+      .toBe("This Apple ID isn't linked to a school account yet. Ask your school to add this email.");
+  });
+  it('tells an old student-number account to use an email', () => {
+    expect(oauthReturnError('?error=server_error&error_description=Students+now+sign+in+with+an+email.', '', 'google'))
+      .toMatch(/Students now sign in with an email/);
+  });
+  it('falls back to a general message', () => {
+    expect(oauthReturnError('?error=server_error&error_description=Something+else', '', null)).toBe('That sign-in did not work. Use email for now.');
   });
 });
 

@@ -54,6 +54,7 @@ export async function removeE2eAccounts() {
     sql(`delete from public.profiles where id = '${id}'`);
     sql(`delete from auth.users where id = '${id}'`);
   }
+  sql(`delete from private.account_setups where student_number like 'E2E-%' and user_id is null`);
   sql(`delete from public.students where student_number like 'E2E-%' and user_id is null`);
   sql(`delete from private.code_tries where kind = 'setup'`);
 }

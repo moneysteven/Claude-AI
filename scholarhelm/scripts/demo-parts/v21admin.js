@@ -109,7 +109,7 @@
   const v21Duties = () => V21A.get("sc-v21-duties", {});
   function v21AddCode(o) { const all = V21A.get("sc-v21-codes", []); const it = { code: v21Code(), exp: Date.now() + 7 * 864e5, at: Date.now(), ...o }; all.unshift(it); V21A.set("sc-v21-codes", all.slice(0, 400)); return it; }
   function v21CodeCard(it) {
-    const slip = `${HOME.name}\nScholarHelm JA set-up code for ${it.name}\n\nCode: ${it.code}\nSign-in email: ${it.email || "your student number"}\nWorks once, until ${fmtDate(v21Day(it.exp), true)}.\nOpen ScholarHelm JA, choose your role, then Set up your account.`;
+    const slip = `${HOME.name}\nScholarHelm JA set-up code for ${it.name}\n\nCode: ${it.code}\nSign-in email: ${it.email || ""}\nWorks once, until ${fmtDate(v21Day(it.exp), true)}.\nOpen ScholarHelm JA, choose your role, then Set up your account.`;
     return `<div class="card pad v21-code-card"><span class="sub">Set-up code for ${esc(it.name)} (shown once)</span><b class="v21-code">${esc(it.code)}</b><span class="sub">Works once, for 7 days. Sign-in email: ${esc(it.email || "")}</span>
       <div class="tool-actions"><button type="button" class="btn gray small" data-v21a="code-print" data-v21-text="${esc(slip)}">Print Slip</button><button type="button" class="btn gray small" data-v21a="code-wa" data-v21-text="${esc(slip)}">Copy for WhatsApp</button><button type="button" class="btn filled small" data-v21a="code-mail:${esc(it.code)}">Send by Email</button></div></div>`;
   }

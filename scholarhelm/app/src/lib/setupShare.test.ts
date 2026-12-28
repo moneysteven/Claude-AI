@@ -16,10 +16,16 @@ describe('set-up code by WhatsApp', () => {
     expect(text).not.toContain('opal@example.test');
     expect(text).not.toContain('8765550101');
   });
-  it('codes › a student message names the school code, not the student number', () => {
-    const text = whatsAppText({ ...base, name: 'Kemar Demofamily', kind: 'student', student_number: 'DHS-0001' }, 'DHS');
-    expect(text).toContain('school code DHS');
+  // Owner, 27 December 2026: students sign in with an email like everyone
+  // else, so their message is the same as a parent's: no school code, no
+  // student number and no surname or email.
+  it('codes › a student message is the same as everyone else\'s: no school code, student number, surname or email', () => {
+    const text = whatsAppText({ ...base, name: 'Kemar Demofamily', kind: 'student', student_number: 'DHS-0001', login: 'demo.student@demohigh.example' }, 'DHS');
+    expect(text).toContain('Hello Kemar,');
+    expect(text).toContain('enter the email address you gave the school');
+    expect(text).not.toContain('school code');
     expect(text).not.toContain('DHS-0001');
     expect(text).not.toContain('Demofamily');
+    expect(text).not.toContain('demo.student@demohigh.example');
   });
 });

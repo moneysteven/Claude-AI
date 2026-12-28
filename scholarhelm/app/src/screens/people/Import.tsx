@@ -130,7 +130,9 @@ export default function Import() {
                         <span className="font-semibold">{`${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()}</span>
                         <span className="text-caption text-ink-600">
                           {[KIND_KEYS[normKind(p.kind)] ? t(KIND_KEYS[normKind(p.kind)]!) : p.kind ?? '', p.class,
-                            normKind(p.kind) === 'parent' && p.children ? t('import.childrenOf', { numbers: p.children }) : null].filter(Boolean).join(' · ')}
+                            normKind(p.kind) === 'parent' && p.children ? t('import.childrenOf', { numbers: p.children }) : null,
+                            // 27 December 2026: a student's email is how they sign in; it can be added later.
+                            normKind(p.kind) === 'student' && !p.email ? t('people.noEmailYet') : null].filter(Boolean).join(' · ')}
                         </span>
                       </li>
                     ))}

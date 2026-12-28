@@ -103,7 +103,7 @@ export function allowedPaths(role: Role): string[] {
   // Pages a role reaches from inside another page, not from a tab.
   const extra: Partial<Record<Role, string[]>> = {
     // Checkpoint 4: staff open the Live Map of their own school's buses from More.
-    school_admin: ['/bus', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/import', ...ACADEMICS.school_admin],
+    school_admin: ['/bus', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/add-student', '/people/import', ...ACADEMICS.school_admin],
     teacher: ['/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
     student: ['/marks', '/bus', ...ACADEMICS.student],

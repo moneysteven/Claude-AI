@@ -273,12 +273,16 @@ select is((select count(*)::int from private.account_setups where login_email = 
 select tests.login('admin_a');
 create temp table import_ok on commit drop as select public.people_import_prepare(tests.uid('school_a'),
   '[{"kind":"teacher","first_name":"Tia","last_name":"New","email":"Tia.New@demo.example"},
-    {"kind":"student","first_name":"Ana","last_name":"New","student_number":"dhs-0501","class":"7a"},
+    {"kind":"student","first_name":"Ana","last_name":"New","student_number":"dhs-0501","class":"7a","email":"Ana.New@demo.example"},
     {"kind":"school admin","first_name":"Abe","last_name":"New","email":"abe.new@demo.example","phone":"876-555-0123"}]') as r;
 grant select on import_ok to public;
 select is((select jsonb_array_length(r -> 'accounts') from import_ok), 3, 'admin › import people from csv (server: three accounts ready)');
 -- Step 4c: students are made first, so each account is found by its kind, not its place in the list.
-select is((select x ->> 'login' from import_ok, jsonb_array_elements(r -> 'accounts') x where x ->> 'kind' = 'student'), 'dhs-0501@dhs.students.scholarhelm.invalid', 'import: a student signs in with the school code and number');
+-- Owner, 27 December 2026: students sign in with an email like everyone else
+-- (this test used to check the school code and student number login, which
+-- the owner removed). The student number stays as the school record.
+select is((select x ->> 'login' from import_ok, jsonb_array_elements(r -> 'accounts') x where x ->> 'kind' = 'student'), 'ana.new@demo.example', 'import: a student signs in with their email');
+select is((select x ->> 'student_number' from import_ok, jsonb_array_elements(r -> 'accounts') x where x ->> 'kind' = 'student'), 'DHS-0501', 'import: the student number is kept as the school record');
 select is((select x ->> 'login' from import_ok, jsonb_array_elements(r -> 'accounts') x where x ->> 'kind' = 'teacher'), 'tia.new@demo.example', 'import: emails are kept in lower case');
 reset role;
 select is(private.refuse_formula_cell('Shanice'), 'Shanice', 'import: the formula guard still lets plain names through');

@@ -9,7 +9,7 @@
 //  * the teacher's mark entry, the register and attendance use the same colours and words.
 import { expect, test, type Page } from '@playwright/test';
 import { clearParentLimits, PARENT, sql } from './ck3-shared';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeEach(() => clearParentLimits());
@@ -149,7 +149,7 @@ test('Reduce Motion: no draw, no count-up, no stagger', async ({ browser }) => {
 });
 
 test('The student sees their own Progress (from Me)', async ({ page }) => {
-  await signInAsStudent(page, 'DHS', 'DHS-0001');
+  await signInWithEmail(page, DEMO_STUDENT);
   await getThrough(page);
   await page.goto('/marks');
   await expect(page.locator('[data-progress-title]')).toHaveText(/^Term \d+ · Kemar Demofamily$/, { timeout: 15_000 });

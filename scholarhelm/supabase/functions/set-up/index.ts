@@ -3,7 +3,7 @@
 //
 //   POST { action: 'schools', parish }            the schools in a parish (the picker)
 //   POST { action: 'parishes' }                   how many schools each parish has
-//   POST { action: 'claim', email | school_code + student_number, code, password }
+//   POST { action: 'claim', email, code, password }   (students too, since 27 December 2026)
 //
 // claim: setup_code_check (service key) compares the code with the stored
 // hash, with growing waits per address; the fifth wrong code in a row voids

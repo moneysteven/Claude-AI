@@ -4,6 +4,9 @@
 // shares it by WhatsApp (step 4c: a free wa.me link, the admin presses
 // send). Email through Resend shows only when the owner has switched it on
 // (the `send-setup-code` Edge Function says so). There is no SMS.
+// Owner, 27 December 2026: students sign in with an email too, so their
+// codes read and share like everyone else's. A student added with no email
+// gets no code: they are listed under "No sign-in email yet".
 import { useEffect, useState } from 'preact/hooks';
 import { Mail, MessageCircle, Printer } from 'lucide-react';
 import { Alert, Button, Card, buttonClass } from '../../design';
@@ -15,14 +18,14 @@ import { useFreshCheck } from '../../auth/FreshCheck';
 
 export interface MadeAccount {
   row?: number; name: string; kind: string; ok: boolean; login?: string; code?: string; expires_at?: string;
-  class?: string | null; student_number?: string | null; phone?: string | null; setup_id?: string;
+  class?: string | null; student_number?: string | null; phone?: string | null; setup_id?: string; no_email?: boolean;
 }
 
 /** The WhatsApp message: the first name, the code, the set-up address and the last day. Nothing else about the person. */
 export function whatsAppText(a: MadeAccount, schoolCode: string): string {
   const vars = { first: a.name.trim().split(/\s+/)[0] ?? '', code: a.code ?? '', link: setUpLink(),
                  date: a.expires_at ? formatDay(a.expires_at) : '', school: schoolCode };
-  return a.kind === 'student' ? t('code.whatsAppStudentText', vars) : t('code.whatsAppText', vars);
+  return t('code.whatsAppText', vars);
 }
 
 /** wa.me straight to the number when there is a Jamaican one, else WhatsApp asks which chat. */
@@ -50,7 +53,7 @@ function ShareCode({ a, schoolCode, emailAvailable, compact }: { a: MadeAccount;
   const fresh = useFreshCheck();
   const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'off' | 'failed' | 'refused'>('idle');
   const [detail, setDetail] = useState('');
-  const canEmail = emailAvailable && a.kind !== 'student' && !!a.setup_id && !!a.code;
+  const canEmail = emailAvailable && !!a.login && !!a.setup_id && !!a.code;
   async function email() {
     setState('busy');
     if (!(await fresh.ensure())) { setState('idle'); return; }
@@ -89,8 +92,8 @@ export function setUpLink(): string {
   return `${window.location.origin}/set-up`;
 }
 
-function signsInWith(a: MadeAccount, schoolCode: string): string {
-  return a.kind === 'student' ? `${t('auth.schoolCode')} ${schoolCode}, ${t('auth.studentNumber').toLowerCase()} ${a.student_number ?? ''}` : a.login ?? '';
+function signsInWith(a: MadeAccount): string {
+  return a.login ?? '';
 }
 
 /** One code on screen: large, easy to read out, with the date it stops working. */
@@ -102,7 +105,7 @@ export function CodeCard({ a, schoolCode }: { a: MadeAccount; schoolCode: string
         <p className="text-caption text-ink-600" data-print-hide="">{t('code.once')}</p>
         <p className="font-mono text-[2rem] font-bold tracking-[0.12em]" data-setup-code="">{a.code}</p>
         <dl className="space-y-1">
-          <div><dt className="inline font-semibold">{t('code.login')}: </dt><dd className="inline break-all">{signsInWith(a, schoolCode)}</dd></div>
+          <div><dt className="inline font-semibold">{t('code.login')}: </dt><dd className="inline break-all">{signsInWith(a)}</dd></div>
           <div><dd>{t('code.expires', { date: a.expires_at ? formatDay(a.expires_at) : '' })}</dd></div>
         </dl>
         <p className="text-caption">{t('code.slipSteps', { link: setUpLink() })}</p>
@@ -118,7 +121,8 @@ export function CodeCard({ a, schoolCode }: { a: MadeAccount; schoolCode: string
 
 /** Every code from an import, with printable slips grouped by class. */
 export function CodeSlips({ accounts, schoolCode, schoolName }: { accounts: MadeAccount[]; schoolCode: string; schoolName: string }) {
-  const made = accounts.filter((a) => a.ok);
+  const made = accounts.filter((a) => a.ok && !a.no_email);
+  const noEmail = accounts.filter((a) => a.ok && a.no_email);
   const emailAvailable = useEmailOn();
   const groups = new Map<string, MadeAccount[]>();
   for (const a of made) {
@@ -127,15 +131,24 @@ export function CodeSlips({ accounts, schoolCode, schoolName }: { accounts: Made
   }
   return (
     <div className="space-y-4">
-      <Alert tone="success" title={t('import.doneTitle')}>
-        {t('import.done', { n: made.length })}
-      </Alert>
+      {(made.length > 0 || noEmail.length === 0) && (
+        <Alert tone="success" title={t('import.doneTitle')}>
+          {t('import.done', { n: made.length })}
+        </Alert>
+      )}
+      {noEmail.length > 0 && (
+        <Alert tone="info" title={t('people.noEmailYet')}>
+          <span data-no-email="">{t('import.noEmail', { names: noEmail.map((a) => `${a.name} (${a.student_number ?? ''})`).join(', ') })}</span>
+        </Alert>
+      )}
       {accounts.filter((a) => !a.ok).map((a) => (
         <Alert key={`${a.row}-${a.name}`} tone="error" title={t('import.refusedTitle')}>{t('import.failedOne', { name: a.name })}</Alert>
       ))}
-      <Button icon={Printer} onClick={() => window.print()}>{t('import.printSlips')}</Button>
-      <p className="text-caption text-ink-600" data-print-hide="">{t('code.whatsAppHelp')}</p>
-      {!emailAvailable && <p className="text-caption" data-print-hide="" data-hand-over="">{t('code.handOver')}</p>}
+      {made.length > 0 && <>
+        <Button icon={Printer} onClick={() => window.print()}>{t('import.printSlips')}</Button>
+        <p className="text-caption text-ink-600" data-print-hide="">{t('code.whatsAppHelp')}</p>
+        {!emailAvailable && <p className="text-caption" data-print-hide="" data-hand-over="">{t('code.handOver')}</p>}
+      </>}
       <div data-print-area="" className="space-y-6">
         {[...groups.entries()].map(([group, list]) => (
           <section key={group} aria-label={group} className="space-y-2" style={{ breakAfter: 'page' }}>
@@ -146,7 +159,7 @@ export function CodeSlips({ accounts, schoolCode, schoolName }: { accounts: Made
                   <p className="text-caption text-ink-600">{t('code.slipTitle')} · {schoolName}</p>
                   <p className="font-semibold">{a.name} · {t(`import.kind.${a.kind}` as 'import.kind.student')}</p>
                   <p className="font-mono text-[1.5rem] font-bold tracking-[0.12em]" data-setup-code="">{a.code}</p>
-                  <p className="text-caption break-all">{t('code.login')}: {signsInWith(a, schoolCode)}</p>
+                  <p className="text-caption break-all">{t('code.login')}: {signsInWith(a)}</p>
                   <p className="text-caption">{t('code.expires', { date: a.expires_at ? formatDay(a.expires_at) : '' })}</p>
                   <p className="text-caption">{t('code.slipSteps', { link: setUpLink() })}</p>
                   <div className="mt-2"><ShareCode a={a} schoolCode={schoolCode} emailAvailable={emailAvailable} compact /></div>

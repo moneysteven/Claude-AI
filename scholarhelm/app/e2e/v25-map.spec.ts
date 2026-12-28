@@ -10,60 +10,15 @@
 // bundled offline map data), so the map tests below read its camera instead
 // of counting OpenStreetMap tile requests; what they check is unchanged.
 import { expect, test, type Page } from '@playwright/test';
-import { chooseRole, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 /** The Live Map's camera zoom. */
 const zoom = (page: Page) => page.evaluate(() => (window as unknown as { __shMap: { getZoom(): number } }).__shMap.getZoom());
 
 test.describe('Stage 4: parish, school and the map', () => {
-  test('picker › parish, then Primary or High school, then the school', async ({ page }) => {
-    await page.goto('/sign-in');
-    await chooseRole(page, 'Student');
-    await page.getByRole('button', { name: 'Find your school' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Find your school' });
-    await dialog.getByRole('button', { name: /^St Andrew/ }).click();
-    await expect(dialog.getByRole('heading', { name: 'Primary or high school?' })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Primary' }).click();
-    await expect(dialog.getByRole('heading', { name: 'Primary schools in St Andrew' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Demo Primary School/ })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Demo High School/ })).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Back to St Andrew' }).click();
-    await dialog.getByRole('button', { name: 'High school' }).click();
-    await expect(dialog.getByRole('button', { name: /Demo High School/ })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Demo Primary School/ })).toHaveCount(0);
-    // Kingston lists no St. Andrew school (they stay separate, as in the data).
-    await dialog.getByRole('button', { name: 'Back to St Andrew' }).click();
-    await dialog.getByRole('button', { name: 'Back to parishes' }).click();
-    await dialog.getByRole('button', { name: /^Kingston/ }).click();
-    await dialog.getByRole('button', { name: 'High school' }).click();
-    await expect(dialog.getByText('No high schools in this parish use ScholarHelm JA yet.')).toBeVisible();
-  });
-
-  test('picker › a school with no pin says "Location not confirmed"; a school of no recorded level is listed apart', async ({ page }) => {
-    // The server's answer for one parish, faked: invented schools, for the screen only.
-    await page.route('**/functions/v1/set-up', async (r) => {
-      const body = r.request().postDataJSON() as { action: string };
-      if (body.action === 'parishes') return r.fulfill({ json: { counts: { westmoreland: 3 } } });
-      return r.fulfill({ json: { schools: [
-        { name: 'Test Pinned Primary', short_code: 'TPP', primary: true, is_demo: true, level: 'primary', has_pin: true },
-        { name: 'Test Unpinned Primary', short_code: 'TUP', primary: true, is_demo: true, level: 'primary', has_pin: false },
-        { name: 'Test Special School', short_code: 'TSS', primary: false, is_demo: true, level: 'other', has_pin: true },
-        { name: 'Test High', short_code: 'TH', primary: false, is_demo: true, level: 'high', has_pin: true },
-      ] } });
-    });
-    await page.goto('/sign-in');
-    await chooseRole(page, 'Student');
-    await page.getByRole('button', { name: 'Find your school' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Find your school' });
-    await dialog.getByRole('button', { name: /^Westmoreland/ }).click();
-    await dialog.getByRole('button', { name: 'Primary' }).click();
-    await expect(dialog.getByRole('button', { name: /Test Unpinned Primary/ })).toContainText('Location not confirmed');
-    await expect(dialog.getByRole('button', { name: /Test Pinned Primary/ })).not.toContainText('Location not confirmed');
-    await expect(dialog.getByRole('button', { name: /Test High/ })).toHaveCount(0);
-    await expect(dialog.getByRole('heading', { name: 'Other schools in Westmoreland' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Test Special School/ })).toBeVisible();
-  });
-
+  // Owner, 27 December 2026: the two picker tests were removed with the
+  // student sign-in by school code and student number (the finder only filled
+  // in the school code there). Students now sign in with an email.
   test('map › opens on the parent\'s school at street zoom, only that school, and zooms out to the island', async ({ page }) => {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
@@ -81,7 +36,7 @@ test.describe('Stage 4: parish, school and the map', () => {
   });
 
   test('map › a student sees only their own school, at street zoom', async ({ page }) => {
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/bus');
     await expect(page.locator('.sh-lm-school')).toHaveCount(1);

@@ -94,7 +94,7 @@ ok 71 - report › each download is in the audit log
 
 ok 72 - codes › the email can go only to the address the account signs in with
 ok 73 - codes › a wrong code cannot be emailed
-ok 74 - codes › students have no email: refused
+ok 74 - codes › an old hidden student-number address has no email: refused
 
 ok 75 - codes: emailing a code needs a fresh sign-in
 

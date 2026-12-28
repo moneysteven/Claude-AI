@@ -6,7 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 import { sql } from './step4-shared';
 import { makeXlsx } from '../src/test/xlsxFixture';
 
@@ -107,7 +107,7 @@ for (const scheme of SCHEMES) {
 
   test(`shots › green calendar dots (${scheme})`, async ({ browser }) => {
     const { ctx, page } = await phone(browser, scheme);
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/calendar');
     await expect(page.locator('[data-day="2026-12-25"] [data-dot]')).toBeVisible();

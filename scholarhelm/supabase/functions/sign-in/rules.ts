@@ -13,6 +13,9 @@ export function validInput(body: Record<string, unknown>): SignInInput | null {
   const password = typeof body.password === 'string' ? body.password : '';
   const captcha = body.captcha_token;
   if (!EMAIL.test(email) || email.length > 320) return null;
+  // 27 December 2026: the old student-number sign-in (a hidden address the
+  // app built from the school code and student number) is gone.
+  if (email.endsWith('.students.scholarhelm.invalid')) return null;
   if (password.length < 1 || password.length > 128) return null;
   if (captcha !== undefined && captcha !== null && (typeof captcha !== 'string' || captcha.length > 4096)) return null;
   return { email, password, captchaToken: typeof captcha === 'string' && captcha ? captcha : null };

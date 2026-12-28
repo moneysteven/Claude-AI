@@ -113,7 +113,8 @@ ok 76 - import: the wrong row is named
 ok 77 - import: nothing is written when a row is wrong
 
 ok 78 - admin › import people from csv (server: three accounts ready)
-ok 79 - import: a student signs in with the school code and number
-ok 80 - import: emails are kept in lower case
-ok 81 - import: the formula guard still lets plain names through
-1..81
+ok 79 - import: a student signs in with their email
+ok 80 - import: the student number is kept as the school record
+ok 81 - import: emails are kept in lower case
+ok 82 - import: the formula guard still lets plain names through
+1..82

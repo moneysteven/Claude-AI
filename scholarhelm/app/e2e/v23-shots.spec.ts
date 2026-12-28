@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const shotDir = `${here}../../docs/design/v23`;
@@ -238,18 +238,16 @@ for (const scheme of SCHEMES) {
     await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
     await page.waitForTimeout(400);
     await borders(page, 'sign-in email', scheme);
-    // The school finder's parish list (student sign-in, "Find your school").
+    // Owner, 27 December 2026: the student sign-in is the same as everyone
+    // else's (Google, Apple, email); the school finder went with the school code.
     await page.getByRole('button', { name: 'Change role' }).click();
     await page.getByRole('button', { name: /^Student\b/ }).click();
-    await expect(page.getByLabel('School code')).toBeVisible();
+    const studentEmail = page.getByRole('button', { name: 'Continue with Email' });
+    if (await studentEmail.isVisible()) await studentEmail.click();
+    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('School code')).toHaveCount(0);
     await page.waitForTimeout(400);
     await borders(page, 'student sign-in', scheme);
-    await page.getByRole('button', { name: 'Find your school' }).click();
-    await expect(page.getByRole('heading', { name: 'Choose your parish' })).toBeVisible();
-    await page.waitForFunction(() => document.querySelectorAll('[data-picker="parish"] li').length > 0, undefined, { timeout: 10_000 }).catch(() => undefined);
-    await page.waitForTimeout(700);
-    await page.screenshot({ path: `${shotDir}/app-${SET}-finder-parishes-${scheme === 'light' ? 'day' : 'night'}.png` });
-    for (const r of await measureView(page)) found.push({ screen: 'finder', scheme, ...r });
     expect(errors, 'console errors').toEqual([]);
     await ctx.close();
   });
@@ -272,7 +270,7 @@ for (const scheme of SCHEMES) {
   test(`v23 shots › student (${scheme})`, async ({ browser }) => {
     test.setTimeout(240_000);
     const { ctx, page, errors } = await phone(browser, scheme);
-    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await open(page, '/today', 'student-home', scheme);
     await look(page, ['/timetable', '/homework', '/notices', '/me'], scheme);

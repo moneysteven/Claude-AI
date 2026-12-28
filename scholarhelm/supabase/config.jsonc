@@ -192,7 +192,8 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:5173/reset-password", "http://127.0.0.1:5173/reset-password", "http://localhost:4173/reset-password", "http://127.0.0.1:4173/reset-password"],
+    // Google and Apple sign-in come back to /sign-in, so a refusal can be explained there (27 December 2026).
+    "additional_redirect_urls": ["http://localhost:5173/reset-password", "http://127.0.0.1:5173/reset-password", "http://localhost:4173/reset-password", "http://127.0.0.1:4173/reset-password", "http://localhost:5173/sign-in", "http://127.0.0.1:5173/sign-in", "http://localhost:4173/sign-in", "http://127.0.0.1:4173/sign-in"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     // ScholarHelm: short-lived access tokens (15 minutes); the app refreshes them while in use.
     "jwt_expiry": 900,

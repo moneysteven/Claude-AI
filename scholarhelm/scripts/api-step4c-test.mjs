@@ -125,7 +125,7 @@ async function oneFileImport() {
   const n = String(stamp % 100000).padStart(5, '0');
   const people = [
     { kind: 'parent', first_name: 'Opal', last_name: 'Apionefile', email: `api-step4c-opal-${stamp}@example.test`, children: `API-${n}1`, relationship: 'mother' },
-    { kind: 'student', first_name: 'Omar', last_name: 'Apionefile', student_number: `API-${n}1`, class: '7A' },
+    { kind: 'student', first_name: 'Omar', last_name: 'Apionefile', student_number: `API-${n}1`, class: '7A', email: `api-step4c-omar-${stamp}@example.test` },
   ];
   let r = await fn('create_accounts', { school_id: school, source: 'import', people }, ctx.admin.token);
   const kinds = r.json?.accounts?.map((a) => a.kind).join(',');
@@ -142,14 +142,14 @@ async function oneFileImport() {
   try {
     const bad = [
       { kind: 'parent', first_name: 'Faultplanted', last_name: 'Apionefile', email: `api-step4c-fault-${stamp}@example.test`, children: `API-${n}2` },
-      { kind: 'student', first_name: 'Ossie', last_name: 'Apionefile', student_number: `API-${n}2`, class: '7A' },
+      { kind: 'student', first_name: 'Ossie', last_name: 'Apionefile', student_number: `API-${n}2`, class: '7A', email: `api-step4c-ossie-${stamp}@example.test` },
     ];
     r = await fn('create_accounts', { school_id: school, source: 'import', people: bad }, ctx.admin.token);
     check(r.status === 502 && r.json?.error === 'import_undone', 'import › all or nothing: one failed account undoes the import (API)', show(r));
     check(sql(`select count(*) from public.students where student_number = 'API-${n}2'`) === '0'
-      && sql(`select count(*) from auth.users where email in ('api-step4c-fault-${stamp}@example.test', 'api-${n}2@dhs.students.scholarhelm.invalid')`) === '0',
+      && sql(`select count(*) from auth.users where email in ('api-step4c-fault-${stamp}@example.test', 'api-step4c-ossie-${stamp}@example.test')`) === '0',
       'import: after the undo there is no student record and no sign-in account');
-    check(sql(`select count(*) from private.account_setups where login_email in ('api-step4c-fault-${stamp}@example.test', 'api-${n}2@dhs.students.scholarhelm.invalid') and voided_at is null`) === '0',
+    check(sql(`select count(*) from private.account_setups where login_email in ('api-step4c-fault-${stamp}@example.test', 'api-step4c-ossie-${stamp}@example.test') and voided_at is null`) === '0',
       'import: no code from the undone import works');
   } finally {
     sql('drop trigger if exists api_step4c_fault on public.memberships');
@@ -186,8 +186,10 @@ async function setupCodes() {
   for (const x of r.json?.accounts ?? []) made.push(sql(`select id from auth.users where email = '${x.login}'`));
   check(r.status === 200 && /^[0-9a-f-]{36}$/.test(a?.setup_id ?? '') && a?.code, 'codes: the made account carries its set-up id (API)', show(r));
   r = await fn('create_accounts', { school_id: school, source: 'import',
-    people: [{ kind: 'student', first_name: 'Sam', last_name: 'Apisharecode', student_number: `API-${n}9`, class: '7A' }] }, ctx.admin.token);
-  const st = r.json?.accounts?.[0];
+    people: [{ kind: 'student', first_name: 'Sam', last_name: 'Apisharecode', student_number: `API-${n}9`, class: '7A', email: `api-step4c-sam-${stamp}@example.test` },
+             { kind: 'student', first_name: 'Nora', last_name: 'Apinoemail', student_number: `API-${n}8`, class: '7A' }] }, ctx.admin.token);
+  const st = r.json?.accounts?.find((x) => x.name.startsWith('Sam'));
+  const noEmail = r.json?.accounts?.find((x) => x.name.startsWith('Nora'));
   for (const x of r.json?.accounts ?? []) made.push(sql(`select id from auth.users where email = '${x.login}'`));
 
   r = await fn('send-setup-code', { action: 'status' }, ctx.admin.token);
@@ -205,8 +207,11 @@ async function setupCodes() {
   const wrong = (a?.code ?? '').startsWith('A') ? 'BBBBB-BBBBB' : 'AAAAA-AAAAA';
   r = await rpc('setup_code_for_email', { p_setup: a?.setup_id, p_code: wrong }, ctx.admin.token);
   check(r.status === 403, 'codes › a wrong code cannot be emailed (API)', show(r));
+  // Owner, 27 December 2026: students sign in with an email now, so their code can be emailed too.
   r = await rpc('setup_code_for_email', { p_setup: st?.setup_id, p_code: st?.code }, ctx.admin.token);
-  check(r.status === 400, 'codes › students have no email: refused (API)', show(r));
+  check(r.status === 200 && r.json?.email === `api-step4c-sam-${stamp}@example.test`, 'codes › a student\'s code goes only to their own sign-in email (API)', show(r));
+  r = await rpc('setup_code_for_email', { p_setup: noEmail?.setup_id, p_code: 'ABCDE-23456' }, ctx.admin.token);
+  check(r.status === 400, 'codes › a student with no sign-in email yet: refused (API)', show(r));
   r = await rpc('setup_code_for_email', { p_setup: a?.setup_id, p_code: a?.code }, ctx.parent2?.token ?? ANON);
   check(r.status === 401 || r.status === 403, 'codes: a parent cannot email a code (API)', show(r));
   if (ctx.otherSchool) {
@@ -248,6 +253,8 @@ async function cleanup() {
       await call(`/auth/v1/admin/users/${id}`, { method: 'DELETE', key: SERVICE, token: SERVICE });
     } catch (e) { console.log(`# cleanup: ${e.message}`); }
   }
+  sql(`delete from public.students where student_number like 'API-%' and user_id is null`);
+  sql(`delete from private.account_setups where student_number like 'API-%' and user_id is null`);
   sql(`delete from public.students where student_number like 'API-%' and user_id is null`);
 }
 
