@@ -85,9 +85,10 @@ test('Present: green pill with the register time, "Safe in class", the lesson no
   await expect(page.locator('[data-home-school]')).toContainText('Demo High School');
   await expect(page.locator('[data-child-pill] .truncate')).toHaveText(/^Kemar · Gr \d+$/);
   await expect(page.locator('[data-child-pill]')).toHaveAccessibleName(/^Kemar Demofamily, Kemar · Gr \d+\s*\. Switch child, settings and more$/);
-  // The note card and the bus strip (Kemar rides Bus 1).
+  // The note card. Owner, 28 December 2026: no bus line on Home until real GPS trackers are connected
+  // (Kemar rides Bus 1, but the strip stays hidden).
   await expect(page.locator('[data-note-card]')).toBeVisible();
-  await expect(page.locator('[data-bus-strip]')).toContainText('Bus 1');
+  await expect(page.locator('[data-bus-strip]')).toHaveCount(0);
   await expect(page.getByText('Demo data - not real')).toBeVisible();
 });
 
@@ -208,13 +209,12 @@ test('the dock is Home, Map, Progress, Notes; every page the old tabs reached is
     await things.click();
     await expect(page.getByRole('dialog')).toBeVisible();
   }
-  // The note card opens Notes, the bus strip opens the map.
+  // The note card opens Notes. (The bus strip is hidden until real GPS trackers, owner 28 December 2026.)
   await page.goto('/today');
   await page.locator('[data-note]').click();
   await expect(page).toHaveURL(/\/notes$/);
   await page.goto('/today');
-  await page.locator('[data-bus-strip]').click();
-  await expect(page).toHaveURL(/\/bus$/);
+  await expect(page.locator('[data-bus-strip]')).toHaveCount(0);
   // Sign out from the sheet.
   await page.goto('/today');
   await page.locator('[data-child-pill]').click();

@@ -40,11 +40,8 @@ import './livemap.css';
 
 export { hasPin, type SchoolPlace };
 
-/**
- * Live bus markers on the Map tab. OFF (owner, 28 December 2026) until a school's real hardware
- * GPS trackers are connected. Switching it on brings back the Checkpoint 4 bus map (BusLiveMap.tsx).
- */
-export const LIVE_BUS_MARKERS = false;
+import { LIVE_BUS_MARKERS } from '../../lib/busLive';
+export { LIVE_BUS_MARKERS };
 const BusLiveMap = lazy(() => import('./BusLiveMap'));
 
 /** The zoom the map opens at and comes back to: the school and the streets around it, with their names. */

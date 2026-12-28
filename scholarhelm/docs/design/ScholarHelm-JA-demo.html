@@ -22889,8 +22889,11 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     return out.sort((a, b) => (b.date + String(b.m == null ? 0 : b.m).padStart(4, "0")).localeCompare(a.date + String(a.m == null ? 0 : a.m).padStart(4, "0")));
   }
   // Checkpoint 4 adds Settings › "School Bus Tracking & Zone Alerts"; off hides this strip (the hook is here).
+  const V27_LIVE_BUS_ON_HOME = false;
   const v27BusOnHome = () => S.v27busHome !== false;
   function v27BusStrip(k) {
+    // Owner, 28 December 2026: no bus line on Home until real GPS trackers are connected.
+    if (V27_LIVE_BUS_ON_HOME !== true) return "";
     if (!k.busId || !v27BusOnHome()) return "";
     const b = bus(k.busId); if (!b) return "";
     const live = S.trip && (S.trip.busId === b.id || S.driverBus === b.id) ? "On the way" : ""; // a status only while a trip is running

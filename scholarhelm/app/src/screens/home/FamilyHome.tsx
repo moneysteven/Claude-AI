@@ -21,6 +21,7 @@ import { t, tn } from '../../lib/i18n';
 import { supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { busOnHome } from '../../lib/prefs';
+import { LIVE_BUS_MARKERS } from '../../lib/busLive';
 import { busWords, clock, clockAt, dayState, initialsOf, jmMinutes, type FamilyDay } from '../../lib/schoolDay';
 import { duePill } from './pills';
 import { currentStage, type FamilySba } from '../academics/shared';
@@ -232,7 +233,8 @@ function ChildDay({ family }: { family: FamilyToday }) {
 /** The floating card: the latest teacher note, and the bus strip only when the child has a bus. */
 function NoteCard({ day, today }: { day: FamilyDay; today: string }) {
   const note = day.note;
-  const showBus = !!day.bus && busOnHome();
+  // Owner, 28 December 2026: no bus line on Home until real GPS trackers are connected.
+  const showBus = LIVE_BUS_MARKERS && !!day.bus && busOnHome();
   const when = note ? (todayJm(new Date(note.at)) === today ? clockAt(note.at) : null) : null;
   const words = day.bus ? busWords(day.bus) : null;
   const busDetail = words ? [words.departs, words.status].filter(Boolean).join(' · ') : '';

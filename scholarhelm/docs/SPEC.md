@@ -1204,3 +1204,7 @@ Done: `CHANGES-2026-12-28-qr-linking.md`; decisions 222 to 240 in `OWNER-DECISIO
 The owner said "next" after the QR linking work, with their answers of the same day: add the "Bus settings" page so nothing points to a missing screen, and a clean admin screen to add and remove bus trackers and manage routes, before Checkpoint 8; keep the GPS feed brand-neutral (standard HTTPS ingest of bus, lat, lng, heading and speed); keep staff exports off until the attorney's review.
 
 Done: `CHANGES-2026-12-28-bus-admin.md`; the installer guide `BUS-TRACKER-SETUP.md`; decisions 241 to 249 in `OWNER-DECISIONS.md`; pictures in `design/bus-admin/`.
+
+## Owner, 28 December 2026 (after the Map tab)
+
+"Hide Home bus line" (answer to: hide Home's bus line too until real trackers are connected?)

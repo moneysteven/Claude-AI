@@ -409,7 +409,7 @@ Decisions 250 to 258. Details in `CHANGES-2026-12-28-map-real.md`.
 | 255 | Map names | Place and road names use the local OpenStreetMap name first (the English-name tag in Jamaica has a few wrong entries, for example "Spanish Town 11."). Parish names come from the app's own parish outlines | Claude, 28 Dec 2026 | Owner |
 | 256 | Map on a computer | On a computer the map fills the space beside the side menu instead of covering it | Claude, 28 Dec 2026 | Owner |
 | 257 | Preview map | The preview tries the live tiles once and fades the real map in over its built-in map; if they can't be reached (as in a viewer that blocks outside connections), the built-in map stays. MapLibre is bundled in the preview file (BSD licence, checked in `SHA256SUMS`), about 1.6 MB | Claude, 28 Dec 2026 | Owner |
-| 258 | Home bus line | Home's bus line was outside this task and is unchanged. **To ask the owner:** hide it too until trackers are connected? | Claude, 28 Dec 2026 | Owner |
+| 258 | Home bus line | Hidden. Owner, 28 December 2026: "Hide Home bus line". Home shows no bus line until real GPS trackers are connected; the same switch as the Map (`LIVE_BUS_MARKERS` in `app/src/lib/busLive.ts`, `V27_LIVE_BUS_ON_HOME` in the preview) | Owner, 28 Dec 2026 | Owner (one setting) |
 
 ## Open questions (only the owner can answer)
 
