@@ -8,10 +8,10 @@ Both stores ask for a web address for the privacy policy that opens without sign
 
 | What | Path | Notes |
 |---|---|---|
-| Static page for the stores | `/privacy-policy.html` | A plain web page with no JavaScript (`app/public/privacy-policy.html`). Use this one in the store listings. |
+| Static page for the stores | `/legal/privacy-policy.html` | A plain web page with no JavaScript (`app/public/legal/privacy-policy.html`). Use this one in the store listings. |
 | The same page inside the app | `/privacy-policy` | Opens signed out too. Linked from the sign-in screens, Settings, Privacy and the Delete my account sheet. |
 
-The full address is the hosted app's address followed by the path, for example `https://[Owner to fill in: hosted address]/privacy-policy.html`. There is no hosted address yet (`JANUARY-LAUNCH-CHECKLIST.md`, week 2).
+The full address is the hosted app's address followed by the path, for example `https://[Owner to fill in: hosted address]/legal/privacy-policy.html`. Some hosts also serve such a page without ".html" (as `/legal/privacy-policy`); check which address opens once the app is hosted. The static file sits in a `legal` folder so that it never takes the place of the app's own `/privacy-policy` page. There is no hosted address yet (`JANUARY-LAUNCH-CHECKLIST.md`, week 2).
 
 Both pages carry the banner "Draft: awaiting attorney review" and placeholders such as "[Owner to fill in: support email]" until the attorney's text arrives. Replace the words in `app/src/legal/privacy-policy.json` only; the app page, the static file and the preview are all made from it. After changing it, run `UPDATE_PRIVACY_HTML=1 npx vitest run src/legal` in `app/` to rewrite the static file, then `python3 scripts/build-polished-demo.py` for the preview.
 
@@ -24,5 +24,5 @@ Both pages carry the banner "Draft: awaiting attorney review" and placeholders s
 
 - [ ] Support email address (shown in the stores and in the policy).
 - [ ] The attorney's privacy policy text, effective date, and anything they want on the store's privacy questions.
-- [ ] The hosted address, then check that `/privacy-policy.html` opens on a phone with no sign-in.
+- [ ] The hosted address, then check that `/legal/privacy-policy.html` opens on a phone with no sign-in.
 - [ ] Apple's "App Privacy" answers and Google's "Data safety" form: Claude can draft them at Checkpoint 8 from the facts in this repository, for the attorney to check.

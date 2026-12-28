@@ -2,7 +2,7 @@
 // Privacy Policy page/route and link it in the app and store listing").
 // One source, privacy-policy.json, for both the in-app page (/privacy-policy,
 // screens/legal/PrivacyPolicy.tsx) and the static file the store listings
-// link to (public/privacy-policy.html, readable without JavaScript).
+// link to (public/legal/privacy-policy.html, readable without JavaScript).
 // policy.test.ts fails if the static file is not the one made from the JSON;
 // to make it again: UPDATE_PRIVACY_HTML=1 npx vitest run src/legal
 //
@@ -19,7 +19,7 @@ export interface Policy {
 export const POLICY: Policy = data;
 
 /** A static file next to the page, not an app screen. */
-const STYLESHEET = '/privacy-policy.css';
+const STYLESHEET = '/legal/privacy-policy.css';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

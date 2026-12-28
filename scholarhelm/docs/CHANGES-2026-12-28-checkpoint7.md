@@ -33,7 +33,8 @@ The owner said "next" (recorded in `SPEC.md`). This is Checkpoint 7 of the final
 ## 2. The Privacy Policy
 
 - **In the app:** `/privacy-policy`, which opens signed out too.
-- **For the store listings:** `/privacy-policy.html`, a plain web page that reads with JavaScript switched off (`app/public/privacy-policy.html`). The address to use is in `STORE-LISTING.md`.
+- **For the store listings:** `/legal/privacy-policy.html`, a plain web page that reads with JavaScript switched off (`app/public/legal/privacy-policy.html`). The address to use is in `STORE-LISTING.md`.
+- **Why a `legal` folder:** a file called `privacy-policy.html` at the top would take the place of the app's own `/privacy-policy` page on hosts that drop ".html" from addresses (the screen audit caught this in the test server), so the static file lives at `/legal/privacy-policy.html`, and a browser test checks that a fresh load of `/privacy-policy` opens the app's page.
 - **Linked from:** the sign-in and welcome screens (footer), Settings, the Privacy screen, and the Delete my account sheet. The same in the preview.
 - **What it says:** only facts from this repository, in plain words: who runs ScholarHelm JA (Steven Scale Solutions, a sole trader); what is kept and why; who sees it (only people at the school who need it, enforced by the database's row rules); children's information; where it is stored (Supabase; the region is "[Owner to fill in]"); how long it is kept; your rights under Jamaica's Data Protection Act, 2020 (to see, correct and object) and how to ask; deleting your account in the app; security; contact; changes.
 - **Every page carries the banner "Draft: awaiting attorney review"**, and placeholders where only the owner or the attorney can answer: the support email, the data protection officer, the effective date, the storage region, retention periods, and whether anything is shared or sold. No certifications, registration number or legal claims were made up.

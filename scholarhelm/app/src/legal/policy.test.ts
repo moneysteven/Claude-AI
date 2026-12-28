@@ -5,14 +5,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { POLICY, policyHtml } from './policy';
 
-const FILE = path.resolve(__dirname, '../../public/privacy-policy.html');
+const FILE = path.resolve(__dirname, '../../public/legal/privacy-policy.html');
 const STOCK = /\b(seamless|empower|unlock|robust|leverage|actionable|data-driven)\b/i;
 
 describe('privacy policy', () => {
   it('the static page is made from the same words as the app page', () => {
     const html = policyHtml();
     if (process.env.UPDATE_PRIVACY_HTML) writeFileSync(FILE, html);
-    expect(existsSync(FILE), 'public/privacy-policy.html is missing').toBe(true);
+    expect(existsSync(FILE), 'public/legal/privacy-policy.html is missing').toBe(true);
     expect(readFileSync(FILE, 'utf8')).toBe(html);
   });
   it('carries the draft banner until the owner replaces it', () => {

@@ -1,7 +1,7 @@
 // The Privacy Policy page (Checkpoint 7): public, works signed out, linked
 // from the sign-in footer, Settings, Privacy and the Delete my account sheet.
 // The words come from legal/privacy-policy.json, the same source as the
-// static public/privacy-policy.html the store listings link to.
+// static public/legal/privacy-policy.html the store listings link to.
 import { useNavigate } from 'react-router';
 import { Alert } from '../../design';
 import { AuthLayout } from '../../auth/AuthLayout';

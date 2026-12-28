@@ -104,6 +104,10 @@ test('policy › the Privacy Policy works signed out and is linked from sign-in,
     await expect(page.getByRole('heading', { name: h })).toBeVisible();
   }
   await expect(page.getByText(/Steven Scale Solutions, a sole trader/)).toBeVisible();
+  // A fresh load of the address opens the app's page too (no file of the same name shadows it).
+  await page.goto('/privacy-policy');
+  await expect(page.locator('[data-privacy-policy]')).toBeVisible();
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ready') === '/privacy-policy');
 
   // Signed in: Settings and Privacy link it.
   await signInWithEmail(page, 'demo.parent@demohigh.example');
@@ -116,7 +120,7 @@ test('policy › the Privacy Policy works signed out and is linked from sign-in,
   // The static file for the store listings: readable with JavaScript switched off.
   const ctx = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
   const plain = await ctx.newPage();
-  const res = await plain.goto('/privacy-policy.html');
+  const res = await plain.goto('/legal/privacy-policy.html');
   expect(res?.status()).toBe(200);
   await expect(plain.locator('h1')).toHaveText('ScholarHelm JA Privacy Policy');
   await expect(plain.getByText(/Draft: awaiting attorney review/)).toBeVisible();

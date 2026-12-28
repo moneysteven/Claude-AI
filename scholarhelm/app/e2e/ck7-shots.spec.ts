@@ -74,7 +74,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await setInsets(page, PORTRAIT);
     await ready(page, '/privacy-policy');
     await shot(page, `app-privacy-policy-${tag}`, PORTRAIT);
-    await page.goto('/privacy-policy.html');
+    await page.goto('/legal/privacy-policy.html');
     await shot(page, `static-privacy-policy-${tag}`, PORTRAIT);
     // A parent: Home with the dock, the Map, the family sheet, then Delete my account step by step.
     await signIn(page, 'demo.parent@demohigh.example');
