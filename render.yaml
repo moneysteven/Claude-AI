@@ -25,7 +25,7 @@ services:
       # The phone that rings for "Call my phone to test", takes "press 0"
       # transfers, and gets a text for every new booking.
       - key: OWNER_PHONE
-        value: "+18764712854"
+        value: "+18764184359"
       # Email alerts: every website booking and phone call is emailed here.
       # Gmail: use smtp.gmail.com / 465, your Gmail address, and an app password
       # (Google Account > Security > App passwords).

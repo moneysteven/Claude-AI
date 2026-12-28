@@ -147,6 +147,16 @@ router.post('/answer', (req, res) => {
   const twiml = new VoiceResponse();
   const answeredBy = req.body.AnsweredBy || '';
 
+  // A transfer to the owner that his phone forwarded straight back here (he was
+  // busy, or forwarding kicked in) shows up as a call FROM our own number.
+  // Turn it away as busy so the original caller carries on with the questions
+  // instead of hearing the greeting again.
+  if (req.body.Direction === 'inbound' && config.twilio.phoneNumber
+      && phone.normalize(req.body.From) === phone.normalize(config.twilio.phoneNumber)) {
+    twiml.reject({ reason: 'busy' });
+    return send(res, twiml);
+  }
+
   if (answeredBy.startsWith('machine') || answeredBy === 'fax') {
     recordCall(req.body, { status: 'voicemail', answeredBy });
     speak(twiml, script, script.lines.voicemail);
