@@ -28,6 +28,10 @@ There is no download of class lists, gradebooks or mark sheets anywhere in the a
 
 A new test reads every address the screens and the database alerts point to and fails if any has no screen. It found none missing after Bus settings and Buses were added.
 
+## The preview
+
+The preview (V32 layer: `scripts/demo-parts/v32.js`, `v32.css`, `demo-v32-patches.py`) has the same screens for the School Admin, under More > School bus, with its invented buses: the Buses list with status, Add bus, Add tracker with the one-time secret, Replace secret, Remove tracker, Unlock, Retire, the route editor with stops placed on the preview's map (tap or Pin here) and the road line, and Bus settings. In the preview the school switch changes the admin's screens only; the families' Map in the preview still follows the family's own switch (the real app hides every bus).
+
 ## Tests
 
 - Database: `33_bus_admin.test.sql` (90 checks: only that school's admins with the code manage buses, trackers and routes; secrets never readable; the switch and Live minutes; a bus_id never authority; exports off). Whole database suite 1,959 passed, 0 failed.

@@ -1,0 +1,31 @@
+/* V32 (owner, 28 December 2026): Bus settings, buses, GPS trackers and routes. Tokens only. */
+.v32-press { transition: transform .32s cubic-bezier(0.32, 0.72, 0, 1); }
+.v32-press:active { transform: scale(0.975); }
+@media (prefers-reduced-motion: reduce) { .v32-press, .v32-press:active { transition: none; transform: none; } }
+.v32-row .main { min-width: 0; }
+.v32-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--fill, rgba(120,120,128,.12)); color: var(--label); width: max-content; max-width: 100%; }
+.v32-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--label2); flex: none; }
+.v32-pill.live i { background: var(--green); } .v32-pill.warn i { background: var(--orange); } .v32-pill.bad i { background: var(--red); }
+.v32-status { padding: 0 16px 8px; }
+.v32-note { margin: 0 16px 16px; font-weight: 600; } .v32-note.ok, .v32-good, .v32-ok { color: var(--green-ink, var(--green)); } .v32-note.bad, .v32-bad, .v32-warn { color: var(--red-ink, var(--red)); }
+.v32-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.v32-trk { display: grid; gap: 4px; }
+.v32-setup { margin-top: 16px; } .v32-setup dl { margin: 8px 0 0; } .v32-setup dt { font-size: 13px; font-weight: 600; color: var(--label2); margin-top: 8px; } .v32-setup dd { margin: 0; overflow-wrap: anywhere; font-size: 15px; }
+.v32-code { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; padding: 12px 16px; border-radius: 16px; background: var(--fill, rgba(120,120,128,.12)); margin: 4px 0 8px; }
+.v32-warnbox { padding: 16px; border-radius: 16px; border: 1px solid var(--orange); font-weight: 600; margin: 8px 0 16px; }
+.v32-lab { font-size: 13px; font-weight: 600; color: var(--label2); margin: 16px 0 8px; }
+.v32-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .v32-two > * { min-width: 0; } .v32-two input { width: 100%; box-sizing: border-box; min-width: 0; }
+.v32-form .frow, .v32-stop .frow { display: grid; gap: 4px; }
+.v32-map { position: relative; height: 320px; border-radius: 16px; overflow: hidden; margin: 8px 0; }
+.v32-map.placing { cursor: crosshair; }
+.v32-pinmk { position: absolute; left: 0; top: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--orange); color: var(--on-orange, #fff); box-shadow: 0 2px 6px rgba(0,0,0,.25); pointer-events: none; }
+.v32-dot { position: absolute; left: 0; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--green); pointer-events: none; }
+.v32-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.v32-stop { align-items: flex-start; gap: 12px; }
+.v32-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--orange); color: var(--on-orange, #fff); margin-top: 24px; }
+.v32-set .v32-switch { padding: 0; }
+:root:root body .btn.v32-danger, :root:root body .btn.filled.v32-danger { background: var(--ck2-support) !important; background-image: none !important; color: #ffffff !important; border-color: var(--ck2-support) !important; }
+#view .v32-pill { padding: 4px 12px !important; line-height: 20px; height: auto; }
+.v32-map .zone-hint, .v32-map .place-hint, .v32-map .busmk, .v32-map .zone, .v32-map [class*="zone-"] { display: none !important; }
+:root:root body .chip.v32-press.on { background: var(--ck2-emerald) !important; background-image: none !important; color: var(--ck2-on-emerald) !important; border-color: var(--ck2-emerald) !important; }
+.v32-set .v32-switch { display: flex; align-items: center; gap: 16px; } .v32-set .v32-switch .main { flex: 1; min-width: 0; }
