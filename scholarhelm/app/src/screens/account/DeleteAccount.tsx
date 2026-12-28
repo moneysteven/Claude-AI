@@ -17,6 +17,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { callFunction, supabase } from '../../lib/supabase';
 import { isFresh } from '../../lib/reauth';
 import { t } from '../../lib/i18n';
+import { startOAuth } from '../../auth/oauthStart';
 
 type Step = 'about' | 'reauth' | 'type' | 'final' | 'working' | 'done' | 'demo' | 'pending';
 const RESUME_KEY = 'sh-delete-account-resume';
@@ -70,10 +71,7 @@ export function DeleteAccountCard() {
   async function oauthAgain() {
     if (!provider) return;
     try { sessionStorage.setItem(RESUME_KEY, '1'); } catch { /* ignore */ }
-    const { error: e } = await supabase.auth.signInWithOAuth({
-      provider: provider === 'Google' ? 'google' : 'apple',
-      options: { redirectTo: `${window.location.origin}/sign-in` },
-    });
+    const { error: e } = await startOAuth(provider === 'Google' ? 'google' : 'apple');
     if (e) setError(t('del.errOther'));
   }
 

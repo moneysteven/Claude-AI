@@ -12,6 +12,7 @@ import { watchReady } from './lib/ready';
 import { clearAllPhoneSecrets } from './lib/rememberedPhone';
 import { watchBrowserBack } from './shell/zoomNav';
 import { installMotion } from './lib/motion';
+import { installNative } from './lib/native';
 
 // Step 3: the old driver remembered-phone secret is not kept on any device.
 clearAllPhoneSecrets();
@@ -21,6 +22,8 @@ watchReady();
 watchBrowserBack();
 // Stage 3: Reduce Motion reacts live; nothing moves while the app is in the background.
 installMotion();
+// Checkpoint 8: inside the iPhone and Android app only (sign-in return, status bar). Nothing on the web.
+installNative();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('No #root element');

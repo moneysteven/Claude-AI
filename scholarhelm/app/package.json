@@ -23,8 +23,15 @@
     "checks:report": "node scripts/write-check-report.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/browser": "9.0.3",
     "@capacitor/core": "9.2.1",
     "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/keyboard": "9.0.0",
+    "@capacitor/splash-screen": "9.0.3",
+    "@capacitor/status-bar": "9.0.4",
     "@supabase/auth-js": "2.120.0",
     "@supabase/postgrest-js": "2.120.0",
     "@supabase/realtime-js": "2.120.0",
@@ -38,6 +45,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@capacitor/cli": "9.2.1",
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",

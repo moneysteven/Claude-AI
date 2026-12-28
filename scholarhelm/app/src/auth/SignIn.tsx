@@ -29,6 +29,7 @@ import { t, type StringKey } from '../lib/i18n';
 import { isComputer } from '../lib/device';
 import { recordRight, recordWrong, waitLeft, waitWords } from '../lib/tries';
 import { oauthReturnError } from './oauthReturn';
+import { startOAuth } from './oauthStart';
 
 /** The roles a person can say they are, for the wording on this screen only.
  *  Owner, 14 December 2026: only parents, students, teachers and school admins. */
@@ -229,7 +230,7 @@ export function SignIn() {
     setSharedDevice(false);
     try { sessionStorage.setItem(OAUTH_KEY, provider); } catch { /* ignore */ }
     // Back to this page: a refusal (an address the school has not added) is explained here.
-    const { error: err } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/sign-in` } });
+    const { error: err } = await startOAuth(provider);
     if (err) { setError(t('auth.oauthFailed')); setEmailOpen(true); }
   }
   const ssoButtons = (

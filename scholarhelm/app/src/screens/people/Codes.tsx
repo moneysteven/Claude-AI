@@ -15,6 +15,7 @@ import { formatDay } from '../../lib/format';
 import { waLink } from '../../lib/whatsapp';
 import { callFunction } from '../../lib/supabase';
 import { useFreshCheck } from '../../auth/FreshCheck';
+import { publicSiteOrigin } from '../../lib/native';
 
 export interface MadeAccount {
   row?: number; name: string; kind: string; ok: boolean; login?: string; code?: string; expires_at?: string;
@@ -89,7 +90,9 @@ function ShareCode({ a, schoolCode, emailAvailable, compact }: { a: MadeAccount;
 }
 
 export function setUpLink(): string {
-  return `${window.location.origin}/set-up`;
+  // Inside the iPhone and Android app the page's own address is not a web
+  // address, so the hosted site's address is used (lib/native.ts).
+  return `${publicSiteOrigin()}/set-up`;
 }
 
 function signsInWith(a: MadeAccount): string {

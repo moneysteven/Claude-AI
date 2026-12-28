@@ -336,6 +336,11 @@ html[data-contrast="high"] a { text-decoration: underline; }
   --sh-safe-left: max(env(safe-area-inset-left, 0px), var(--sh-test-safe-left, 0px));
 }
 
+/* Checkpoint 8: inside the iPhone and Android app only (src/lib/native.ts adds the class).
+   The page does not bounce or stretch past its ends, so the bars stay put like an app's.
+   Scrolling lists and sheets scroll as before. Nothing changes on the website. */
+html.sh-native, html.sh-native body { overscroll-behavior: none; }
+
 /* Colours used by a few drawings (map, Google mark): tokens like the rest. */
 :root {
   --color-map: #eef0ea;

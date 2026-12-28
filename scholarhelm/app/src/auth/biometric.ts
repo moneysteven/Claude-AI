@@ -4,10 +4,17 @@
 // Works only when the phone has a screen lock with a face or finger set up,
 // and the site is served over https (or localhost while testing).
 
+import { isNativeApp } from '../lib/native';
+
 /** True when this phone can check a face or fingerprint for the app. */
 export async function canUseBiometric(): Promise<boolean> {
   try {
     if (typeof window === 'undefined' || !window.isSecureContext || !window.PublicKeyCredential) return false;
+    // Inside the iPhone and Android app, passkeys need the hosted domain's
+    // Associated Domains (iPhone) and Digital Asset Links (Android) first
+    // (docs/APP-STORES.md, "Face ID and fingerprint in the app"). Until then
+    // the button stays hidden there, so it never fails.
+    if (isNativeApp()) return false;
     return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
   } catch {
     return false;
