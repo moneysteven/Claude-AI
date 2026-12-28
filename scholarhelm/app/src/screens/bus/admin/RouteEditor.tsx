@@ -7,7 +7,7 @@
 // route checks (R2 to R7) show under the form; R5 points to Add tracker.
 // Stops stay private: staff and the families on the route only.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ArrowDown, ArrowUp, Crosshair, MapPin, Save, Trash2, Undo2 } from 'lucide-react';
 import { Alert, Button, Card, Chip, Dialog, Loadable, PageHeader, TextField, Toggle } from '../../../design';
 import { useAuth } from '../../../auth/AuthProvider';
@@ -48,7 +48,10 @@ function Editor({ list, busId, busName, route, onSaved }: { list: AdminBusList; 
   const [cross, setCross] = useState(route?.cross_parish ?? false);
   const [mode, setMode] = useState<PickMode>('stops');
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const location = useLocation();
+  // A new route, once saved, opens at its own address with "Route saved." still showing.
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(
+    (location.state as { saved?: boolean } | null)?.saved ? { ok: true, text: t('ba.routeSaved') } : null);
   const [retiring, setRetiring] = useState(false);
   const api = useRef<PickMapApi | null>(null);
 
@@ -92,7 +95,7 @@ function Editor({ list, busId, busName, route, onSaved }: { list: AdminBusList; 
     if (r) setStops(r.stops.map((x) => ({ ...x, lat: Number(x.lat), lng: Number(x.lng), planned_time: timeBox(x.planned_time) || null })));
     setNote({ ok: true, text: t('ba.routeSaved') });
     onSaved();
-    if (!route) navigate(`/buses/${busId}/routes/${data as string}`, { replace: true });
+    if (!route) navigate(`/buses/${busId}/routes/${data as string}`, { replace: true, state: { saved: true } });
   }
 
   async function retire() {

@@ -8,9 +8,10 @@ html[data-motion="reduce"] .sh-ba-press, html[data-motion="reduce"] .sh-ba-press
 
 /* A bus row: name, route line and the tracker status pill. */
 .sh-ba-row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; width: 100%; text-align: left; color: var(--color-ink); }
-.sh-ba-row:hover { text-decoration: none; }
+.sh-ba-row, .sh-ba-row:hover, .sh-ba-row * { text-decoration: none; }
 .sh-ba-row-main { min-width: 0; flex: 1; }
 .sh-ba-row-title { display: block; font-size: 17px; line-height: 24px; font-weight: 600; }
+.sh-ba-row-main .sh-ba-pill { margin-top: 8px; }
 .sh-ba-row-sub { display: block; font-size: 13px; line-height: 16px; color: var(--color-ink-600); overflow-wrap: anywhere; }
 .sh-ba-bus-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
   background: var(--color-accent-muted); color: var(--color-accent); }
@@ -32,12 +33,12 @@ html[data-motion="reduce"] .sh-ba-press, html[data-motion="reduce"] .sh-ba-press
   border: 1.5px solid var(--color-dot-orange); color: var(--color-ink); font-weight: 600; }
 .sh-ba-kv { display: grid; gap: 4px; }
 .sh-ba-kv dt { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink-600); }
-.sh-ba-kv dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.sh-ba-kv dd { margin: 0 0 8px; overflow-wrap: anywhere; font-size: 15px; line-height: 20px; }
 .sh-ba-code { font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* The route editor's map: a rounded card-sized map with a crosshair. */
 .sh-ba-map { position: relative; height: 360px; border-radius: 16px; overflow: hidden; background: var(--lm-land); isolation: isolate; }
-.sh-ba-map-canvas { position: absolute; inset: 0; }
+.sh-ba-map > .sh-ba-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sh-ba-map[data-mode="stops"] .sh-ba-map-canvas canvas, .sh-ba-map[data-mode="path"] .sh-ba-map-canvas canvas { cursor: crosshair; }
 .sh-ba-cross { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; z-index: 2; }
 .sh-ba-cross::before, .sh-ba-cross::after { content: ""; position: absolute; background: var(--lm-pill-ink); opacity: 0.6; }
@@ -60,3 +61,5 @@ html[data-motion="reduce"] .sh-ba-press, html[data-motion="reduce"] .sh-ba-press
 .sh-ba-time { min-height: 52px; width: 100%; border-radius: var(--radius-control, 12px); border: 1px solid var(--color-ink-500); background: var(--color-white); padding: 0 16px; color: var(--color-ink); }
 .sh-ba-time:focus { border: 2px solid var(--color-helm); }
 .sh-ba-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sh-ba-two > * { min-width: 0; }
+.sh-ba-time { min-width: 0; max-width: 100%; box-sizing: border-box; }

@@ -49,4 +49,9 @@ sixth="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" DB_URL="${DB_URL:-}" \
   node scripts/api-qr-linking-test.mjs | tee supabase/tests/results/api-qr-linking-tests.txt
 seventh="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ] && [ "$seventh" = 0 ]
+# Bus admin (28 December 2026): buses, GPS trackers (secret once, speed, a bus_id
+# never authority), and staff exports off. Needs psql and the Edge Functions served.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" DB_URL="${DB_URL:-}" \
+  node scripts/api-bus-admin-test.mjs | tee supabase/tests/results/api-bus-admin-tests.txt
+eighth="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ] && [ "$seventh" = 0 ] && [ "$eighth" = 0 ]

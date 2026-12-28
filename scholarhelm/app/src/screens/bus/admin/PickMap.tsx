@@ -136,7 +136,7 @@ export function PickMap({ school, schoolName, parish, stops, path, mode, onTap, 
       markers.current = stops.map((st, i) => {
         const e = el('div', 'sh-ba-stop', String(i + 1));
         e.setAttribute('role', 'img');
-        e.setAttribute('aria-label', t('ba.stopName', { n: i + 1 }));
+        e.setAttribute('aria-label', t('ba.stopPin', { n: i + 1 }));
         e.setAttribute('data-stop-pin', String(i + 1));
         const m = new ml.Marker({ element: e, draggable: true }).setLngLat([st.lng, st.lat]).addTo(map);
         m.on('dragend', () => { const p = m.getLngLat(); moveRef.current(i, [p.lat, p.lng]); });

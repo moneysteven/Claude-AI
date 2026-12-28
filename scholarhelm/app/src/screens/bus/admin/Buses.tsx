@@ -6,7 +6,7 @@
 // checks the admin and writes the audit log. No child's name anywhere.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Bus, Copy, KeyRound, Lock, Plus, Route as RouteIcon, Settings2, Trash2, Unlock as UnlockIcon } from 'lucide-react';
+import { Bus, ChevronRight, Copy, KeyRound, Lock, Plus, Route as RouteIcon, Settings2, Trash2, Unlock as UnlockIcon } from 'lucide-react';
 import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, TextField } from '../../../design';
 import { useAuth } from '../../../auth/AuthProvider';
 import { friendlyError, supabase } from '../../../lib/supabase';
@@ -60,8 +60,9 @@ export default function Buses() {
                             <span className="sh-ba-row-main">
                               <span className="sh-ba-row-title">{b.name}</span>
                               <span className="sh-ba-row-sub">{routeSummary(b.routes)}</span>
+                              <StatusPill bus={b} list={list} />
                             </span>
-                            <StatusPill bus={b} list={list} />
+                            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-500" />
                           </Link>
                         </li>
                       ))}
@@ -246,7 +247,7 @@ export function BusDetail() {
   const tr = bus.tracker;
   return (
     <>
-      <PageHeader title={bus.name} subtitle={[bus.plate_number, bus.capacity ? `${bus.capacity}` : null].filter(Boolean).join(' · ') || undefined}
+      <PageHeader title={bus.name} subtitle={[bus.plate_number, bus.capacity ? t('ba.seatsN', { n: bus.capacity }) : null].filter(Boolean).join(' · ') || undefined}
         action={<StatusPill bus={bus} list={list} />} />
       <div className="space-y-4" data-bus-detail={bus.name}>
         {note && <Alert tone={note.ok ? 'success' : 'error'} title={note.ok ? t('ba.done') : t('ba.notDone')}>{note.text}</Alert>}

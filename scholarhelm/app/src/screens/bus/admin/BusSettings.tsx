@@ -104,12 +104,10 @@ function AdminBusSettings() {
                   const bus = busOfRoute.get(r.route_id);
                   const r5 = r.problems.some((p) => p.rule === 'R5') && r.problems[0]?.rule === 'R5';
                   return (
-                    <li key={r.route_id} className="py-3" data-route-check={r.name}>
-                      <p className="text-row font-semibold">{r.name}</p>
-                      <p className={r.ready ? 'text-caption font-semibold text-good' : 'text-caption text-ink'}>{r.ready ? t('ba.ready') : r.status}</p>
-                      {bus && (
-                        <ListRow to={r5 ? `/buses/${bus}` : `/buses/${bus}/routes/${r.route_id}`} title={r5 ? t('bs.addTrackerFor') : t('bs.openRoute')} />
-                      )}
+                    <li key={r.route_id} data-route-check={r.name}>
+                      <ListRow to={bus ? (r5 ? `/buses/${bus}` : `/buses/${bus}/routes/${r.route_id}`) : undefined} title={r.name}
+                        detail={r.ready ? <span className="font-semibold text-good">{t('ba.ready')}</span>
+                          : <>{r.status}{r5 && <span className="block font-semibold">{t('bs.addTrackerFor')}</span>}</>} />
                     </li>
                   );
                 })}
