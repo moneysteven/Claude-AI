@@ -6,6 +6,7 @@
 // kept on the account (set_bus_tracking), so it follows the family to every
 // phone, and copied to this phone for the Home row (prefs.setBusOnHome).
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
 import { Alert } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { busOnHome, setBusOnHome } from '../../lib/prefs';
@@ -41,7 +42,7 @@ function BusSwitch() {
   }
   return (
     <Card>
-      <div data-testid="bus-switch">
+      <div data-testid="bus-switch" id="bus">
         <Toggle label={t('settings.busTitle')} help={t('settings.busHelp')} checked={on} onChange={(v) => void change(v)} />
         {error && <Alert tone="error" title={t('sSecurity.somethingWentWrong')}>{error}</Alert>}
       </div>
@@ -51,6 +52,11 @@ function BusSwitch() {
 
 export default function Settings() {
   const { active } = useAuth();
+  const location = useLocation();
+  // "/bus-settings" for a family lands here, at their bus switch.
+  useEffect(() => {
+    if (location.hash === '#bus') document.getElementById('bus')?.scrollIntoView({ block: 'center' });
+  }, [location.hash]);
   const family = active?.role === 'parent' || active?.role === 'student';
   const [prefs, setPrefs] = useState<DisplayPrefs>(loadPrefs);
   const change = (patch: Partial<DisplayPrefs>) => {

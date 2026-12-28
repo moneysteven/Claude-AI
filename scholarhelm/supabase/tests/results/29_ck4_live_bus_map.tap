@@ -69,12 +69,12 @@ ok 54 - zone: staff cannot see it
 ok 55 - zone: the school admin cannot see it
 ok 56 - zone: nor find it in the admin's lists
 ok 57 - zone: the home pin is not copied into the audit log
-{"ok": true, "stored": true}
-{"ok": true, "stored": true}
+{"ok": true, "stored": true, "bus_id_ignored": false}
+{"ok": true, "stored": true, "bus_id_ignored": false}
 ok 58 - zone › entry: the parent is alerted when the bus enters their zone
 ok 59 - zone: in plain words
 ok 60 - zone: nobody else is told
-{"ok": true, "stored": true}
+{"ok": true, "stored": true, "bus_id_ignored": false}
 ok 61 - zone: staying inside does not alert again
 
 ok 62 - zone: the parent removes their zone
@@ -89,8 +89,8 @@ ok 68 - notify: not for another school's bus
 ok 69 - notify: another parent cannot see the request
 
 ok 70 - notify: staff do not ask for family alerts
-{"ok": true, "stored": true}
-{"ok": true, "stored": true}
+{"ok": true, "stored": true, "bus_id_ignored": false}
+{"ok": true, "stored": true, "bus_id_ignored": false}
 ok 71 - notify › the parent is told when the bus leaves school
 ok 72 - notify: in plain words
 ok 73 - notify: the request is used up
@@ -104,8 +104,8 @@ ok 78 - switch: the family reads its own setting
 ok 79 - switch: another parent cannot read it
 
 ok 80 - switch: a zone can still be kept
-{"ok": true, "stored": true}
-{"ok": true, "stored": true}
+{"ok": true, "stored": true, "bus_id_ignored": false}
+{"ok": true, "stored": true, "bus_id_ignored": false}
 ok 81 - switch: with it off, the zone gives no new alert
 
 ok 82 - trackers › the admin needs the authenticator code

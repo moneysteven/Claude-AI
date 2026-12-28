@@ -1,5 +1,5 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
+import { Map as MapIcon, Settings2 as BusCog, Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Button, Card, ListRow, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -69,6 +69,17 @@ export function More() {
               {schoolLifeRows(active?.role).map((r) => (
                 <ListRow key={r.to} to={r.to} icon={LIFE_ICON[r.to as keyof typeof LIFE_ICON]} title={r.title} detail={r.detail} />
               ))}
+            </div>
+          </Card>
+        )}
+        {/* 28 December 2026: staff open the Live Map from here (Checkpoint 4 said so, but the row was missing);
+            the school admin also has Buses (trackers and routes) and Bus settings. */}
+        {active && ['teacher', 'school_admin'].includes(active.role) && (
+          <Card title={t('ba.moreTitle')}>
+            <div className="divide-y divide-line">
+              <ListRow to="/bus" icon={MapIcon} title={t('ba.liveMap')} detail={t('ba.liveMapDetail')} />
+              {active.role === 'school_admin' && <ListRow to="/buses" icon={Bus} title={t('ba.buses')} detail={t('ba.busesDetail')} />}
+              {active.role === 'school_admin' && <ListRow to="/bus-settings" icon={BusCog} title={t('ba.settings')} detail={t('ba.settingsDetail')} />}
             </div>
           </Card>
         )}

@@ -1,0 +1,117 @@
+ok 1 - privileges › the new tracker path is server only
+ok 2 - privileges: not for signed-out visitors either
+ok 3 - privileges: the bus-tracker Edge Function (service key) can call it
+ok 4 - privileges: the bus list needs a sign-in
+ok 5 - privileges: the tracker table stays unreadable from the browser
+ok 6 - privileges: accuracy is readable like the rest of a position
+
+ok 7 - who › a teacher cannot open the bus list
+ok 8 - who: a teacher cannot add a bus
+
+ok 9 - who: a parent cannot open it
+ok 10 - who: a parent cannot change Bus settings
+
+ok 11 - who: another school's admin cannot open it
+ok 12 - who: nor retire its bus
+ok 13 - who: nor open its route
+ok 14 - who: nor unlock its tracker
+ok 15 - who: nor replace its secret
+ok 16 - who: nor put a route on another school's bus
+
+ok 17 - who: a signed-out visitor cannot
+
+ok 18 - list › the admin sees the school's two buses
+ok 19 - list: with each bus's tracker
+ok 20 - list: no secret, no secret hash and no child anywhere
+ok 21 - list: Live for up to 3 minutes by default
+ok 22 - list: bus tracking is on by default
+ok 23 - list › a new bus is added (plate in capitals)
+ok 24 - list: two buses with the same name are refused
+ok 25 - list: a bad plate is refused
+ok 26 - list: the admin renames a bus
+ok 27 - list: the change is in the audit log
+
+ok 28 - trackers › the secret is given once, at Add tracker
+ok 29 - trackers: and never again in the bus list
+ok 30 - trackers: nor in the tracker list
+ok 31 - trackers: neither the secret nor its hash is in the audit log
+
+
+ok 32 - trackers: replacing a secret needs the authenticator code (an admin without it counts as no admin)
+
+ok 33 - trackers › Replace secret keeps the same tracker ID
+ok 34 - trackers: with a new secret
+ok 35 - trackers: the replacement is in the audit log
+
+ok 36 - trackers: the old secret stops working at once
+ok 37 - trackers: the new one works
+ok 38 - trackers: speed (km/h) is stored
+ok 39 - trackers: and the accuracy in metres
+10
+
+ok 40 - trackers › 10 wrong secrets show the tracker as Locked
+ok 41 - trackers: the admin unlocks it
+ok 42 - trackers: no longer locked
+ok 43 - trackers: Unlock is in the audit log
+
+ok 44 - trackers: after Unlock the right secret works again
+
+ok 45 - trackers › the admin removes a tracker
+ok 46 - trackers: the bus shows No tracker
+ok 47 - trackers: a removed tracker can no longer report
+ok 48 - bus_id › a report naming another bus has that bus_id ignored
+ok 49 - bus_id: the position goes to the tracker's own bus
+ok 50 - bus_id: never to the bus it named
+ok 51 - bus_id: its own bus_id is accepted as a match
+ok 52 - bus_id: a bus_id that is not an id (like "Bus 9") is ignored
+ok 53 - bus_id: a bus_id with no tracker is refused
+
+ok 54 - settings › changing them needs the authenticator code
+
+ok 55 - settings: only 2, 3, 5 or 10 minutes
+ok 56 - settings: the admin sets 5 minutes
+
+ok 57 - settings: the families' Map uses the school's 5 minutes
+
+ok 58 - settings › the admin turns bus tracking off
+ok 59 - settings: the change is in the audit log
+
+ok 60 - settings: the school's bus positions are cleared
+
+ok 61 - settings: the Map hears tracking is off
+ok 62 - settings: and shows no bus position
+ok 63 - settings: tracker reports are refused while it is off
+
+ok 64 - settings: and back on
+
+ok 65 - routes › arrival before departure is refused
+ok 66 - routes: a route needs a stop
+ok 67 - routes: a stop must be on Jamaica
+ok 68 - routes › the stops are saved in order
+ok 69 - routes: with the road line
+ok 70 - routes: and the times
+ok 71 - routes: a line that doesn't start at the school (going home) is refused, in plain words
+ok 72 - routes: the admin swaps the two stops
+ok 73 - routes: in the new order
+ok 74 - routes: no stop doubled
+ok 75 - routes › a stop families use cannot be removed
+ok 76 - routes: and nothing changed
+ok 77 - routes: the editor never shows a child
+ok 78 - routes: it only says the stop is in use
+ok 79 - routes: stop changes are in the audit log
+
+
+ok 80 - routes: R5 (no tracker) points to Bus settings
+ok 81 - routes › the admin retires a route
+ok 82 - routes: it is closed
+ok 83 - retire › the admin retires a bus
+ok 84 - retire: it is no longer active
+
+ok 85 - retire: families no longer see it
+ok 86 - exports › staff downloads of class lists and marks are off
+ok 87 - exports: the switch cannot be turned on without a new migration (after the attorney's review)
+ok 88 - exports: any export function is refused on the server
+
+ok 89 - exports: the app is told they are off
+ok 90 - exports: no function that downloads class lists, marks or a gradebook exists (the family's own term report PDF stays)
+1..90

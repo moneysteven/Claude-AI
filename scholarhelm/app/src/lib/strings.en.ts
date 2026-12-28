@@ -9,6 +9,7 @@ import { CK3_EN } from './strings.ck3';
 import { CK4_EN } from './strings.ck4';
 import { CK5_EN } from './strings.ck5';
 import { QR_EN } from './strings.qr';
+import { BUS_EN } from './strings.bus';
 
 export const EN = {
   // Shared
@@ -618,4 +619,5 @@ export const EN = {
   ...CK4_EN,
   ...CK5_EN,
   ...QR_EN,
+  ...BUS_EN,
 } as const;

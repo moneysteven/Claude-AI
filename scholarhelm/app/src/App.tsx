@@ -72,6 +72,11 @@ const EarlyWarning = lazy(() => import('./screens/academics/EarlyWarning'));
 // 28 December 2026: QR parent linking (parents only).
 const MyChildren = lazy(() => import('./screens/children/MyChildren'));
 const AddChild = lazy(() => import('./screens/children/AddChild'));
+// 28 December 2026: Bus settings and the school admin's buses, trackers and routes.
+const BusSettings = lazy(() => import('./screens/bus/admin/BusSettings'));
+const Buses = lazy(() => import('./screens/bus/admin/Buses'));
+const BusDetail = lazy(() => import('./screens/bus/admin/Buses').then((m) => ({ default: m.BusDetail })));
+const RouteEditor = lazy(() => import('./screens/bus/admin/RouteEditor'));
 // Development only: the design check page (not in the phone build).
 const Gallery = import.meta.env.DEV ? lazy(() => import('./design/Gallery')) : null;
 
@@ -135,6 +140,10 @@ export function App() {
         <Route path="/messages/new" element={wrap('/messages', <NewConversation />)} />
         <Route path="/messages/:id" element={wrap('/messages', <Conversation />)} />
         <Route path="/bus" element={wrap('/bus', <LiveMap />)} />
+        <Route path="/bus-settings" element={wrap('/bus-settings', <BusSettings />)} />
+        <Route path="/buses" element={wrap('/buses', <Buses />)} />
+        <Route path="/buses/:busId" element={wrap('/buses', <BusDetail />)} />
+        <Route path="/buses/:busId/routes/:routeId" element={wrap('/buses', <RouteEditor />)} />
         <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
         <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
         <Route path="/alerts" element={wrap('/alerts', <AlertsHome />)} />

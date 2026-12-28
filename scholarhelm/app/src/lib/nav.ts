@@ -103,11 +103,13 @@ export function allowedPaths(role: Role): string[] {
   // Pages a role reaches from inside another page, not from a tab.
   const extra: Partial<Record<Role, string[]>> = {
     // Checkpoint 4: staff open the Live Map of their own school's buses from More.
-    school_admin: ['/bus', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/add-student', '/people/import', ...ACADEMICS.school_admin],
+    // 28 December 2026: Bus settings and Buses (trackers and routes) for the school admin.
+    school_admin: ['/bus', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/add-student', '/people/import', ...ACADEMICS.school_admin],
     teacher: ['/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     // 28 December 2026: My Children and Add child (the QR scanner) are for parents only.
-    parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
-    student: ['/marks', '/bus', ...ACADEMICS.student],
+    // "/bus-settings" takes a family to their own bus switch in Settings.
+    parent: ['/bus-settings', '/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
+    student: ['/marks', '/bus', '/bus-settings', ...ACADEMICS.student],
   };
   const life = role in SCHOOL_LIFE ? SCHOOL_LIFE[role as keyof typeof SCHOOL_LIFE] : [];
   return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? []), ...life])];

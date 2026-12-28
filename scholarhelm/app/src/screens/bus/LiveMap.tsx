@@ -34,7 +34,7 @@ import { friendlyError, supabase } from '../../lib/supabase';
 import { prefersReducedMotion, setBusOnHome } from '../../lib/prefs';
 import { tap } from '../../lib/haptics';
 import {
-  along, circleRing, clock12, distanceM, enteredZone, etaMinutes, freshness, freshnessText, leftSchool, lerpHeading,
+  along, circleRing, clock12, distanceM, enteredZone, etaMinutes, freshness, freshnessText, leftSchool, lerpHeading, liveMs,
   minutesBetween, radiusLabel, ZONE_RADII, type LL,
 } from '../../lib/busMath';
 import { startBusFeed, type FeedMode, type PositionRow } from '../../lib/busFeed';
@@ -71,6 +71,10 @@ export interface SchoolBus { id: string; number: string; mine: boolean; routes: 
 export interface SchoolBuses {
   school: { id: string; name: string; parish: string; is_demo: boolean; lat: number | null; lng: number | null; is_demo_pin: boolean };
   tracking_on: boolean;
+  /** The school's Bus tracking switch (Bus settings); off hides every bus. */
+  school_tracking_on?: boolean;
+  /** The school's "Live for up to" minutes (Bus settings). */
+  live_minutes?: number;
   buses: SchoolBus[];
 }
 interface Zone { lat: number; lng: number; radius_m: number; bus_id: string | null }
@@ -284,6 +288,8 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
   const settings = useRpc<Settings>(family ? 'my_bus_settings' : null);
   const [buses, setBuses] = useState<SchoolBus[]>([]);
   const [trackingOn, setTrackingOn] = useState(true);
+  const [schoolOn, setSchoolOn] = useState(true);
+  const [staleMs, setStaleMs] = useState(() => liveMs(null));
   const [selected, setSelected] = useState<string | null>(null);
   const [zone, setZone] = useState<Zone | null>(null);
   const [zoneOpen, setZoneOpen] = useState(false);
@@ -305,6 +311,8 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
     const own = data.data.school.id === place.school_id ? data.data.buses : [];
     setBuses(own);
     setTrackingOn(data.data.tracking_on);
+    setSchoolOn(data.data.school_tracking_on !== false);
+    setStaleMs(liveMs(data.data.live_minutes));
     setSelected((s) => (s && own.some((b) => b.id === s) ? s : defaultBus(own)?.id ?? null));
   }, [data.data, place.school_id]);
   useEffect(() => {
@@ -512,7 +520,7 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
   const selBus = buses.find((b) => b.id === selected) ?? null;
   const route = selBus ? currentRoute(selBus) : null;
   const stop = destination(route);
-  const showBuses = trackingOn;
+  const showBuses = trackingOn && schoolOn;
 
   // School pin (always), bus markers, stop, route ribbon and zone: kept in step with the state.
   useEffect(() => {
@@ -535,7 +543,7 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
       for (const b of buses) {
         if (!want.has(b.id) || !b.position) continue;
         const to: LL = [Number(b.position.lat), Number(b.position.lng)];
-        const fresh = freshness(b.position.updated_at, now);
+        const fresh = freshness(b.position.updated_at, now, staleMs);
         let v = markers.current.get(b.id);
         if (!v) {
           const btn = el('button', 'sh-lm-bus sh-lm-press') as HTMLButtonElement;
@@ -597,7 +605,7 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
         extra.current.zonePin = new ml.Marker({ element: pin }).setLngLat([z.lng, z.lat]).addTo(map);
       }
     })();
-  }, [ready, buses, selected, showBuses, route, stop, zone, draft, now, place.school_name, school]);
+  }, [ready, buses, selected, showBuses, route, stop, zone, draft, now, staleMs, place.school_name, school]);
 
   // The camera frames the selected bus's route, tilted, with a glide (Reduce Motion: no glide);
   // then it follows the bus only when the bus nears the edge of the view.
@@ -713,10 +721,10 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
   }
 
   // ------------------------------------------------ words for the sheet
-  const fresh = selBus?.position ? freshness(selBus.position.updated_at, now) : null;
+  const fresh = selBus?.position ? freshness(selBus.position.updated_at, now, staleMs) : null;
   const pill = !showBuses || !selBus ? t('lm.pillSchool', { school: place.school_name })
     : !selBus.position ? t('lm.pillNoPos', { bus: selBus.number })
-      : fresh?.live ? t('lm.pillLive', { bus: selBus.number }) : t('lm.pillSeen', { bus: selBus.number, seen: freshnessText(selBus.position.updated_at, now) });
+      : fresh?.live ? t('lm.pillLive', { bus: selBus.number }) : t('lm.pillSeen', { bus: selBus.number, seen: freshnessText(selBus.position.updated_at, now, staleMs) });
   const big = clock12(route?.run_starts);
   const toSchool = route?.direction === 'to_school';
   const rideMins = route ? minutesBetween(route.run_starts, toSchool ? route.stops?.[route.stops.length - 1]?.planned_time : stop?.planned_time) : null;
@@ -788,6 +796,12 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
               {zone && <button type="button" className="sh-lm-ghost" onClick={() => void removeZone()}>{t('lm.zoneRemove')}</button>}
               <button type="button" className="sh-lm-ghost" onClick={() => { setZoneOpen(false); setDraft(null); setError(null); }}>{t('lm.zoneClose')}</button>
             </div>
+          ) : !schoolOn ? (
+            <div data-testid="lm-school-off">
+              <h2 className="sh-lm-title">{t('lm.schoolOff')}</h2>
+              <p className="sh-lm-sub">{t('lm.schoolOffBody', { school: place.school_name })}</p>
+              {role === 'school_admin' && <button type="button" className="sh-lm-cta sh-lm-press" onClick={() => navigate('/bus-settings')}>{t('ba.openSettings')}</button>}
+            </div>
           ) : !showBuses ? (
             <div>
               <h2 className="sh-lm-title">{t('lm.trackingOff')}</h2>
@@ -831,7 +845,7 @@ function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPlace; rows: Scho
                 <span>
                   {!selBus.position ? t('lm.noPosition')
                     : fresh?.live ? (kmFromSchool != null ? t('lm.liveFrom', { km: kmFromSchool >= 1000 ? `${(kmFromSchool / 1000).toFixed(1)} km` : `${Math.round(kmFromSchool)} m` }) : t('lm.live'))
-                      : freshnessText(selBus.position.updated_at, now)}
+                      : freshnessText(selBus.position.updated_at, now, staleMs)}
                 </span>
               </p>
               {selBus.position?.source === 'demo' && <span className="sh-lm-demo">{t('lm.demoBus')}</span>}

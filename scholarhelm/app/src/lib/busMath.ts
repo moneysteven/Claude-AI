@@ -113,23 +113,28 @@ export function clock12(s: string | null | undefined): string | null {
 /** A position older than this is "Last seen", never "Live". */
 export const STALE_AFTER_MS = 3 * 60_000;
 
-/** How fresh a position is: live, or last seen so many minutes ago. */
-export function freshness(updatedAt: string | null | undefined, now = Date.now()): { live: boolean; minutes: number } | null {
+/** How fresh a position is: live, or last seen so many minutes ago. staleMs: the school's "Live for up to" (Bus settings). */
+export function freshness(updatedAt: string | null | undefined, now = Date.now(), staleMs = STALE_AFTER_MS): { live: boolean; minutes: number } | null {
   if (!updatedAt) return null;
   const t = Date.parse(updatedAt);
   if (!Number.isFinite(t)) return null;
   const age = Math.max(0, now - t);
-  return { live: age < STALE_AFTER_MS, minutes: Math.floor(age / 60_000) };
+  return { live: age < staleMs, minutes: Math.floor(age / 60_000) };
 }
 
 /** "Live", "Last seen 4 min ago", "Last seen 2 hr ago", "Last seen yesterday or before". */
-export function freshnessText(updatedAt: string | null | undefined, now = Date.now()): string {
-  const f = freshness(updatedAt, now);
+export function freshnessText(updatedAt: string | null | undefined, now = Date.now(), staleMs = STALE_AFTER_MS): string {
+  const f = freshness(updatedAt, now, staleMs);
   if (!f) return 'No position yet';
   if (f.live) return 'Live';
   if (f.minutes < 60) return `Last seen ${f.minutes} min ago`;
   if (f.minutes < 24 * 60) return `Last seen ${Math.floor(f.minutes / 60)} hr ago`;
   return 'Last seen yesterday or before';
+}
+
+/** The school's "Live for up to" minutes (Bus settings: 2, 3, 5 or 10) as milliseconds; 3 minutes when unknown. */
+export function liveMs(minutes: number | null | undefined): number {
+  return minutes != null && [2, 3, 5, 10].includes(Number(minutes)) ? Number(minutes) * 60_000 : STALE_AFTER_MS;
 }
 
 /** Is the point inside the circle? */
