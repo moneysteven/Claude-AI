@@ -448,7 +448,7 @@ begin
                'linked_at', g.verified_at, 'source', g.source,
                'request', (select jsonb_build_object('id', r.id, 'status', r.status, 'created_at', r.created_at, 'resolved_at', r.resolved_at)
                              from public.parent_unlink_requests r where r.link_id = g.id order by r.created_at desc limit 1))
-             order by g.verified_at)
+             order by coalesce(g.verified_at, g.created_at), g.id)
         from public.guardian_links g where g.student_id = v_st.id and g.deleted_at is null), '[]'::jsonb));
 end;
 $$;

@@ -219,7 +219,7 @@ select throws_ok(format('select public.request_unlink(%L)', (select link from l)
 :login('student_a1');
 select is(public.request_unlink((select link from l)) ->> 'status', 'pending', 'qr › request: the student asks; the request is pending');
 select is(public.request_unlink((select link from l)) ->> 'already', 'true', 'qr: asking twice keeps one request');
-select is((public.student_parent_code() -> 'guardians' -> 1 -> 'request' ->> 'status'), 'pending', 'qr: the student sees it waiting');
+select is((select g -> 'request' ->> 'status' from jsonb_array_elements(public.student_parent_code() -> 'guardians') g where (g ->> 'link_id')::uuid = (select link from l)), 'pending', 'qr: the student sees it waiting');
 :postgres
 select is((select title from public.notifications where kind = 'unlink_request' and user_id = tests.uid('parent_b')), 'Sasha Parentone requested to unlink your account.',
   'qr: the parent is told "Sasha Parentone requested to unlink your account."');
