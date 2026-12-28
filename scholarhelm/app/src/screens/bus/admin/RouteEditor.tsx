@@ -114,7 +114,7 @@ function Editor({ list, busId, busName, route, onSaved }: { list: AdminBusList; 
 
   return (
     <>
-      <PageHeader title={route ? t('ba.editRoute') : t('ba.newRoute')} subtitle={<Link to={`/buses/${busId}`}>{t('ba.routeFor', { bus: busName })}</Link>} />
+      <PageHeader title={route ? t('ba.editRoute') : t('ba.newRoute')} subtitle={<Link to={`/buses/${busId}`} className="inline-flex min-h-11 items-center">{t('ba.routeFor', { bus: busName })}</Link>} />
       <div className="space-y-4" data-route-editor="">
         <Card>
           <div className="space-y-4">

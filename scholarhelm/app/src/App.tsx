@@ -89,6 +89,13 @@ function RoleRoute({ path, children }: { path: string; children: React.ReactNode
   return <>{children}</>;
 }
 
+/** "Bus settings": the school's page for its admins; for a family, their own bus switch in Settings. */
+function BusSettingsRoute({ children }: { children: React.ReactNode }) {
+  const { active } = useAuth();
+  if (active && (active.role === 'parent' || active.role === 'student')) return <Navigate to="/settings#bus" replace />;
+  return <>{children}</>;
+}
+
 export function App() {
   if (!configured) return <NotConfigured />;
   const wrap = (path: string, el: React.ReactNode) => (
@@ -140,7 +147,7 @@ export function App() {
         <Route path="/messages/new" element={wrap('/messages', <NewConversation />)} />
         <Route path="/messages/:id" element={wrap('/messages', <Conversation />)} />
         <Route path="/bus" element={wrap('/bus', <LiveMap />)} />
-        <Route path="/bus-settings" element={wrap('/bus-settings', <BusSettings />)} />
+        <Route path="/bus-settings" element={<BusSettingsRoute>{wrap('/bus-settings', <BusSettings />)}</BusSettingsRoute>} />
         <Route path="/buses" element={wrap('/buses', <Buses />)} />
         <Route path="/buses/:busId" element={wrap('/buses', <BusDetail />)} />
         <Route path="/buses/:busId/routes/:routeId" element={wrap('/buses', <RouteEditor />)} />

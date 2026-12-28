@@ -107,9 +107,8 @@ export function allowedPaths(role: Role): string[] {
     school_admin: ['/bus', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/add-student', '/people/import', ...ACADEMICS.school_admin],
     teacher: ['/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     // 28 December 2026: My Children and Add child (the QR scanner) are for parents only.
-    // "/bus-settings" takes a family to their own bus switch in Settings.
-    parent: ['/bus-settings', '/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
-    student: ['/marks', '/bus', '/bus-settings', ...ACADEMICS.student],
+    parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
+    student: ['/marks', '/bus', ...ACADEMICS.student],
   };
   const life = role in SCHOOL_LIFE ? SCHOOL_LIFE[role as keyof typeof SCHOOL_LIFE] : [];
   return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? []), ...life])];

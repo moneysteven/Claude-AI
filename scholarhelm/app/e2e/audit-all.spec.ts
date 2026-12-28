@@ -122,7 +122,8 @@ const ACCOUNTS: RoleDef[] = [
     key: 'school_admin', role: 'school_admin',
     signIn: async (p) => { await signInWithEmail(p, 'demo.admin@demohigh.example'); await enterCode(p); },
     paths: () => allowedPaths('school_admin').filter((x) => x !== '/broadcast').concat(['/alerts/broadcast']),
-    follow: [{ on: /^\/alerts$/, link: /^\/alerts\/broadcast\/[^/]+$/ }, { on: /^\/fees$/, link: /^\/fees\/[^/]+$/ }],
+    follow: [{ on: /^\/alerts$/, link: /^\/alerts\/broadcast\/[^/]+$/ }, { on: /^\/fees$/, link: /^\/fees\/[^/]+$/ },
+      { on: /^\/buses$/, link: /^\/buses\/[^/]+$/ }, { on: /^\/buses\/[^/]+$/, link: /^\/buses\/[^/]+\/routes\/(?!new$)[^/]+$/ }],
   },
   {
     key: 'student', role: 'student',

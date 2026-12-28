@@ -83,8 +83,7 @@ describe('links › nothing points to a missing screen', () => {
 
   it('Bus settings, named by route check R5, is a screen the school admin can open', () => {
     expect(allowedPaths('school_admin')).toEqual(expect.arrayContaining(['/bus-settings', '/buses']));
-    // A family's "Bus settings" is their own switch in Settings.
-    expect(allowedPaths('parent')).toContain('/bus-settings');
-    expect(allowedPaths('student')).toContain('/bus-settings');
+    // A family's "Bus settings" is their own switch in Settings: App.tsx sends them there.
+    expect(app).toMatch(/BusSettingsRoute[\s\S]*Navigate to="\/settings#bus"/);
   });
 });
