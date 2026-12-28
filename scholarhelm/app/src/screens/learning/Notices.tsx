@@ -139,40 +139,42 @@ export default function Notices() {
 
   const [older, setOlder] = useState<{ busy: boolean; more: boolean; error: string | null }>({ busy: false, more: false, error: null });
 
-  /** Which of these notices this person has read (only these, not every notice they ever read). */
-  const readOf = useCallback(async (list: Notice[]) => {
-    if (list.length === 0) return { data: [] as { notice_id: string }[], error: null };
-    const r = await supabase.from('notice_reads').select('notice_id').eq('user_id', uid ?? '').in('notice_id', list.map((x) => x.id));
-    return { data: (r.data as { notice_id: string }[] | null) ?? [], error: r.error };
-  }, [uid]);
+  // One request per page: the notices with this person's own read mark embedded (the row rule on
+  // notice_reads shows each person only their own marks; the filter keeps it to them as well).
+  const COLS = 'id, title, body, audience, class_id, publish_at, created_by, notice_reads(notice_id)';
+  type Row = Notice & { notice_reads?: { notice_id: string }[] | null };
+  const split = useCallback((data: unknown) => {
+    const list = ((data as Row[] | null) ?? []);
+    return {
+      notices: list.map(({ notice_reads: _r, ...n }) => n as Notice),
+      readIds: list.filter((n) => (n.notice_reads ?? []).length > 0).map((n) => n.id),
+    };
+  }, []);
 
   const load = useCallback(async () => {
     if (!active?.school) return;
     setError(null);
-    const n = await supabase.from('notices').select('id, title, body, audience, class_id, publish_at, created_by').eq('school_id', active.school.id)
+    const n = await supabase.from('notices').select(COLS).eq('school_id', active.school.id).eq('notice_reads.user_id', uid ?? '')
       .lte('publish_at', new Date().toISOString()).order('publish_at', { ascending: false }).limit(NOTICE_PAGE);
     if (n.error) return setError(friendlyError(n.error));
-    const list = (n.data as Notice[]) ?? [];
-    const r = await readOf(list);
-    if (r.error) return setError(friendlyError(r.error));
-    setRows(list);
-    setRead(new Set(r.data.map((x) => x.notice_id)));
-    setOlder({ busy: false, more: list.length === NOTICE_PAGE, error: null });
-  }, [active, readOf]);
+    const { notices, readIds } = split(n.data);
+    setRows(notices);
+    setRead(new Set(readIds));
+    setOlder({ busy: false, more: notices.length === NOTICE_PAGE, error: null });
+  }, [active, uid, split]);
 
   // Scale audit (28 December 2026): older notices 50 at a time.
   async function showOlder() {
     const last = rows?.[rows.length - 1];
     if (!active?.school || !last) return;
     setOlder((o) => ({ ...o, busy: true, error: null }));
-    const n = await supabase.from('notices').select('id, title, body, audience, class_id, publish_at, created_by').eq('school_id', active.school.id)
+    const n = await supabase.from('notices').select(COLS).eq('school_id', active.school.id).eq('notice_reads.user_id', uid ?? '')
       .lt('publish_at', last.publish_at).order('publish_at', { ascending: false }).limit(NOTICE_PAGE);
-    const page = (n.data as Notice[] | null) ?? [];
-    const r = n.error ? null : await readOf(page);
-    if (n.error || r?.error) return setOlder({ busy: false, more: true, error: friendlyError(n.error ?? r?.error) });
-    setRows((prev) => [...(prev ?? []), ...page]);
-    setRead((prev) => new Set([...prev, ...(r?.data ?? []).map((x) => x.notice_id)]));
-    setOlder({ busy: false, more: page.length === NOTICE_PAGE, error: null });
+    if (n.error) return setOlder({ busy: false, more: true, error: friendlyError(n.error) });
+    const { notices, readIds } = split(n.data);
+    setRows((prev) => [...(prev ?? []), ...notices]);
+    setRead((prev) => new Set([...prev, ...readIds]));
+    setOlder({ busy: false, more: notices.length === NOTICE_PAGE, error: null });
   }
 
   useEffect(() => {
