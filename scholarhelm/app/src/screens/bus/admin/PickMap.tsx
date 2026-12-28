@@ -53,6 +53,8 @@ export function PickMap({ school, schoolName, parish, stops, path, mode, onTap, 
   tapRef.current = onTap;
   const moveRef = useRef(onMoveStop);
   moveRef.current = onMoveStop;
+  // A saved route opens showing all of its stops and road line, once.
+  const fitted = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +127,16 @@ export function PickMap({ school, schoolName, parish, stops, path, mode, onTap, 
     // The map is made once per school.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [school[0], school[1]]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || fitted.current) return;
+    const pts: LL[] = [school, ...stops.map((x): LL => [x.lat, x.lng]), ...path];
+    if (pts.length < 2) return;
+    fitted.current = true;
+    const lats = pts.map((x) => x[0]), lngs = pts.map((x) => x[1]);
+    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 40, maxZoom: 16, duration: 0 });
+  }, [ready, stops, path, school]);
 
   // Stops (numbered, draggable), the order line and the road line.
   useEffect(() => {

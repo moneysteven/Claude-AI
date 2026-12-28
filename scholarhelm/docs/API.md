@@ -163,6 +163,12 @@ There is no online payment function, webhook or provider. Payments are recorded 
 | `resolve_sos` | A (code) | SOS, acknowledge only, note | admin | nothing | 07 |
 | `family_bus_location` | P | student | guardian; active trip only | position or null | 12 |
 | `route_readiness`, `school_route_readiness`, `set_route_cross_parish` | A (code) | route or school | admin | checks | 15 |
+| `admin_school_bus_list`, `save_bus`, `retire_bus` | A (code) | school, bus | admin of that school | buses with tracker status, no secret | 33 |
+| `register_bus_tracker`, `replace_bus_tracker_secret`, `revoke_bus_tracker`, `unlock_bus_tracker` | A (code) | bus or tracker | admin of that school; audited | tracker ID and secret once (register, replace) | 29, 33 |
+| `admin_route`, `save_route`, `retire_route`, `set_route_path` | A (code) | route, stops, path, times | admin; stops a family uses cannot be removed | route with stops | 33 |
+| `set_school_bus_settings` | A (code) | school, tracking on, Live minutes | admin | nothing | 33 |
+| `tracker_report_ingest` | service key (bus-tracker function) | tracker ID, secret, position, speed, accuracy, bus_id | secret hash, lock, rate, Jamaica, school switch; bus_id never authority | stored, bus_id_ignored | 33 |
+| `staff_exports_status` | signed in | none | none | `{on:false}` (decision 247) | 33 |
 
 ## 12. Ministry (hidden)
 
