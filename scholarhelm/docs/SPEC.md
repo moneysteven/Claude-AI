@@ -1232,3 +1232,11 @@ The owner's words, exactly: "next".
 "next" started Checkpoint 7 of the final locked design prompt: "7. Delete my account, privacy policy route, safe areas. Stop." In the prompt's words: "Add a "Delete my account" flow in Settings (Apple requires it)."; "Add a hosted Privacy Policy page/route and link it in the app and store listing."; "Safe areas: respect env(safe-area-inset-top/bottom), the Dynamic Island and the home indicator on every screen. 44pt minimum touch targets. iOS-style sheets and switches."
 
 Done: `CHANGES-2026-12-28-checkpoint7.md`; decisions 272 to 282 in `OWNER-DECISIONS.md`; `STORE-LISTING.md`; pictures in `design/ck7/`. Then stop and wait for "next".
+
+## Owner, 28 December 2026: "next" (Checkpoint 8)
+
+The owner's words, exactly: "next".
+
+"next" started Checkpoint 8 of the final locked design prompt: "8. Capacitor iOS + Android setup, icons, launch screen, store checklist. Stop." In the prompt's words: "Wrap the app with Capacitor (free), iOS first, then Android."; "App icons and launch screens from my real logo."; "Demo accounts for store review. Demo data only until attorney review."
+
+Done: `CHANGES-2026-12-28-checkpoint8.md`; `APP-STORES.md`; decisions 283 to 295 in `OWNER-DECISIONS.md`; store screenshots in `store/`; pictures in `design/ck8/`. Then stop and wait for "next".

@@ -449,6 +449,26 @@ Decisions 272 to 282. Details in `CHANGES-2026-12-28-checkpoint7.md`.
 | 281 | Terms of use | Not added: there is no terms text in the repository, and one would need the attorney | Claude, 28 Dec 2026 | Owner, with the attorney |
 | 282 | Safe areas and 44pt | Every inset is read through `--sh-safe-*` (the phone's own inset, or a stand-in the tests set: 59 top and 34 bottom in portrait, 59 at the sides and 21 at the bottom in landscape). Nothing you can tap sits in those bands on any main screen or sheet, and every tap target is at least 44 by 44. In the preview this made the small round header buttons 44 points (from 36 to 40) and small buttons, chips and fields at least 44 points tall | Owner's prompt, 28 Dec 2026; the test values Claude | Owner |
 
+## Checkpoint 8: the iPhone and Android apps, 28 December 2026
+
+Decisions 283 to 295. Details in `CHANGES-2026-12-28-checkpoint8.md` and `APP-STORES.md`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 283 | The app id | `jm.scholarhelm.app` on both stores, also the sign-in return scheme. Permanent once published, so the owner confirms it before the first upload | Claude, 28 Dec 2026 | Owner, before the first upload |
+| 284 | Capacitor version | Capacitor 9.2.1 (core, iOS, Android) with the App, Browser, Haptics, Keyboard, Splash Screen and Status Bar plugins. Its command line needs Node 24; the app and GitHub checks stay on Node 22 | Claude, 28 Dec 2026 | Developer |
+| 285 | Google and Apple sign-in in the app | Open in the phone's browser sheet and return through `jm.scholarhelm.app://sign-in` to `/sign-in` (the only page a link may open). The owner adds that address in Supabase's Redirect URLs | Claude, 28 Dec 2026 | Developer |
+| 286 | Status bar, keyboard, bounce | Status bar text dark by Day and with high contrast, light at Night; the keyboard shrinks the screen; inside the app the page does not bounce past its ends (lists still scroll). Nothing changes on the website | Owner's prompt; details Claude, 28 Dec 2026 | Owner |
+| 287 | Phone permissions | Camera only, worded "ScholarHelm uses the camera only to scan a child's link code." No location on either phone (the app never reads the phone's location). Android: camera and internet only | Owner's prompt; Claude checked the code, 28 Dec 2026 | Owner |
+| 288 | Android backup | Nothing from the app is copied to Google's cloud backup or to a new phone, so a sign-in never moves to another phone; people sign in again | Claude, 28 Dec 2026 | Owner |
+| 289 | Face ID in the app | Hidden inside the app until the hosted domain's Associated Domains (iPhone) and asset links (Android) are set up; unchanged on the website | Claude, 28 Dec 2026 | Owner, once the domain exists |
+| 290 | iPhone only | The first release is iPhone only (iPads run it at iPhone size), because the layout has not been tested at iPad sizes and no iPad screenshots are then needed | Claude, 28 Dec 2026 | Owner |
+| 291 | Icons and launch screens | From the owner's 384 px logo only: the whole logo as the iPhone icon; on brand emerald `#0d5c43` for Android; centred on the Day `#faf8f3` or Night `#0b0d0f` canvas for the launch screen. Never stretched more than 1.25 times, except the 1024 px App Store icon (2.67 times) and Google's 512 px icon (1.33 times), which are stand-ins until a 1024 px original arrives | Owner's prompt; layout Claude, 28 Dec 2026 | Owner (send the original) |
+| 292 | Store screenshots | Demo data, Day only: parent Home, Map, Progress, Notes, Settings and student Today, Progress, Homework, Notices, Settings, at 1320 x 2868, 1284 x 2778 and 1080 x 1920, JPEG, in `docs/store/` | Owner's prompt; screens Claude, 28 Dec 2026 | Owner |
+| 293 | Review sign-in | `demo.parent@demohigh.example` with the demo password, and the student and staff demo accounts in the notes. After go-live the demo logins are removed, so how reviewers sign in then is open | Owner's prompt, 28 Dec 2026 | Owner |
+| 294 | Kids Category and target audience | Apple's Kids Category not selected; Google's target audience left for the attorney (students may be under 13) | Claude, 28 Dec 2026 | Owner, after the attorney |
+| 295 | Android build in CI | Not added: the Android tools could not be downloaded here (Google's download site is blocked), so a CI job was never seen to work | Claude, 28 Dec 2026 | Developer |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.
@@ -464,7 +484,7 @@ Each has a suggested default that Claude will use until the owner answers.
 9. **Parish and school picker in the real app:** should the real app ask parish, then Primary or High school, then the school, like the demo? Suggested default: yes, at first sign-in.
 10. **Offline games:** put Brain Break in the real app? Suggested default: later, after the pilot.
 11. **Class position:** show "Class position 4 of 32" to families? Suggested default: no.
-12. **Sharper logo file** (at least 1024 px). Suggested default: keep the 384 px copy.
+12. **Sharper logo file** (at least 1024 px). Suggested default: keep the 384 px copy. **28 December 2026 (Checkpoint 8): now needed for the App Store icon, which is stretched from 384 px until then (decision 291).**
 13. **Apple sign-in** (paid Apple account): yes or no? Suggested default: no for the pilot.
 14. **Google sign-in** (free): will you create the key? Suggested default: off until you do.
 15. **Text messages:** provider and budget, if ever. Suggested default: off.

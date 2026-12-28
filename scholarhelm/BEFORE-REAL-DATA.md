@@ -22,6 +22,8 @@ The app enforces this. The production switch (`app_settings.live_mode`) can only
 | Demo logins removed | | | |
 | Pilot agreement and consent | | | |
 
+**App store review (Checkpoint 8):** Apple and Google review the iPhone and Android apps with a demo sign-in (`docs/APP-STORES.md`, "App Review"). Removing the demo logins for live mode also removes that sign-in, and Apple reviews every update. Decide how reviewers will sign in after go-live (for example a separate review project) before the first update after live mode is on. Never give a reviewer a real person's account.
+
 ScholarHelm JA is designed to support compliance with Jamaica's Data Protection Act, 2020, pending attorney review. It is not "compliant" or "certified" until the attorney says what is required and it has been done.
 
 ## How the owner records each check and switches live mode on

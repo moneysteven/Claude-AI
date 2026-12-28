@@ -1,6 +1,8 @@
 # Store listing: what to put where
 
-Checkpoint 7, Monday 28 December 2026. For the App Store and Google Play listings (Checkpoint 8 builds the apps). Nothing here is submitted yet.
+Checkpoint 7, Monday 28 December 2026; updated at Checkpoint 8 the same day. For the App Store and Google Play listings. Nothing here is submitted yet.
+
+**Checkpoint 8:** the full listing drafts (name, subtitle, description, keywords, category), the demo review sign-in, the age rating notes, the Apple "App Privacy" and Google "Data safety" drafts, the screenshots and the step-by-step upload guide are in `APP-STORES.md`. Screenshots are in `docs/store/`.
 
 ## Privacy Policy address
 
@@ -25,4 +27,6 @@ Both pages carry the banner "Draft: awaiting attorney review" and placeholders s
 - [ ] Support email address (shown in the stores and in the policy).
 - [ ] The attorney's privacy policy text, effective date, and anything they want on the store's privacy questions.
 - [ ] The hosted address, then check that `/legal/privacy-policy.html` opens on a phone with no sign-in.
-- [ ] Apple's "App Privacy" answers and Google's "Data safety" form: Claude can draft them at Checkpoint 8 from the facts in this repository, for the attorney to check.
+- [x] Apple's "App Privacy" answers and Google's "Data safety" form: drafted at Checkpoint 8 from the facts in this repository (`APP-STORES.md`, "Privacy answers").
+- [ ] The attorney checks those drafts, the age rating answers and Google's target audience (students under 13).
+- [ ] A 1024 x 1024 original of the logo for the App Store icon (the current one is stretched from 384 px).

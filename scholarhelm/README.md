@@ -92,6 +92,7 @@ Remove all demo data with `./scripts/load-demo.sh --remove`.
 1. Put the demo online: `docs/stage-7/DEPLOY.md`.
 2. Work through `docs/stage-7/LAUNCH-CHECKLIST.md` and `docs/stage-7/ROLLOUT-PLAN.md`.
 3. The open decisions and attorney items are at the end of `docs/stage-6/OWNER-ANSWERS.md`.
+4. The iPhone and Android apps (Checkpoint 8): `docs/APP-STORES.md`, step by step on your Mac.
 
 ## Other scripts
 

@@ -32,7 +32,11 @@ No real student, parent or staff data goes into the app until every box in `BEFO
 | [ ] | Google sign-in key | Both | Free, in Google Cloud. Claude asks for it through the secure form only; never paste a key into chat. |
 | [ ] | Cloudflare Turnstile key (the "I'm not a robot" check) | Both | Free. Secure form only. |
 | [ ] | Resend key and domain check (password reset emails) | Both | Free tier to start. Secure form only. |
-| [ ] | Checkpoint 8: iPhone and Android app builds, icons, launch screen, store checklist | Claude | The iPhone build needs your Mac with Xcode. |
+| [x] | Checkpoint 8: iPhone and Android app projects, icons, launch screen, store checklist | Claude | Done 28 December 2026 (`CHANGES-2026-12-28-checkpoint8.md`). Building and uploading needs your Mac: step by step in `APP-STORES.md`. |
+| [ ] | Confirm the app id `jm.scholarhelm.app` (permanent once published) | You | `APP-STORES.md`, "Decisions only you can make first". |
+| [ ] | Send a 1024 x 1024 original of the logo | You | For the App Store icon; the current one is stretched from 384 px. |
+| [ ] | Add `jm.scholarhelm.app://sign-in` to the live Supabase project's Redirect URLs | You | So Google and Apple sign-in come back to the app (`APP-STORES.md`, step 3). |
+| [ ] | Run the app on your iPhone from Xcode, then build the Android bundle and back up the upload key | You | `APP-STORES.md`, steps 4 and 6. Never put the key or its passwords in the repository. |
 | [ ] | App-wide design pass (27 December notes) | Claude | Text sizes, spacing, glass and press feel everywhere. |
 
 ## Week 3: Monday 11 January to Sunday 17 January
