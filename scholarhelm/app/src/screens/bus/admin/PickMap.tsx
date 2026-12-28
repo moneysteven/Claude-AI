@@ -53,7 +53,7 @@ export function PickMap({ school, schoolName, parish, stops, path, mode, onTap, 
   tapRef.current = onTap;
   const moveRef = useRef(onMoveStop);
   moveRef.current = onMoveStop;
-  // A saved route opens showing all of its stops and road line, once.
+  // A saved route opens showing all of its stops and road line, once (never after the first tap).
   const fitted = useRef(false);
 
   useEffect(() => {
@@ -88,6 +88,7 @@ export function PickMap({ school, schoolName, parish, stops, path, mode, onTap, 
         map.touchZoomRotate.disableRotation();
         map.on('error', () => { /* a tile that fails is skipped */ });
         map.on('click', (e) => {
+          fitted.current = true; // once the person starts placing, the map never jumps
           if (modeRef.current !== 'look') tapRef.current([e.lngLat.lat, e.lngLat.lng]);
         });
         map.on('load', () => {

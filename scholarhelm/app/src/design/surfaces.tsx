@@ -210,6 +210,10 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
   { open: boolean; title: string; children: ReactNode; onClose: () => void; actions: ReactNode; back?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  // The sheet closing itself (after its slide) must not close the next sheet opened in the meantime:
+  // only a close the person made (Escape) while this sheet is meant to be open is passed on.
+  const openRef = useRef(open);
+  openRef.current = open;
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -234,7 +238,7 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
     <dialog
       ref={ref}
       aria-labelledby={id}
-      onClose={onClose}
+      onClose={() => { if (openRef.current) onClose(); }}
       className={`${sheetClass} sh-sheet m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-black/40`}
     >
       <span className="sh-sheet-grab" aria-hidden="true" />
