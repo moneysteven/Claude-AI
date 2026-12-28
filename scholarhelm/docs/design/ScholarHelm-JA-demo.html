@@ -7896,6 +7896,8 @@ body { padding-left: var(--sh-safe-left); padding-right: var(--sh-safe-right); b
 .v13-switch { min-height: 44px; }
 .seg[style*="--n"] { min-width: calc(var(--n) * 44px + 8px); }
 .btn.small, .chip, button.pill, .seg > button, [role="tab"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), summary { min-height: 44px; }
+/* Short text buttons ("See all") stay 44 wide whatever the font measures on the phone. */
+button { min-width: 44px; }
 </style>
 
 <header class="navbar" id="navbar">
