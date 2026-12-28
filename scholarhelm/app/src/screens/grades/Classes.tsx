@@ -158,7 +158,7 @@ export function SubjectAssessments() {
     setError(null);
     const [c, a] = await Promise.all([
       supabase.from('class_subjects').select('id, teacher_id, classes(id, name), subjects(name)').eq('id', csId).maybeSingle(),
-      supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, released_at, terms(name)').eq('class_subject_id', csId).is('deleted_at', null).order('created_at', { ascending: false }),
+      supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, released_at, terms(name)').eq('class_subject_id', csId).is('deleted_at', null).order('created_at', { ascending: false }).limit(200),
     ]);
     if (c.error || a.error) return setError(friendlyError(c.error ?? a.error));
     setCs(c.data as unknown as ClassSubject | null);

@@ -77,11 +77,12 @@ function useChildHomework(children: Child[] | undefined, today: string | undefin
       const s = await supabase.from('students').select('id, class_id').in('id', children.map((c) => c.id));
       const classes = ((s.data as { id: string; class_id: string | null }[]) ?? []).filter((x) => x.class_id);
       if (!classes.length) return live && setRows([]);
-      const [h, done] = await Promise.all([
-        supabase.from('homework').select('id, title, due_on, class_subjects!inner(class_id, subjects(name))')
-          .in('class_subjects.class_id', classes.map((c) => c.class_id)).gte('due_on', today).order('due_on').limit(12),
-        supabase.from('homework_completions').select('homework_id, student_id'),
-      ]);
+      const h = await supabase.from('homework').select('id, title, due_on, class_subjects!inner(class_id, subjects(name))')
+        .in('class_subjects.class_id', classes.map((c) => c.class_id)).gte('due_on', today).order('due_on').limit(12);
+      // Only the ticks for these homework items, not every tick ever made (scale audit).
+      const hwIds = ((h.data as { id: string }[] | null) ?? []).map((x) => x.id);
+      const done = hwIds.length ? await supabase.from('homework_completions').select('homework_id, student_id').in('homework_id', hwIds)
+        : { data: [] };
       if (!live) return;
       const doneSet = new Set(((done.data as { homework_id: string; student_id: string }[]) ?? []).map((d) => `${d.homework_id}:${d.student_id}`));
       const list: ChildHomework[] = [];

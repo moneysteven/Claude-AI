@@ -96,5 +96,21 @@ select from pg_temp.time_it('admin', 'table merit_points', $$select id from publ
 select from pg_temp.time_it('admin', 'table absence_notes', $$select id from public.absence_notes$$);
 select from pg_temp.time_it('admin', 'table memberships', $$select id from public.memberships$$);
 
+-- Scale audit (28 December 2026): reads of the tables whose row rules
+-- were rewritten, with 49 more fake schools loaded (many-schools.sql).
+select from pg_temp.time_it('parent1', 'table notices', $$select id from public.notices order by publish_at desc limit 50$$);
+select from pg_temp.time_it('parent1', 'table notifications (latest 50)', $$select id from public.notifications order by created_at desc limit 50$$);
+select from pg_temp.time_it('parent1', 'table fee_charges', $$select id from public.fee_charges$$);
+select from pg_temp.time_it('parent1', 'table consents', $$select id from public.consents$$);
+select from pg_temp.time_it('parent1', 'table calendar_events', $$select id from public.calendar_events$$);
+select from pg_temp.time_it('parent1', 'table broadcasts', $$select id from public.broadcasts$$);
+select from pg_temp.time_it('teacher1', 'table notices', $$select id from public.notices order by publish_at desc limit 50$$);
+select from pg_temp.time_it('admin', 'table attendance_registers (one day)', $$select id from public.attendance_registers where school_id = pg_temp.pid('school') and register_date = date '2026-12-10'$$);
+select from pg_temp.time_it('admin', 'table notices', $$select id from public.notices order by publish_at desc limit 50$$);
+select from pg_temp.time_it('admin', 'table guardian_links', $$select id from public.guardian_links$$);
+select from pg_temp.time_it('admin', 'table broadcast_receipts', $$select broadcast_id from public.broadcast_receipts$$);
+select from pg_temp.time_it('admin', 'table fee_charges', $$select id from public.fee_charges$$);
+select from pg_temp.time_it('admin', 'table consents', $$select id from public.consents$$);
+
 select who, what, ms, rows_back from timings order by ms desc;
 rollback;

@@ -50,12 +50,14 @@ export default function Homework() {
 
   const load = useCallback(async () => {
     setError(null);
-    const [h, c] = await Promise.all([
-      supabase.from('homework').select('id, title, details, set_on, due_on, class_subjects(subjects(name))')
-        .gte('due_on', daysBefore(today, 14)).order('due_on'),
-      supabase.from('homework_completions').select('homework_id, file_path'),
-    ]);
-    if (h.error || c.error) return setError(friendlyError(h.error ?? c.error));
+    const h = await supabase.from('homework').select('id, title, details, set_on, due_on, class_subjects(subjects(name))')
+      .gte('due_on', daysBefore(today, 14)).order('due_on').limit(200);
+    if (h.error) return setError(friendlyError(h.error));
+    // Only the ticks for the homework shown, not every tick ever made (scale audit).
+    const ids = ((h.data as { id: string }[] | null) ?? []).map((x) => x.id);
+    const c = ids.length ? await supabase.from('homework_completions').select('homework_id, file_path').in('homework_id', ids)
+      : { data: [], error: null };
+    if (c.error) return setError(friendlyError(c.error));
     setRows((h.data as unknown as HomeworkRow[]) ?? []);
     const comp = (c.data as { homework_id: string; file_path: string | null }[]) ?? [];
     setDone(new Set(comp.map((x) => x.homework_id)));

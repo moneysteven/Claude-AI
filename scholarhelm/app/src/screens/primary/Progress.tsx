@@ -83,7 +83,7 @@ function ParentProgress() {
         supabase.from('progress_reports')
           .select('id, student_id, class_name, teacher_name, note, summary, created_at, students!inner(guardian_links!inner(guardian_user_id))')
           .eq('students.guardian_links.guardian_user_id', session.user.id)
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false }).limit(50),
       ]);
       if (fam.error) return setError(friendlyError(fam.error));
       const list = ((fam.data as { children: Kid[] }).children ?? []);
@@ -182,7 +182,7 @@ function TeacherProgress() {
     const list = (data as Child[]) ?? [];
     setChildren(list);
     const { data: r } = await supabase.from('progress_reports').select('student_id, created_at')
-      .in('student_id', list.map((c) => c.id).concat('00000000-0000-0000-0000-000000000000')).order('created_at', { ascending: false });
+      .in('student_id', list.map((c) => c.id).concat('00000000-0000-0000-0000-000000000000')).order('created_at', { ascending: false }).limit(500);
     const m = new Map<string, string>();
     for (const x of (r as { student_id: string; created_at: string }[] | null) ?? []) if (!m.has(x.student_id)) m.set(x.student_id, x.created_at);
     setLastSent(m);

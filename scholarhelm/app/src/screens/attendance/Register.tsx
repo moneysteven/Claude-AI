@@ -1,8 +1,8 @@
 // Teacher (and admin) register: everyone starts present; tap only the
 // pupils who are absent or late, then save.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { Check, ClipboardCheck, Users } from 'lucide-react';
+import { Check, ClipboardCheck, RefreshCw, Users } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, ListRow, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime, todayJm } from '../../lib/format';
@@ -12,12 +12,21 @@ import { AbsenceNotesReview } from './AbsenceNotes';
 import { displayName, exceptionsFrom, MARK_LABEL, pupilsOfClass, type Mark, type Pupil } from './data';
 import { t } from '../../lib/i18n';
 import { registrationColour } from '../../lib/gradeColour';
+import {
+  discardRegisterSave, keyFor, pendingFor, readPending, retryRegisterSave, saveRegister, startRegisterSaves,
+  subscribeRegisterSaves, type SaveOutcome,
+} from '../../lib/registerSave';
 
 interface ClassRow { id: string; name: string; register: { taken_at: string } | null }
 
 /** /register: the classes this person takes the register for, and notes to review. */
 export function RegisterHome() {
-  const { active } = useAuth();
+  const { active, session } = useAuth();
+  const uid = session?.user.id ?? null;
+  // Saves kept on this phone (no signal at the time) are sent from here on.
+  useEffect(() => startRegisterSaves(uid), [uid]);
+  const [pending, setPending] = useState(() => new Set(readPending().filter((x) => x.user === uid).map((x) => x.args.p_class_id)));
+  useEffect(() => subscribeRegisterSaves(() => setPending(new Set(readPending().filter((x) => x.user === uid).map((x) => x.args.p_class_id)))), [uid]);
   const school = active?.school?.id ?? null;
   const isAdmin = active?.role === 'school_admin';
   const teacher = useRpc<{ form_classes: ClassRow[] }>(!isAdmin && school ? 'home_teacher' : null, { p_school: school });
@@ -48,7 +57,8 @@ export function RegisterHome() {
               {classes.map((c) => (
                 <ListRow key={c.id} to={`/register/${c.id}`} icon={ClipboardCheck} title={c.name}
                   detail={c.register ? `Taken at ${formatTime(c.register.taken_at)}` : 'Not taken yet'}
-                  trailing={c.register ? <Badge kind="approved">{t('pill.done')}</Badge> : <Badge kind="warning">{t('sRegister.toDo')}</Badge>} />
+                  trailing={pending.has(c.id) ? <Badge kind="warning">{t('reg.pendingBadge')}</Badge>
+                    : c.register ? <Badge kind="approved">{t('pill.done')}</Badge> : <Badge kind="warning">{t('sRegister.toDo')}</Badge>} />
               ))}
             </div>
           )}
@@ -61,19 +71,22 @@ export function RegisterHome() {
 
 interface Existing { id: string; version: number; taken_at: string }
 
+type SaveView = { kind: 'idle' } | { kind: 'saving' } | SaveOutcome;
+
 /** /register/:classId */
 export function TakeRegister() {
   const { classId = '' } = useParams();
+  const { session } = useAuth();
+  const uid = session?.user.id ?? '';
   const today = todayJm();
+  const saveKey = keyFor(uid, { p_class_id: classId, p_date: today, p_session: 'day' });
   const [pupils, setPupils] = useState<Pupil[] | null>(null);
   const [className, setClassName] = useState('');
   const [existing, setExisting] = useState<Existing | null>(null);
   const [marks, setMarks] = useState<Record<string, Mark>>({});
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [view, setView] = useState<SaveView>({ kind: 'idle' });
   const [saved, setSaved] = useState<string | null>(null);
-  const [eventId, setEventId] = useState(() => crypto.randomUUID());
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -93,6 +106,14 @@ export function TakeRegister() {
         if (error) throw error;
         for (const m of (data as { student_id: string; status: Mark }[]) ?? []) if (m.student_id in start) start[m.student_id] = m.status;
       }
+      // A save still waiting on this phone: show those marks, not the server's older ones.
+      const waiting = pendingFor(saveKey);
+      if (waiting) {
+        for (const id of Object.keys(start)) if (start[id] !== 'excused') start[id] = 'present';
+        for (const x of waiting.args.p_exceptions) if (x.student_id in start) start[x.student_id] = x.status as Mark;
+        setView(waiting.error ? { kind: 'failed', message: waiting.error, conflict: Boolean(waiting.conflict) }
+          : { kind: 'waiting', offline: !navigator.onLine, nextAt: waiting.nextAt });
+      }
       setPupils(ps);
       setClassName((cls.data as { name: string } | null)?.name ?? '');
       setExisting(ex);
@@ -100,11 +121,13 @@ export function TakeRegister() {
     } catch (e) {
       setLoadError(friendlyError(e));
     }
-  }, [classId, today]);
+  }, [classId, today, saveKey]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => startRegisterSaves(uid || null), [uid]);
 
   const counts = useMemo(() => {
     const c = { present: 0, absent: 0, late: 0, excused: 0 };
@@ -112,27 +135,46 @@ export function TakeRegister() {
     return c;
   }, [marks]);
 
+  // Every outcome of a save (now, or later from the phone's waiting list) comes here.
+  const countsRef = useRef(counts);
+  countsRef.current = counts;
+  useEffect(() => subscribeRegisterSaves((key, outcome) => {
+    if (key !== saveKey) return;
+    if (!outcome) { setView({ kind: 'idle' }); return; }
+    setView(outcome);
+    if (outcome.kind === 'saved') {
+      const r = outcome.result;
+      setExisting({ id: r.register_id, version: r.version, taken_at: new Date().toISOString() });
+      const c = countsRef.current;
+      setSaved(`Saved. ${c.absent} absent, ${c.late} late. Parents of absent and late pupils have been told.`);
+    }
+  }), [saveKey]);
+
+  /** One request for the whole class; kept on the phone and sent again if the signal is gone. */
   async function save() {
-    setSaving(true);
-    setSaveError(null);
+    if (view.kind === 'saving') return;
+    setView({ kind: 'saving' });
     setSaved(null);
-    const { data, error } = await supabase.rpc('submit_register', {
+    await saveRegister(uid, {
       p_class_id: classId,
       p_date: today,
       p_exceptions: exceptionsFrom(marks),
       p_session: 'day',
       p_expected_version: existing?.version ?? null,
-      p_client_event_id: eventId,
+      // A new id for every tap of Save (a later change must never look like a repeat
+      // of an earlier save); resends of this same save keep it, so it is counted once.
+      p_client_event_id: crypto.randomUUID(),
     });
-    setSaving(false);
-    if (error) {
-      setSaveError(friendlyError(error));
-      return;
-    }
-    const r = data as { register_id: string; version: number; changed: number };
-    setExisting({ id: r.register_id, version: r.version, taken_at: new Date().toISOString() });
-    setEventId(crypto.randomUUID());
-    setSaved(`Saved. ${counts.absent} absent, ${counts.late} late. Parents of absent and late pupils have been told.`);
+  }
+
+  function retry() {
+    setView({ kind: 'saving' });
+    if (!retryRegisterSave(saveKey)) setView({ kind: 'idle' });
+  }
+
+  function reload() {
+    discardRegisterSave(saveKey);
+    void load();
   }
 
   if (loadError) return <><PageHeader title={t('sRegister.register')} /><ErrorState message={loadError} onRetry={load} /></>;
@@ -184,9 +226,27 @@ export function TakeRegister() {
           <strong>{counts.present}</strong> {t('sRegister.present')} <strong>{counts.absent}</strong> {t('sRegister.absent')} <strong>{counts.late}</strong> {t('sRegister.late')}
           {counts.excused ? <> · <strong>{counts.excused}</strong> {t('sRegister.excused2')}</> : null}
         </p>
-        {saveError && <Alert tone="error" title={t('study.notSaved')}>{saveError}{saveError.includes('Reload') && <Button variant="ghost" onClick={load}>{t('sRegister.reload')}</Button>}</Alert>}
-        {saved && <Alert tone="success" title={t('sRegister.registerSaved')}>{saved}</Alert>}
-        <Button full icon={Check} busy={saving} onClick={save} disabled={pupils.length === 0}>
+        <p className="sr-only" aria-live="polite" data-save-state={view.kind}>
+          {view.kind === 'saving' ? t('reg.saving') : view.kind === 'waiting' ? t('reg.waitingTitle') : view.kind === 'failed' ? t('study.notSaved') : ''}
+        </p>
+        {view.kind === 'waiting' && (
+          <Alert tone="warning" title={t('reg.waitingTitle')}>
+            {view.offline ? t('reg.waitingOffline') : t('reg.waitingSlow')}
+            <Button variant="ghost" icon={RefreshCw} onClick={retry}>{t('reg.tryNow')}</Button>
+          </Alert>
+        )}
+        {view.kind === 'failed' && (
+          <Alert tone="error" title={t('study.notSaved')}>
+            {view.message}
+            <span className="mt-2 flex flex-wrap gap-2">
+              {view.conflict
+                ? <Button variant="ghost" onClick={reload}>{t('sRegister.reload')}</Button>
+                : <Button variant="ghost" icon={RefreshCw} onClick={retry}>{t('reg.retry')}</Button>}
+            </span>
+          </Alert>
+        )}
+        {view.kind === 'saved' && saved && <Alert tone="success" title={t('sRegister.registerSaved')}>{saved}</Alert>}
+        <Button full icon={Check} busy={view.kind === 'saving'} onClick={save} disabled={pupils.length === 0}>
           {existing ? 'Save changes' : 'Save register'}
         </Button>
       </div>

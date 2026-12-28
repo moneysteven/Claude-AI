@@ -16,7 +16,7 @@ vi.mock('../../lib/useRpc', () => ({
 
 vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ active: { role: 'parent' } }) }));
 
-import { levelOf } from '../../auth/SchoolPicker';
+import { levelOf, readRef, writeRef } from '../../auth/SchoolPicker';
 import LiveMap, { hasPin } from '../bus/LiveMap';
 
 // Invented schools and spots, for the rules only.
@@ -62,5 +62,19 @@ describe('Stage 4: the map', () => {
     expect(screen.queryByRole('region', { name: /^Map of/ })).toBeNull();
     expect(screen.getByText('Location not confirmed')).toBeTruthy();
     expect(screen.getByText(/Third Test Primary has no confirmed position yet/)).toBeTruthy();
+  });
+});
+
+// Scale audit (28 December 2026): the picker's public lists are kept for 12 hours.
+describe('Scale audit: the picker keeps its public lists for a while', () => {
+  it('returns a kept list within 12 hours and asks again after', () => {
+    localStorage.clear();
+    const t0 = 1_800_000_000_000;
+    writeRef('parishes', { st_james: 3 }, t0);
+    expect(readRef('parishes', t0 + 60_000)).toEqual({ st_james: 3 });
+    expect(readRef('parishes', t0 + 12 * 60 * 60 * 1000 + 1)).toBeNull();
+    expect(readRef('schools:hanover', t0)).toBeNull();
+    localStorage.setItem('scholarhelm-ref:v1:parishes', 'not json');
+    expect(readRef('parishes', t0)).toBeNull();
   });
 });

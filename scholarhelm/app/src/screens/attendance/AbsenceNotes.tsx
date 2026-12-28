@@ -48,7 +48,8 @@ export function AbsenceNotesReview() {
       .select('id, student_id, from_date, to_date, reason, status, review_comment, created_at, photo_path')
       .eq('status', 'pending')
       .is('deleted_at', null)
-      .order('created_at');
+      .order('created_at')
+      .limit(200);
     if (e) return setError(friendlyError(e));
     const list = (data as AbsenceNote[]) ?? [];
     try {

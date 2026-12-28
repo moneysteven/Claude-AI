@@ -56,9 +56,18 @@ export function clearCache(keepUser?: string): void {
   }
 }
 
+/** Registers waiting to be sent (lib/registerSave.ts). Named here so sign-out can wipe them without loading that file. */
+export const REGISTER_OUTBOX_KEY = 'scholarhelm-register-outbox';
+
 /** Sign-out: wipe every copy and delete the key, so nothing left behind can be read. */
 export async function wipeSavedCopies(): Promise<void> {
   clearCache();
+  // Registers not yet sent go too: the next person on this phone must not send (or see) them.
+  try {
+    store()?.removeItem(REGISTER_OUTBOX_KEY);
+  } catch {
+    /* ignore */
+  }
   await deleteKey();
 }
 
