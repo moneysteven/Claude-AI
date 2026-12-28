@@ -1,0 +1,29 @@
+/* V33: the Map tab (owner, 28 December 2026): the real map of Jamaica with the person's own school only;
+   no buses, routes or zones. The live map (MapLibre, OpenFreeMap tiles) fades in over the bundled map
+   when the tile host answers. One small glass card above the dock. */
+.bz.v33 .map-ctrl, .bz.v33 .busmk, .bz.v33 .mc.expand { display: none !important; }
+.bz.v33 .v33-live { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; transition: opacity 0.5s var(--ease, ease); }
+.bz.v33 .v33-live.on { opacity: 1; pointer-events: auto; }
+.bz.v33 .v33-live .maplibregl-ctrl-attrib, .bz.v33 .v33-live .maplibregl-ctrl-logo { display: none; }
+.bz.v33 .v28-top, .bz.v33 .v28-ctl { z-index: 6; }
+.bz.v33 .v28-top { top: calc(env(safe-area-inset-top) + 100px); }
+.bz.v33 .v28-pill { padding-right: 8px; }
+.bz.v33 .v28-ctl[aria-pressed="true"] { color: var(--v28-emerald); }
+.bz.v33 .v33-card { position: absolute; left: 12px; right: 12px; bottom: calc(var(--bz-tabh, 84px) + 12px); margin: 0 auto; max-width: 560px; z-index: 6;
+  padding: 12px 18px 14px; border-radius: 24px; background: var(--v28-glass); border: 1px solid var(--v28-glass-edge); box-shadow: var(--v28-shadow);
+  -webkit-backdrop-filter: blur(26px) saturate(1.75); backdrop-filter: blur(26px) saturate(1.75); color: var(--v28-ink); }
+.bz.v33 .v33-card h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; }
+.bz.v33 .v33-card p { margin: 6px 0 0; font-size: 15px; line-height: 20px; color: var(--v28-ink2); }
+.bz.v33 .v33-card .v25-status, .bz.v33 .v33-card .v33-credit { font-size: 12px; line-height: 16px; }
+.bz.v33 .v33-card > :first-child { margin-top: 0; }
+.bz.v33 .v33-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bz.v33 .v33-x { display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: -6px -10px -6px 0; border: 0; border-radius: 50%; background: transparent; color: var(--v28-ink); }
+.bz.v33 .v33-pin { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.bz.v33 .v33-pin i { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--v28-emerald); color: #fff;
+  box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(20, 30, 25, 0.28); }
+.bz.v33 .v33-pin i::before { content: ""; position: absolute; inset: -14px; border-radius: 22px; background: var(--v28-inset); z-index: -1; }
+.bz.v33 .v33-pin b { padding: 4px 10px; border-radius: 999px; background: #fff; color: #1c1c1e; font-size: 12px; font-weight: 600; line-height: 16px; box-shadow: 0 6px 14px rgba(20, 30, 25, 0.28); white-space: nowrap; }
+:root[data-theme="dark"] .bz.v33 .v33-pin i { box-shadow: 0 0 0 3px #1f2329, 0 6px 16px rgba(0, 0, 0, 0.6); color: #06120d; }
+:root[data-theme="dark"] .bz.v33 .v33-pin b { background: #1f2329; color: #f2f2f7; }
+:root[data-motion="reduce"] .bz.v33 .v33-live { transition: none; }
+@media (prefers-reduced-motion: reduce) { .bz.v33 .v33-live { transition: none; } }

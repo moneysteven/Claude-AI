@@ -33,62 +33,17 @@ async function phone(browser: Browser, scheme: 'light' | 'dark') {
 
 for (const scheme of ['light', 'dark'] as const) {
   const mode = scheme === 'light' ? 'day' : 'night';
-  test(`ck4 shots › Live Map (${mode})`, async ({ browser }) => {
+  // Owner, 28 December 2026: "NO fake moving buses and NO fake bus routes for now". The Live Map bus
+  // pictures (selected bus, another bus, Notify me, bus left, zone slider, zone entered) were removed
+  // with the buses on the Map tab; the Map tab's own pictures are in e2e/map-real-shots.spec.ts. The
+  // Settings switch and Home pictures stay (those screens did not change).
+  test(`ck4 shots › Settings bus switch and Home (${mode})`, async ({ browser }) => {
     test.setTimeout(300_000);
     mkdirSync(dir, { recursive: true });
     reset(); placeBuses(0.15);
     const { ctx, page } = await phone(browser, scheme);
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
-    await page.goto('/bus');
-    await expect(page.getByTestId('lm-bus-sheet')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${dir}/app-map-selected-bus-${mode}.png` });
-    // Another bus selected (another family's route: no stops).
-    await page.waitForFunction(() => !!(window as unknown as { __shMap?: object }).__shMap);
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => { const m = (window as unknown as { __shMap: { jumpTo(o: object): void } }).__shMap; m.jumpTo({ zoom: 13, pitch: 0 }); });
-    await page.waitForTimeout(500);
-    // Bring the first unselected bus above the sheet (it may be under it).
-    const ob = (await page.locator('.sh-lm-bus:not([data-selected])').first().boundingBox())!;
-    await page.evaluate(([dx, dy]) => { const m = (window as unknown as { __shMap: { panBy(o: [number, number], a: object): void } }).__shMap; m.panBy([dx!, dy!], { duration: 0 }); }, [ob.x + ob.width / 2 - 195, ob.y + ob.height / 2 - 230]);
-    await page.waitForTimeout(500);
-    await page.locator('.sh-lm-bus:not([data-selected])').first().click();
-    await page.waitForTimeout(2200);
-    await page.screenshot({ path: `${dir}/app-map-another-bus-${mode}.png` });
-    // Back to the child's bus, then "Notify me".
-    placeBuses(0);
-    await page.reload();
-    await expect(page.getByTestId('lm-bus-sheet')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(2500);
-    await page.getByTestId('lm-notify').click();
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: `${dir}/app-notify-me-confirmation-${mode}.png` });
-    placeBuses(0.15);
-    await expect(page.getByTestId('lm-toast')).toBeVisible({ timeout: 25_000 });
-    await page.screenshot({ path: `${dir}/app-bus-left-alert-${mode}.png` });
-    // My Bus Zone with the slider, then the bus comes in.
-    await page.getByRole('button', { name: 'My Bus Zone' }).click();
-    await page.waitForTimeout(1500);
-    const save = page.getByRole('button', { name: 'Save my zone' });
-    const box = (await page.locator('[data-live-map] canvas').first().boundingBox())!;
-    for (let i = 0; i < 5 && (await save.isDisabled()); i++) { await page.mouse.click(box.x + box.width / 2, box.y + 230 + i * 20); await page.waitForTimeout(400); }
-    await page.getByLabel('Alert distance').fill('1');
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: `${dir}/app-zone-slider-${mode}.png` });
-    await save.click();
-    const busId = sql(`select b.id from public.buses b join public.schools s on s.id = b.school_id where s.is_demo and b.name = 'Bus 1'`);
-    placeBuses(0.75);
-    const ahead = sql(`select lat || ',' || lng from public.bus_positions where bus_id = '${busId}'`);
-    placeBuses(0.1);
-    sql(`update public.bus_zones set lat = ${ahead.split(',')[0]}, lng = ${ahead.split(',')[1]}, inside = false, bus_id = '${busId}' where user_id = '${parentId()}'`);
-    await page.reload();
-    await expect(page.getByTestId('lm-bus-sheet')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(1500);
-    placeBuses(0.75);
-    await expect(page.getByTestId('lm-toast')).toContainText('just entered your zone', { timeout: 25_000 });
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: `${dir}/app-zone-entered-alert-${mode}.png` });
     // Settings: the switch off; Home without the bus row; the Map without buses.
     await page.goto('/settings');
     const sw = page.getByTestId('bus-switch').getByRole('switch');

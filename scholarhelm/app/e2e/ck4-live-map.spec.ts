@@ -3,6 +3,14 @@
 // the Bus Driver role removed. Runs against the local Supabase with the demo
 // school loaded; the demo buses are put on their real route lines by the
 // demo-only feeder (scripts/demo-buses.mjs), as in a demo.
+//
+// Owner, 28 December 2026: "NO fake moving buses and NO fake bus routes for
+// now ... leave live bus markers hidden on the map until real hardware GPS
+// trackers are connected later." The Map tab now shows the real map with the
+// person's own school only (e2e/map-real.spec.ts). The tests below that
+// looked at bus markers, the bus sheet, "Notify me" and My Bus Zone on the
+// map were changed: the database side, which is kept, is still tested through
+// the same server calls the map made, and the map is checked to show no buses.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -40,7 +48,20 @@ async function asParent(page: Page) {
 async function openMap(page: Page) {
   await page.goto('/bus');
   await expect(page.locator('[data-live-map]')).toBeVisible();
-  await expect(page.getByTestId('lm-bus-sheet')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.sh-lm-school')).toHaveCount(1, { timeout: 15_000 });
+}
+
+/** Calls a database function as the signed-in person (the same call the bus map made). */
+async function rpc(page: Page, fn: string, args: Record<string, unknown>) {
+  const env = readFileSync(path.join(import.meta.dirname, '../.env.local'), 'utf8');
+  const api = /VITE_SUPABASE_URL=(\S+)/.exec(env)?.[1] ?? 'http://127.0.0.1:54321';
+  const key = /VITE_SUPABASE_PUBLISHABLE_KEY=(\S+)/.exec(env)?.[1] ?? '';
+  return page.evaluate(async ({ api, key, fn, args }) => {
+    const raw = localStorage.getItem('scholarhelm-auth') ?? sessionStorage.getItem('scholarhelm-auth') ?? '{}';
+    const token = (JSON.parse(raw) as { access_token?: string }).access_token;
+    const r = await fetch(`${api}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, apikey: key, 'content-type': 'application/json' }, body: JSON.stringify(args) });
+    return { status: r.status, body: await r.text() };
+  }, { api, key, fn, args });
 }
 
 test.describe('Checkpoint 4: the Live Map', () => {
@@ -50,113 +71,68 @@ test.describe('Checkpoint 4: the Live Map', () => {
     placeBuses(0.3);
   });
 
-  test('a parent sees their own school\'s buses, their child\'s bus selected, and no names', async ({ page }) => {
+  test('a parent sees the map with their own school and no buses, routes or names', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await signInWithEmail(page, PARENT);
     await getThrough(page);
     await openMap(page);
-    await expect(page.getByTestId('lm-pill')).toContainText(/Bus \d · Live/);
+    await expect(page.getByTestId('lm-pill')).toHaveText('Demo High School');
     await expect(page.getByTestId('lm-parish')).toHaveText('St Andrew');
-    const sheet = page.getByTestId('lm-bus-sheet');
-    await expect(sheet.locator('.sh-lm-hero')).toHaveText('3:15 PM');
-    await expect(sheet).toContainText('School dismissal ·');
-    await expect(sheet).toContainText(/min ride home/);
-    await expect(page.getByTestId('lm-notify')).toContainText(/Notify me when Bus \d leaves/);
-    // The map draws (WebGL), with the selected bus, the other buses as grey markers and the school pin.
+    // The map draws (WebGL) with the school pin, and no bus, route, stop or zone (owner, 28 December 2026).
     await expect(page.locator('.maplibregl-canvas')).toBeVisible();
-    await expect(page.locator('.sh-lm-bus')).toHaveCount(3);
-    await expect(page.locator('.sh-lm-bus[data-selected]')).toHaveCount(1);
-    await expect(page.locator('.sh-lm-school')).toHaveCount(1);
     await expect(page.locator('.sh-lm-school')).toContainText('Demo High School');
+    await expect(page.locator('.sh-lm-bus, .sh-lm-stop, .sh-lm-zonepin')).toHaveCount(0);
+    await expect(page.getByTestId('lm-bus-sheet')).toHaveCount(0);
+    await expect(page.getByTestId('lm-notify')).toHaveCount(0);
     // Privacy: no child's name anywhere on the map screen.
     const kids = sql(`select string_agg(first_name, '|') from public.students s join public.schools sc on sc.id = s.school_id where sc.is_demo`).split('|');
     const text = await page.locator('[data-live-map]').innerText();
     for (const k of kids) expect(text).not.toMatch(new RegExp(`\\b${k}\\b`));
     // Credits.
-    await expect(page.getByTestId('lm-credits')).toContainText('Roads © OpenStreetMap');
+    await expect(page.getByTestId('lm-credits')).toContainText('OpenStreetMap');
     await expect(page.getByTestId('lm-credits')).toContainText('Borders: geoBoundaries (CC BY 4.0)');
     await expect(page.getByTestId('lm-credits')).toContainText('Ministry of Education school list');
     expect(errors).toEqual([]);
-    await page.screenshot({ path: '/tmp/claude-0/s/563647900979/scratchpad/ck4/app-map.png' });
   });
 
-  test('tapping another bus selects it: emerald, ripple, its route and its own sheet', async ({ page }) => {
-    await asParent(page);
-    await openMap(page);
-    const first = await page.getByTestId('lm-bus-sheet').getAttribute('data-bus');
-    // Zoom out so every bus of the school is on screen, then tap one that is not selected.
-    await page.waitForFunction(() => !!(window as unknown as { __shMap?: object }).__shMap);
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => { const m = (window as unknown as { __shMap: { jumpTo(o: object): void } }).__shMap; m.jumpTo({ zoom: 13, pitch: 0 }); });
-    await page.waitForTimeout(500);
-    // Bring the first unselected bus above the sheet (it may be under it).
-    const ob = (await page.locator('.sh-lm-bus:not([data-selected])').first().boundingBox())!;
-    await page.evaluate(([dx, dy]) => { const m = (window as unknown as { __shMap: { panBy(o: [number, number], a: object): void } }).__shMap; m.panBy([dx!, dy!], { duration: 0 }); }, [ob.x + ob.width / 2 - 195, ob.y + ob.height / 2 - 230]);
-    await page.waitForTimeout(500);
-    const other = page.locator('.sh-lm-bus:not([data-selected])').first();
-    const label = (await other.locator('.sh-lm-label').innerText()).trim();
-    await other.click();
-    await expect(page.getByTestId('lm-bus-sheet')).toHaveAttribute('data-bus', label);
-    expect(label).not.toBe(first);
-    await expect(page.locator('.sh-lm-bus[data-selected] .sh-lm-label')).toHaveText(label);
-    await expect(page.locator('.sh-lm-bus[data-selected] .sh-lm-ripple')).toHaveCount(2);
-    await expect(page.getByTestId('lm-pill')).toContainText(label);
-    // Another family's route: its stops stay private.
-    await expect(page.getByTestId('lm-bus-sheet')).toContainText('Stops are shown only to the families on this route.');
-    await expect(page.getByTestId('lm-notify')).toContainText(`Notify me when ${label} leaves`);
-  });
-
-  test('Notify me: stored for this family, then an alert when the bus drives away from school', async ({ page, context }) => {
-    await context.grantPermissions(['notifications']);
+  // "Tapping another bus selects it" was removed: the owner took the buses off the Map tab (28 December 2026).
+  test('Notify me (kept for later): stored for this family, then an alert when the bus drives away from school', async ({ page }) => {
+    // The Map tab no longer has the button (no buses on the map until real trackers); the database
+    // side is kept and checked through the same server call the button made.
     placeBuses(0);
     await asParent(page);
-    await openMap(page);
-    const bus = (await page.getByTestId('lm-bus-sheet').getAttribute('data-bus'))!;
-    await page.getByTestId('lm-notify').click();
-    await expect(page.getByTestId('lm-notify')).toHaveText(`We will tell you when ${bus} leaves`);
+    const busId = sql(`select b.id from public.buses b join public.schools s on s.id = b.school_id where s.is_demo and b.name = 'Bus 1'`);
+    const res = await rpc(page, 'request_bus_leave_alert', { p_bus_id: busId });
+    expect(res.status).toBeLessThan(300);
     expect(sql(`select count(*) from public.bus_leave_alerts where user_id = '${parentId()}' and fired_at is null`)).toBe('1');
     placeBuses(0.15);
-    await expect(page.getByTestId('lm-toast')).toContainText(`${bus} has left Demo High School`, { timeout: 25_000 });
-    expect(sql(`select count(*) from public.notifications where user_id = '${parentId()}' and kind = 'bus_left' and created_at > now() - interval '2 minutes'`)).not.toBe('0');
+    await expect.poll(() => sql(`select count(*) from public.notifications where user_id = '${parentId()}' and kind = 'bus_left' and created_at > now() - interval '2 minutes'`), { timeout: 25_000 }).not.toBe('0');
   });
 
-  test('My Bus Zone: drop a pin, pick 1 km on the slider, then an alert when the bus comes in', async ({ page }) => {
+  test('My Bus Zone (kept for later): a saved zone gets an alert when the bus comes in', async ({ page }) => {
+    // The Map tab no longer has the zone panel (no buses on the map until real trackers); the
+    // database side is kept and checked through the same server call the panel made.
     placeBuses(0.75);
     const busId = sql(`select b.id from public.buses b join public.schools s on s.id = b.school_id where s.is_demo and b.name = 'Bus 1'`);
     const ahead = sql(`select lat || ',' || lng from public.bus_positions where bus_id = '${busId}'`).split(',').map(Number);
     placeBuses(0.1);
     await asParent(page);
-    await openMap(page);
-    await page.getByRole('button', { name: 'My Bus Zone' }).click();
-    await expect(page.getByTestId('lm-zone')).toContainText('Only you can see this pin.');
-    // Tap the map (above the sheet) to drop the pin; the camera may still be gliding, so tap until it lands.
-    const save = page.getByRole('button', { name: 'Save my zone' });
-    const box = (await page.locator('[data-live-map] canvas').first().boundingBox())!;
-    for (let i = 0; i < 5 && (await save.isDisabled()); i++) {
-      await page.mouse.click(box.x + box.width / 2, box.y + 230 + i * 20);
-      await page.waitForTimeout(400);
-    }
-    const slider = page.getByLabel('Alert distance');
-    await slider.fill('1');
-    await expect(page.getByTestId('lm-zone')).toContainText('Alert me when the bus is within 1 km');
-    await page.getByRole('button', { name: 'Save my zone' }).click();
-    await expect(page.getByTestId('lm-toast')).toContainText('Zone saved');
+    const res = await rpc(page, 'set_my_bus_zone', { p_lat: ahead[0], p_lng: ahead[1], p_radius_m: 1000, p_bus_id: busId });
+    expect(res.status).toBeLessThan(300);
     expect(sql(`select radius_m from public.bus_zones where user_id = '${parentId()}'`)).toBe('1000');
-    // Put the saved pin where Bus 1 will be, then move Bus 1 there.
-    sql(`update public.bus_zones set lat = ${ahead[0]}, lng = ${ahead[1]}, inside = false, bus_id = '${busId}' where user_id = '${parentId()}'`);
-    await page.reload();
-    await expect(page.getByTestId('lm-bus-sheet')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(1500);
+    // A new zone starts as "not known yet"; one report with the bus outside it, then it drives in.
+    placeBuses(0.1);
+    expect(sql(`select inside from public.bus_zones where user_id = '${parentId()}'`)).toBe('f');
     placeBuses(0.75);
-    await expect(page.getByTestId('lm-toast')).toHaveText(/Bus 1 just entered your zone\. Time to head out\./, { timeout: 25_000 });
-    expect(sql(`select count(*) from public.notifications where user_id = '${parentId()}' and kind = 'bus_zone' and created_at > now() - interval '2 minutes'`)).not.toBe('0');
+    await expect.poll(() => sql(`select count(*) from public.notifications where user_id = '${parentId()}' and kind = 'bus_zone' and created_at > now() - interval '2 minutes'`), { timeout: 25_000 }).not.toBe('0');
     // Only this account can read the zone.
     const others = sql(`select count(*) from public.bus_zones where user_id <> '${parentId()}'`);
     expect(others).toBe('0');
   });
 
-  test('Settings switch off: no bus row on Home, no buses on the Map; on again restores them', async ({ page }) => {
+  test('Settings switch off: no bus row on Home, and Bus tracking on the Map says it is off', async ({ page }) => {
     await asParent(page);
     await page.goto('/settings');
     const sw = page.getByTestId('bus-switch').getByRole('switch', { name: 'School Bus Tracking & Zone Alerts' });
@@ -167,8 +143,9 @@ test.describe('Checkpoint 4: the Live Map', () => {
     await page.goto('/today');
     await expect(page.locator('[data-shell] #page-title')).toBeAttached();
     await expect(page.locator('[data-bus-strip]')).toHaveCount(0);
-    await page.goto('/bus');
-    await expect(page.locator('[data-live-map]')).toContainText('School Bus Tracking is off');
+    await openMap(page);
+    await page.getByRole('button', { name: 'Bus tracking' }).click();
+    await expect(page.getByTestId('lm-bus-empty')).toContainText('School Bus Tracking is off');
     await expect(page.locator('.sh-lm-bus')).toHaveCount(0);
     await page.goto('/settings');
     await page.getByTestId('bus-switch').getByRole('switch').click();
@@ -205,31 +182,36 @@ test.describe('Checkpoint 4: the Live Map', () => {
     }
   });
 
-  test('Reduce Motion: no ripples or breathing, the bus still shows where it is', async ({ page }) => {
+  test('Reduce Motion: Recentre jumps straight back to the school (no glide)', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('scholarhelm-display', JSON.stringify({ reduceMotion: true })));
     await asParent(page);
     await openMap(page);
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
-    await expect(page.locator('.sh-lm-bus[data-selected] .sh-lm-ripple').first()).toBeHidden();
-    const anim = await page.locator('.sh-lm-sheet').evaluate((e) => getComputedStyle(e).transitionDuration);
-    expect(anim).toMatch(/^0s/);
-    await expect(page.locator('.sh-lm-bus[data-selected]')).toBeVisible();
+    await page.waitForFunction(() => !!(window as unknown as { __shMap?: object }).__shMap);
+    await page.evaluate(() => (window as unknown as { __shMap: { jumpTo(o: object): void } }).__shMap.jumpTo({ center: [-77.9, 18.4], zoom: 10, bearing: 30 }));
+    await page.getByRole('button', { name: 'Recentre on my school' }).click();
+    const cam = await page.evaluate(() => { const m = (window as unknown as { __shMap: { isMoving(): boolean; getZoom(): number; getBearing(): number } }).__shMap; return { moving: m.isMoving(), zoom: m.getZoom(), bearing: m.getBearing() }; });
+    expect(cam.moving).toBe(false);
+    expect(cam.zoom).toBeCloseTo(15.5, 1);
+    expect(cam.bearing).toBe(0);
   });
 
-  test('staff see their own school\'s buses, without family alerts', async ({ page }) => {
+  test('staff see their own school on the map, no buses and no family alerts', async ({ page }) => {
     await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await openMap(page);
-    await expect(page.locator('.sh-lm-bus')).toHaveCount(3);
+    await expect(page.locator('.sh-lm-school .sh-lm-label')).toHaveText('Demo High School');
+    await expect(page.locator('.sh-lm-bus')).toHaveCount(0);
     await expect(page.getByTestId('lm-notify')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'My Bus Zone' })).toHaveCount(0);
   });
 
-  test('a student with a bus sees the map', async ({ page }) => {
+  test('a student with a bus sees the map with their own school, no buses', async ({ page }) => {
     await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await openMap(page);
-    await expect(page.locator('.sh-lm-bus')).toHaveCount(3);
+    await expect(page.locator('.sh-lm-school .sh-lm-label')).toHaveText('Demo High School');
+    await expect(page.locator('.sh-lm-bus')).toHaveCount(0);
   });
 
   test('the Bus Driver role is gone from "Who are you?"', async ({ page }) => {

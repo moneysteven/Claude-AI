@@ -381,6 +381,23 @@ The owner said "start", then sent the four reference images with "Go ahead with 
 | 238 | Bus settings and the tracker screen | The "Bus settings" page (so nothing points to a missing screen) and a clean admin screen to add and remove bus trackers and manage routes are to be built before Checkpoint 8. **Not built yet** (this task was the QR linking) | Owner's answer 4, 28 Dec 2026 | Owner |
 | 239 | Cut-offs approved | Good from 75%, Watch from 55%, Support under 55%, for marks and attendance (decision 158) are approved; school admins can change them in School settings | Owner's answer 5, 28 Dec 2026 | School admin |
 | 240 | Owner's own steps | The owner tests the live Map on an iPhone next, gives the Cloudflare Turnstile key at Checkpoint 7 (open question 35), and handles Xcode on their Mac at Checkpoint 8 | Owner's answer 6, 28 Dec 2026 | Owner |
+
+## Map tab, 28 December 2026
+
+Numbers to be added when this is merged. Details in `CHANGES-2026-12-28-map-real.md`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| | A real map, free | The Map tab uses OpenStreetMap data from OpenFreeMap (tiles.openfreemap.org), drawn by MapLibre GL JS 6.23.1. No key, no account, no bill. If the tiles can't be reached, the map built into the app is shown; on a phone with no WebGL, a plain map | Owner's request, 28 Dec 2026 | Owner (decision on a paid map provider stays open question 19) |
+| | No buses on the Map tab | No bus markers, moving buses, routes, stops, zones or "Notify me" on the map until real GPS trackers are connected. The bus map is kept, switched off with one setting (`LIVE_BUS_MARKERS = false` in `LiveMap.tsx`); `bus_positions`, the tracker web address, bus alerts and My Bus Zone are kept and still tested. The Map tab asks the server for no bus data while this is off | Owner's request, 28 Dec 2026 | Owner (one setting) |
+| | Bus tracking note | A Bus tracking button on the map opens one note: "Live school bus tracking will appear here once your school connects GPS trackers." Families who turned School Bus Tracking off also see that, with a button to Settings | Owner's request, 28 Dec 2026; the Settings line Claude | Owner |
+| | Own school only | The map shows only the person's own school pin (child's school for families, own school for staff), and leaves every other school, shop and point of interest out of the map style, as before | Owner's request and the map privacy rule, 28 Dec 2026 | Owner |
+| | Where the map opens and how far it goes | Opens on the school at street level (zoom 15.5). The middle of the view can't leave a box around Jamaica (longitude 78.75 to 75.85 west, latitude 17.4 to 18.85 north); zoom from 7 (whole island) to 19 | Claude, 28 Dec 2026 | Owner |
+| | Map names | Place and road names use the local OpenStreetMap name first (the English-name tag in Jamaica has a few wrong entries, for example "Spanish Town 11."). Parish names come from the app's own parish outlines | Claude, 28 Dec 2026 | Owner |
+| | Map on a computer | On a computer the map fills the space beside the side menu instead of covering it | Claude, 28 Dec 2026 | Owner |
+| | Preview map | The preview tries the live tiles once and fades the real map in over its built-in map; if they can't be reached (as in a viewer that blocks outside connections), the built-in map stays. MapLibre is bundled in the preview file (BSD licence, checked in `SHA256SUMS`), about 1.6 MB | Claude, 28 Dec 2026 | Owner |
+| | Home bus line | Home's bus line was outside this task and is unchanged. **To ask the owner:** hide it too until trackers are connected? | Claude, 28 Dec 2026 | Owner |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.
