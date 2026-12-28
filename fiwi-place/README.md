@@ -42,7 +42,8 @@ The browser-tab icon is the flame from the same artwork.
 - `js/snow.js` draws soft snowflakes drifting down over the whole page (a
   fixed `canvas.snow` layer, `.snow` in `css/style.css`). It ignores taps and
   clicks, sits under the header, phone menu, booking forms and pop-ups,
-  rests while the opening video or a booking, quote or review page is open,
+  rests while the opening video or a booking, quote, review or viewing page
+  is open,
   and is skipped for visitors whose device is set to reduce motion.
 - Seasonal: to take it down, delete the `<script src="js/snow.js">` line at
   the bottom of `index.html`.
@@ -132,8 +133,24 @@ The browser-tab icon is the flame from the same artwork.
     allergies, and the Premium Enhancements (photography, drink pairings, celebration decor, florals). Dishes live in
     the `.pd-fieldset` block of `index.html`.
 - Both forms email the request to fiwiplacejaofficial@gmail.com through
-  FormSubmit (`FORM_ENDPOINT` in `js/main.js`); if sending fails the visitor
+  FormSubmit (`FORM_ENDPOINT` in `js/main.js`), with a copy to
+  roanthephotographer@gmail.com (`FORM_CC`, used by every form); if sending fails the visitor
   sees their request as copyable text with the phone number.
+
+## Book a Viewing
+
+- The **Book a Viewing** section (`#viewing`, between Rates & Availability and
+  the reviews; also in the top menu and the footer) invites visitors to make
+  an appointment to see the property, with a **WhatsApp Us** link as well.
+- **Book a Viewing** opens the viewing form (`#viewingPage`): preferred date
+  and time (not already past in Jamaica), another day or time, how many are
+  coming (1-20), the
+  event they are planning (optional), name, phone/WhatsApp, optional email
+  (needed if they ask to be confirmed by email), how to confirm, and notes.
+  It emails fiwiplacejaofficial@gmail.com (copy to `FORM_CC`) through
+  the same `FORM_ENDPOINT`, with a subject like "Viewing appointment request:
+  Thu 7 Jan 2027 at 2:30 pm (Name) - Wedding".
+- Buttons with `data-viewing` open it (`data-viewing="Wedding"` picks the event).
 
 ## FiWi Experience / Testimonial
 
@@ -194,7 +211,8 @@ Or run it the way Hostinger does: `npm install` then `npm start` in
   opening the Google Maps link.
 - Contact: office (calls) +1 (876) 993-1818 in the footer, merch modal, form
   "call us" messages and the Yard View video's closing card; WhatsApp
-  +1 (876) 858-5172 (footer WhatsApp line). Address: Old Hope, Little
+  +1 (876) 858-5172 (footer WhatsApp line, the Book a Viewing "WhatsApp Us"
+  link and the viewing form's could-not-send message). Address: Old Hope, Little
   London, Westmoreland, Jamaica.
 - [ ] Upcoming Events: Kidz Fest (April 2027, "Next Up").
 - [ ] Review nav links, section copy, and event list for accuracy.

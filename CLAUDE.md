@@ -7,6 +7,10 @@
   `FORM_ENDPOINT` in `fiwi-place/js/main.js`
   (`https://formsubmit.co/ajax/fiwiplacejaofficial@gmail.com`) and the
   `.form-page` setup there, rather than adding a new email service.
+- The owner asked (December 2026) for a copy of every form submission to go to
+  **roanthephotographer@gmail.com** as well: `FORM_CC` in `fiwi-place/js/main.js`,
+  sent as FormSubmit's `_cc` field by the shared send code. New forms get it
+  automatically through `.form-page`.
 - The site is live at https://fiwiplacejamaica.com. Hostinger deploys branch
   `claude/pensive-clarke-yb1106` (root `./fiwi-place`, Express preset, entry
   file `fiwi-place/server.js`), so every push to that branch goes live.

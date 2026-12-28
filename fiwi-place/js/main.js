@@ -126,10 +126,39 @@
   document.getElementById('bookModalClose').addEventListener('click', closeModal);
   overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
 
-  // ---- Booking and quote pages (full-screen forms emailed to FiWi Place) ----
+  // ---- Booking, quote, review and viewing pages (full-screen forms emailed to FiWi Place) ----
   var FORM_ENDPOINT = 'https://formsubmit.co/ajax/fiwiplacejaofficial@gmail.com';
+  var FORM_CC = 'roanthephotographer@gmail.com'; // a copy of every form goes here too (comma-separate to add more)
   var pages = {};
   var openPage = null;
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function pad2(n) { return ('0' + n).slice(-2); }
+  // the venue's own date and time (Jamaica), so a visitor abroad can't pick a day or hour already past there
+  function venueNow() {
+    var d = new Date();
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Jamaica', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+      if (p.year && p.hour) return { date: p.year + '-' + p.month + '-' + p.day, time: pad2(+p.hour % 24) + ':' + p.minute };
+    } catch (e) {}
+    return { date: d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()), time: pad2(d.getHours()) + ':' + pad2(d.getMinutes()) };
+  }
+  function todayISO() { return venueNow().date; }
+  // "2027-01-09" -> "Sat 9 Jan 2027", "16:00" -> "4:00 pm", for easy-to-read emails
+  function niceDate(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+    if (!m) return v || '';
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function niceTime(v) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(v || '');
+    if (!m) return v || '';
+    var h = +m[1];
+    return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' am' : ' pm');
+  }
 
   function setupPage(page) {
     var kind = page.getAttribute('data-kind');
@@ -270,8 +299,12 @@
         form.querySelectorAll('input[name="Catering location"]').forEach(function (r) { r.checked = want.test(r.value); });
       }
     }
+    function setDateLimits() {
+      form.querySelectorAll('input.fp-from-today').forEach(function (d) { d.min = todayISO(); });
+    }
     function open(ev, notes) {
       returnFocus = document.activeElement;
+      setDateLimits();
       if (openPage && openPage !== api) openPage.close(true);
       closeModal();
       setMenu(false);
@@ -300,19 +333,55 @@
 
     function validate() {
       var missing = [];
+      setDateLimits(); // the page may have stayed open past midnight
       form.querySelectorAll('[data-req]').forEach(function (wrap) {
         if (wrap.closest('[hidden]')) return;
         var radios = wrap.querySelectorAll('input[type="radio"]');
         var bad;
+        var label = wrap.getAttribute('data-req');
         if (radios.length) {
           bad = !Array.prototype.some.call(radios, function (r) { return r.checked; });
         } else {
           var c = wrap.querySelector('input, select, textarea');
           bad = !c || !c.value.trim() || (c.type === 'email' && !c.checkValidity());
+          if (!bad && c.type === 'date' && c.min && c.value < c.min) { bad = true; label += ' (today or later)'; }
           if (c) c.classList.toggle('is-invalid', bad);
         }
         wrap.classList.toggle('has-error', bad);
-        if (bad) missing.push(wrap.getAttribute('data-req'));
+        if (bad) missing.push(label);
+      });
+      // optional email boxes: blank is fine, but a mistyped address would bounce our reply
+      form.querySelectorAll('input[type="email"]').forEach(function (c) {
+        if (c.disabled || c.closest('[data-req]') || c.closest('[hidden]') || !c.value.trim()) return;
+        var bad = !c.checkValidity();
+        c.classList.toggle('is-invalid', bad);
+        if (bad) missing.push('a valid email (or leave it blank)');
+      });
+      // number boxes: keep within their min/max (e.g. 1-20 people for a viewing)
+      form.querySelectorAll('input[type="number"]').forEach(function (c) {
+        if (c.disabled || c.readOnly || c.closest('[hidden]') || (!c.value && !c.validity.badInput) || c.checkValidity()) return;
+        var wrap = c.closest('[data-req]');
+        c.classList.add('is-invalid');
+        if (wrap) wrap.classList.add('has-error');
+        var range = c.min && c.max ? ' (' + c.min + '-' + c.max + ')' : c.min ? ' (' + c.min + ' or more)' : '';
+        missing.push((wrap ? wrap.getAttribute('data-req') : c.name.toLowerCase()) + range);
+      });
+      // a time on today's date must still be ahead (Jamaica time)
+      var now = venueNow();
+      var timeBox = form.querySelector('input.fp-after-now');
+      form.querySelectorAll('input.fp-from-today').forEach(function (d) {
+        if (!timeBox || timeBox.disabled || d.value !== now.date || !timeBox.value || timeBox.value > now.time) return;
+        timeBox.classList.add('is-invalid');
+        var wrap = timeBox.closest('[data-req]');
+        if (wrap) wrap.classList.add('has-error');
+        missing.push('a time later than now (it is ' + niceTime(now.time) + ' in Jamaica)');
+      });
+      // a choice that needs another answer, e.g. "confirm by Email" needs the email box
+      form.querySelectorAll('input[data-needs]:checked').forEach(function (r) {
+        var box = form.querySelector('[name="' + r.getAttribute('data-needs') + '"]');
+        if (!box || box.disabled || box.value.trim()) return;
+        box.classList.add('is-invalid');
+        missing.push('your ' + r.getAttribute('data-needs') + ' (to confirm by ' + r.value.toLowerCase() + ')');
       });
       return missing;
     }
@@ -338,11 +407,19 @@
         return;
       }
       var data = collect();
-      data._subject = kind === 'Review'
-        ? 'New FiWi Experience review: ' + data['Rating'] + ' from ' + data['Name'] + ' (' + data['Event type'] + ')' +
-          (data['OK to post'] ? ' - OK to post' : ' - private, do not post')
-        : kind + ' request: ' + data['Event type'] + ' (' + data['Name'] + ')';
+      if (kind === 'Review') {
+        data._subject = 'New FiWi Experience review: ' + data['Rating'] + ' from ' + data['Name'] + ' (' + data['Event type'] + ')' +
+          (data['OK to post'] ? ' - OK to post' : ' - private, do not post');
+      } else if (kind === 'Viewing') {
+        ['Preferred date', 'Event date'].forEach(function (k) { if (data[k]) data[k] = niceDate(data[k]); });
+        if (data['Preferred time']) data['Preferred time'] = niceTime(data['Preferred time']);
+        data._subject = 'Viewing appointment request: ' + data['Preferred date'] + ' at ' + data['Preferred time'] +
+          ' (' + data['Name'] + ')' + (data['Event type'] ? ' - ' + data['Event type'] : '');
+      } else {
+        data._subject = kind + ' request: ' + data['Event type'] + ' (' + data['Name'] + ')';
+      }
       data._template = 'table';
+      data._cc = FORM_CC;
       data._replyto = data.email;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Sending...';
@@ -429,6 +506,7 @@
   pages.booking = setupPage(document.getElementById('bookingPage'));
   pages.quote = setupPage(document.getElementById('quotePage'));
   pages.review = setupPage(document.getElementById('reviewPage'));
+  pages.viewing = setupPage(document.getElementById('viewingPage'));
 
   document.querySelectorAll('[data-book]').forEach(function (btn) {
     btn.addEventListener('click', function (e) {
@@ -442,6 +520,9 @@
   });
   document.querySelectorAll('[data-quote]').forEach(function (btn) {
     btn.addEventListener('click', function (e) { e.preventDefault(); pages.quote.open(btn.getAttribute('data-quote')); });
+  });
+  document.querySelectorAll('[data-viewing]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) { e.preventDefault(); pages.viewing.open(btn.getAttribute('data-viewing')); });
   });
   document.querySelector('#bookingPage .fp-to-quote').addEventListener('click', function () {
     pages.quote.open(pages.booking.currentEvent());
