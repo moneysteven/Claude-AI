@@ -204,6 +204,8 @@ test('Bus settings: the admin changes Live minutes and the school switch; famili
   await page.locator('[data-save-bus-settings]').click();
   await expect(page.getByText('Bus settings saved.')).toBeVisible();
   await page.goto('/bus');
+  // Map tab, 28 December 2026: the map shows no buses; the school's switch is shown in the Bus tracking note.
+  await page.locator('[data-testid="map-bus"]').click();
   await expect(page.locator('[data-testid="lm-school-off"]')).toBeVisible({ timeout: 20_000 });
   cleanUp();
 

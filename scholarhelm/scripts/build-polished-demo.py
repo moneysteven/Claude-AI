@@ -888,6 +888,11 @@ exec(open(os.path.join(HERE, "demo-v31-patches.py"), encoding="utf-8").read())
 # (secret shown once) and routes with stops on the map. v32.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v32-patches.py"), encoding="utf-8").read())
 
+# ---- V33 (owner, 28 December 2026): the Map tab only. The real map of Jamaica with the person's own
+# school, no buses or routes until real GPS trackers; MapLibre with the free OpenFreeMap tiles when
+# they can be reached, the bundled map otherwise (own file). v33.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v33-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

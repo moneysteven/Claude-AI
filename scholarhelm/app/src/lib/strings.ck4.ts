@@ -63,6 +63,17 @@ export const CK4_EN = {
   'lm.mapUnavailableBody': 'The bus details below still update.',
   'lm.allBuses': 'Buses at {school}',
 
+  // The Map tab, 28 December 2026 (owner: a real map of Jamaica with the
+  // person's own school only; no buses until real GPS trackers are connected).
+  'map.title': 'Map',
+  'map.region': 'Map of {school} in Jamaica. Drag to move, pinch to zoom, turn with two fingers.',
+  'map.recentre': 'Recentre on my school',
+  'map.busButton': 'Bus tracking',
+  'map.busTitle': 'Bus tracking',
+  'map.busEmpty': 'Live school bus tracking will appear here once your school connects GPS trackers.',
+  'map.info': 'About this map',
+  'map.flat': 'Simple map: this phone cannot draw the full map, so a plain one is shown.',
+
   // Settings switch
   'settings.busTitle': 'School Bus Tracking & Zone Alerts',
   'settings.busHelp': 'Off: no bus or zone alerts, no bus row on Home and no buses on the Map.',
