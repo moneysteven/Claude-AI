@@ -3,6 +3,7 @@
 // (comments on released marks and primary progress report notes, newest
 // first), then Messages, Notices and the school's alerts, which used to be
 // a tab and a row on Home.
+import { useEffect, useState } from 'react';
 import { Bell, Megaphone, MessageSquare } from 'lucide-react';
 import { Card, EmptyState, ListRow, Loadable, PageHeader } from '../../design';
 import { ChildSwitcher } from '../../design/bold';
@@ -12,13 +13,35 @@ import { t } from '../../lib/i18n';
 import { useRpc } from '../../lib/useRpc';
 import { clockAt, type DayNote } from '../../lib/schoolDay';
 import type { FamilyToday } from '../home/FamilyHome';
+import { useAuth } from '../../auth/AuthProvider';
+
+// The child whose notes start loading before the list of children arrives (as Progress does):
+// the one chosen last time, else the first child this parent had last time (only an id, kept on
+// this phone). Without it the notes waited for the list, a second trip on a slow signal.
+const hintKey = (user: string) => `sh.notes.child.${user}`;
+function firstGuess(user: string | undefined): string | null {
+  try {
+    return localStorage.getItem('sh.child') ?? (user ? localStorage.getItem(hintKey(user)) : null);
+  } catch {
+    return null;
+  }
+}
 
 export default function Notes() {
   const family = useRpc<FamilyToday>('home_family');
   const kids = family.data?.children ?? [];
   const selected = useSelectedChild(kids.map((k) => k.id));
   const kid = kids.find((k) => k.id === selected);
-  const notes = useRpc<DayNote[]>(kid ? 'family_notes' : null, { p_student: kid?.id });
+  const { session } = useAuth();
+  const [guess] = useState(() => firstGuess(session?.user.id));
+  // Once the list is here it decides; until then, the remembered child.
+  const target = family.data ? kid?.id : guess ?? undefined;
+  const notes = useRpc<DayNote[]>(target ? 'family_notes' : null, { p_student: target });
+  const first = kids[0]?.id;
+  useEffect(() => {
+    if (!session || !first) return;
+    try { localStorage.setItem(hintKey(session.user.id), first); } catch { /* private mode */ }
+  }, [session, first]);
   return (
     <>
       <PageHeader title={t('notes.title')} subtitle={kid ? `${kid.first_name} ${kid.last_name}` : undefined} />

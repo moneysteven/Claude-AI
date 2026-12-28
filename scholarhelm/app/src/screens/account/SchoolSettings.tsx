@@ -11,7 +11,8 @@ import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useSchoolKind } from '../../lib/schoolKind';
 import { cutoffError, cutoffsFromRow, DEFAULT_CUTOFFS, legend, type SchoolCutoffs } from '../../lib/gradeColour';
-import { rememberCutoffs } from '../../lib/cutoffs';
+import { fetchCutoffsRow, rememberCutoffs } from '../../lib/cutoffs';
+import { whenScreenReady } from '../../lib/ready';
 
 interface BandDraft { min_percent: string; letter: string; label: string }
 type Result = { tone: 'success' | 'error'; text: string } | null;
@@ -98,8 +99,7 @@ function ColourCutoffs({ school }: { school: string }) {
   const [result, setResult] = useState<Result>(null);
   const load = useCallback(async () => {
     setError(null);
-    const { data, error: e } = await supabase.from('grade_colour_cutoffs')
-      .select('grade_good_from, grade_watch_from, attendance_good_from, attendance_watch_from').eq('school_id', school).maybeSingle();
+    const { data, error: e } = await fetchCutoffsRow(school);
     if (e) return setError(friendlyError(e));
     setDraft(draftOf(cutoffsFromRow(data as Parameters<typeof cutoffsFromRow>[0])));
   }, [school]);
@@ -383,8 +383,13 @@ function SchoolCrest({ school }: { school: string }) {
     }
   }, []);
   useEffect(() => {
-    void supabase.from('schools').select('crest_path').eq('id', school).maybeSingle()
-      .then(({ data }) => show((data as { crest_path: string | null } | null)?.crest_path ?? null));
+    // The crest waits until the rest of the page is on screen: a browser opens only six
+    // connections to one server at a time, and this request made the page's own data wait
+    // for a second trip on a slow signal (open time, CI 28 December 2026).
+    let live = true;
+    void whenScreenReady().then(() => live ? supabase.from('schools').select('crest_path').eq('id', school).maybeSingle() : null)
+      .then((r) => { if (live && r) void show((r.data as { crest_path: string | null } | null)?.crest_path ?? null); });
+    return () => { live = false; };
   }, [school, show]);
   async function pick(file: File | undefined) {
     if (!file) return;

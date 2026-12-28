@@ -74,6 +74,14 @@ For young pupils with no login, so their parents can still scan and link at once
 - **Limit:** 60 slips an hour for each admin, so nobody can print a whole school by looping.
 - It works for students with no email or login.
 
+## 6. Two pages opened just over the 1.5 second limit
+
+The six-sizes check (every screen on a slow phone signal) found School settings (admin) and Notes (parent) opening in 1.51 to 1.53 seconds, against the 1.5 second limit, before this checkpoint and again on its first run. The limit was not raised; the pages were made faster.
+
+- **School settings** asked the server for the colour cut-offs twice at the same moment, and for the crest too. A browser opens only six connections to one server, so one of the page's own requests waited for a second trip. The two cut-off asks now share one request, and the crest loads once the rest of the page is on screen. Locally, on the same slow signal: 1.51 s before, about 1.05 s now.
+- **Notes** waited for the list of children before asking for the selected child's notes. It now starts loading the child chosen last time (or the first child this parent had last time, only an id kept on the phone, as Progress already does) at the same time, and asks again only if the list says otherwise. Locally: 1.50 s before, about 0.9 s now.
+- A unit test checks that two asks for the cut-offs at the same moment make one request, and that a later ask goes to the server again.
+
 ## Tests
 
 - **Preview** (`e2e/ck6-preview.spec.ts`). Each failed on the old build and passes now:

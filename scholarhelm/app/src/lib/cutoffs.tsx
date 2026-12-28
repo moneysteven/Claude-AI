@@ -13,9 +13,28 @@ const listeners = new Set<() => void>();
 
 let active: string | null = null;
 
+type CutoffsRow = { data: unknown; error: { message: string } | null };
+const inflight = new Map<string, Promise<CutoffsRow>>();
+
+/**
+ * The school's cut-offs row. Two asks at the same moment (the shell's store and the School
+ * settings card) share one request, so the page's other data does not wait for a free
+ * connection on a slow signal. A later ask always goes to the server again.
+ */
+export function fetchCutoffsRow(school: string): Promise<CutoffsRow> {
+  let p = inflight.get(school);
+  if (!p) {
+    p = Promise.resolve(supabase.from('grade_colour_cutoffs')
+      .select('grade_good_from, grade_watch_from, attendance_good_from, attendance_watch_from').eq('school_id', school).maybeSingle())
+      .then((r) => ({ data: r.data as unknown, error: r.error }), (e: unknown) => ({ data: null, error: { message: String((e as Error)?.message ?? e) } }))
+      .finally(() => inflight.delete(school));
+    inflight.set(school, p);
+  }
+  return p;
+}
+
 async function load(school: string): Promise<SchoolCutoffs> {
-  const { data, error } = await supabase.from('grade_colour_cutoffs')
-    .select('grade_good_from, grade_watch_from, attendance_good_from, attendance_watch_from').eq('school_id', school).maybeSingle();
+  const { data, error } = await fetchCutoffsRow(school);
   // An error (offline, or the school cannot be read) keeps the defaults: colour never blocks a screen.
   return error ? DEFAULT_CUTOFFS : cutoffsFromRow(data as Parameters<typeof cutoffsFromRow>[0]);
 }
