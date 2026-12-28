@@ -1,11 +1,14 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
 import { Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
-import { Button, Card, ListRow, PageHeader } from '../../design';
+import { lazy, Suspense } from 'react';
+import { Button, Card, ListRow, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { ROLE_LABEL, type Role } from '../../lib/types';
 import { ACADEMICS, SCHOOL_LIFE } from '../../lib/nav';
 import { useSchoolKind } from '../../lib/schoolKind';
 import { t } from '../../lib/i18n';
+// 28 December 2026: the student's My Parent Code (QR, no camera), loaded only on a student's Me.
+const ParentCodeCard = lazy(() => import('../children/ParentCodeCard').then((m) => ({ default: m.ParentCodeCard })));
 
 /** The Academics rows a role can use, in order. */
 export function academicRows(role: Role | undefined, primary = false): { to: string; title: string; detail: string }[] {
@@ -50,6 +53,7 @@ export function More() {
     <>
       <PageHeader title={active?.role === 'student' ? 'Me' : 'More'} />
       <div className="space-y-4">
+        {active?.role === 'student' && <Suspense fallback={<Skeleton lines={5} />}><ParentCodeCard /></Suspense>}
         {academics.length > 0 && (
           <Card title={t('sMore.academics')}>
             <div className="divide-y divide-line">

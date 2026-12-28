@@ -12,8 +12,8 @@
 // "Things to do" (consent, homework, SBA stages) is one quiet row that opens a sheet.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Bus, ChevronRight, FlaskConical, GraduationCap, NotebookPen, ShieldCheck, UserRound } from 'lucide-react';
-import { Dialog, Button, EmptyState, Loadable, Skeleton } from '../../design';
+import { Bus, ChevronRight, FlaskConical, GraduationCap, NotebookPen, Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { Dialog, Button, ButtonLink, EmptyState, Loadable, Skeleton } from '../../design';
 import { StatusPill, TaskCard } from '../../design/bold';
 import { formatDay, todayJm } from '../../lib/format';
 import { useSelectedChild } from '../../lib/child';
@@ -121,6 +121,8 @@ export function FamilyHome() {
           <div className="sh-chunky mt-24">
             <h1 id="page-title" tabIndex={-1} className="sr-only">{t('family.noChildren')}</h1>
             <EmptyState icon={UserRound} title={t('family.noChildren')}>{t('family.noChildrenBody')}</EmptyState>
+            {/* 28 December 2026: a parent with no child yet adds one with the child's parent code. */}
+            <div className="mt-4 flex justify-center"><ButtonLink to="/children/add" icon={Plus} data-add-first-child="">{t('family.addChild')}</ButtonLink></div>
           </div>
         ) : <ChildDay family={data} />}
       </Loadable>

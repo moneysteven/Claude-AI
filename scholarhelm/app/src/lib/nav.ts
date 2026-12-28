@@ -105,7 +105,8 @@ export function allowedPaths(role: Role): string[] {
     // Checkpoint 4: staff open the Live Map of their own school's buses from More.
     school_admin: ['/bus', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', '/people/invite', '/people/add-student', '/people/import', ...ACADEMICS.school_admin],
     teacher: ['/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
-    parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
+    // 28 December 2026: My Children and Add child (the QR scanner) are for parents only.
+    parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
     student: ['/marks', '/bus', ...ACADEMICS.student],
   };
   const life = role in SCHOOL_LIFE ? SCHOOL_LIFE[role as keyof typeof SCHOOL_LIFE] : [];

@@ -1,0 +1,65 @@
+/* V31 (owner, 28 December 2026): the student's parent code and QR, and the parent's scanner.
+   Same design tokens as V26 to V30 (SF Pro, the 8-pt grid, the one glass, solid Green/Orange/Red),
+   light and dark, safe areas and Reduce Motion. */
+.v31-press { transition: scale 0.42s cubic-bezier(0.34, 1.36, 0.64, 1); }
+.v31-press:active { scale: 0.975; transition-duration: 0.12s; }
+.v31-code-body { display: grid; justify-items: center; gap: 16px; text-align: center; }
+.v31-intro { margin: 0; color: var(--ck2-ink2); }
+/* The QR is always black on white, in Night too, so every camera reads it. */
+.v31-qr { width: 216px; max-width: 70vw; aspect-ratio: 1; padding: 0; border-radius: 24px; background: #ffffff; box-shadow: var(--ck2-card-shadow); overflow: hidden; }
+.v31-qr svg { display: block; width: 100%; height: 100%; }
+.v31-qr svg rect[fill="#ffffff"], .v31-qr svg rect[fill="white"] { fill: #ffffff; }
+.v31-code-text { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: 0.08em; color: var(--ck2-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.v31-perm { margin: 0; }
+.v31-grow { display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.v31-grow > .main { min-width: 0; }
+.v31-grow > .main:first-child { grid-column: 1 / -1; }
+.v31-grow > .btn { grid-column: 2; justify-self: start; margin-top: 8px; }
+.v31-grow > .main:first-child ~ .btn { grid-column: 1 / -1; }
+.v31-grow .title { overflow-wrap: anywhere; white-space: normal; }
+.v31-grow .detail { white-space: normal; }
+.v31-pending { font-weight: 600; }
+.v31-banner { display: grid; gap: 8px; margin-bottom: 16px; border: 1.5px solid var(--ck2-watch) !important; }
+.v31-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+:root:root body .btn.v31-danger, :root:root body .btn.filled.v31-danger { background: var(--ck2-support) !important; background-image: none !important; color: #ffffff !important; border-color: var(--ck2-support) !important; }
+.v31-danger:disabled { opacity: 0.6; }
+.v31-note { margin-bottom: 16px; border-inline-start: 4px solid var(--ck2-good); }
+.v31-try { display: grid; gap: 8px; }
+.v31-try code { font-family: var(--ck2-text); font-weight: 700; letter-spacing: 0.04em; }
+.v31-form, .v31-done { display: grid; gap: 12px; }
+.v31-done { justify-items: center; text-align: center; }
+.v31-done .btn { width: 100%; }
+.v31-tick { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 999px; color: var(--ck2-good-ink); border: 2px solid currentColor; }
+.v31-tick svg { width: 26px; height: 26px; }
+.v31-found { margin: 0; font-weight: 600; white-space: nowrap; }
+.v31-left { justify-self: start; }
+.v31-h2 { font-size: 20px; line-height: 24px; }
+.v31-code-in { font-size: 20px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.v31-plus { width: 28px; display: inline-grid; place-items: center; font-size: 22px; font-weight: 500; color: var(--ck2-emerald); }
+.v31-admin { display: grid; gap: 12px; }
+
+/* The scanner: full screen over the app, black like the iPhone camera, in Day and Night. */
+body.v31-scanning { overflow: hidden; }
+.v31-scan { position: fixed; inset: 0; z-index: 9000; display: grid; grid-template-rows: auto 1fr auto; background: #000000; color: #ffffff;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.v31-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.v31-shade { position: absolute; inset: 0; pointer-events: none; }
+.v31-top, .v31-middle, .v31-bottom { position: relative; }
+.v31-top { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
+.v31-title { text-align: center; font-size: 17px; line-height: 24px; font-weight: 600; }
+.v31-round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 999px; color: #ffffff; }
+.v31-round[aria-pressed="true"] { background: #ffffff !important; color: #000000; }
+.v31-middle { display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; }
+.v31-frame { position: relative; width: min(256px, 68vw); aspect-ratio: 1; border-radius: 32px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.58); }
+.v31-frame.off { box-shadow: none; opacity: 0.4; }
+.v31-frame i { position: absolute; width: 48px; height: 48px; border: 5px solid #ffffff; }
+.v31-frame .tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 32px; }
+.v31-frame .tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 32px; }
+.v31-frame .bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 32px; }
+.v31-frame .br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 32px; }
+.v31-hint { margin: 0; max-width: 320px; font-size: 17px; line-height: 24px; font-weight: 600; min-height: 24px; }
+.v31-where { margin: 0; max-width: 320px; font-size: 15px; line-height: 20px; color: rgba(255, 255, 255, 0.82); }
+.v31-bottom { display: grid; justify-items: center; gap: 8px; }
+.v31-pill { min-height: 48px; padding: 0 24px; border-radius: 999px; color: #ffffff; font-size: 17px; font-weight: 600; }
+.v31-scan .v26-glass { background: rgba(255, 255, 255, 0.16) !important; border-color: rgba(255, 255, 255, 0.28) !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { .v31-press, .v31-press:active { transition: none; scale: 1; } }

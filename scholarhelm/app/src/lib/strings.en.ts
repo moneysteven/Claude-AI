@@ -8,6 +8,7 @@ import { SCREENS_EN } from './strings.screens';
 import { CK3_EN } from './strings.ck3';
 import { CK4_EN } from './strings.ck4';
 import { CK5_EN } from './strings.ck5';
+import { QR_EN } from './strings.qr';
 
 export const EN = {
   // Shared
@@ -239,7 +240,7 @@ export const EN = {
   'family.minutesLate': ', {n} min',
   'family.chooseChild': 'Choose a child',
   'family.noChildren': 'No children linked yet',
-  'family.noChildrenBody': 'The school links your children to your account. If one is missing, contact the school office.',
+  'family.noChildrenBody': 'Add a child with the parent code from their app, or ask the school office to link them.',
   'family.heroTitle': "{name}'s attendance",
   'family.heroLabel': 'Attendance this term',
   'family.heroLabelNamed': "{name}'s attendance this term",
@@ -616,4 +617,5 @@ export const EN = {
   ...CK3_EN,
   ...CK4_EN,
   ...CK5_EN,
+  ...QR_EN,
 } as const;

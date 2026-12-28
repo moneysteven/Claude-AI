@@ -98,6 +98,14 @@
   --color-hero-track: rgba(255, 255, 255, 0.14);
   --color-hero-red: #ff9b8f;
   --color-hero-bar: #ff7a6e;
+  /* 28 December 2026, QR parent linking: the parent's scanner is always dark (it sits over the camera), and a
+     student's QR is always dark squares on white in Day and Night, so every QR reader can read it. */
+  --color-scan-backdrop: #000000;
+  --color-scan-ink: #ffffff;
+  --color-scan-shade: rgba(0, 0, 0, 0.58);
+  --color-scan-frame: #ffffff;
+  --color-qr-ink: #000000;
+  --color-qr-paper: #ffffff;
   --color-hero-btn: #34d399;   /* Checkpoint 2: the Night emerald on the deep hero */
   --color-hero-on: #0b0d0f;
   --color-hero-gold: #c2c6cb;   /* small uppercase label on the hero; Stage 2: neutral, not gold (10.9:1) */

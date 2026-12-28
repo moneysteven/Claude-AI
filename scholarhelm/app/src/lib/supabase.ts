@@ -210,6 +210,8 @@ export function friendlyError(error: unknown): string {
       return e?.details || 'This is switched off for your school.';
     case 'reauth_required':
       return "For your safety, confirm it's you first, then try again.";
+    case 'wait':
+      return e?.details || 'Please wait a little, then try again.';
     case 'svg_refused':
     case 'wrong_type':
       return 'That kind of file cannot be sent. Use a photo (PNG or JPEG) or a PDF.';

@@ -69,6 +69,9 @@ const SbaGrid = lazy(() => import('./screens/academics/Sba').then((m) => ({ defa
 const Study = lazy(() => import('./screens/academics/Study'));
 const Merits = lazy(() => import('./screens/academics/Merits'));
 const EarlyWarning = lazy(() => import('./screens/academics/EarlyWarning'));
+// 28 December 2026: QR parent linking (parents only).
+const MyChildren = lazy(() => import('./screens/children/MyChildren'));
+const AddChild = lazy(() => import('./screens/children/AddChild'));
 // Development only: the design check page (not in the phone build).
 const Gallery = import.meta.env.DEV ? lazy(() => import('./design/Gallery')) : null;
 
@@ -158,6 +161,8 @@ export function App() {
         <Route path="/study" element={wrap('/study', <Study />)} />
         <Route path="/merits" element={wrap('/merits', <Merits />)} />
         <Route path="/early-warning" element={wrap('/early-warning', <EarlyWarning />)} />
+        <Route path="/children" element={wrap('/children', <MyChildren />)} />
+        <Route path="/children/add" element={wrap('/children/add', <AddChild />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

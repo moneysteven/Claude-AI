@@ -78,6 +78,7 @@ All use the password `Demo-only-2027-JA`. The sign-in page has DEMO buttons that
 | Role | Sign in with |
 |---|---|
 | Parent | demo.parent@demohigh.example |
+| Second parent (QR linking, 28 Dec 2026) | demo.coparent@demohigh.example: linked to Kemar with the parent code, with a waiting unlink request |
 | Student | Student tab: school code `DHS`, student number `DHS-0001` |
 | Teacher | demo.teacher@demohigh.example, then the code |
 | School admin | demo.admin@demohigh.example, then the code from an authenticator app set up with the DEMO key `JBSWY3DPEHPK3PXP` (the same DEMO key for teachers, drivers and the Ministry) |

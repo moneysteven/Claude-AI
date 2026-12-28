@@ -24,7 +24,7 @@ ok 17 - parent home: a teacher with no children of their own sees none
 ok 18 - teacher home: their form class
 ok 19 - teacher home: 13 pupils
 ok 20 - teacher home: today's register not yet taken
-{"changed": 13, "version": 1, "duplicate": false, "register_id": "4b14c4d1-e5cd-4910-a613-149f3f92dedc"}
+{"changed": 13, "version": 1, "duplicate": false, "register_id": "88402c6c-a8e1-485a-88c5-d9882a3549a5"}
 ok 21 - teacher home: after the register, shows 1 absent
 ok 22 - teacher home: nothing for a school they do not work at
 

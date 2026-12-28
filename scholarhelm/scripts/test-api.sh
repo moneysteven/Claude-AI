@@ -44,4 +44,9 @@ fifth="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" \
   node scripts/api-step4c-test.mjs | tee supabase/tests/results/api-step4c-tests.txt
 sixth="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ]
+# QR parent linking (28 December 2026): the parent code, the date of birth check,
+# the same answer for a wrong code and a wrong date, Remove child. Needs psql.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" DB_URL="${DB_URL:-}" \
+  node scripts/api-qr-linking-test.mjs | tee supabase/tests/results/api-qr-linking-tests.txt
+seventh="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ] && [ "$seventh" = 0 ]

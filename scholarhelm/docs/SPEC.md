@@ -1183,3 +1183,19 @@ Do NOT treat this as "make it modern" or "make it realistic." Implement these ex
 - Cohesive Apple-grade colour grading:
   - Light mode: warm daylight ivory/alabaster + crisp specular white glass + deep emerald brand accents.
   - Dark mode: deep obsidian canvas + smoked frosted glass with thin specular rims + luminous solid Apple Green (#30D158), Orange (#FF9F0A), and Red (#FF453A) highlights that read like an Apple Watch / Flight HUD at night.
+
+## Monday 28 December 2026: Student Unique QR Code & Instant Parent Linking
+The owner's request, in substance (the key points as the owner gave them):
+
+1. **Student:** one permanent, globally unique code made at sign-up (cryptographically random, 10 to 12 letters and numbers, formatted like `SH-8K4M-92QX-7P`, a unique index, scaling to 1,000,000+ students, never expiring). **No camera and no scanner anywhere on the student side.** A "My Parent Code" card in the student's profile: a QR drawn on the phone with a free library, the code text under it, one-tap "Copy code", and a read-only "Linked Parents / Guardians" list.
+2. **Parent only:** a built-in QR scanner under "My Children" and from the top-right child switcher "+ Add child" (the camera through the browser or Capacitor, decoded on the phone with free tools; an iOS-style viewfinder, torch and close). "Type code instead" below it. After the code, the parent confirms the child's date of birth. 5 wrong attempts lock for 15 minutes. No school approval. On a match the child is linked at once, appears in My Children and the switcher, and all their data shows through the row rules (registration and attendance, timetable, grades and progress, weak areas, teacher notes, bus). Several children, across schools, with one-tap switching.
+3. **Only the parent can remove a child** ("Remove child" with a confirmation sheet). A student can only "Request to unlink": a pending request; the parent gets an in-app notification and a banner "[Student Name] requested to unlink your account." Accept removes the link; Decline keeps it and tells the student. The School Admin gets an emergency "Unlink guardian" (legal or custody).
+4. **Tables and row rules:** student link codes (a table or a unique column), `parent_student_links` (parent_id, student_id, linked_at, status), `parent_unlink_requests` (id, link_id, student_id, parent_id, status pending/accepted/declined, created_at, resolved_at). Full Demo Mode testing (a demo code and date of birth, a second demo child, an unlink request to accept or decline). Tests: unique code generation, date of birth check, linking, row-rule isolation, unlink approval. Pictures: the student's QR screen (no scanner), the parent's scanner, the unlink banner. Then stop and wait for "next".
+
+Locked: SF Pro only, the 8-pt grid, layered glass, solid Green/Orange/Red, free tools, demo data only, safe areas.
+
+Added by Claude and put to the owner (no objection): when a new parent links with the code, the student, every parent already linked and the school's admins get an in-app notice "A new parent account linked to [first name]." so a wrong link is spotted and the school's emergency unlink can fix it.
+
+The owner's answers of the same day (duplicate preview link deleted; no class list or marks downloads until the attorney's review; brand-neutral GPS feed; Bus settings and a tracker and routes screen before Checkpoint 8; the 75% and 55% cut-offs approved; the owner tests the Map on iPhone and handles Turnstile and Xcode at Checkpoints 7 and 8) are decisions 235 to 240.
+
+Done: `CHANGES-2026-12-28-qr-linking.md`; decisions 222 to 240 in `OWNER-DECISIONS.md`; pictures in `design/qr-linking/`.

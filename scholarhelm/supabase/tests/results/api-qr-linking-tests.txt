@@ -1,0 +1,21 @@
+ok - qr: signed out, linking is refused
+ok - qr: signed out, no code can be read
+ok - qr: signed out, My Parent Code is refused
+ok - qr: the demo parent and student sign in
+ok - qr: a parent reads no student code (not even their own children's)
+ok - qr: My Parent Code is for students only
+ok - qr: the wrong-try counters cannot be read
+ok - qr: the student reads their own code
+ok - qr: the student sees one code: their own
+ok - qr: a wrong code and a wrong date of birth get the same answer
+ok - qr: each wrong try counts (4, then 3 left)
+ok - qr: a wrong try never names the child
+ok - qr: the right code (typed any way) and date of birth link the child
+ok - qr: the child is in My Children at once
+ok - qr: parent_student_links shows the new link
+ok - qr: the row rules now let the parent see the child
+ok - qr: a student cannot remove a parent
+ok - qr: the parent removes the child
+ok - qr: after Remove child, the child is hidden again
+
+QR linking API: 19 passed, 0 failed

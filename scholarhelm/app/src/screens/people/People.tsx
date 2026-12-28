@@ -15,6 +15,7 @@ import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { t } from '../../lib/i18n';
 import { LockedAccounts } from './LockedAccounts';
+import { GuardiansDialog } from './Guardians';
 
 export type PeopleKind = 'students' | 'staff' | 'parents';
 interface Person { id: string; name: string; detail: string | null; extra: string | null; has_login?: boolean | null }
@@ -72,6 +73,13 @@ export default function People() {
       student_number: kind === 'students' ? (p.detail ?? '').split(' · ').pop() ?? null : null });
   }
   const navigate = useNavigate();
+  // 28 December 2026: a student's parents and guardians, with the emergency unlink.
+  const [guardiansOf, setGuardiansOf] = useState<Person | null>(null);
+  const guardiansButton = (p: Person) => (
+    <Button variant="ghost" icon={Users} onClick={() => setGuardiansOf(p)} aria-label={t('guard.buttonLabel', { name: p.name })} data-guardians-button="">
+      <span className="sr-only">{t('guard.button')}</span>
+    </Button>
+  );
   /** "Smith, Ana" and "7A · DHS-0002" back into the Add a student form. */
   function addEmail(p: Person) {
     const [lastName = '', firstName = ''] = p.name.split(', ');
@@ -128,7 +136,7 @@ export default function People() {
           <Loadable state={state} lines={4}>
             {(rows) => rows.length === 0 ? <EmptyState icon={icon} title={t('people.nobody')} /> : wide ? (
               <>
-                <PeopleTable kind={kind} rows={rows} action={(p) => <span className="flex justify-end gap-1">{codeButton(p)}{kind === 'staff' && signOutButton(p)}</span>} />
+                <PeopleTable kind={kind} rows={rows} action={(p) => <span className="flex justify-end gap-1">{kind === 'students' && guardiansButton(p)}{codeButton(p)}{kind === 'staff' && signOutButton(p)}</span>} />
                 {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">{t('people.first200')}</p>}
               </>
             ) : (
@@ -137,6 +145,7 @@ export default function People() {
                   {rows.map((p) => (
                     <li key={p.id} className="flex items-center gap-2">
                       <div className="min-w-0 flex-1"><ListRow icon={icon} title={p.name} detail={personDetail(kind, p)} /></div>
+                      {kind === 'students' && guardiansButton(p)}
                       {codeButton(p)}
                       {kind === 'staff' && signOutButton(p)}
                       {kind === 'parents' && waLink('', p.extra) && (
@@ -170,6 +179,7 @@ export default function People() {
           <p>{t('people.newCodeConfirm', { name: codeFor?.name ?? '' })}</p>
         </Dialog>
         {fresh.dialog}
+        <GuardiansDialog student={guardiansOf} onClose={() => setGuardiansOf(null)} />
       </div>
     </>
   );

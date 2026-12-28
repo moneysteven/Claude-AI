@@ -226,7 +226,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const active = useMemo<Membership | null>(() => {
     const list = ctx?.memberships ?? [];
     if (list.length === 1) return list[0] ?? null;
-    return list.find((m) => m.membership_id === activeId) ?? null;
+    const picked = list.find((m) => m.membership_id === activeId);
+    if (picked) return picked;
+    // 28 December 2026 (QR parent linking): a parent with children at two schools has a parent
+    // membership at each. The family screens follow the child picked in the switcher, so there is
+    // nothing to choose: no "Which do you want to use?" when every membership is a parent's.
+    if (list.length > 1 && list.every((m) => m.role === 'parent')) return list[0] ?? null;
+    return null;
   }, [ctx, activeId]);
 
   const setActive = useCallback(

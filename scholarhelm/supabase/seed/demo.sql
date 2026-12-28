@@ -13,6 +13,7 @@
 -- Demo logins (all marked DEMO; password for all: Demo-only-2027-JA)
 --   Student   demo.student@demohigh.example    (Kemar, 7A; student number DHS-0001)
 --   Parent    demo.parent@demohigh.example     (two children)
+--   Parent    demo.coparent@demohigh.example    (Kemar's second parent, with Kemar's unlink request)
 --   Teacher   demo.teacher@demohigh.example    (form teacher of 7A, Mathematics)
 --   Admin     demo.admin@demohigh.example      (principal; MFA required)
 --   Ministry  demo.ministry@ministry-demo.example   (national view; MFA required)
@@ -674,5 +675,41 @@ insert into public.bus_trackers (school_id, bus_id, label, secret_hash)
 select b.school_id, b.id, 'DEMO tracker (moved by the demo feeder)', extensions.digest(encode(extensions.gen_random_bytes(32), 'hex'), 'sha256')
   from public.buses b join public.schools sc on sc.id = b.school_id
  where sc.is_demo and not exists (select 1 from public.bus_trackers t where t.bus_id = b.id and t.revoked_at is null);
+
+-- 28 December 2026: parent codes and QR linking (DEMO only, clearly fake).
+-- Every demo student got a random parent code when added (the trigger). Two
+-- get a fixed code here so the demo can be tried by typing:
+--   Kemar Demofamily (Demo High, 7A):       SH-7KQM-4XR2-9D, born 2 February 2013
+--   Kai Testington (Demo Primary, 1 Blue):  SH-8K4M-92QX-7P, born 3 March 2019
+--     (not linked to demo.parent: add Kai as a child at a second school)
+-- A second demo parent, demo.coparent@demohigh.example (Dwayne Demofamily),
+-- linked Kemar with the code 3 days ago, and Kemar has asked to unlink him:
+-- sign in as Dwayne to see the banner and Accept or Decline.
+do $$
+declare
+  s uuid := pg_temp.u('school');
+  kemar uuid := (select id from public.students where school_id = pg_temp.u('school') and student_number = 'DHS-0001');
+  kai uuid := (select id from public.students where school_id = pg_temp.u('p:school') and student_number = 'DPS-0002');
+  kemar_u uuid := (select user_id from public.students where school_id = pg_temp.u('school') and student_number = 'DHS-0001');
+  dwayne uuid; link uuid;
+begin
+  update public.student_link_codes set code = 'SH-7KQM-4XR2-9D' where student_id = kemar;
+  update public.student_link_codes set code = 'SH-8K4M-92QX-7P' where student_id = kai;
+  dwayne := pg_temp.person('parent-second', 'Dwayne', 'Demofamily', 'demo.coparent@demohigh.example', '+18765550199');
+  perform pg_temp.member('parent-second', dwayne, s, 'parent');
+  insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, verified_at, source)
+  values (s, kemar, dwayne, 'guardian', now() - interval '3 days', 'qr_code') returning id into link;
+  insert into public.consents (school_id, student_id, guardian_user_id, privacy_notice_id, purposes, given_at)
+  values (s, kemar, dwayne, pg_temp.u('privacy_v1'), '{school_records,attendance_alerts,bus_tracking}', now() - interval '3 days');
+  insert into public.notifications (school_id, user_id, kind, title, body, link, created_at) values
+    (s, kemar_u, 'parent_linked', 'A new parent account linked to Kemar.',
+     'Dwayne Demofamily added Kemar with the parent code. Not someone you know? Tell the school office: the school can remove the link.', '/me', now() - interval '3 days');
+  insert into public.parent_unlink_requests (school_id, link_id, student_id, parent_id, created_at)
+  values (s, link, kemar, dwayne, now() - interval '1 hour');
+  insert into public.notifications (school_id, user_id, kind, title, body, link, created_at) values
+    (s, dwayne, 'unlink_request', 'Kemar Demofamily requested to unlink your account.',
+     'Open My Children to accept or decline. Nothing changes until you choose.', '/children', now() - interval '1 hour');
+end;
+$$;
 
 commit;

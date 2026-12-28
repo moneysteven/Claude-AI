@@ -1,0 +1,173 @@
+ok 1 - qr › who: a signed-out visitor cannot add a child
+ok 2 - qr: a signed-out visitor cannot read a code
+ok 3 - qr: the browser cannot make codes (the test-only first try stays private)
+ok 4 - qr: the browser cannot touch the wrong-try counter
+ok 5 - qr: the browser cannot write a code
+ok 6 - qr: the browser cannot change a link directly
+ok 7 - qr: the browser cannot write an unlink request directly
+ok 8 - qr: row rules are on for codes
+ok 9 - qr: row rules are on for unlink requests
+ok 10 - qr: parent_student_links reads guardian_links with the caller's own rules
+ok 11 - qr: every linking function checks the caller itself (security definer)
+ok 12 - qr › codes: every student has a code (made when the student was added)
+ok 13 - qr: every code looks like SH-8K4M-92QX-7P
+ok 14 - qr: no I, L, O or U (they look like 1 and 0)
+ok 15 - qr: no two students share a code
+ok 16 - qr: the database itself refuses a second student with the same code (unique index)
+ok 17 - qr: 20,000 new codes in a row are all different
+ok 18 - qr: and all 20,000 have the right format
+ok 19 - qr: all 32 symbols of the alphabet are used (randomness reaches every symbol)
+ok 20 - qr: a new student gets a code at once
+ok 21 - qr: asking again gives the same code (it never changes or expires)
+ok 22 - qr: a clash with another student's code is retried, never shared
+ok 23 - qr: and the retried code is a proper code
+ok 24 - qr: Sam still has his code alone
+ok 25 - qr › typing: small letters and spaces are fine
+ok 26 - qr: the SH at the front can be left out
+ok 27 - qr: the code as printed
+ok 28 - qr: I is read as 1 and O as 0
+ok 29 - qr: U is not in the alphabet
+ok 30 - qr: something that is not a code
+ok 31 - qr: a code with its last two symbols missing is not read as another code (SH- is the prefix)
+
+ok 32 - qr › reading: a student reads exactly one code
+ok 33 - qr: their own
+ok 34 - qr: the Me card shows the student's own code
+ok 35 - qr: and the parent already linked (read-only)
+ok 36 - qr: by name
+
+ok 37 - qr: a parent cannot read their own child's code through the API
+ok 38 - qr: a parent has no student code card
+
+ok 39 - qr: a teacher cannot read codes
+
+ok 40 - qr: the school admin cannot read codes
+
+ok 41 - qr: someone with no school cannot read codes
+
+ok 42 - qr › link: before linking, a parent at another school sees nothing of Sasha
+scholarhelm_record_reader
+ok 43 - qr: and none of her marks
+authenticated
+ok 44 - qr: a wrong date of birth and a wrong code give exactly the same answer
+ok 45 - qr: in plain words
+ok 46 - qr: something that is not a code gives the same answer too
+
+ok 47 - qr: a student account cannot add a child
+
+ok 48 - qr: a teacher account cannot add a child
+
+ok 49 - qr › link: the right code and date of birth link the child at once
+ok 50 - qr: the link is a guardian_links row (the one table every parent rule reads), marked as made with the code
+ok 51 - qr: the parent gets a parent membership at the child's school (children at two schools)
+
+ok 52 - qr › visible: the parent now sees Sasha
+scholarhelm_record_reader
+ok 53 - qr: her released marks
+authenticated
+scholarhelm_record_reader
+ok 54 - qr: her attendance
+authenticated
+ok 55 - qr: her Progress screen
+ok 56 - qr: and still their own child at their own school
+ok 57 - qr: parent_student_links shows the link as active
+ok 58 - qr: My Children lists both children, across two schools
+ok 59 - qr: adding the same child again says they are already linked
+
+ok 60 - qr › isolation: another parent at Sasha's school still sees nothing of her
+
+ok 61 - qr: the new parent sees no other child at that school
+scholarhelm_record_reader
+ok 62 - qr: nor their marks
+authenticated
+ok 63 - qr › notice: the student is told "A new parent account linked to Sasha."
+ok 64 - qr: so is the parent already linked
+ok 65 - qr: and the school's admin
+ok 66 - qr: the notice says who linked
+ok 67 - qr: nobody else (not the new parent, not another school, not other parents)
+ok 68 - qr: the link is in the audit log
+ok 69 - qr: no code is ever copied into the audit log
+
+ok 70 - qr › lock: 4 tries left after one wrong try
+ok 71 - qr: a wrong code counts the same as a wrong date
+ok 72 - qr: 2 left
+ok 73 - qr: 1 left
+ok 74 - qr: the 5th wrong try locks adding
+ok 75 - qr: while locked even the right code and date are not checked
+ok 76 - qr: for 15 minutes
+ok 77 - qr: the lock is kept on the server, per account
+
+ok 78 - qr: after 15 minutes the right code and date work again
+4
+3
+2
+1
+
+ok 79 - qr › per code: a 5th wrong try on one child's code, from any account, locks that code
+
+ok 80 - qr: so another account cannot keep guessing the same child's date of birth
+ok 81 - qr: other codes are not locked for that account
+4
+3
+2
+1
+
+ok 82 - qr: a made-up code locks just like a real one
+
+ok 83 - qr › remove: a student cannot remove a parent
+ok 84 - qr: nor use the school's emergency unlink
+ok 85 - qr: nor change the link directly
+
+ok 86 - qr: a parent cannot remove someone else's child
+
+ok 87 - qr › request: another student cannot ask for Sasha
+
+ok 88 - qr › request: the student asks; the request is pending
+ok 89 - qr: asking twice keeps one request
+ok 90 - qr: the student sees it waiting
+ok 91 - qr: the parent is told "Sasha Parentone requested to unlink your account."
+ok 92 - qr: nothing changes until the parent answers
+
+ok 93 - qr: the parent still sees the child while the request waits
+ok 94 - qr: My Children shows the request (the banner)
+
+ok 95 - qr: only the parent asked can answer
+
+ok 96 - qr › decline: the parent declines
+ok 97 - qr: the link stays
+ok 98 - qr: the student is told
+
+ok 99 - qr: the student can ask again the next day, not at once
+
+ok 100 - qr: the next day the student asks again
+
+ok 101 - qr › accept: the parent accepts
+ok 102 - qr: and no longer sees the child
+scholarhelm_record_reader
+ok 103 - qr: nor her marks
+authenticated
+ok 104 - qr: the link is kept for the record as removed at the student's request
+ok 105 - qr: the student is told
+
+ok 106 - qr › remove: the parent removes their child
+ok 107 - qr: and sees nothing of her after
+ok 108 - qr: recorded as removed by the parent
+
+ok 109 - qr: the parent can add her again with the code
+
+ok 110 - qr › admin: another school's admin cannot unlink
+
+ok 111 - qr: the admin needs the authenticator sign-in
+
+ok 112 - qr: a teacher cannot unlink
+
+ok 113 - qr › admin: the admin sees the child's parents and guardians
+ok 114 - qr: a reason is needed
+ok 115 - qr: the admin unlinks in an emergency
+ok 116 - qr: the parent is gone from the list
+ok 117 - qr: recorded as an emergency unlink
+ok 118 - qr: logged with the reason
+ok 119 - qr: the parent is told the school removed the link
+
+ok 120 - qr: and sees nothing of the child
+1..120
