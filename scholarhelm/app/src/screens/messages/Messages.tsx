@@ -20,6 +20,8 @@ interface Contact { membership_id?: string; user_id?: string; name: string; deta
 
 const DAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+const MSG_PAGE = 50;
+
 /** "Mon to Fri, 7:30 am to 4:30 pm" from the school's settings. */
 export function hoursText(s: Pick<SchoolSettings, 'messaging_opens' | 'messaging_closes' | 'messaging_weekdays'> | null | undefined): string {
   if (!s?.messaging_opens || !s.messaging_closes) return 'Messaging is switched off at this school.';
@@ -190,15 +192,42 @@ export function Conversation() {
   const [reportResult, setReportResult] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
+  // Scale audit (28 December 2026): the newest 50 messages, and "Show earlier
+  // messages" for the rest, 50 at a time. The 30-second check for replies
+  // reads only the newest 50, not the whole conversation.
+  const [earlier, setEarlier] = useState<Msg[]>([]);
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [earlierBusy, setEarlierBusy] = useState(false);
+  const [earlierError, setEarlierError] = useState<string | null>(null);
+  const earlierCount = useRef(0);
+  earlierCount.current = earlier.length;
+
   const load = useCallback(async () => {
     const [c, m] = await Promise.all([
       supabase.rpc('my_conversations'),
-      supabase.from('messages').select('id, sender_user_id, body, created_at, hidden_at').eq('conversation_id', id).order('created_at'),
+      supabase.from('messages').select('id, sender_user_id, body, created_at, hidden_at').eq('conversation_id', id)
+        .order('created_at', { ascending: false }).limit(MSG_PAGE),
     ]);
     if (c.error || m.error) return setError(friendlyError(c.error ?? m.error));
     setMeta(((c.data as Conversation[]) ?? []).find((x) => x.id === id) ?? null);
-    setMsgs((m.data as Msg[]) ?? []);
+    const latest = ((m.data as Msg[]) ?? []).slice().reverse();
+    setMsgs(latest);
+    if (earlierCount.current === 0) setHasEarlier(latest.length === MSG_PAGE);
   }, [id]);
+
+  async function showEarlier() {
+    const oldest = earlier[0] ?? msgs?.[0];
+    if (!oldest) return;
+    setEarlierBusy(true);
+    setEarlierError(null);
+    const { data, error: err } = await supabase.from('messages').select('id, sender_user_id, body, created_at, hidden_at')
+      .eq('conversation_id', id).lt('created_at', oldest.created_at).order('created_at', { ascending: false }).limit(MSG_PAGE);
+    setEarlierBusy(false);
+    if (err) return setEarlierError(friendlyError(err));
+    const page = ((data as Msg[]) ?? []).slice().reverse();
+    setEarlier((prev) => [...page, ...prev]);
+    setHasEarlier(page.length === MSG_PAGE);
+  }
 
   useEffect(() => {
     void load();
@@ -240,8 +269,14 @@ export function Conversation() {
       <PageHeader title={meta?.subject ?? t('messages.one')} subtitle={<><Link to="/messages">{t('messages.title')}</Link>{meta ? ` · ${t('messages.withAbout', { with: meta.with, student: meta.student })}` : ''}</>} />
       <div className="space-y-4">
         {reportResult && <Alert tone="info" title={t('messages.report')}>{reportResult}</Alert>}
+        {hasEarlier && (
+          <div className="space-y-2 text-center">
+            {earlierError && <p role="alert" className="text-caption text-danger">{earlierError}</p>}
+            <Button variant="secondary" busy={earlierBusy} onClick={() => void showEarlier()} data-show-earlier="">{t('msg.earlier')}</Button>
+          </div>
+        )}
         <ol className="space-y-3" aria-label={t('messages.title')}>
-          {msgs.map((m) => {
+          {[...earlier.filter((e) => !msgs.some((m) => m.id === e.id)), ...msgs].map((m) => {
             const mine = m.sender_user_id === uid;
             return (
               <li key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>

@@ -20,6 +20,34 @@ export const PARISHES = ['kingston', 'st_andrew', 'st_thomas', 'portland', 'st_m
 export type SchoolLevel = 'primary' | 'high' | 'other';
 export interface DirSchool { name: string; short_code: string; primary: boolean; is_demo: boolean; level?: SchoolLevel; has_pin?: boolean }
 
+// Scale audit (28 December 2026): the parish counts and each parish's school
+// list are public reference facts that change rarely, so the phone keeps
+// them for 12 hours instead of asking the server every time the picker
+// opens. Bump REF_VERSION when the shape of the lists changes.
+const REF_VERSION = 1;
+const REF_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const refKey = (name: string) => `scholarhelm-ref:v${REF_VERSION}:${name}`;
+
+export function readRef<T>(name: string, now = Date.now()): T | null {
+  try {
+    const raw = window.localStorage.getItem(refKey(name));
+    if (!raw) return null;
+    const e = JSON.parse(raw) as { at: number; data: T };
+    if (typeof e.at !== 'number' || now - e.at > REF_MAX_AGE_MS || now < e.at) return null;
+    return e.data;
+  } catch {
+    return null;
+  }
+}
+
+export function writeRef(name: string, data: unknown, now = Date.now()): void {
+  try {
+    window.localStorage.setItem(refKey(name), JSON.stringify({ at: now, data }));
+  } catch {
+    /* storage full or blocked: the picker still works, it just asks again */
+  }
+}
+
 /** The level of a school in the picker (older servers sent only `primary`). */
 export function levelOf(s: DirSchool): SchoolLevel {
   return s.level ?? (s.primary ? 'primary' : 'high');
@@ -39,8 +67,14 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
 
   useEffect(() => {
     if (!open || counts) return;
+    const kept = readRef<Record<string, number>>('parishes');
+    if (kept) return setCounts(kept);
     void callFunction<{ counts: Record<string, number> }>('set-up', { action: 'parishes' }, true)
-      .then((r) => (r.ok ? setCounts(r.data.counts) : setFailed(true)));
+      .then((r) => {
+        if (!r.ok) return setFailed(true);
+        writeRef('parishes', r.data.counts);
+        setCounts(r.data.counts);
+      });
   }, [open, counts]);
 
   useEffect(() => {
@@ -48,8 +82,14 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
     setSchools(null);
     setQ('');
     setLevel(null);
+    const kept = readRef<DirSchool[]>(`schools:${parish}`);
+    if (kept) return setSchools(kept);
     void callFunction<{ schools: DirSchool[] }>('set-up', { action: 'schools', parish }, true)
-      .then((r) => (r.ok ? setSchools(r.data.schools) : setFailed(true)));
+      .then((r) => {
+        if (!r.ok) return setFailed(true);
+        writeRef(`schools:${parish}`, r.data.schools);
+        setSchools(r.data.schools);
+      });
   }, [parish]);
 
   const match = (s: DirSchool) => s.name.toLowerCase().includes(q.trim().toLowerCase());

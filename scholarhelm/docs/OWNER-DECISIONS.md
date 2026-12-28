@@ -417,6 +417,20 @@ Decisions 250 to 258. Details in `CHANGES-2026-12-28-map-real.md`.
 | 263 | The owner's own steps | The owner tests the Map on an iPhone, and gives the Google sign-in and Cloudflare Turnstile keys at Checkpoints 7 and 8 (open questions 14 and 35) | Owner, 28 Dec 2026 | Owner |
 | 264 | Checkpoint 6 bug fixes | Cairn Curran Primary (18.22804, -78.01220) and Chantilly Primary (18.21392, -77.97214, Lennox Bigwoods) are on the map at the owner's community coordinates, marked "Approximate location" until a school admin sets the gate pin. No other approximate pin could be tightened: no approximate school has a matching exact entry in the bundled lists, so 136 schools stay approximate. Stop names are made from the road and the district, tidied (no house numbers or unit codes, no "(3)", capitals), and "Stop 2" and so on where no clean name is left; the admin's route editor tidies typed names the same way before saving. Student IDs in the preview always start with the student's own school code (parish and school number) with a valid check digit. One answer to "is this child on the app?" for every screen; Tia Williams is on the app (her school keeps her record), so she shows her attendance everywhere | Owner's prompt, Checkpoint 6; details Claude, 28 Dec 2026 | Owner |
 
+## Scale and reliability audit, 28 December 2026
+
+Rows to be numbered. Details, timings and the hosted settings in `SCALE-AUDIT-2026-12-28.md`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+|  | Every foreign key has an index | Every foreign key has an index that can check it (110 added, 12 made full); database test 35 fails if one is added without | Owner's request, 28 Dec 2026; details Claude | Developer |
+|  | Row rules worked out once per query | The 49 rules that called a helper or read the signed-in person for every row now work it out once per query; who sees what is unchanged (checked row by row for 7,383 person and table pairs). The bus positions rule stays as it is because Realtime uses it | Owner's request, 28 Dec 2026; details Claude | Developer |
+|  | Page sizes | People 100 at a time with "Show more" (the server allows 1 to 200 a page); a conversation's newest 50 messages with "Show earlier messages"; newest 50 notices with "Show older notices"; the messages list the newest 200 conversations; absence notes waiting and a class's assessments 200; consents and data requests 100; a parent's progress reports 50 | Claude, 28 Dec 2026 | Owner |
+|  | Register saved with no signal | Kept on the phone and sent by itself when the signal is back (or after 5, 15, 30, 60, then every 120 seconds), always as one request with the same event id so it is never counted twice. Shows "Not saved yet. Will retry when you're back online". A refusal is never retried or dropped: it stays on screen with Retry, or Reload if someone else saved first. Sign-out wipes waiting saves | Owner's request, 28 Dec 2026; details Claude | Owner |
+|  | School picker lists kept on the phone | Parish counts and each parish's school list (public facts) are kept for 12 hours instead of asked for every time | Claude, 28 Dec 2026 | Owner |
+|  | Map files downloaded in the background | After the first visit the installed app downloads about 2.9 MB of its own files, about half of it the map, so the Live Map works with no signal. Kept as it is; the map could instead download only when someone opens it, which saves data for families and staff who never use the map | Claude, 28 Dec 2026 | Owner |
+|  | Hosted Supabase settings before January | Not set yet. Choose a compute size, turn on daily backups (and point-in-time recovery if the plan has it) and test one restore, use the pooler's transaction mode for Edge Functions and outside tools, raise the Auth email limit before inviting a whole school, and check the Realtime limits before trackers are connected | Claude, 28 Dec 2026 | Owner, in the Supabase dashboard |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.

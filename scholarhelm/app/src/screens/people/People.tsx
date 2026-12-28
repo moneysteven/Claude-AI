@@ -20,6 +20,8 @@ import { GuardiansDialog } from './Guardians';
 export type PeopleKind = 'students' | 'staff' | 'parents';
 interface Person { id: string; name: string; detail: string | null; extra: string | null; has_login?: boolean | null }
 
+const PAGE = 100;
+
 const TABS: { kind: PeopleKind; label: string }[] = [
   { kind: 'students', label: 'Students' },
   { kind: 'staff', label: 'Staff' },
@@ -41,8 +43,31 @@ export default function People() {
   const [kind, setKind] = useState<PeopleKind>('students');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
+  // Scale audit (28 December 2026): 100 at a time, with "Show more", so a
+  // big school's whole list can be seen (it used to stop at 200).
   const state = useRpc<Person[]>(active?.school ? 'people_directory' : null,
-    { p_school: active?.school?.id, p_kind: kind, p_search: search || null });
+    { p_school: active?.school?.id, p_kind: kind, p_search: search || null, p_limit: PAGE, p_offset: 0 });
+  const [more, setMore] = useState<{ key: string; rows: Person[]; last: number }>({ key: '', rows: [], last: PAGE });
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+  const listKey = `${kind}|${search}|${state.data?.length ?? 0}`;
+  const extra = more.key === listKey ? more : { key: listKey, rows: [], last: state.data?.length ?? 0 };
+  async function showMore(have: number) {
+    setMoreBusy(true);
+    setMoreError(null);
+    const { data, error } = await supabase.rpc('people_directory',
+      { p_school: active?.school?.id, p_kind: kind, p_search: search || null, p_limit: PAGE, p_offset: have });
+    setMoreBusy(false);
+    if (error) { setMoreError(friendlyError(error)); return; }
+    const page = (data as Person[]) ?? [];
+    setMore({ key: listKey, rows: [...extra.rows, ...page], last: page.length });
+  }
+  const moreButton = (have: number) => extra.last === PAGE ? (
+    <div className="mt-3 space-y-2">
+      {moreError && <p role="alert" className="text-caption text-danger">{moreError}</p>}
+      <Button variant="secondary" busy={moreBusy} onClick={() => void showMore(have)} data-show-more="">{t('list.more')}</Button>
+    </div>
+  ) : null;
   const icon = kind === 'students' ? GraduationCap : kind === 'staff' ? UserRound : Users;
   const wide = useWide();
   useWidePage(wide);
@@ -134,10 +159,10 @@ export default function People() {
         {active?.school && <LockedAccounts school={active.school.id} />}
         <Card>
           <Loadable state={state} lines={4}>
-            {(rows) => rows.length === 0 ? <EmptyState icon={icon} title={t('people.nobody')} /> : wide ? (
+            {(first) => { const rows = [...first, ...extra.rows]; return rows.length === 0 ? <EmptyState icon={icon} title={t('people.nobody')} /> : wide ? (
               <>
                 <PeopleTable kind={kind} rows={rows} action={(p) => <span className="flex justify-end gap-1">{kind === 'students' && guardiansButton(p)}{codeButton(p)}{kind === 'staff' && signOutButton(p)}</span>} />
-                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">{t('people.first200')}</p>}
+                {moreButton(rows.length)}
               </>
             ) : (
               <>
@@ -155,9 +180,9 @@ export default function People() {
                     </li>
                   ))}
                 </ul>
-                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">{t('people.first200')}</p>}
+                {moreButton(rows.length)}
               </>
-            )}
+            ); }}
           </Loadable>
         </Card>
         <Dialog open={signOutWho !== null} title={t('devices.adminConfirmTitle', { name: signOutWho?.name ?? '' })} onClose={() => setSignOutWho(null)}

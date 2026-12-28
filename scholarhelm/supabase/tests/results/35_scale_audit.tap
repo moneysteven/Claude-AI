@@ -1,0 +1,79 @@
+ok 1 - indexes: every foreign key has an index that can check it (missing: none)
+ok 2 - indexes: the check really looked at the foreign keys (over 100 of them)
+ok 3 - indexes: students by school
+ok 4 - indexes: students by class (for every row, not only the undeleted)
+ok 5 - indexes: a parent's links (parent_id)
+ok 6 - indexes: a pupil's parents (student_id)
+ok 7 - indexes: the permanent link code
+ok 8 - indexes: each link code is unique
+ok 9 - indexes: invite codes are found by their hash, not by reading every invite
+ok 10 - indexes: a class's register for a date
+ok 11 - indexes: a school's registers for a date
+ok 12 - indexes: the marks of one register
+ok 13 - indexes: one pupil's attendance history
+ok 14 - indexes: the marks of one assessment (gradebook)
+ok 15 - indexes: one pupil's marks
+ok 16 - indexes: assessments by term
+ok 17 - indexes: assessments by class subject
+ok 18 - indexes: one bus's position (one row per bus)
+ok 19 - indexes: old bus positions by school and time
+ok 20 - indexes: notices by school, newest first
+ok 21 - indexes: the audit log by school, newest first
+ok 22 - indexes: a person's notifications, newest first
+ok 23 - indexes: one conversation's messages in order
+ok 24 - indexes: a person's conversations, as parent and as staff
+ok 25 - rules: no row rule reads auth.uid() for every row (it is in a sub-select, worked out once per query)
+ok 26 - rules: no row rule asks "is this person admin, staff, parent ..." for every row
+ok 27 - rules: the rules compare columns with the person's facts (rls.my_... in a sub-select)
+ok 28 - rules: no helper is volatile (each can be worked out once per query)
+ok 29 - rules: every helper has a fixed, empty search_path
+ok 30 - rules: every "my facts" helper runs as its owner (security definer), so it is not slowed by the rules it serves
+ok 31 - rules: a signed-out visitor cannot call the new helper
+
+ok 32 - rules › parent: my_guardian_schools is the school of their children
+ok 33 - rules › parent: the same answer as guardian_at_school (yes)
+ok 34 - rules › parent: the same answer as guardian_at_school (no, another school)
+
+ok 35 - rules › teacher: not a parent anywhere
+
+ok 36 - rules › another parent: only their own school
+
+ok 37 - people › pages: 5 asked, 5 given
+ok 38 - people › pages: three pages hold everyone
+ok 39 - people › pages: nobody appears twice
+ok 40 - people › pages: in the same order as the whole list
+ok 41 - people › pages: a page size under 1 is treated as 1
+ok 42 - people › pages: past the end is empty
+ok 43 - people › pages: staff pages too
+ok 44 - people › pages: parents pages too
+
+ok 45 - people › pages: another school's admin is still refused
+
+ok 46 - messages list › parent: only their own conversation
+ok 47 - messages list › parent: with the newest message
+ok 48 - messages list › parent: the newest was not from them
+
+ok 49 - messages list › teacher: their own conversation
+ok 50 - messages list › teacher: not another teacher's
+
+ok 51 - messages list › someone with no conversations: an empty list
+
+ok 52 - register › 40: the class now has 40 pupils
+ok 53 - register › 40: a pupil from another class in the list is refused
+ok 54 - register › 40: after the refusal there is no register for today (all or nothing)
+ok 55 - register › 40: and no marks
+ok 56 - register › 40: ONE call marks all 40 pupils
+ok 57 - register › 40: 40 marks are stored
+ok 58 - register › 40: one register for the class and day
+ok 59 - register › 40: the save is in the audit log
+ok 60 - register › 40: the parent of the absent pupil with a parent is told once
+ok 61 - register › retry: the same save sent again is recognised
+ok 62 - register › retry: and changes nothing
+ok 63 - register › retry: the same register
+ok 64 - register › retry: still 40 marks, none doubled
+ok 65 - register › retry: no second audit entry
+ok 66 - register › retry: no parent is told twice
+ok 67 - register › change: only the two pupils whose mark changed are written
+
+ok 68 - register › wrong class: the teacher of 8B cannot save 7A
+1..68

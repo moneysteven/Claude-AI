@@ -150,9 +150,9 @@ export default function Privacy() {
 
   useEffect(() => {
     if (!isParent || !uid) return;
-    supabase.from('consents').select('id, student_id, purposes, given_at, withdrawn_at').eq('guardian_user_id', uid).is('withdrawn_at', null)
+    supabase.from('consents').select('id, student_id, purposes, given_at, withdrawn_at').eq('guardian_user_id', uid).is('withdrawn_at', null).limit(100)
       .then(({ data }) => setConsents((data as Consent[]) ?? []));
-    supabase.from('data_requests').select('id, student_id, kind, status, created_at, due_on').eq('requested_by', uid).order('created_at', { ascending: false })
+    supabase.from('data_requests').select('id, student_id, kind, status, created_at, due_on').eq('requested_by', uid).order('created_at', { ascending: false }).limit(100)
       .then(({ data }) => setRequests((data as DataRequest[]) ?? []));
   }, [isParent, uid, tick]);
 
