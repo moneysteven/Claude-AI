@@ -146,8 +146,7 @@ with `call: false`, e.g. while the studio is closed) and a **Continue to website
 above the home headline shows it again. It stops by itself after the `until` date (end of that day,
 Jamaica time), and the intro comes back. For the next one, put the flyer in `images/promo/`, then
 change `image`, `width`, `height`, `alt`, `until` and the button text. Set `window.PROMO = null;` to
-end one early. Now showing: the holiday closure notice (closed from December 21, back Monday
-January 4), until January 3.
+end one early.
 
 **Holiday snow:** `window.SNOW` in `js/content.js` adds a light snowfall to every page (small white
 and red flakes and a few larger snowflakes, drifting a little as the page scrolls) until its `until`
