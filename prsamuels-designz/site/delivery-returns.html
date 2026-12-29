@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Delivery and returns | PRSamuels Designz</title>
-<meta name="description" content="How PRSamuels Designz delivers charts in Jamaica, what it costs, how long it takes, and what happens if something is lost, damaged or not right.">
+<meta name="description" content="How PRSamuels Designz delivers charts in Jamaica or meets you in person, what it costs, how long it takes, and what happens if something is not right.">
 <meta name="theme-color" content="#F7F4EE">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PRSamuels Designz">
 <meta property="og:title" content="Delivery and returns | PRSamuels Designz">
-<meta property="og:description" content="How PRSamuels Designz delivers charts in Jamaica, what it costs, how long it takes, and what happens if something is lost, damaged or not right.">
+<meta property="og:description" content="How PRSamuels Designz delivers charts in Jamaica or meets you in person, what it costs, how long it takes, and what happens if something is not right.">
 <meta property="og:locale" content="en_JM">
 <meta property="og:image" content="assets/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="PRSamuels Designz. Chart your way to learning...">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Delivery and returns | PRSamuels Designz">
-<meta name="twitter:description" content="How PRSamuels Designz delivers charts in Jamaica, what it costs, how long it takes, and what happens if something is lost, damaged or not right.">
+<meta name="twitter:description" content="How PRSamuels Designz delivers charts in Jamaica or meets you in person, what it costs, how long it takes, and what happens if something is not right.">
 <meta name="twitter:image" content="assets/share.jpg">
 <meta name="twitter:image:alt" content="PRSamuels Designz. Chart your way to learning...">
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="assets/css/glass.css">
 <link rel="stylesheet" href="assets/css/layout.css">
 <link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/controls.css">
 <link rel="stylesheet" href="assets/css/cards.css">
 <link rel="stylesheet" href="assets/css/legal.css">
 <link rel="stylesheet" href="assets/css/motion.css">
@@ -55,6 +56,11 @@
 <link rel="modulepreload" href="assets/js/ui/header.js">
 <link rel="modulepreload" href="assets/js/ui/motion.js">
 <link rel="modulepreload" href="assets/js/ui/searchbar.js">
+<link rel="modulepreload" href="assets/js/ui/accordion.js">
+<link rel="modulepreload" href="assets/js/ui/controls.js">
+<link rel="modulepreload" href="assets/js/ui/fill.js">
+<link rel="modulepreload" href="assets/js/ui/papers.js">
+<link rel="modulepreload" href="assets/js/pages/legal.js">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"PRSamuels Designz","telephone":"+18764123930","email":"samuels_paige@yahoo.com","description":"Custom-made charts for teachers, students and parents.","sameAs":["https://www.tiktok.com/@paristheteacher"]}</script>
 </head>
@@ -95,20 +101,21 @@
 </dialog>
 <main id="main" tabindex="-1">
 <article class="wrap legal">
-  <div class="page-head"><h1>Delivery and returns</h1><p class="lede">How your charts reach you, and what we do if something is not right.</p><p data-optional hidden>In effect from <span data-legal="effective"></span>.</p></div>
-  <section><h2>Delivery methods and fees</h2>
-    <dl class="fee-list" data-fees></dl>
-    <p data-optional hidden>Pick up at: <span data-text="pickup"></span></p></section>
-  <section><h2>How long it takes</h2><p>Delivery is within <span data-text="window">2-5 business days after payment is received</span>.</p></section>
-  <section><h2>Lost or damaged parcels</h2>
-    <p>If your parcel does not arrive, or arrives damaged, contact us with your order reference. A photo of the damage helps. We will check with the delivery company and replace your charts or refund you.</p></section>
-  <section><h2>Something wrong with a chart</h2>
-    <p>If a chart is defective, not fit for its purpose or not as described, you are entitled to have it repaired or replaced, or to your money back. This applies to every chart, including personalized and custom ones.</p></section>
-  <section><h2>Changed your mind?</h2>
-    <p>Personalized and custom charts are made only for you, so we cannot take them back just because you changed your mind.</p>
-    <p>For our standard charts, contact us before you send anything back.</p><p class="keep-lines" data-optional hidden><span data-legal="refunds"></span></p></section>
-  <section><h2>How to reach us</h2>
-    <p>Call or text <a href="tel:+18764123930" data-link="tel" data-text="phone">876-412-3930</a>, or email <a href="mailto:samuels_paige@yahoo.com" data-link="mail" data-text="email">samuels_paige@yahoo.com</a>. Nothing here limits your rights under the Consumer Protection Act.</p></section>
+  <header class="paper-head"><i class="disc big glass"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#truck"/></svg></i><h1>Delivery and returns</h1><p class="lede">How your charts reach you, and what we do if something is not right.</p><p class="paper-dates"><span class="date-pill"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#clock"/></svg>Last updated <span data-legal="updated">29 December 2026</span></span><span class="date-pill" data-optional hidden>In effect from <span data-legal="effective"></span></span></p></header>
+  <nav class="seg-nav" aria-label="Policies"><a href="terms.html"><span>Terms</span></a><a href="privacy.html"><span>Privacy</span></a><a href="delivery-returns.html" aria-current="page"><i class="seg-mark"></i><span>Delivery</span></a><a href="copyright.html"><span>Copyright</span></a></nav>
+  <section class="glance-card glass" aria-labelledby="glance"><h2 id="glance">At a glance</h2><ul class="glance"><li><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#truck"/></svg></i><span><strong>Delivered or collected</strong><small>Knutsford, Zip Mail or in-person pickup.</small></span></li><li><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#tag"/></svg></i><span><strong>Fees up front</strong><small>You know the full total before you pay.</small></span></li><li><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#box"/></svg></i><span><strong>Lost or damaged</strong><small>We replace your charts or refund you.</small></span></li><li><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#check"/></svg></i><span><strong>Faulty charts</strong><small>Repaired, replaced or refunded. Always.</small></span></li></ul></section>
+  <div class="paper-cols"><nav class="toc glass" aria-label="On this page"><strong>On this page</strong><div><i class="toc-glow" aria-hidden="true"></i><a href="delivery-returns.html#delivery-methods-and-fees">Delivery methods and fees</a><a href="delivery-returns.html#how-long-it-takes">How long it takes</a><a href="delivery-returns.html#in-person-pickup">In-person pickup</a><a href="delivery-returns.html#lost-or-damaged-parcels">Lost or damaged parcels</a><a href="delivery-returns.html#something-wrong-with-a-chart">Something wrong with a chart</a><a href="delivery-returns.html#changed-your-mind">Changed your mind?</a><a href="delivery-returns.html#how-to-reach-us">How to reach us</a></div></nav>
+  <div class="folds"><details class="fold paper" id="delivery-methods-and-fees" open><summary><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#tag"/></svg></i><h2>Delivery methods and fees</h2><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#down"/></svg></summary><div class="fold-body"><dl class="fee-list" data-fees></dl>
+<p data-optional hidden>Pick up at: <span data-text="pickup"></span></p></div></details>
+<details class="fold paper" id="how-long-it-takes" open><summary><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#clock"/></svg></i><h2>How long it takes</h2><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#down"/></svg></summary><div class="fold-body"><p data-pay="both bank"><strong>Bank transfer:</strong> delivery is within <span data-text="window">2-5 business days after payment is received</span>.</p>
+<p data-pay="both person"><strong>Pay in person:</strong> we agree the pickup time with you, and your order page shows when your charts are ready.</p></div></details>
+<details class="fold paper" id="in-person-pickup" open><summary><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#pin"/></svg></i><h2>In-person pickup</h2><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#down"/></svg></summary><div class="fold-body"><p>You can suggest a good time to meet when you send your order request. After confirming your order, we agree a time and place with you, and it appears on your order page.</p>
+<p data-pay="both person">If you chose to pay in person, you pay when you collect. Please check your charts while we are together, so we can put anything right.</p></div></details>
+<details class="fold paper" id="lost-or-damaged-parcels" open><summary><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#box"/></svg></i><h2>Lost or damaged parcels</h2><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#down"/></svg></summary><div class="fold-body"><p>If your parcel does not arrive, or arrives damaged, contact us with your order reference. A photo of the damage helps. We will check with the delivery company and replace your charts or refund you.</p></div></details>
+<details class="fold paper" id="something-wrong-with-a-chart" open><summary><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#info"/></svg></i><h2>Something wrong with a chart</h2><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#down"/></svg></summary><div class="fold-body"><p>If a chart is defective, not fit for its purpose or not as described, you are entitled to have it repaired or replaced, or to your money back. This applies to every chart, including personalized and custom ones, however you paid.</p></div></details>
+<details class="fold paper" id="changed-your-mind" open><summary><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#rotate"/></svg></i><h2>Changed your mind?</h2><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#down"/></svg></summary><div class="fold-body"><p>Personalized and custom charts are made only for you, so we cannot take them back just because you changed your mind.</p>
+<p>For our standard charts, contact us before you send anything back.</p><p class="keep-lines" data-optional hidden><span data-legal="refunds"></span></p></div></details>
+<details class="fold paper" id="how-to-reach-us" open><summary><i class="disc"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#message"/></svg></i><h2>How to reach us</h2><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#down"/></svg></summary><div class="fold-body"><p>Call, text or email us. Nothing here limits your rights under the Consumer Protection Act.</p><div class="pills"><a class="btn clear" href="tel:+18764123930" data-link="tel"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#phone"/></svg><span data-text="phone">876-412-3930</span></a><a class="btn clear" href="mailto:samuels_paige@yahoo.com" data-link="mail"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#mail"/></svg><span data-text="email">samuels_paige@yahoo.com</span></a></div></div></details></div></div>
 </article>
 </main>
 

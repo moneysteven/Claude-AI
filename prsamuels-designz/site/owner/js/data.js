@@ -215,7 +215,7 @@ export async function update(table, ref, changes) {
   if (changes.status && changes.status !== r.status) next.history = [...r.history, { status: changes.status, at: new Date().toISOString() }];
   if (connected) {
     const row = { status: next.status, history: next.history, owner_note: next.ownerNote };
-    if (table === 'orders') Object.assign(row, { delivery: next.delivery, extra: next.extra, paid_at: next.paidAt });
+    if (table === 'orders') Object.assign(row, { delivery: next.delivery, extra: next.extra, paid_at: next.paidAt, meeting: next.meeting ?? null });
     kept(await sb.from(table).update(row).eq('reference', ref).select('reference'));
   }
   S[table] = S[table].map((x) => (x.reference === ref ? next : x));
@@ -227,7 +227,7 @@ export async function update(table, ref, changes) {
 const NOBODY = { name: 'Details removed', phone: '', email: '' };
 /* What stays after personal details are removed: what was ordered, and the money. */
 function blank(table, r) {
-  if (table === 'orders') return { customer: NOBODY, delivery: { ...r.delivery, parish: '', address: '', note: '' }, items: r.items.map(({ personalization, ...i }) => i), ownerNote: '' };
+  if (table === 'orders') return { customer: NOBODY, delivery: { ...r.delivery, parish: '', address: '', note: '', meet: '' }, meeting: null, items: r.items.map(({ personalization, ...i }) => i), ownerNote: '' };
   const { topic, grade, grades, subject, quantity, delivery } = r.details;
   return { customer: NOBODY, details: JSON.parse(JSON.stringify({ topic, grade, grades, subject, quantity, delivery })), picture: null, ownerNote: '' };
 }

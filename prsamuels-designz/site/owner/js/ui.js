@@ -1,9 +1,10 @@
 /* Dashboard pieces: messages, confirm box, switches, drag to reorder. */
 import { code, dial, esc } from '../../assets/js/core/format.js';
+import { toggle } from '../../assets/js/ui/form.js';
 import { icon } from '../../assets/js/ui/icon.js';
 import { calm, curve } from '../../assets/js/ui/motion.js';
 
-export { code, esc, icon };
+export { code, esc, icon, toggle };
 /* Every status is a word with an icon; the colour only backs it up. */
 const LOOK = { received: ['wait', 'clock'], confirmed: ['good', 'check'], paid: ['good', 'check'], preparing: ['', 'clock'], sent: ['', 'out'], completed: ['good', 'check'], cancelled: ['bad', 'ban'], contacted: ['', 'message'], quoted: ['wait', 'clock'], accepted: ['good', 'check'], declined: ['bad', 'ban'], available: ['', 'check'], made: ['wait', 'clock'], soldout: ['bad', 'ban'], published: ['', 'check'], hidden: ['hidden', 'unseen'] };
 export const tag = (id, text) => `<span class="tag ${LOOK[id]?.[0] ?? ''}">${icon(LOOK[id]?.[1] ?? 'dots')}${esc(text)}</span>`;
@@ -12,23 +13,23 @@ export const to = (path) => `owner/#/${path}`;
 export const uid = () => crypto.randomUUID().slice(0, 8);
 export const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || uid();
 
-/* One message at a time, at the bottom of the screen. */
+/* One message at a time: a banner under the header, never over it. */
 let timer;
 const phone = matchMedia('(max-width: 767px)');
 /* The last change that can still be undone. The More menu offers it too. */
 export const latest = { undo: null };
-export function toast(text, { undo, link, long } = {}) {
+export function toast(text, { undo, link, long, bad } = {}) {
   const box = document.querySelector('#toast');
   clearTimeout(timer);
   if (!link) latest.undo = undo || null;
-  box.innerHTML = `<div class="smoke"><span>${esc(text)}</span>${undo ? '<button type="button">Undo</button>' : ''}${link ? `<a href="${to(link)}">Open</a>` : ''}</div>`;
+  box.innerHTML = `<div class="banner glass${bad ? ' bad' : ''}"${bad ? ' role="alert"' : ''}><i class="disc">${icon(bad ? 'info' : link ? 'bell' : 'check')}</i><span>${esc(text)}</span>${undo ? '<button type="button">Undo</button>' : ''}${link ? `<a href="${to(link)}">Open</a>` : ''}</div>`;
   const el = box.firstElementChild, end = () => { clearTimeout(timer); el.remove(); };
-  el.querySelector('button')?.addEventListener('click', async () => { end(); try { await undo(); toast('Undone'); } catch (err) { toast(err.message); } });
+  el.querySelector('button')?.addEventListener('click', async () => { end(); try { await undo(); toast('Undone'); } catch (err) { toast(err.message, { bad: true }); } });
   el.querySelector('a')?.addEventListener('click', end);
-  if (!calm()) el.animate([{ opacity: 0, transform: 'translateY(24px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: curve.out });
+  if (!calm()) el.animate([{ opacity: 0, transform: 'translateY(-18px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: curve.out });
   timer = setTimeout(end, phone.matches ? (long ? 5000 : 3000) : undo || link || long ? 9000 : 3500);
 }
-export const attempt = async (task) => { try { return await task(); } catch (err) { toast(err.message, { long: true }); return undefined; } };
+export const attempt = async (task) => { try { return await task(); } catch (err) { toast(err.message, { long: true, bad: true }); return undefined; } };
 
 export function ask(title, text, yes = 'Delete') {
   return new Promise((done) => {
@@ -40,7 +41,8 @@ export function ask(title, text, yes = 'Delete') {
   });
 }
 
-export const toggle = (name, label, on, hint = '') => `<label class="switch"><input type="checkbox" name="${name}" role="switch"${on ? ' checked' : ''}><span class="track"></span><span><strong>${esc(label)}</strong>${hint ? `<small>${esc(hint)}</small>` : ''}</span></label>`;
+/* An iOS-style group: a small title, a card, and a line under it when needed. */
+export const group = (title, body, foot = '') => `<section class="set"><h2>${title}</h2>${body}${foot ? `<p class="soft">${foot}</p>` : ''}</section>`;
 export const chips = (name, options, chosen, multi = false) => `<div class="checks">${options.map(([v, t, n]) => `<label class="chip"><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${esc(v)}"${(multi ? chosen.includes(v) : chosen === v) ? ' checked' : ''}>${esc(t)}${n ? `<b>${n}</b>` : ''}</label>`).join('')}</div>`;
 export const head = (title, { back, sub = '', action = '', isCode } = {}) => `<header class="top">${back ? `<a class="round glass" href="${to(back[0])}" aria-label="Back to ${esc(back[1])}">${icon('left')}</a>` : ''}<div><h1 tabindex="-1">${isCode ? code(title) : esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action ? `<div class="top-act">${action}</div>` : ''}</header>`;
 export const empty = (title, text, action = '') => `<div class="none card-glass"><h2>${esc(title)}</h2><p>${esc(text)}</p>${action}</div>`;

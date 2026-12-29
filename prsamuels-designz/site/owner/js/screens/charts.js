@@ -81,13 +81,13 @@ export function chart(id) {
           <p class="soft" data-photo-note><span class="off-phone">You can also drag photos here. </span>The website only ever shows a small copy with your watermark. The full photo stays on this device.</p><p class="error" data-photo-problem role="alert"></p></div></section>
         <section class="card-glass stack"><h2>Details</h2>${field('title', 'Title', { value: p.title, attrs: 'maxlength="140" autocomplete="off"' })}
           <fieldset class="checks-wrap"><legend>Grade</legend>${chips('grades', list('grades').map((g) => [g.id, g.name]), p.grades, true)}<small class="soft">Choose one or more. Leave empty for posters and labels.</small></fieldset>
-          <div class="two"><div class="field"><label for="f-subject">Subject</label><select id="f-subject" name="subject"></select></div>${field('type', 'Type', { options: getTypes().map((t) => [t.id, t.one]), value: p.type })}</div>
+          <div class="two"><div class="field float"><label for="f-subject">Subject</label><select id="f-subject" name="subject"></select></div>${field('type', 'Type', { options: getTypes().map((t) => [t.id, t.one]), value: p.type })}</div>
           <div data-new-subject hidden>${field('newsubject', 'Name of the new subject', { attrs: 'maxlength="80" autocomplete="off"' })}</div>
           <div class="two">${field('price', 'Price (JMD)', { type: 'number', value: p.price ?? standard, attrs: 'min="0" max="1000000" inputmode="numeric"' })}${field('size', 'Size', { value: size, attrs: 'maxlength="40"' })}</div>
           ${field('description', 'Description', { value: p.description, required: false, area: true, attrs: 'maxlength="800"' })}</section>
         <section class="card-glass stack"><h2>On the website</h2>${chips('status', Object.entries(STATUS), p.status)}
-          ${toggle('personalizable', 'Personalization', p.personalizable, 'Customers can ask for a name or class on it')}${toggle('featured', 'Show on the home page', p.featured)}
-          ${old?.sample ? toggle('real', 'This is a real chart', false, 'Takes the "Sample" label off') : ''}</section>
+          <div class="ios-list">${toggle('personalizable', 'Personalization', p.personalizable, 'Customers can ask for a name or class on it')}${toggle('featured', 'Show on the home page', p.featured)}
+          ${old?.sample ? toggle('real', 'This is a real chart', false, 'Takes the "Sample" label off') : ''}</div></section>
         ${old ? `<p class="foot-act"><button class="btn clear" type="button" data-remove>${icon('trash')}Delete chart</button></p>` : ''}
       </div><aside><div class="card-glass stack"><h2>How it will look</h2><div class="look" inert></div></div></aside>
       <div class="savebar"><p class="error" data-problem role="alert"></p><button class="btn" type="submit">${isNew ? 'Add chart' : 'Save changes'}</button></div></form>`,

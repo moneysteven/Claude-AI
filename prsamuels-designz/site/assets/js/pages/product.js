@@ -49,8 +49,8 @@ export default function product() {
       <li>${icon('check')}Delivery within ${esc(getSettings().delivery.window)}</li>
       <li>${icon('check')}Delivered via ${esc(new Intl.ListFormat('en').format(getSettings().delivery.methods.filter((m) => !m.hidden).map((m) => m.name)))}</li>
     </ul>
-    ${p.personalizable && canOrder(p) ? `<div class="field"><label for="note">Personalization request (optional)</label><input id="note" name="personalization" maxlength="200" autocomplete="off" aria-describedby="note-price"><small id="note-price">${extra !== null ? (extra ? `${money(extra)} extra for each chart` : 'No extra charge') : 'Price confirmed by PRSamuels Designz'}</small></div>` : ''}
-    <div class="quick-buy">${canOrder(p) ? stepper() : ''}${addButton(p)}</div>
+    ${p.personalizable && canOrder(p) ? `<div class="field float"><label for="note">Personalization request <small>(optional)</small></label><input id="note" name="personalization" placeholder=" " maxlength="200" autocomplete="off" aria-describedby="note-price"><small id="note-price">${extra !== null ? (extra ? `${money(extra)} extra for each chart` : 'No extra charge') : 'Price confirmed by PRSamuels Designz'}</small></div>` : ''}
+    <div class="quick-buy buy-bar"><data class="buy-price" value="${priceOf(p)}">${money(priceOf(p))}</data>${canOrder(p) ? stepper() : ''}${addButton(p)}</div>
     ${inStock(p) ? `<a class="btn clear" href="wall.html?add=${encodeURIComponent(p.id)}">See on my wall</a>` : ''}`);
   // The larger front preview, on request.
   let front = p.previews.front;
@@ -66,7 +66,7 @@ export default function product() {
   });
   // More photos of the same chart, when the owner has added them.
   if (p.photos?.length > 1) {
-    root.querySelector('.product-media').insertAdjacentHTML('beforeend', `<div class="thumbs">${p.photos.map((f, i) => `<button type="button" data-photo="${i}" aria-label="Photo ${i + 1} of ${p.photos.length}"${i ? '' : ' aria-current="true"'}><img src="${esc(pic(f.small))}" alt="" draggable="false"></button>`).join('')}</div>`);
+    root.querySelector('.gallery-stage').insertAdjacentHTML('beforeend', `<div class="thumbs">${p.photos.map((f, i) => `<button type="button" data-photo="${i}" aria-label="Photo ${i + 1} of ${p.photos.length}"${i ? '' : ' aria-current="true"'}><img src="${esc(pic(f.small))}" alt="" draggable="false"></button>`).join('')}</div>`);
     root.querySelector('.thumbs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-photo]');
       if (!b) return;

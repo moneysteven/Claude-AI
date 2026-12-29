@@ -1,10 +1,10 @@
 /* The owner's own login. Passwords go straight from the form to Supabase:
    they are never kept in a variable that outlives the save, stored or logged. */
 import { busy, check, clearAsYouType, field, flag } from '../../../assets/js/ui/form.js';
-import { getSettings } from '../../../assets/js/core/settings.js';
+import { getSettings, known } from '../../../assets/js/core/settings.js';
 import { read, write } from '../../../assets/js/core/storage.js';
-import { account, backup, changePassword, connected, setSpamCheck, signOutOthers, testEmail } from '../data.js';
-import { attempt, esc, head, icon, toast, toggle } from '../ui.js';
+import { account, backup, bankNow, changePassword, connected, setSpamCheck, signOutOthers, testEmail } from '../data.js';
+import { attempt, esc, group, head, icon, to, toast, toggle } from '../ui.js';
 
 const LEAST = 10;
 const box = (name, label, auto, hint = '') => field(name, label, { type: 'password', hint, attrs: `autocomplete="${auto}" autocapitalize="none" autocorrect="off" spellcheck="false"` });
@@ -22,7 +22,7 @@ const showing = (form, names) => { const el = form.elements, show = (on) => { el
 
 /* The screen a password email leads to. */
 export function newPassword(door, save) {
-  const form = door(`<h1>Choose a new password</h1><form class="stack" novalidate><input class="sr-only" type="email" autocomplete="username" value="${esc(account.email)}" readonly tabindex="-1" aria-hidden="true">${box('next', 'New password', 'new-password', `At least ${LEAST} characters`)}${box('again', 'New password again', 'new-password')}${toggle('show', 'Show passwords', false)}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Save password</button></form>`,
+  const form = door(`<h1>Choose a new password</h1><form class="stack" novalidate><input class="sr-only" type="email" autocomplete="username" value="${esc(account.email)}" readonly tabindex="-1" aria-hidden="true">${box('next', 'New password', 'new-password', `At least ${LEAST} characters`)}${box('again', 'New password again', 'new-password')}<div class="ios-list">${toggle('show', 'Show passwords', false)}</div><p class="error" data-problem role="alert"></p><button class="btn" type="submit">Save password</button></form>`,
     async (f) => { const bad = trouble(f.elements); if (bad) { flag(f, ...bad).focus(); return; } show(false); await save(f.elements.next.value); });
   const show = showing(form, ['next', 'again']);
   clearAsYouType(form);
@@ -31,10 +31,12 @@ export function newPassword(door, save) {
 /* ---------- Alerts, spam check and backup ---------- */
 function extras() {
   const s = getSettings(), can = 'Notification' in window;
-  return `<section class="card-glass stack"><h2>Order alerts</h2>${toggle('notify', 'Pop-up on this device', can && read('notify') === true && Notification.permission === 'granted', can ? 'While the dashboard is open in another tab' : 'This browser does not offer pop-ups')}
-      ${connected ? `<p>${s.alerts.email ? 'Order emails are on. You get an email for every new order and request, even when the dashboard is closed.' : 'Order emails are off. They need a one-time setup, then send yourself a test here to switch them on.'}</p><div class="btn-row"><button class="btn clear" type="button" data-test>Send a test email</button></div>` : ''}<p class="error" data-alert-problem role="alert"></p></section>
-    <section class="card-glass stack"><h2>Backup</h2><p>Keep a copy of your charts, grades, bundles, settings, orders and requests. Bank details are left out. It holds customers' details, so store it somewhere private.</p><div class="btn-row"><button class="btn clear" type="button" data-backup>${icon('download')}Download backup</button></div></section>
-    ${connected ? `<form class="card-glass stack" data-spam novalidate><h2>Extra spam check</h2><p>${s.security.turnstile ? 'On. Customers pass a quick "I am human" check from Cloudflare.' : 'Off. Turn this on only if spam orders become a problem. It needs a free Cloudflare account and a one-time setup.'}</p>${field('sitekey', 'Turnstile site key', { value: s.security.turnstile, required: false, hint: 'The public site key. Leave empty to switch the check off.', attrs: 'class="code" maxlength="80" autocomplete="off" spellcheck="false"' })}<p class="error" data-problem role="alert"></p><button class="btn clear" type="submit">Save</button></form>` : ''}`;
+  const row = (sign, title, now, path) => `<a class="ios-link" href="${to(path)}"><i class="disc">${icon(sign)}</i><strong>${title}</strong><small>${now}</small>${icon('chevron')}</a>`;
+  const { payments: pay } = s, ways = pay.bank !== false && pay.person !== false ? 'Both on' : pay.bank !== false ? 'Bank transfer only' : 'In person only';
+  return group('Your shop', `<div class="ios-list">${row('cash', 'Ways to pay', ways, 'website/payment')}${row('bank', 'Bank details', bankNow().accountNumber ? 'Added' : 'Number needed', 'website/payment')}${row('truck', 'Delivery and pickup', `${s.delivery.methods.filter((m) => !m.hidden).length} on`, 'website/delivery')}${row('phone', 'Contact details', esc(s.contact.phone), 'website/contact')}${row('scale', 'Legal pages', known(s.legal.effective) ? 'Dated' : 'Needs a start date', 'website/legal')}${row('clock', 'Pause orders', s.orders.paused ? 'Paused' : 'Off', 'website/orders')}</div>`)
+    + group('Order alerts', `<div class="ios-list">${toggle('notify', 'Pop-up on this device', can && read('notify') === true && Notification.permission === 'granted', can ? 'While the dashboard is open in another tab' : 'This browser does not offer pop-ups')}${connected ? `<div class="ios-row"><span><strong>Order emails</strong><small>${s.alerts.email ? 'Order emails are on, even when the dashboard is closed' : 'Off. Set them up once, then send a test to switch them on'}</small></span><button class="btn clear" type="button" data-test>Send a test</button></div>` : ''}</div><p class="error" data-alert-problem role="alert"></p>`)
+    + group('Backup', `<div class="ios-list"><div class="ios-row"><span><strong>Download everything</strong><small>Charts, settings, orders and requests</small></span><button class="btn clear" type="button" data-backup>${icon('download')}Download</button></div></div>`, 'Bank details are left out. The file holds customers\' details, so store it somewhere private.')
+    + (connected ? group('Extra spam check', `<form class="card-glass stack" data-spam novalidate><p>${s.security.turnstile ? 'On. Customers pass a quick "I am human" check from Cloudflare.' : 'Off. Turn this on only if spam orders become a problem. It needs a free Cloudflare account and a one-time setup.'}</p>${field('sitekey', 'Turnstile site key', { value: s.security.turnstile, required: false, hint: 'The public site key. Leave empty to switch the check off.', attrs: 'class="code" maxlength="80" autocomplete="off" spellcheck="false"' })}<p class="error" data-problem role="alert"></p><button class="btn clear" type="submit">Save</button></form>`) : '');
 }
 function wire(root, again) {
   const notify = root.querySelector('[name=notify]');
@@ -43,7 +45,7 @@ function wire(root, again) {
     if (!notify.checked) { write('notify', false); return; }
     const ok = await Notification.requestPermission() === 'granted';
     notify.checked = ok; write('notify', ok);
-    toast(ok ? 'Pop-ups are on' : 'Your browser is blocking pop-ups for this site. Allow notifications in its settings.', { long: !ok });
+    toast(ok ? 'Pop-ups are on' : 'Your browser is blocking pop-ups for this site. Allow notifications in its settings.', { long: !ok, bad: !ok });
   });
   root.querySelector('[data-test]')?.addEventListener('click', (e) => busy(e.currentTarget, root.querySelector('[data-alert-problem]'), async () => { await testEmail(); again(); toast('Test email sent. Check your inbox and spam folder.', { long: true }); }).catch(() => {}));
   root.querySelector('[data-backup]').addEventListener('click', (e) => { const b = e.currentTarget; attempt(async () => {
@@ -58,14 +60,14 @@ function wire(root, again) {
 }
 
 export default function settings() {
-  const form = `<form class="card-glass stack" novalidate><h2>Change password</h2>${account.email ? `<p class="soft">Signed in as ${esc(account.email)}</p>` : ''}
+  const form = `<form class="card-glass stack" novalidate>${account.email ? `<p class="soft">Signed in as ${esc(account.email)}</p>` : ''}
     <input class="sr-only" type="email" autocomplete="username" value="${esc(account.email)}" readonly tabindex="-1" aria-hidden="true">
     ${box('current', 'Current password', 'current-password')}${box('next', 'New password', 'new-password', `At least ${LEAST} characters`)}${box('again', 'New password again', 'new-password')}
-    ${toggle('show', 'Show passwords', false)}
+    <div class="ios-list">${toggle('show', 'Show passwords', false)}</div>
     <p class="error" data-problem role="alert"></p><button class="btn" type="submit">Change password</button></form>`;
-  const demo = `<section class="card-glass stack"><h2>Change password</h2><p class="notice"><strong>Demo mode.</strong> There is no password yet.</p></section>`;
+  const demo = `<section class="card-glass stack"><p class="notice"><strong>Demo mode.</strong> There is no password yet.</p></section>`;
   return {
-    html: `${head('Settings')}<div class="editor one">${extras()}<div data-password>${connected ? form : demo}</div></div>`,
+    html: `${head('Settings')}<div class="editor one">${extras()}${group('Password', `<div data-password>${connected ? form : demo}</div>`)}</div>`,
     mount(root, again) {
       wire(root, again);
       const f = root.querySelector('[data-password] form');

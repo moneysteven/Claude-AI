@@ -32,8 +32,8 @@ const here_ = (on) => (on ? ' aria-current="page"' : '');
 const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
-const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms'], order: ['forms'], custom: ['forms'], schools: ['forms'], cart: ['forms'], wall: ['wall'], privacy: ['legal'], terms: ['legal'], 'delivery-returns': ['legal'], copyright: ['legal'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
+const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms', 'legal'], order: ['forms'], custom: ['forms', 'legal'], schools: ['forms', 'legal'], cart: ['forms'], wall: ['wall'], privacy: ['legal'], terms: ['legal'], 'delivery-returns': ['legal'], copyright: ['legal'] };
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
 const PREFETCH = '{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}';
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
@@ -103,7 +103,26 @@ const footer = (page) => `
   ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${page === id || (id === 'shop' && page === 'product') ? '<i class="tab-mark"></i>' : ''}${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
 </nav>`;
 
-const faq = config.content.faq.map((f, i) => `<details${i ? '' : ' open'}><summary>${attr(f.q)}</summary><p>${attr(f.a)}</p></details>`).join('');
+const faq = config.content.faq.map((f, i) => `<details class="fold"${i ? '' : ' open'}><summary>${attr(f.q)}${icon('down')}</summary><p>${attr(f.a)}</p></details>`).join('');
+/* The policy pages: each <section icon="..."> in tools/pages becomes a folding card
+   with a place in the contents menu. All are open in the HTML itself, so the full
+   text is there for search engines and for anyone without scripts. */
+const PAPERS = [['terms', 'Terms'], ['privacy', 'Privacy'], ['delivery-returns', 'Delivery'], ['copyright', 'Copyright']];
+function paper(page, meta, body) {
+  const at = body.indexOf('<section '), contents = [];
+  const folds = body.slice(at).replace(/<section icon="(\w+)"(?: id="([\w-]+)")?><h2>(.*?)<\/h2>([\s\S]*?)<\/section>/g, (_, ic, id, title, text) => {
+    id ||= title.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); contents.push([id, title]);
+    return `<details class="fold paper" id="${id}" open><summary><i class="disc">${icon(ic)}</i><h2>${title}</h2>${icon('down')}</summary><div class="fold-body">${text.trim()}</div></details>`;
+  });
+  const day = new Date(`${config.legal.version.slice(0, 10)}T12:00Z`).toLocaleDateString('en-JM', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `<article class="wrap legal">
+  <header class="paper-head"><i class="disc big glass">${icon(meta.paper)}</i><h1>${meta.title}</h1><p class="lede">${meta.lede}</p><p class="paper-dates"><span class="date-pill">${icon('clock')}Last updated <span data-legal="updated">${day}</span></span><span class="date-pill" data-optional hidden>In effect from <span data-legal="effective"></span></span></p></header>
+  <nav class="seg-nav" aria-label="Policies">${PAPERS.map(([id, t]) => `<a href="${id}.html"${here_(id === page)}>${id === page ? '<i class="seg-mark"></i>' : ''}<span>${t}</span></a>`).join('')}</nav>
+  <section class="glance-card glass" aria-labelledby="glance"><h2 id="glance">At a glance</h2>${body.slice(0, at).trim()}</section>
+  <div class="paper-cols"><nav class="toc glass" aria-label="On this page"><strong>On this page</strong><div><i class="toc-glow" aria-hidden="true"></i>${contents.map(([id, t]) => `<a href="${page}.html#${id}">${t}</a>`).join('')}</div></nav>
+  <div class="folds">${folds.trim()}</div></div>
+</article>`;
+}
 function render(file) {
   const raw = text(`pages/${file}`);
   const [, front, body] = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
@@ -136,7 +155,7 @@ ${base && page !== '404' && page !== 'product' ? `<link rel="canonical" href="${
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-${['tokens', 'base', 'glass', 'layout', 'components', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
+${['tokens', 'base', 'glass', 'layout', 'components', 'controls', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
 <link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
 ${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
@@ -147,7 +166,7 @@ ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
 <body data-page="${page}">
 ${header(page)}
 <main id="main" tabindex="-1">
-${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ faq, independent, window: config.delivery.window, makes: config.content.about.list.map((t) => `<li>${attr(t)}</li>`).join(''), about: config.content.about.text, aboutTitle: config.content.about.title, phone, email, tiktok, tel, tagline })[k]).trim()}
+${(meta.paper ? paper(page, meta, body) : body).replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ faq, independent, window: config.delivery.window, makes: config.content.about.list.map((t) => `<li>${attr(t)}</li>`).join(''), about: config.content.about.text, aboutTitle: config.content.about.title, phone, email, tiktok, tel, tagline })[k]).trim()}
 </main>
 ${footer(page)}
 </body>
@@ -159,7 +178,7 @@ ${footer(page)}
 const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.html')).map(render);
 writeFileSync(new URL('owner/index.html', site), text('owner.html')
   .replaceAll('{{base}}', base)
-  .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
+  .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'controls', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
   .replace('{{crown}}', `<a class="wordmark script" href="index.html" aria-label="${name}, website">${crownSvg}<span>${name}</span></a>`));
 
 /* Search engines. The owner's charts come from the live shop. Samples are never listed. */

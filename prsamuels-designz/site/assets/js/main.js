@@ -1,14 +1,16 @@
 /* Runs on every shop page, then loads the module named in <body data-page>. */
 import { hasNews, loadCatalog } from './core/catalog.js';
 import { connected } from './core/backend.js';
-import { getSettings, known } from './core/settings.js';
 import { onChange } from './core/storage.js';
-import { dial, esc } from './core/format.js';
 import { initGlass } from './ui/glass.js';
 import { initHeader } from './ui/header.js';
 import { initSearch } from './ui/searchbar.js';
 import { initLoader, reveal } from './ui/motion.js';
 import { initCards } from './ui/card.js';
+import { fillSite } from './ui/fill.js';
+import { initControls } from './ui/controls.js';
+import { initFolds } from './ui/accordion.js';
+import { initPapers } from './ui/papers.js';
 
 const PAGES = {
   index: () => import('./pages/home.js'),
@@ -25,27 +27,6 @@ const PAGES = {
   'delivery-returns': () => import('./pages/legal.js'),
   copyright: () => import('./pages/legal.js'),
 };
-
-/* Every word and detail the owner can edit is filled in here, so a change in the
-   dashboard shows on the next visit without rebuilding anything. */
-function fillSite() {
-  const { contact, brand, content, delivery } = getSettings();
-  const tel = dial(contact.phone);
-  const links = { tel: `tel:${tel}`, sms: `sms:${tel}`, mail: `mailto:${contact.email}`, tiktok: `https://www.tiktok.com/@${contact.tiktok}`, whatsapp: contact.whatsapp === true ? `https://wa.me/${tel.replace('+', '')}` : '' };
-  document.querySelectorAll('[data-link]').forEach((a) => { const to = links[a.dataset.link]; if (to) { a.href = to; a.closest('[data-optional]')?.removeAttribute('hidden'); } });
-  const text = { phone: contact.phone, email: contact.email, tiktok: contact.tiktok, 'tiktok-label': `TikTok: ${contact.tiktok}`, 'size-line': content.hero.size, story: known(brand.story), hours: known(contact.hours), window: delivery.window, pickup: known(delivery.pickupLocation), 'about-title': content.about.title, 'about-text': content.about.text };
-  document.querySelectorAll('[data-text]').forEach((el) => {
-    const v = text[el.dataset.text];
-    if (v) { if (el.textContent !== v) el.textContent = v; if (!el.closest('[data-link]')) el.closest('[data-optional]')?.removeAttribute('hidden'); }
-  });
-  document.querySelectorAll('[data-methods]').forEach((ul) => { ul.innerHTML = delivery.methods.filter((m) => !m.hidden).map((m) => `<li>${esc(m.name)}</li>`).join('') + (ul.dataset.methods || ''); });
-  document.querySelectorAll('[data-makes]').forEach((ul) => { ul.innerHTML = content.about.list.map((t) => `<li>${esc(t)}</li>`).join(''); });
-  // The details search engines read, kept in step with the dashboard.
-  const facts = document.querySelector('script[type="application/ld+json"]');
-  if (facts) facts.textContent = JSON.stringify({ ...JSON.parse(facts.textContent), telephone: tel, email: contact.email, sameAs: [links.tiktok] });
-  const faq = document.querySelector('[data-faq]');
-  if (faq) faq.innerHTML = content.faq.filter((f) => f.q && f.a).map((f, i) => `<details${i ? '' : ' open'}><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('');
-}
 
 /* An open page catches up when the owner has changed something meanwhile. */
 function stayCurrent() {
@@ -72,6 +53,9 @@ document.querySelector('.skip').addEventListener('click', (e) => {
 
 initLoader();
 initGlass();
+initFolds();
+initControls();
+initPapers();
 await loadCatalog().catch(() => document.querySelector('#main').insertAdjacentHTML('afterbegin', '<p class="notice" role="alert">The shop could not be loaded just now. Please try again in a moment.</p>'));
 fillSite();
 stayCurrent();

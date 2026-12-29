@@ -3,17 +3,17 @@
    Demo mode follows the same rules here, in this browser. */
 import { connected, demo, rpc, sendPrivate } from './backend.js';
 import { goodPhone, phoneKey } from './format.js';
-import { canOrder, getItem, priceOf, reloadCatalog } from './catalog.js';
+import { allData, canOrder, getItem, priceOf, reloadCatalog } from './catalog.js';
 import { keepPicture } from './pictures.js';
 import { amount, getSettings, known, paused } from './settings.js';
 import { read, write } from './storage.js';
 
 /* The steps a customer sees. Only the owner moves an order past the first. */
 export const ORDER_STATUSES = [
-  { id: 'received', label: 'Order received - awaiting confirmation', short: 'New' },
+  { id: 'received', label: 'Request received', short: 'New' },
   { id: 'confirmed', label: 'Confirmed', short: 'Confirmed' },
   { id: 'paid', label: 'Payment received', short: 'Paid' },
-  { id: 'preparing', label: 'Preparing your charts', short: 'Preparing' },
+  { id: 'preparing', label: 'Being prepared', short: 'Preparing' },
   { id: 'sent', label: 'Ready for pickup / Sent', short: 'Ready / Sent' },
   { id: 'completed', label: 'Completed', short: 'Completed' },
   { id: 'cancelled', label: 'Cancelled', short: 'Cancelled' },
@@ -23,9 +23,25 @@ export const REQUEST_STATUSES = [
   { id: 'accepted', label: 'Accepted' }, { id: 'completed', label: 'Completed' }, { id: 'declined', label: 'Closed' },
 ];
 
-/* The "sent" step, worded for the delivery method the customer chose. */
-export const statusLabel = (id, delivery) => {
-  if (id === 'sent' && delivery) return delivery.method === 'pickup' ? 'Ready for pickup' : `Sent with ${delivery.name}`;
+/* The two ways to pay. Paying in person needs an in-person pickup. */
+export const PAYMENTS = {
+  bank: { name: 'Bank transfer', icon: 'bank', line: 'You get the bank details once your order is confirmed.' },
+  person: { name: 'Pay in person', icon: 'cash', line: 'Pay when you meet to collect your charts.' },
+};
+export const payOf = (o) => (o.payment === 'person' ? 'person' : 'bank');
+export const collects = (method) => (method.needs || 'none') === 'none';
+/* What a delivery method allows, out of the ways the owner has switched on. */
+export const waysToPay = (method) => { const on = getSettings().payments; return ['bank', 'person'].filter((p) => on[p] !== false && (p === 'bank' || collects(method))); };
+/* Whether the owner has entered an account number yet. Never the number itself. */
+export const bankReady = () => (connected ? allData().bankReady === true : !!known({ ...getSettings().bank, ...read('bank', {}) }.accountNumber));
+/* Orders from before the two ways to pay do not carry `needs`. */
+export const isPickup = (o) => (o.delivery.needs ? collects(o.delivery) : o.delivery.method === 'pickup');
+
+/* The steps of one order, and their words, for the way it is paid and delivered. */
+export const stepsOf = (o) => ORDER_STATUSES.filter((s) => s.id !== 'cancelled' && !(s.id === 'paid' && payOf(o) === 'person'));
+export const statusLabel = (id, o) => {
+  if (o && id === 'sent') return isPickup(o) ? 'Ready for pickup' : `Sent with ${o.delivery.name}`;
+  if (o && id === 'completed') return payOf(o) === 'person' ? 'Collected and paid' : isPickup(o) ? 'Collected' : 'Delivered';
   return ORDER_STATUSES.find((s) => s.id === id)?.label || id;
 };
 
@@ -50,10 +66,11 @@ function insert(list, record) {
 }
 
 /* What the customer may see: never the private note. Bank details come along only
-   once the owner has confirmed the order, the total is known and it is unpaid. */
+   for a bank transfer, once the owner has confirmed the order, the total is known
+   and it is unpaid. */
 function visible(order) {
   const { ownerNote, accepted, requestKey, ...o } = order, bank = { ...getSettings().bank, ...read('bank', {}) };
-  return { ...o, total: totalOf(o), bank: totalOf(o) !== null && !o.paidAt && ['confirmed', 'preparing', 'sent', 'completed'].includes(o.status) && known(bank.accountNumber) ? bank : null };
+  return { ...o, total: totalOf(o), bank: payOf(o) === 'bank' && totalOf(o) !== null && !o.paidAt && ['confirmed', 'preparing', 'sent', 'completed'].includes(o.status) && known(bank.accountNumber) ? bank : null };
 }
 /* Demo mode's copy of the checks the database makes on every order and request. */
 function checkSender({ agreed, trap }, phone) {
@@ -77,6 +94,10 @@ export async function placeOrder({ customer, delivery, items, seen }, sign) {
   if (!items.length) throw new Error('Your cart is empty.');
   const settings = getSettings(), method = settings.delivery.methods.find((m) => m.id === delivery.method && !m.hidden);
   if (!method) throw new Error('Choose a delivery method.');
+  const payment = delivery.payment || 'bank', pickup = collects(method);
+  if (!['bank', 'person'].includes(payment)) throw new Error('Choose how you would like to pay.');
+  if (payment === 'person' && !pickup) throw new Error('You can pay in person only when you pick up your order.');
+  if (!waysToPay(method).includes(payment)) throw new Error(`${payment === 'bank' ? 'Bank transfer' : 'Paying in person'} is not available right now. Please choose another way to pay.`);
   const each = amount(settings.pricing.personalization);
   let subtotal = 0, extra = 0;
   const lines = items.map(({ id, qty, personalization }) => {
@@ -87,7 +108,7 @@ export async function placeOrder({ customer, delivery, items, seen }, sign) {
     return { id, title: p.title, qty, unit, personalization: personalization || '', ...(p.inside ? { inside: p.inside } : {}) };
   });
   if (seen !== subtotal) throw Object.assign(new Error('A price has changed since you opened this page. Please check the new total.'), { hint: 'price' });
-  return visible(insert('orders', { customer, delivery: { ...delivery, name: method.name, fee: amount(method.fee) }, items: lines, subtotal, extra, paidAt: null, accepted, requestKey: sign.key }));
+  return visible(insert('orders', { customer, payment, meeting: null, delivery: { method: method.id, name: method.name, needs: method.needs || 'none', fee: amount(method.fee), parish: pickup ? '' : delivery.parish, address: method.needs === 'address' ? delivery.address : '', meet: pickup ? delivery.meet || '' : '', note: delivery.note }, items: lines, subtotal, extra, paidAt: null, accepted, requestKey: sign.key }));
 }
 
 export async function trackOrder(ref, contact) {

@@ -2,12 +2,13 @@
 import { esc, goodPhone } from '../core/format.js';
 import { getSettings } from '../core/settings.js';
 import { read, remove, write } from '../core/storage.js';
+import { icon } from './icon.js';
 
 export const field = (name, label, { type = 'text', value = '', hint = '', required = true, area = false, options, attrs = '' } = {}) => {
-  const a = `id="f-${name}" name="${name}"${required ? ' required' : ''} aria-describedby="e-${name}${hint ? ` h-${name}` : ''}" ${attrs}`;
+  const a = `id="f-${name}" name="${name}"${required ? ' required' : ''} aria-describedby="e-${name}${hint ? ` h-${name}` : ''}"${attrs.includes('placeholder') ? '' : ' placeholder=" "'} ${attrs}`;
   const input = options ? `<select ${a}><option value="">Choose</option>${options.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`
     : area ? `<textarea ${a} rows="4">${esc(value)}</textarea>` : `<input type="${type}" value="${esc(value)}" ${a}>`;
-  return `<div class="field" data-field="${name}"><label for="f-${name}">${label}${required ? '' : ' <small>(optional)</small>'}</label>${input}${hint ? `<small id="h-${name}">${hint}</small>` : ''}<p class="error" id="e-${name}" role="alert"></p></div>`;
+  return `<div class="field float" data-field="${name}"><label for="f-${name}">${label}${required ? '' : ' <small>(optional)</small>'}</label>${input}${hint ? `<small id="h-${name}">${hint}</small>` : ''}<p class="error" id="e-${name}" role="alert"></p></div>`;
 };
 export const contactFields = (v = {}) => (v.name ? '<p class="remembered">Filled in from this device. <button type="button" class="strip" data-forget>Forget my details</button></p>' : '') + field('name', 'Your name', { value: v.name, attrs: 'autocomplete="name" maxlength="100"' })
   + field('phone', 'Phone number', { type: 'tel', value: v.phone, attrs: 'autocomplete="tel" maxlength="30" inputmode="tel"', hint: 'With area code' })
@@ -43,11 +44,12 @@ export const clearAsYouType = (root) => root.addEventListener('input', (e) => { 
 export const values = (root) => Object.fromEntries([...root.querySelectorAll('[name]')].filter((el) => (el.type !== 'checkbox' && el.type !== 'radio') || el.checked).map((el) => [el.name, el.value.trim()]));
 
 /* ---------- What every order and request ends with ---------- */
-const tick = (name, label, on = false, need = false) => `<div class="field" data-field="${name}"><label class="tick-line"><input type="checkbox" name="${name}"${on ? ' checked' : ''}${need ? ' required' : ''} aria-describedby="e-${name}"><span>${label}</span></label><p class="error" id="e-${name}" role="alert"></p></div>`;
-const page = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+const page = (href, text) => `<a href="${href}" target="_blank" rel="noopener" data-paper aria-haspopup="dialog">${text}</a>`; // opens in a sheet, see ui/papers.js
+/* An iOS-style switch, for a setting that is on or off. */
+export const toggle = (name, label, on, hint = '') => `<label class="switch"><span><strong>${esc(label)}</strong>${hint ? `<small>${esc(hint)}</small>` : ''}</span><input type="checkbox" name="${name}" role="switch"${on ? ' checked' : ''}><span class="track" aria-hidden="true"></span></label>`;
 /* The last box is a trap: people never see it, but simple spam programs fill it in. */
-export const agreement = (me = {}) => `<div class="agree">${tick('agree', `I am 18 or older and I agree to the ${page('terms.html', 'terms of sale')}. I have read the ${page('privacy.html', 'privacy policy')}.`, false, true)}
-  ${tick('remember', 'Remember my details on this device', !!me.name)}<div data-human></div>
+export const agreement = (me = {}) => `<div class="agree"><div class="field" data-field="agree"><label class="agree-row"><input type="checkbox" name="agree" required aria-describedby="e-agree"><span class="round-tick" aria-hidden="true">${icon('check')}</span><span>I am 18 or older and I agree to the ${page('terms.html', 'terms of sale')}. I have read the ${page('privacy.html', 'privacy policy')}.</span></label><p class="error" id="e-agree" role="alert"></p></div>
+  <div class="ios-list">${toggle('remember', 'Remember my details', !!me.name, 'Kept only on this device')}</div><div data-human></div>
   <div class="trap" aria-hidden="true"><label>Leave this empty<input type="text" name="more_info" tabindex="-1" autocomplete="off"></label></div></div>`;
 export const saved = () => read('me', {});
 export function keepDetails(form, me) { if (form.elements.remember.checked) write('me', me); else remove('me'); }

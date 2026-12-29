@@ -1,7 +1,10 @@
 .product { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; padding-block: clamp(20px, 3vw, 44px); }
 
-.product-media .preview { overflow: hidden; border-radius: var(--r-lg); background: var(--wall); }
+.gallery-stage { position: relative; padding: clamp(10px, 1.4vw, 18px); border-radius: 36px; background: linear-gradient(180deg, rgb(255 253 249 / .85), rgb(250 244 234 / .55)); box-shadow: var(--glass-rim), var(--glass-drop); }
+.product-media .preview { overflow: hidden; border-radius: 26px; background: var(--wall); }
 .product-media img { display: block; aspect-ratio: 600 / 660; }
+.gallery-stage .closer { width: max-content; margin: 12px auto 2px; min-height: 46px; padding: 8px 22px; }
+.thumbs { justify-content: center; } .buy-price { display: none; }
 .product-info { display: grid; gap: 16px; }
 .product-info h1 { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.4rem); text-wrap: balance; }
 .product-info .price { font-size: 1.9rem; }

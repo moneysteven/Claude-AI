@@ -47,6 +47,10 @@ export const config = {
     pickupLocation: todo('pickup location'),
   },
 
+  /* The two ways to pay. The dashboard has a switch for each. Paying in person is
+     offered only with a delivery method the customer collects themselves. */
+  payments: { bank: true, person: true },
+
   /* Do NOT type the account number here: this file is public.
      Enter it in the owner dashboard, under Settings. */
   bank: {
@@ -71,12 +75,13 @@ export const config = {
       list: ['Charts aligned with PEP and NSC topics', 'K1-K3 Charts', 'Posters', 'Subject Labels'],
     },
     faq: [
-      { q: 'How long does delivery take?', a: 'Delivery occurs within 2-5 business days after payment is received.' },
+      { q: 'How long does delivery take?', a: 'When you pay by bank transfer, delivery occurs within 2-5 business days after payment is received. When you pay in person, PRSamuels Designz agrees the pickup time with you.' },
       { q: 'How are charts delivered?', a: 'Charts are delivered via Knutsford, Zip Mail and In-Person pick up. The delivery fee varies depending on the chosen delivery method.' },
       { q: 'Can a chart be personalized?', a: 'Yes. Personalization options are available for charts.' },
       { q: 'Can I ask for a topic that is not in the shop?', a: 'Yes. Charts are created based on the specified topics. Use the custom chart page to ask for yours.' },
       { q: 'What size are the charts?', a: '11"x17", laminated.' },
-      { q: 'How do I pay?', a: 'By bank transfer, arranged with PRSamuels Designz after you place your order. There is no online payment on this site.' },
+      { q: 'How do I pay?', a: 'There are two ways. By bank transfer: once PRSamuels Designz confirms your order, you get the bank details, and your charts are prepared after your payment is received. In person: choose in-person pickup and pay when you collect your charts. There is no online payment on this site.' },
+      { q: 'How does paying in person work?', a: 'Choose in-person pickup and Pay in person at checkout, and say when is a good time to meet. PRSamuels Designz confirms your order, prepares it and agrees a time and place with you. You pay when you collect.' },
     ],
   },
 
@@ -87,7 +92,7 @@ export const config = {
      A line with a missing value stays off the page. Saving that screen gives the
      policies a new version, which is stored with every order and request. */
   legal: {
-    version: '2026-12-29',
+    version: '2026-12-29.2',
     legalName: todo('legal name of the business owner'),
     address: todo('business address'),
     registered: todo('is the business name registered? true or false'),

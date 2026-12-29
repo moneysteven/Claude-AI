@@ -40,12 +40,16 @@ Deno.serve(async (req) => {
   if (body?.type !== "INSERT" || !["orders", "requests"].includes(body.table) || !/^PRS-[0-9A-Z]{4,12}$/.test(r?.reference || "")) return reply({ ok: true, skipped: true });
   const order = body.table === "orders", what = order ? "order" : r.kind === "school" ? "school order" : "custom chart request";
 
+  // What happens next, for the way this customer chose to pay.
+  const paying = (way?: string) => way === "person"
+    ? "We will confirm your order and the full total, prepare your charts and agree a time and place to meet. You pay in person when you collect. There is nothing to pay before then."
+    : "We will confirm your order and the full total, then give you the bank details for your transfer. We prepare your charts once your payment is received. There is nothing to pay until we confirm.";
   // Customers' details stay in the dashboard: the email only says that something arrived.
-  const told = await send(env("OWNER_EMAIL"), `New ${what}: ${r.reference}`, `A new ${what} has arrived.\n\nReference: ${r.reference}\n\nOpen it: ${site()}owner/#/${body.table}/${r.reference}`);
+  const told = await send(env("OWNER_EMAIL"), `New ${what}: ${r.reference}`, `A new ${what} has arrived.\n\nReference: ${r.reference}\n${order ? `Payment: ${r.payment === "person" ? "in person, at pickup" : "bank transfer"}\n` : ""}\nOpen it: ${site()}owner/#/${body.table}/${r.reference}`);
   const email = r.customer?.email || "";
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     await send(email, `We received your ${what}: ${r.reference}`, order
-      ? `Thank you for ordering from PRSamuels Designz.\n\nYour reference is ${r.reference}. We will confirm your order and the full total. There is nothing to pay until then.\n\nTrack your order with this reference and your phone number or email:\n${site()}order.html?ref=${r.reference}\n\nTerms of sale: ${site()}terms.html`
+      ? `Thank you for your order request to PRSamuels Designz.\n\nYour reference is ${r.reference}. ${paying(r.payment)}\n\nTrack your order with this reference and your phone number or email:\n${site()}order.html?ref=${r.reference}\n\nTerms of sale: ${site()}terms.html`
       : `Thank you for writing to PRSamuels Designz.\n\nYour reference is ${r.reference}. We will contact you about it.\n\nPrivacy policy: ${site()}privacy.html`);
   }
   return reply({ ok: told }, told ? 200 : 502);

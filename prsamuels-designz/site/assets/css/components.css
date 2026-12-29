@@ -15,7 +15,6 @@
 /* Form fields */
 .field { display: grid; gap: 6px; }
 .field label { font-weight: 600; }
-.field input, .field select, .field textarea { min-height: 50px; padding: 10px 20px; border: 1px solid var(--field-line); border-radius: 26px; background: rgb(255 253 249 / .8); }
 .field [aria-invalid='true'] { border-color: var(--alert); animation: shake 380ms var(--ease-out); }
 /* Problems: a word, an icon, and the muted clay */
 .error, .gone, .pause { color: var(--alert); font-weight: 600; }
@@ -61,9 +60,10 @@ html:has(dialog[open]) { overflow: hidden; }
 .contact-list a:hover strong { text-decoration: underline; }
 .contact-list .icon { color: var(--ink); }
 
-.faq details { border-bottom: 1px solid var(--line); }
-.faq summary { padding-block: 16px; font: 600 1.0625rem/1.35 var(--font-body); cursor: pointer; }
-.faq details p { padding-bottom: 18px; max-width: 62ch; }
+.faq > div { display: grid; gap: 12px; margin-top: 16px; }
+.faq .fold { padding-inline: 22px; border-radius: 24px; background: rgb(255 253 249 / .72); box-shadow: var(--glass-rim), 0 10px 26px -20px rgb(84 66 44 / .4); }
+.faq summary { min-height: 60px; padding-block: 14px; font: 600 1.0625rem/1.35 var(--font-body); }
+.faq details p { padding-bottom: 20px; max-width: 62ch; }
 
 .contact-line { display: block; padding-block: 14px 14px; padding-left: 40px; }
 

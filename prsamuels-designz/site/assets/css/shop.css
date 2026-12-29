@@ -8,7 +8,7 @@
 .shop-top [data-total] { margin-top: 6px; color: var(--muted); }
 .shop-tools { display: flex; gap: 10px; }
 .sort { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.sort select { height: 48px; padding: 0 18px; border: 1px solid var(--line); background-color: var(--paper); border-radius: var(--pill); background: var(--paper); font-weight: 600; }
+.sort .pop { min-width: 210px; } .sort .pop-btn { min-height: 48px; font-weight: 600; }
 .shop-tools .btn { min-height: 48px; padding-inline: 16px; }
 .shop-tools b { min-width: 22px; padding-inline: 6px; border-radius: var(--r-lg); background: var(--ink); color: var(--paper); font-size: .8125rem; line-height: 22px; }
 .shop-cols { display: grid; gap: 32px; }
@@ -55,6 +55,6 @@
   .shop-top { align-items: stretch; flex-direction: column; }
   .shop-tools > * { flex: 1; }
   .sort > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .sort select { width: 100%; }
+  .sort .pop { width: 100%; }
   .shop-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
 }

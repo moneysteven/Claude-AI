@@ -2,6 +2,8 @@
 import { esc } from '../../assets/js/core/format.js';
 import { initGlass } from '../../assets/js/ui/glass.js';
 import { busy, check, field, values } from '../../assets/js/ui/form.js';
+import { initFolds } from '../../assets/js/ui/accordion.js';
+import { initControls } from '../../assets/js/ui/controls.js';
 import { calm, curve } from '../../assets/js/ui/motion.js';
 import { setupSheet } from '../../assets/js/ui/sheet.js';
 import { getSettings } from '../../assets/js/core/settings.js';
@@ -76,7 +78,7 @@ function shell() {
   document.addEventListener('click', (e) => {
     if (e.target.closest('.skip')) { e.preventDefault(); $('h1').focus(); }
     if (e.target.closest('[data-more-open]')) { $('[data-undo-last]').hidden = !latest.undo; more.showModal(); }
-    if (e.target.closest('[data-undo-last]')) { const undo = latest.undo; more.close(); latest.undo = null; undo?.().then(() => toast('Undone'), (err) => toast(err.message)); }
+    if (e.target.closest('[data-undo-last]')) { const undo = latest.undo; more.close(); latest.undo = null; undo?.().then(() => toast('Undone'), (err) => toast(err.message, { bad: true })); }
     if (e.target.closest('#more a')) more.close();
     if (e.target.closest('[data-out]')) signOut();
     document.querySelectorAll('.more-menu[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.more-menu button')) d.open = false; });
@@ -93,7 +95,7 @@ function shell() {
     if (n.length) notify(o, r);
     if (n.length) toast(n.length > 1 ? `${n.length} new arrivals` : o.length ? `New order from ${o[0].customer.name}` : `New request from ${r[0].customer.name}`, { link: n.length > 1 ? 'home' : `${o.length ? 'orders' : 'requests'}/${n[0].reference}` });
     // Refresh what is on screen, unless something is being typed there.
-    const typing = document.activeElement?.matches('input, textarea, select') && $('#main').contains(document.activeElement);
+    const typing = document.activeElement?.matches('input, textarea, select, .pop-btn') && $('#main').contains(document.activeElement);
     if ((screen?.live || route()[0] === 'home') && !typing && !screen.dirty?.() && !$('dialog[open]') && n.length) draw(true);
   });
   tidy().then((n) => { if (n) toast(`Personal details removed from ${n} old ${n === 1 ? 'record' : 'records'}`); }, (err) => console.warn(err.message));
@@ -137,6 +139,8 @@ function forgot() {
 }
 
 initGlass();
+initFolds();
+initControls();
 const inside = await start().catch(() => false);
 if (arrival === 'reset' && inside) newPassword(door, async (next) => { await setPassword(next); history.replaceState(null, '', location.pathname); await open(); toast('Your new password is saved'); });
 else if (inside) await open();

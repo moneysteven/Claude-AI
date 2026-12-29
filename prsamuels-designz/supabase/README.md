@@ -7,11 +7,15 @@ Do this once. It adds rules and columns, and keeps every chart, order, request a
 1. In Supabase, open **SQL Editor > New query**.
 2. Paste in **all** of `migrations/001_launch_fixes.sql` and press **Run**. It should say
    *Success*. If it shows an error, nothing was changed: copy the message and ask for help.
-3. Upload the new `site/` folder straight afterwards. The old website files can't place
+3. Open another **New query** and do the same with **all** of `migrations/002_payment_methods.sql`
+   (bank transfer or pay in person). It must come after 001.
+4. Upload the new `site/` folder straight afterwards. The old website files can't place
    orders once the update is in, and the new ones can't before it.
 
 **Never run `setup.sql` again on this project.** It would bring the old, weaker rules back.
-If that ever happens, run `001_launch_fixes.sql` again: it is safe to repeat.
+If that ever happens, run `001_launch_fixes.sql` and then `002_payment_methods.sql` again, in
+that order. Both are safe to repeat. Don't run 001 again by itself: it would switch off the
+payment choice.
 
 ## Order emails (free, optional, off until you do this)
 
@@ -98,7 +102,8 @@ gets through, add Cloudflare Turnstile (free).
 - Visitors can read only what is on show, and can never list orders, requests or bank details.
 - Orders go through one function that looks up every price, and refuses samples, sold-out and
   hidden charts. The same checkout sent twice makes one order.
-- Bank details reach a customer only with their own order, after the owner has confirmed it,
+- Paying in person is accepted only with a pickup method, and the database checks it.
+- Bank details reach a customer only with their own bank-transfer order, after the owner has confirmed it,
   while it is unpaid and the total is known.
 - Tracking needs the reference and the matching phone or email. Wrong guesses are limited.
 - Limits are per visitor, so one person can't close the shop for everyone.

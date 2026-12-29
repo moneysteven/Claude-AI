@@ -7,6 +7,7 @@
 ::view-transition-old(site-header), ::view-transition-old(tab-bar) { display: none; }
 ::view-transition-new(site-header), ::view-transition-new(tab-bar) { animation: none; }
 ::view-transition-group(tab-mark) { z-index: 3; animation-duration: var(--t-move); animation-timing-function: var(--ease-out); }
+::view-transition-group(seg-mark) { animation-duration: var(--t-move); animation-timing-function: var(--ease-out); }
 ::view-transition-group(chart-hero) { z-index: 1; animation-duration: var(--t-panel); animation-timing-function: var(--ease-out); }
 ::view-transition-old(chart-hero), ::view-transition-new(chart-hero) { height: 100%; object-fit: cover; }
 .fade-pages main { animation: page-in var(--t-move) var(--ease-out) both; }

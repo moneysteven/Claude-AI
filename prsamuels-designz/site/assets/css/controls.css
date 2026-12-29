@@ -1,0 +1,68 @@
+/* Form controls in the iOS manner, shared by the shop and the dashboard: filled
+   boxes with floating labels, drop-downs, calendars, switches, round ticks,
+   grouped lists and folding cards. ui/controls.js and ui/accordion.js drive them. */
+:root { --fill: #F1EBE0; --box-line: rgb(140 128 115 / .55); --glow: 0 0 0 5px rgb(200 176 138 / .34); }
+
+/* ---------- Boxes ---------- */
+.field input, .field select, .field textarea, .pop-btn { min-height: 52px; padding: 10px 20px; border: 1px solid var(--box-line); border-radius: 20px; background-color: var(--fill); transition: background-color var(--t-ui), border-color var(--t-ui), box-shadow var(--t-ui); }
+:is(.field input, .field textarea, .pop-btn):hover:not(:disabled) { background-color: #F5F0E6; }
+:is(.field input, .field textarea, .find input, .adder input, .row-edit input, .shelf-find input, .strip-edit input):focus-visible, .pop-btn:is(:focus-visible, [aria-expanded='true']) { outline: 2px solid var(--ink); outline-offset: -1px; background-color: #FFFDF9; box-shadow: var(--glow); }
+.field textarea { padding-block: 14px; resize: vertical; }
+.field [aria-invalid='true'] { border-color: var(--alert); animation: shake 380ms var(--ease-out); }
+.field > small, .field > .error { padding-left: 4px; }
+
+/* The label sits in the box like a placeholder, then lifts out of the way */
+.float { position: relative; }
+.float > :is(input, textarea, .pop, select) { grid-area: 1 / 1; } .float > small { grid-row: 2; } .float > .error { grid-row: 3; }
+.float > :is(input, select), .float .pop-btn { min-height: 60px; padding-top: 25px; padding-bottom: 7px; } .float > textarea { min-height: 112px; padding-top: 29px; }
+.float > label { grid-area: 1 / 1; z-index: 1; align-self: start; justify-self: start; max-width: calc(100% - 40px); margin: 8px 0 0 21px; color: var(--muted-deep); font-size: .8125rem; font-weight: 500; line-height: 1.35; pointer-events: none; transform-origin: 0 0; transition: transform var(--t-ui) var(--ease-out), color var(--t-ui); }
+.float > label small { font-size: inherit; color: inherit; }
+.float:has(> [placeholder=' ']:placeholder-shown:not(:focus)) > label { transform: translateY(11px) scale(1.2); }
+.float:focus-within > label { color: var(--ink); }
+
+/* ---------- Drop-downs and calendars ---------- */
+.pop { position: relative; display: block; min-width: 0; }
+.pop > :is(select, input) { position: absolute !important; inset: 0; width: 100% !important; height: 100%; min-height: 0 !important; margin: 0; opacity: 0; pointer-events: none; }
+.pop-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; color: var(--ink); font: inherit; text-align: left; }
+.pop-btn .icon { width: 20px; height: 20px; color: var(--muted-deep); transition: transform var(--t-move) var(--ease-out); } .pop-btn[aria-expanded='true'] .icon { transform: rotate(180deg); }
+.pop-btn:has(+ .month) .icon { transform: none; }
+.float .pop-btn .icon { margin-top: -16px; }
+.pop-text { overflow: hidden; min-width: 0; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; } .blank .pop-text { color: var(--muted-deep); }
+.pop-menu { position: fixed; inset: auto; margin: 0; padding: 7px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 26px; background: linear-gradient(180deg, #FFFEFB, #FBF7EF); color: var(--ink); box-shadow: var(--glass-rim), 0 2px 6px rgb(84 66 44 / .08), 0 30px 60px -22px rgb(84 66 44 / .55); opacity: 0; transform: scale(.94); transition: opacity var(--t-ui) var(--ease-out), transform 420ms var(--ease-out), overlay var(--t-ui) allow-discrete, display var(--t-ui) allow-discrete; scrollbar-width: thin; }
+.pop-menu:popover-open { opacity: 1; transform: none; }
+@starting-style { .pop-menu:popover-open { opacity: 0; transform: scale(.94); } }
+.pop-menu [role=option] { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 9px 16px; border-radius: 19px; font-weight: 400; line-height: 1.3; cursor: pointer; }
+.pop-menu .on { background: rgb(200 176 138 / .26); } .pop-menu [role=option] .icon { width: 19px; height: 19px; stroke-width: 2; opacity: 0; } .pop-menu [aria-selected='true'] { font-weight: 600; } .pop-menu [aria-selected='true'] .icon { opacity: 1; }
+.month { padding: 14px; } .month button { display: grid; place-items: center; border: 0; background: none; color: var(--ink); }
+.month-head { display: flex; align-items: center; justify-content: space-between; } .month-head button { width: 44px; height: 44px; border-radius: 50%; } .month-head strong { font: 400 1.1875rem/1.2 var(--font-head); }
+.month-days { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; } .month-days i { padding: 8px 0 4px; color: var(--muted-deep); font-size: .8125rem; font-style: normal; font-weight: 500; } .month-days button { width: 40px; height: 40px; border-radius: 50%; }
+.month button:hover { background: var(--fill); } .month-days [aria-current] { box-shadow: inset 0 0 0 1.5px var(--gold); } .month-days [aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.month-foot { display: flex; justify-content: space-between; padding-top: 6px; } .month-foot button { min-height: 44px; padding: 0 16px; border-radius: var(--pill); font-weight: 600; }
+
+/* ---------- Switches, round ticks, grouped lists ---------- */
+.switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 60px; padding: 10px 18px 10px 20px; cursor: pointer; }
+.switch input { position: absolute; right: 18px; width: 56px; height: 34px; margin: 0; opacity: 0; cursor: inherit; } .switch strong { display: block; font-weight: 500; line-height: 1.35; } .switch small { display: block; color: var(--muted-deep); font-size: var(--text-sm); line-height: 1.35; }
+.track { position: relative; flex: none; width: 56px; height: 34px; border-radius: 17px; background: #8F8375; box-shadow: inset 0 1px 3px rgb(84 66 44 / .3); transition: background-color var(--t-ui); }
+.track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #FFFEFB; box-shadow: 0 3px 7px rgb(84 66 44 / .35), 0 1px 1px rgb(84 66 44 / .2); transition: transform 520ms var(--ease-spring); }
+.switch :checked + .track { background: var(--ink); } .switch :checked + .track::after { transform: translateX(22px); }
+.switch :focus-visible + .track { outline: var(--ring); outline-offset: 2px; } .switch:has(:disabled) { cursor: default; } .switch :disabled + .track { opacity: .45; }
+.ios-list { display: grid; overflow: hidden; border-radius: 24px; background: var(--fill); }
+.ios-list > * + * { position: relative; } .ios-list > * + *::before { content: ''; position: absolute; top: 0; left: 20px; right: 0; height: 1px; background: rgb(214 204 190 / .8); } .ios-list > .ios-link + .ios-link::before { left: 74px; }
+.ios-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 68px; padding: 10px 14px 10px 20px; } .ios-row strong { display: block; font-weight: 500; } .ios-row small { display: block; color: var(--muted-deep); font-size: var(--text-sm); line-height: 1.35; } .ios-row .btn { flex: none; min-height: 44px; padding: 8px 18px; font-size: .9375rem; }
+.ios-link { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 16px 8px 18px; color: var(--ink); text-decoration: none; } .ios-link .disc { width: 40px; height: 40px; } .ios-link strong { flex: 1; font-weight: 500; line-height: 1.3; } .ios-link small { color: var(--muted-deep); font-size: var(--text-sm); text-align: right; } .ios-link > .icon { width: 18px; color: var(--muted); } .ios-link:focus-visible { outline-offset: -3px; border-radius: 22px; }
+@media (hover: hover) { .ios-link:hover { background: rgb(200 176 138 / .16); } }
+.disc { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: rgb(200 176 138 / .26); color: var(--ink); } .disc .icon { width: 22px; height: 22px; } .disc.big { width: 76px; height: 76px; } .disc.big .icon { width: 34px; height: 34px; }
+.round-tick { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--field-line); transition: background-color var(--t-ui), box-shadow var(--t-ui); } .round-tick .icon { width: 17px; height: 17px; stroke-width: 2.6; color: var(--paper); stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset 380ms var(--ease-out) 60ms; }
+:checked ~ .round-tick, :checked ~ span > .round-tick { background: var(--ink); box-shadow: none; animation: tick-pop 460ms var(--ease-spring); } :checked ~ .round-tick .icon, :checked ~ span > .round-tick .icon { stroke-dashoffset: 0; }
+@keyframes tick-pop { from { transform: scale(.7); } }
+.agree-row { position: relative; display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 14px 20px; border-radius: 24px; background: var(--fill); font-weight: 400 !important; line-height: 1.45; cursor: pointer; transition: background-color var(--t-ui), box-shadow var(--t-ui); } .agree-row input { position: absolute; left: 20px; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: inherit; } .agree-row a { color: inherit; font-weight: 600; }
+.agree-row:has(:checked) { background: #FFFDF9; box-shadow: inset 0 0 0 1.5px var(--ink); } .agree-row:has(input:focus-visible) { outline: var(--ring); outline-offset: 2px; } .agree-row:has([aria-invalid='true']) { box-shadow: inset 0 0 0 1.5px var(--alert); }
+
+/* ---------- Folding cards and rows with a sign ---------- */
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; list-style: none; cursor: pointer; } .fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > .icon { width: 22px; height: 22px; color: var(--muted-deep); transition: transform 480ms var(--ease-out); } .fold[open]:not(.closing) > summary > .icon { transform: rotate(180deg); }
+.folding { overflow: hidden; }
+.points { display: grid; gap: 4px; } .points li { display: flex; align-items: flex-start; gap: 14px; padding-block: 8px; } .points li > .icon { width: 22px; height: 22px; margin-top: 1px; color: var(--gold-deep); } .points small { display: block; color: var(--muted-deep); font-size: var(--text-sm); } .points strong { font-weight: 600; } .points li > span { min-width: 0; overflow-wrap: anywhere; }
+.aside-line { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; border-radius: 22px; background: rgb(200 176 138 / .18); } .aside-line .icon { margin-top: 1px; color: var(--gold-deep); } .aside-line > span { min-width: 0; overflow-wrap: anywhere; }
+.notice:has(> .icon) { display: flex; gap: 12px; }
+@media (forced-colors: active) { .track, .round-tick, .pop-btn, .pop-menu { border: 1px solid; } .switch :checked + .track { background: Highlight; } }
