@@ -7,7 +7,7 @@
 // Reduce Motion: no slide, no settle (the app-wide rule).
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { BackButton } from '../../shell/BackButton';
-import { gradeColour, type SchoolCutoffs } from '../../lib/gradeColour';
+import { BAND_FILL, BAND_INK, gradeColour, type SchoolCutoffs } from '../../lib/gradeColour';
 import { formatDay } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { letterFor, type GradeBand } from '../../lib/grades';
@@ -157,8 +157,8 @@ export function SubjectSheet({ subject, cutoffs, scale, kid, onClose }:
 }
 
 function TopicRow({ tp }: { tp: ReturnType<typeof flagTopics>[number] }) {
-  const ink = `var(--color-grade-${tp.band}-ink)`;
-  const fill = `var(--color-grade-${tp.band})`;
+  const ink = BAND_INK[tp.band];
+  const fill = BAND_FILL[tp.band];
   return (
     <li className="sh-subj-topic" data-band={tp.band} data-topic={topicName(tp.topic)}>
       <span className="sh-subj-topic-name">{topicName(tp.topic)}</span>

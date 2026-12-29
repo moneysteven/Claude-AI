@@ -121,12 +121,7 @@
      One colour per percentage, from src/lib/gradeColour.ts: Good, Watch, Support. The fills are the
      owner's exact hex; the -ink shades are for words and numbers on the page (Day: a step deeper so
      they read at 4.5:1 or better; Night: the same as the fill). */
-  --color-grade-good: #168a5f;
-  --color-grade-watch: #e07a16;
-  --color-grade-support: #d6362b;
-  --color-grade-good-ink: #127a53;
-  --color-grade-watch-ink: #a8580c;
-  --color-grade-support-ink: #c42f25;
+  /* The six --color-grade-* tokens live in the `@theme static` block just below. */
   --color-ring-shine: rgba(255, 255, 255, 0.38); /* the lighter highlight line along a ring or bar (same colour, no gradient) */
   /* Gold: decoration only, never a grade colour (rings around avatars, note accent bar, arc ticks, sun orb). */
   --color-gold-accent: #c9973a;
@@ -194,6 +189,18 @@
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
   --default-transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The grading colours (29 December 2026). `static` makes Tailwind always write all six into the
+   built CSS. Screens pick them by band at run time, so Tailwind cannot see every name in the source;
+   without this the Day red ink (#c42f25) was left out and "Support" showed in black. */
+@theme static {
+  --color-grade-good: #168a5f;
+  --color-grade-watch: #e07a16;
+  --color-grade-support: #d6362b;
+  --color-grade-good-ink: #127a53;
+  --color-grade-watch-ink: #a8580c;
+  --color-grade-support-ink: #c42f25;
 }
 
 /* Large text: everything is sized in rem, so this scales the whole app. */
