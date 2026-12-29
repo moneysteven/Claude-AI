@@ -94,7 +94,7 @@ export const config = {
   /* Leave empty for demo mode. To connect, see supabase/README.md.
      Use only the public key (named anon or publishable), never the
      service_role or secret key. */
-  supabase: { url: '', anonKey: '' },
+  supabase: { url: 'https://ayfkvwxojdocvmohtrfo.supabase.co', anonKey: 'sb_publishable_DGNWhUGpAHqfE7At4LY0jw_gRz5h9sh' },
 };
 
 /* True when a value has really been provided. */
