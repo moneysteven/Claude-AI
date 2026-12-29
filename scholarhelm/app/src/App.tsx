@@ -7,6 +7,7 @@ import { Gate } from './auth/Gate';
 import { SignIn } from './auth/SignIn';
 import { useAuth } from './auth/AuthProvider';
 import { AppShell } from './shell/AppShell';
+import { HelmLauncher } from './helm/HelmLauncher';
 import { allowedPaths } from './lib/nav';
 import { configured } from './lib/supabase';
 import { Today } from './screens/Today';
@@ -119,6 +120,8 @@ export function App() {
           <Suspense fallback={<div className="mx-auto max-w-md p-6"><Skeleton lines={3} /></div>}>
             <Gate>
               <AppShell />
+              {/* 29 December 2026: @Helm, the school assistant (its own checkpoint). */}
+              <HelmLauncher />
             </Gate>
           </Suspense>
         }

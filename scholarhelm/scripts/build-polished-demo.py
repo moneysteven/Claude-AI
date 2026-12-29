@@ -909,6 +909,11 @@ exec(open(os.path.join(HERE, "demo-v35-patches.py"), encoding="utf-8").read())
 # (V37 is kept for the @Helm assistant.)
 exec(open(os.path.join(HERE, "demo-v36-patches.py"), encoding="utf-8").read())
 
+# ---- V37 (owner, 29 December 2026, its own checkpoint): @Helm, the school assistant: the floating glass
+# button, "@Helm" typed in a box, and the glass sheet with demo answers from the preview's own data (own
+# files). Runs after V36. v37.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v37-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

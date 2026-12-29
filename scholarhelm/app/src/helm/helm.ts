@@ -1,0 +1,153 @@
+// @Helm, the school assistant (29 December 2026): the parts with no screen, shared by the
+// floating button, the sheet and the tests. The answers come from the `helm` Edge Function,
+// which reads only with the person's own sign-in (docs/API.md, "@Helm").
+import { supabase, supabaseAnon, supabaseBase } from '../lib/supabase';
+import { BAND_WORD, registrationColour, gradeColour, type GradeColour, type SchoolCutoffs } from '../lib/gradeColour';
+import type { StringKey } from '../lib/i18n';
+import type { Role } from '../lib/types';
+
+export type HelmRole = 'parent' | 'student' | 'teacher' | 'school_admin';
+export type Band = 'good' | 'watch' | 'support';
+
+export interface HelmSource { label: string; route: string }
+export interface HelmDraft { kind: 'message' | 'note' | 'report_comment' | 'quiz'; text: string; target: string | null; for?: string }
+export interface HelmKey { text: string; percent?: number; kind?: 'grade' | 'attendance'; band?: Band }
+export interface HelmAnswer {
+  answer: string;
+  key?: HelmKey;
+  sources: HelmSource[];
+  draft?: HelmDraft;
+  quiz?: { q: string; a: string }[];
+  steps?: string[];
+  refused?: string;
+  remaining?: number;
+  limit?: number;
+  mode?: 'demo' | 'provider';
+}
+export interface HelmStatus { available: boolean; reason: string | null; limit: number; used: number; remaining: number }
+
+export const HELM_ROLES: readonly HelmRole[] = ['parent', 'student', 'teacher', 'school_admin'];
+export const isHelmRole = (r: Role | string | null | undefined): r is HelmRole => HELM_ROLES.includes(r as HelmRole);
+
+/** The questions offered in the sheet, per role (only what that role may ask). */
+export const SUGGESTED: Record<HelmRole, StringKey[]> = {
+  parent: ['helm.q.parent.summary', 'helm.q.parent.homework', 'helm.q.parent.timetable', 'helm.q.parent.bus', 'helm.q.parent.explain', 'helm.q.parent.draft'],
+  student: ['helm.q.student.due', 'helm.q.student.timetable', 'helm.q.student.tutor', 'helm.q.student.quiz'],
+  teacher: ['helm.q.teacher.absent', 'helm.q.teacher.below', 'helm.q.teacher.comment', 'helm.q.teacher.quiz', 'helm.q.teacher.note'],
+  school_admin: ['helm.q.admin.today', 'helm.q.admin.warning', 'helm.q.admin.bus', 'helm.q.admin.trend'],
+};
+
+/** "@Helm" typed in a notes or message box (a word on its own, any letter case). */
+const MENTION = /(^|\s)@helm(?![\w-])/i;
+export function hasMention(text: string): boolean {
+  return MENTION.test(text);
+}
+/** The box's words with the "@Helm" taken out (once), so the box is left as it was. */
+export function withoutMention(text: string): string {
+  return text.replace(/(^|\s)@helm(?![\w-])[ \t]?/i, '$1');
+}
+
+/**
+ * The colour for the key number, from the one shared grading function: a percentage by the
+ * school's cut-offs (marks or attendance), or a band the server already worked out.
+ */
+export function keyColour(key: HelmKey | undefined, cutoffs: SchoolCutoffs): GradeColour | null {
+  if (!key) return null;
+  if (typeof key.percent === 'number') return gradeColour(key.percent, key.kind ?? 'grade', cutoffs);
+  // The same solid colours through the shared function, with the Good / Watch / Support word.
+  if (key.band) return { ...registrationColour(key.band === 'good' ? 'present' : key.band === 'watch' ? 'late' : 'absent'), word: BAND_WORD[key.band] };
+  return null;
+}
+
+/** A source chip opens its screen only when this person may open that screen. */
+export function sourceRoute(route: string, allowed: readonly string[]): string | null {
+  return allowed.some((a) => route === a || route.startsWith(`${a}/`)) ? route : null;
+}
+
+/** Where a draft goes, and the box it fills there. */
+export function draftBox(kind: HelmDraft['kind']): string {
+  return kind === 'report_comment' ? '#rep-comment' : kind === 'message' ? '#nm-body' : 'main textarea';
+}
+
+/** Puts words into a box the way typing would, so the screen's own state follows. Nothing is saved or sent. */
+export function fillBox(el: HTMLTextAreaElement | HTMLInputElement, text: string): void {
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, text);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Waits for the box on the next screen (up to `ms`), then fills it if it is still empty. */
+export function placeDraft(selector: string, text: string, ms = 120_000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const tryNow = () => {
+      const el = document.querySelector<HTMLTextAreaElement>(selector);
+      if (!el) return false;
+      fillBox(el, el.value.trim() ? `${el.value.trim()}\n\n${text}` : text);
+      el.focus({ preventScroll: false });
+      return true;
+    };
+    if (tryNow()) return resolve(true);
+    const obs = new MutationObserver(() => {
+      if (tryNow()) {
+        obs.disconnect();
+        window.clearTimeout(timer);
+        resolve(true);
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+    const timer = window.setTimeout(() => {
+      obs.disconnect();
+      resolve(false);
+    }, ms);
+  });
+}
+
+/** The child a parent is looking at (the id Home keeps on this phone), if any. */
+export function selectedChild(): string | null {
+  try {
+    return localStorage.getItem('sh.child');
+  } catch {
+    return null;
+  }
+}
+
+export type AskResult = { ok: true; data: HelmAnswer } | { ok: false; error: 'stopped' | 'network' | 'rate_limited' | 'helm_off' | 'other'; detail?: string; reason?: string };
+
+/** One question to the `helm` function, with the person's own sign-in. `signal` is the Stop button. */
+export async function askHelm(body: { question: string; school_id: string; role: HelmRole; student_id?: string | null; tutor?: boolean },
+                              signal?: AbortSignal): Promise<AskResult> {
+  let res: Response;
+  try {
+    const { data } = await supabase.auth.getSession();
+    res = await fetch(`${supabaseBase}/functions/v1/helm`, {
+      method: 'POST',
+      signal,
+      headers: { 'content-type': 'application/json', apikey: supabaseAnon, Authorization: `Bearer ${data.session?.access_token ?? supabaseAnon}` },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    return { ok: false, error: (e as Error)?.name === 'AbortError' ? 'stopped' : 'network' };
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (res.ok) return { ok: true, data: data as unknown as HelmAnswer };
+  if (res.status === 429) return { ok: false, error: 'rate_limited', detail: String(data.detail ?? '') };
+  if (data.error === 'helm_off' || data.error === 'not_allowed') return { ok: false, error: 'helm_off', reason: String(data.reason ?? data.error) };
+  return { ok: false, error: 'other' };
+}
+
+/** May the button show? Asked once the screen has its content, so it never slows a screen down. */
+export async function helmStatus(school: string, role: HelmRole): Promise<HelmStatus | null> {
+  const { data, error } = await supabase.rpc('helm_status', { p_school: school, p_role: role });
+  return error ? null : (data as HelmStatus);
+}
+
+// The sheet opens from the floating button and from "@Helm" typed in a box.
+export interface OpenRequest { origin?: HTMLTextAreaElement | HTMLInputElement | null }
+const openers = new Set<(r: OpenRequest) => void>();
+export function onHelmOpen(f: (r: OpenRequest) => void): () => void {
+  openers.add(f);
+  return () => openers.delete(f);
+}
+export function openHelm(r: OpenRequest = {}): void {
+  openers.forEach((f) => f(r));
+}

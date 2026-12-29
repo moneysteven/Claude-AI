@@ -1252,3 +1252,38 @@ Done: only the Android and Google Play icons changed (the iPhone icon and launch
 The owner's words, exactly (the rest of the same message; the icon part is the entry above): "Also in the photo, like where you have homework, that section, it looks a bit clustered and flat. I need it to be like it should have space so it can breathe and life to it, okay? Like the app itself, it just needs a little more life. I don't really like the whole just a blank. It's bald. It needs some more season to it. So, just do all of that non-negotiable. Don't change anything, nothing else. Just add some more sauce and spice to, the whole um app. at the top where it says demo high school. I don't want a D. I don't want the D in a shield. I rather you put maybe like a mini school icon there, and make sure that the demo high school, whatever school that they have selected, that's the school that shows. So even if it's primary school, it shouldn't show high school. So allow the system to be smart to know all of that."
 
 Done in the real app and the preview (layer v36): `CHANGES-2026-12-28-life.md`; decisions 297 to 302 in `OWNER-DECISIONS.md`; pictures in `design/life-dec28/`; store screenshots in `store/` taken again.
+
+## Owner, 29 December 2026: @Helm, the school assistant (its own checkpoint)
+
+The owner's message, word for word:
+
+> Add "@Helm", an AI assistant, to ScholarHelm JA as its own checkpoint. Do NOT change any existing screen, feature, sign-in flow, QR linking, map, design tokens, or tests. Only add what is listed here. Keep all locked design rules (Apple SF Pro, 8-point grid, layered glass, solid Green/Orange/Red, Safe Areas, Reduce Motion, demo data only).
+>
+> 1. HOW IT OPENS
+> - A small floating glass "@Helm" button on every main screen, and typing "@Helm" in any notes or message box. Both open an iOS-style glass bottom sheet with a chat, suggested questions for that role, and a Stop button while answering.
+> - Answers are short, plain English, with the key number first, coloured with the shared Green/Orange/Red function, and every answer shows where the data came from (e.g. "From: Attendance, Term 1"), with a tap to open that screen.
+>
+> 2. WHAT EACH ROLE CAN ASK (only their own permitted data)
+> - Parents: child summary (attendance, grades, weak subjects), homework due, timetable, bus ETA / My Bus Zone status, simple explanation of a topic, draft a message to a teacher.
+> - Students (13+ only for now; hidden for under-13 accounts): what's due, timetable, step-by-step tutor mode that guides instead of giving final answers, "quiz me" on weak subjects.
+> - Teachers: absence and grade questions about their own classes only (e.g. "who missed 3+ days", "who is below 55% in Maths"), draft report card comments, quizzes, and parent notes.
+> - Admins: school-wide attendance today, early warning list, bus status, trends for their own school only.
+>
+> 3. SAFETY RULES (must pass tests)
+> - @Helm can only read data through the signed-in user's own Supabase session, so RLS decides what it sees. It never gets a service key and never sees another family's, class's or school's data.
+> - Read-only by default. Anything that would save or send (a note, a message, a report comment) is shown as a draft the user must review and tap "Save" or "Send" themselves.
+> - Never invent grades, attendance, names, or numbers. If the data isn't there, say so.
+> - Refuse requests about other students, and anything unsafe or off-topic for a school app.
+> - Rate limit per user (e.g. 30 questions per day, adjustable by school admin) and log questions per school for admin review, with an admin switch to turn @Helm off per role or per school.
+>
+> 4. AI PROVIDER (keep the key secret)
+> - Call the AI model only from a Supabase Edge Function. The API key lives in Supabase secrets, never in the app.
+> - Make the provider swappable (xAI Grok API or Anthropic Claude API) through one config value. Use a paid tier that does not train on our data. Do not use any free tier that trains on user data.
+> - Demo mode: no API key needed. Use realistic sample answers built from the demo data so the whole feature can be tested for free.
+> - Keep @Helm switched off for real data until I confirm attorney approval.
+>
+> 5. VERIFY
+> - Add tests for RLS isolation (a parent can't get another child's data through @Helm), the under-13 hide, draft-before-send, the rate limit, and the admin off switch.
+> - Run all tests and GitHub checks, show screenshots of the @Helm sheet for parent, student, teacher, and admin on iPhone size, then stop and wait for "next".
+
+Done: `CHANGES-2026-12-29-helm.md`; `HELM-SETUP.md`; decisions 296 to 309 in `OWNER-DECISIONS.md`; pictures in `design/helm/`. Then stop and wait for "next".

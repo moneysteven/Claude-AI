@@ -483,6 +483,27 @@ Decisions 297 to 302. Details in `CHANGES-2026-12-28-life.md`; pictures in `desi
 | 301 | Home sky band | Students', teachers' and admins' Home: a band that follows the time in Jamaica (morning 5 am to 11 am, midday to 2 pm, afternoon to 5:30 pm, then evening) | 27 Dec addendum; times Claude, 28 Dec 2026 | Owner |
 | 302 | Clear top bar | The top bar is clear at the top of a screen and frosts once the page scrolls; high contrast keeps the solid bar | Claude, 28 Dec 2026 | Owner |
 
+## @Helm, the school assistant, 29 December 2026
+
+Decisions 303 to 316. Details in `CHANGES-2026-12-29-helm.md` and `HELM-SETUP.md`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 303 | Where @Helm opens | A floating glass "@Helm" button on the tab-bar screens only (right side, above the tab bar), and "@Helm" typed in any notes or message box (the word is taken back out). Not on inner screens, so it never covers a form | Owner's request; placement Claude, 29 Dec 2026 | Owner |
+| 304 | Reading data | Only through the signed-in person's own session and the database's row rules. The `helm` Edge Function never reads the service key; teachers' and admins' summaries come from new functions that check the role and the school | Owner's request, 29 Dec 2026 | Owner |
+| 305 | Drafts | Messages, parent notes and report card comments come back as drafts. "Use this draft" fills the box on its screen (or the box where "@Helm" was typed); the person taps that screen's own Save or Send. @Helm saves and sends nothing | Owner's request, 29 Dec 2026 | Owner |
+| 306 | Never invent | Demo answers use only the records read; a provider's answer is used only when every percentage in it is in those records, otherwise the demo answer is shown. "From:" sources always come from the server | Owner's request; the check Claude, 29 Dec 2026 | Owner |
+| 307 | Refusals | Another student (a named child who is not yours, a pupil outside a teacher's classes), another school, unsafe or off-topic questions. A question suggesting someone is in danger: a kind answer pointing to a trusted adult and 119 | Owner's request; wording Claude, 29 Dec 2026 | Owner |
+| 308 | Daily limit | 30 questions per person a day by the Jamaica date, set by the school admin from 1 to 200. Taken when a question is asked (refused questions count too) | Owner's request; bounds Claude, 29 Dec 2026 | School admin |
+| 309 | Off switches | School settings, @Helm assistant: the whole school, or parents, students, teachers or school admins. On for every role by default in demo schools | Owner's request, 29 Dec 2026 | School admin |
+| 310 | Students under 13 | No @Helm. Age from the student's date of birth on their record; no date of birth counts as under 13 (fails safe). In the preview, Grade 8 and up stands in when the preview has no date of birth | Owner's request; fail-safe Claude, 29 Dec 2026 | Owner, with the attorney |
+| 311 | Question log | Each question is kept with the school, person, role, time and whether it was answered or refused. Readable by that school's admins (with the asker's name) and by the person (their own). The question's words are left out of the audit trail. **[Awaiting attorney]**: how long it is kept, and whether names belong in the admin's view | Owner's request; details Claude, 29 Dec 2026 | Owner, with the attorney |
+| 312 | Real data | Off for every real (not demo) school until the owner records the attorney's approval in `private.helm_launch` by hand (`HELM-SETUP.md`). The button is hidden and the server answers "Coming soon" | Owner's request, 29 Dec 2026 | Owner, after the attorney |
+| 313 | AI provider | `HELM_PROVIDER` = `demo` (default), `anthropic` or `xai`; `HELM_MODEL` has no default (the owner fills it in from their paid plan); keys only in Supabase secrets. A paid plan that does not train on the data; never a free plan that trains | Owner's request, 29 Dec 2026 | Owner |
+| 314 | Demo mode | No key, no cost: answers built from the demo school's own records. Used whenever the provider, model or key is missing, or the provider fails or takes over 20 seconds | Owner's request; fallback Claude, 29 Dec 2026 | Owner |
+| 315 | What @Helm reads per role | Parents: their children's summary, progress, day (timetable and bus), My Bus Zone, homework. Students: their own home, homework and progress. Teachers: their own classes' days absent and averages this term. Admins: today's registers, early warning, buses, attendance by week for their school | Claude, 29 Dec 2026 | Owner |
+| 316 | Preview | Layer V37 (after V35 here, after V36 once merged): the same button, "@Helm" in boxes and sheet, with answers from the preview's own data. No AI service in the preview | Claude, 29 Dec 2026 | Owner |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.
@@ -504,7 +525,7 @@ Each has a suggested default that Claude will use until the owner answers.
 15. **Text messages:** provider and budget, if ever. Suggested default: off.
 16. **Online payments:** provider and budget. Suggested default: off, record payments only.
 17. **Email service** for invitations and password resets. Suggested default: none until the pilot needs it. (16 December 2026: set-up codes by email are built and wait for your Resend key and sender address; decision 85.)
-18. **AI help:** provider and budget, and the attorney's view. Suggested default: off; show info@stevenscalesolutions.com as the contact.
+18. **AI help:** provider and budget, and the attorney's view. Suggested default: off; show info@stevenscalesolutions.com as the contact. **29 December 2026: @Helm is built and runs in demo mode with no AI service and no cost; a paid plan that does not train on the data, and the attorney's approval for real data, are needed before it uses a real AI service or real school data (decisions 305 to 307, `HELM-SETUP.md`).**
 19. **Map provider** before many schools use the map. Suggested default: OpenStreetMap for the pilot.
 20. **Paid Supabase plan budget** for after the pilot. Suggested default: free plan during the pilot.
 21. **Data protection officer:** name and contact. Suggested default: "[Owner to fill in]" stays on the Privacy screen.

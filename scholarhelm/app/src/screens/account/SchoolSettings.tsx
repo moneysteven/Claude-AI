@@ -14,6 +14,7 @@ import { useSchoolKind } from '../../lib/schoolKind';
 import { cutoffError, cutoffsFromRow, DEFAULT_CUTOFFS, legend, type SchoolCutoffs } from '../../lib/gradeColour';
 import { fetchCutoffsRow, rememberCutoffs } from '../../lib/cutoffs';
 import { whenScreenReady } from '../../lib/ready';
+import { HelmSettingsCard } from '../../helm/HelmSettings';
 
 interface BandDraft { min_percent: string; letter: string; label: string }
 type Result = { tone: 'success' | 'error'; text: string } | null;
@@ -438,6 +439,8 @@ export default function SchoolSettings() {
         <IncidentTypes school={active.school.id} />
         <AbsencePhotos school={active.school.id} />
         <SchoolCrest school={active.school.id} />
+        {/* 29 December 2026: @Helm, the school assistant (switches, daily limit, questions asked). */}
+        <HelmSettingsCard school={active.school.id} />
       </div>
     </FreshContext.Provider>
   );
