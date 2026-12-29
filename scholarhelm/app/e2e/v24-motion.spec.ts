@@ -261,6 +261,8 @@ test.describe('Stage 3: motion', () => {
     await page.mouse.up();
     expect(pressed).toEqual({ scale: 'none', overlay: '1' });
     await page.goto('/settings/devices');
+    // Wait for the device list: arriving after the scroll, it would push the button off the screen.
+    await expect(page.getByRole('list', { name: 'Devices signed in' }).getByRole('listitem').first()).toBeVisible();
     const btn = page.getByRole('button', { name: 'Sign out of all devices' });
     await btn.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(300);
