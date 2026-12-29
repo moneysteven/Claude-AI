@@ -1287,3 +1287,11 @@ The owner's message, word for word:
 > - Run all tests and GitHub checks, show screenshots of the @Helm sheet for parent, student, teacher, and admin on iPhone size, then stop and wait for "next".
 
 Done: `CHANGES-2026-12-29-helm.md`; `HELM-SETUP.md`; decisions 296 to 309 in `OWNER-DECISIONS.md`; pictures in `design/helm/`. Then stop and wait for "next".
+
+
+======================================================================
+OWNER, 29 DECEMBER 2026: THE WHOLE LOGO IN EVERY ICON SHAPE
+======================================================================
+"I don't like how it's cut off. Like you can't see the full images in any of the shapes."
+Then: "I want the whole picture visible in every shape: squircle, rounded square, circle and iPhone. Keep the artwork exactly as it is. Don't redesign, recolour or crop any part of it. Remove the dark border and the rounded corners baked into the image. Start from the original square artwork at 1024x1024, with no frame, no transparency and no pre-rounded corners. Fill each shape edge to edge. Extend the background of the scene outward so it blends naturally to the edges, with no visible box or seam. Keep the graduate, cap, book, bus, "ScholarHelm JA" and "LEARN • TRACK • ACHIEVE" fully inside the safe area of every mask, as large as possible. For Android, make a proper adaptive icon: the extended background on the back layer and the main artwork on the front layer, inside the central safe zone. For iPhone, export a full-bleed square and let iOS round the corners. Show me all four shapes again at large and small sizes so I can check that nothing important is cut off."
+Note: the logo file in the project (384 x 384) has no border or rounded corners baked in; no 1024 x 1024 original is in the project, so the icons are made from the 384 px file until the owner sends one.

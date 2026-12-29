@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The average colour of the logo's own edge, behind the full-bleed logo
-         (made by scripts/make-native-assets.py). -->
-    <color name="ic_launcher_background">#5E6055</color>
-</resources>

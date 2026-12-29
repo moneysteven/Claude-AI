@@ -28,7 +28,7 @@ import json
 import math
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 APP = Path(__file__).resolve().parent.parent
 RES = APP / 'resources'
@@ -97,14 +97,14 @@ def ios(src: Image.Image) -> list[str]:
     icon_dir = IOS / 'AppIcon.appiconset'
     for f in icon_dir.glob('*.png'):
         f.unlink()
-    icon = resized(src, 1024, allow_any=True)
+    icon = whole_icon(src, 1024, 'squircle')  # full-bleed square: iOS rounds the corners
     icon.save(icon_dir / 'AppIcon-1024.png', optimize=True)
     icon.save(RES / 'icon-1024-stand-in.png', optimize=True)
     write_json(icon_dir / 'Contents.json', {
         'images': [{'filename': 'AppIcon-1024.png', 'idiom': 'universal', 'platform': 'ios', 'size': '1024x1024'}],
         'info': {'author': 'xcode', 'version': 1},
     })
-    notes.append('iOS app icon 1024 px (stretched 2.67x from 384 px: stand-in)')
+    notes.append('iOS app icon 1024 px, whole logo inside the iPhone shape (from 384 px: stand-in)')
 
     # Launch screen: the logo at its own size in the middle of a 2732 px
     # square, Day and Night. The launch screen fills the phone's screen with
@@ -158,16 +158,6 @@ def masked(im: Image.Image, mask: Image.Image) -> Image.Image:
     return out
 
 
-def edge_colour(src: Image.Image) -> tuple[int, int, int]:
-    """The average colour of the logo's outer 4 px ring (the logo has no plain
-    background: its picture runs to every edge)."""
-    s = src.size[0]
-    ring = Image.new('L', (s, s), 255)
-    ImageDraw.Draw(ring).rectangle((4, 4, s - 5, s - 5), fill=0)
-    stat = ImageStat.Stat(src, ring)
-    return tuple(round(v) for v in stat.mean[:3])
-
-
 def full_bleed_layer(src: Image.Image, k: float) -> Image.Image:
     """Android 8+ foreground, 108 dp: the whole logo fills the 72 dp the phone
     shows (like the iPhone icon), and the hidden 18 dp band round it continues
@@ -191,8 +181,99 @@ def full_bleed_layer(src: Image.Image, k: float) -> Image.Image:
     return out
 
 
-def adaptive_preview(src: Image.Image, side: int, shape: str) -> Image.Image:
-    """What a phone shows: the middle 72 of the 108 dp layer, cut to its shape."""
+# ---------------------------------------------------------------------------
+# Whole-logo icons (owner, 29 December 2026): "I want the whole picture visible
+# in every shape: squircle, rounded square, circle and iPhone." The artwork is
+# never cut, recoloured or redrawn: it is placed as large as it can be with the
+# graduate, cap, book, bus, "ScholarHelm JA" and "LEARN . TRACK . ACHIEVE"
+# inside each shape's safe area, and the scene's own edge colours are carried
+# outward (more softly the further out) so the shape is filled edge to edge
+# with no box or seam.
+# The parts that must stay whole (in 384 px logo coordinates): cap, graduate, book, bus, name, tagline.
+KEEP = [(92,0),(218,0),(60,60),(330,40),(262,132),(384,132),(384,230),(70,212),(322,212),
+        (14,270),(374,270),(14,342),(374,342),(46,381),(344,381)]
+def inside_circle(px, py, S, r):
+    return math.hypot(px - S/2, py - S/2) <= r
+def inside_squircle(px, py, S, inset, n=5.0):
+    a = S/2 - inset
+    x, y = abs(px - S/2)/a, abs(py - S/2)/a
+    return x**n + y**n <= 1
+def fit(src, S, test):
+    """Largest logo size L and offset so every KEEP point passes test."""
+    best = None
+    for L in range(int(S*1.2), int(S*0.2), -2):
+        k = L / src.size[0]
+        xs = [p[0]*k for p in KEEP]; ys = [p[1]*k for p in KEEP]
+        # centre the KEEP box, then try small nudges
+        bx = (S - (max(xs)+min(xs)))/2; by = (S - (max(ys)+min(ys)))/2
+        for dx in range(-int(S*.04), int(S*.04)+1, max(1, S//128)):
+            for dy in range(-int(S*.04), int(S*.04)+1, max(1, S//128)):
+                ox, oy = bx+dx, by+dy
+                if all(test(x+ox, y+oy) for x, y in zip(xs, ys)):
+                    return L, ox, oy
+    raise SystemExit('no fit')
+def compose(src, S, L, ox, oy):
+    """Background: the logo mirrored outward on every side (so the scene carries on
+    without a seam) and blurred more the further it is from the logo; foreground:
+    the logo itself, unchanged, with a soft edge so no line shows."""
+    big = src.resize((L, L), Image.LANCZOS)
+    # Carry the edge pixels straight outward (no mirrored copies of words or pictures).
+    tile = Image.new('RGB', (L*3, L*3))
+    e = max(1, L//96)  # a thin strip, averaged, so single pixels do not streak
+    tile.paste(big, (L, L))
+    tile.paste(big.crop((0, 0, L, e)).resize((3, 1), Image.BOX).resize((L, L), Image.BICUBIC), (L, 0))
+    tile.paste(big.crop((0, L-e, L, L)).resize((3, 1), Image.BOX).resize((L, L), Image.BICUBIC), (L, 2*L))
+    tile.paste(big.crop((0, 0, e, L)).resize((1, 6), Image.BOX).resize((L, L), Image.BICUBIC), (0, L))
+    tile.paste(big.crop((L-e, 0, L, L)).resize((1, 6), Image.BOX).resize((L, L), Image.BICUBIC), (2*L, L))
+    for (cx, cy), (px, py) in (((0, 0), (0, 0)), ((L-e, 0), (2*L, 0)), ((0, L-e), (0, 2*L)), ((L-e, L-e), (2*L, 2*L))):
+        tile.paste(big.crop((cx, cy, cx+e, cy+e)).resize((L, L)), (px, py))
+    ox, oy = round(ox), round(oy)
+    base = Image.new('RGB', (S, S)); base.paste(tile, (ox - L, oy - L))
+    # distance (px) outside the logo square
+    box = Image.new('L', (S, S), 0); ImageDraw.Draw(box).rectangle((ox, oy, ox+L-1, oy+L-1), fill=255)
+    out = base.filter(ImageFilter.GaussianBlur(L*0.004))
+    for frac, sigma in ((0.02, 0.012), (0.06, 0.03), (0.12, 0.055)):
+        grow = round(L*frac)
+        near = box.filter(ImageFilter.MaxFilter(1))  # placeholder
+        m = Image.new('L', (S, S), 255)
+        ImageDraw.Draw(m).rectangle((ox-grow, oy-grow, ox+L-1+grow, oy+L-1+grow), fill=0)
+        m = m.filter(ImageFilter.GaussianBlur(max(1, L*frac*0.6)))
+        out = Image.composite(base.filter(ImageFilter.GaussianBlur(L*sigma)), out, m)
+    f = max(2, round(L*0.02))
+    m = Image.new('L', (L, L), 0)
+    ImageDraw.Draw(m).rectangle((f, f, L-1-f, L-1-f), fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(f*0.7))
+    fg = big.convert('RGBA'); fg.putalpha(m)
+    return out, fg, (ox, oy)
+def flat(bg, fg, pos):
+    out = bg.convert('RGBA'); out.alpha_composite(fg, pos); return out.convert('RGB')
+
+
+def whole_icon(src: Image.Image, side: int, shape: str) -> Image.Image:
+    """A flat square icon, side px: 'squircle' fits the iPhone / Google Play /
+    rounded-square shapes, 'circle' fits a circle."""
+    S = side * 2  # drawn at 2x, then shrunk
+    if shape == 'circle':
+        L, ox, oy = fit(src, S, lambda x, y: inside_circle(x, y, S, S / 2 * 0.97))
+    else:
+        L, ox, oy = fit(src, S, lambda x, y: inside_squircle(x, y, S, S * 0.03))
+    return flat(*compose(src, S, L, ox, oy)).resize((side, side), Image.LANCZOS)
+
+
+def adaptive_layers(src: Image.Image, k: float) -> tuple[Image.Image, Image.Image]:
+    """Android 8+ icon, 108 dp: back layer = the carried-out scene, front layer
+    = the logo inside the central 66 dp safe circle (transparent round it)."""
+    full = round(108 * k)
+    S = full * 2
+    L, ox, oy = fit(src, S, lambda x, y: inside_circle(x, y, S, S * 33 / 108))
+    bg, fg, pos = compose(src, S, L, ox, oy)
+    front = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    front.alpha_composite(fg, pos)
+    return bg.resize((full, full), Image.LANCZOS), front.resize((full, full), Image.LANCZOS)
+
+
+def previous_preview(src: Image.Image, side: int, shape: str) -> Image.Image:
+    """The 28 December full-bleed icon (cut off by every shape), kept only for the before picture."""
     layer = full_bleed_layer(src, 4)  # xxxhdpi
     full = layer.size[0]
     cut = round(full * 18 / 108)
@@ -204,14 +285,13 @@ def adaptive_preview(src: Image.Image, side: int, shape: str) -> Image.Image:
     return rounded(view, round(side * 0.12))  # the rounded square some phones use
 
 
-def old_android_preview(src: Image.Image, side: int, shape: str) -> Image.Image:
-    """Checkpoint 8's first Android icon (the logo shrunk onto an emerald plate),
-    kept only to draw the before-and-after picture."""
-    view = Image.new('RGB', (side, side), EMERALD)
-    inner = round(side * 54 / 72)
-    piece = rounded(src.resize((inner, inner), Image.LANCZOS), round(inner * 8 / 54))
-    view = view.convert('RGBA')
-    view.alpha_composite(piece, ((side - inner) // 2, (side - inner) // 2))
+def adaptive_preview(src: Image.Image, side: int, shape: str) -> Image.Image:
+    """What a phone shows: the middle 72 of the 108 dp layers, cut to its shape."""
+    bg, fg = adaptive_layers(src, 4)  # xxxhdpi
+    layer = bg.convert('RGBA'); layer.alpha_composite(fg)
+    full = layer.size[0]
+    cut = round(full * 18 / 108)
+    view = layer.crop((cut, cut, full - cut, full - cut)).resize((side, side), Image.LANCZOS)
     if shape == 'circle':
         return masked(view, circle_mask(side))
     if shape == 'squircle':
@@ -224,22 +304,26 @@ def android(src: Image.Image) -> list[str]:
     for name, k in DENSITIES.items():
         d = ANDROID / f'mipmap-{name}'
         side = round(48 * k)
-        art = resized(src, side)
-        # Older phones: the whole logo filling an iPhone-style rounded square.
-        masked(art, squircle_mask(side)).save(d / 'ic_launcher.png', optimize=True)
-        # Older round-icon phones: the same whole picture cut to a circle
-        # (no plate, no logo shrunk inside a circle).
-        masked(art, circle_mask(side)).save(d / 'ic_launcher_round.png', optimize=True)
-        # Android 8 and later: full-bleed foreground; the phone cuts the shape.
-        full_bleed_layer(src, k).save(d / 'ic_launcher_foreground.png', optimize=True)
-    r, g, b = edge_colour(src)
-    (ANDROID / 'values/ic_launcher_background.xml').write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-        '    <!-- The average colour of the logo\'s own edge, behind the full-bleed logo\n'
-        '         (made by scripts/make-native-assets.py). -->\n'
-        f'    <color name="ic_launcher_background">#{r:02X}{g:02X}{b:02X}</color>\n</resources>\n'
-    )
-    notes.append('Android icons: full-bleed like the iPhone icon (squircle, round, adaptive), 5 densities')
+        # Older phones: the whole logo inside an iPhone-style rounded square,
+        # and inside a circle for round-icon phones.
+        masked(whole_icon(src, side, 'squircle'), squircle_mask(side)).save(d / 'ic_launcher.png', optimize=True)
+        masked(whole_icon(src, side, 'circle'), circle_mask(side)).save(d / 'ic_launcher_round.png', optimize=True)
+        # Android 8 and later: back layer (the scene carried outward) and front
+        # layer (the logo in the safe circle); the phone cuts its own shape.
+        back, front = adaptive_layers(src, k)
+        back.save(d / 'ic_launcher_background.png', optimize=True)
+        front.save(d / 'ic_launcher_foreground.png', optimize=True)
+    old_colour = ANDROID / 'values/ic_launcher_background.xml'
+    if old_colour.exists():
+        old_colour.unlink()
+    for f in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+        (ANDROID / 'mipmap-anydpi-v26' / f).write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <background android:drawable="@mipmap/ic_launcher_background"/>\n'
+            '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+            '</adaptive-icon>\n')
+    notes.append('Android icons: adaptive back and front layers, older square and round icons, whole logo in every shape')
 
     # Launch screens, portrait and landscape, Day and Night: the logo
     # (120 dp, never stretched more than 1.25 times) in the middle.
@@ -266,10 +350,11 @@ def store(src: Image.Image) -> list[str]:
     """Google Play's own two pictures: the 512 px icon and the 1024 x 500 feature graphic."""
     STORE.mkdir(parents=True, exist_ok=True)
     # 512 px is 1.33 times the logo: a stand-in, like the 1024 px App Store icon.
-    resized(src, 512, allow_any=True).save(STORE / 'play-icon-512.png', optimize=True)
+    # Full-bleed square (Google Play rounds the corners itself); the whole logo inside its rounded shape.
+    whole_icon(src, 512, 'squircle').save(STORE / 'play-icon-512.png', optimize=True)
     # The logo at its own size on the brand emerald (no words or pictures added).
     centred((1024, 500), EMERALD, rounded(src, 32)).save(STORE / 'play-feature-graphic-1024x500.png', optimize=True)
-    return ['Google Play icon 512 px (stretched 1.33x: stand-in) and feature graphic 1024 x 500']
+    return ['Google Play icon 512 px (whole logo, from 384 px: stand-in) and feature graphic 1024 x 500']
 
 
 PAPER = (0xF0, 0xEE, 0xE9)
@@ -317,7 +402,7 @@ def contact_sheet(src: Image.Image) -> str:
         x += side + 40
     d.multiline_text((x + 20, 170), '1024 px master is stretched from 384 px:\na stand-in until the owner sends a\n1024 x 1024 original.', INK, small, spacing=8)
 
-    d.text((40, 610), 'Android: the same full-bleed logo, cut by the phone to its own shape (no plate, no logo shrunk inside)', INK, h2)
+    d.text((40, 610), 'Android: the whole logo in every shape the phone uses, with the scene carried out to the edges', INK, h2)
     x = 40
     for shape, label in (('squircle', 'squircle (Samsung, many)'), ('rounded', 'rounded square'), ('circle', 'circle (Pixel)')):
         paste(sheet, adaptive_preview(src, 240, shape), (x, 660))
@@ -328,7 +413,7 @@ def contact_sheet(src: Image.Image) -> str:
         paste(sheet, Image.open(legacy / f).convert('RGBA'), (x, 684))
         d.text((x, 915), label, INK, small)
         x += 290
-    d.text((40, 960), 'The circle cuts the corners of the picture, as it does for every app on a phone that uses circles.', INK, small)
+    d.text((40, 960), 'Nothing important is cut off in any shape: the scene is carried out to the edges round the whole logo.', INK, small)
 
     d.text((40, 1030), 'Launch screen: iPhone 6.9 inch (Day, Night) and Android (Day, Night)', INK, h2)
     x = 40
@@ -354,10 +439,10 @@ def before_after(src: Image.Image) -> str:
     sheet = Image.new('RGB', (1580, 900), PAPER)
     d = ImageDraw.Draw(sheet)
     h1, h2, small = font(30, True), font(26, True), font(21)
-    d.text((40, 30), 'Android app icon: before and after (the owner asked for it to look like the iPhone one)', INK, h1)
+    d.text((40, 30), 'App icon: before and after (the owner asked to see the whole picture in every shape)', INK, h1)
     shapes = (('squircle', 'squircle'), ('rounded', 'rounded square'), ('circle', 'circle'))
-    for row, (title, fn) in enumerate((('Before: the logo shrunk onto an emerald plate', old_android_preview),
-                                       ('After: the whole logo fills the shape, like the iPhone icon', adaptive_preview))):
+    for row, (title, fn) in enumerate((('Before (28 December): every shape cut off the edges of the logo', previous_preview),
+                                       ('After: the whole logo inside every shape, the scene carried out to the edges', adaptive_preview))):
         y = 100 + row * 380
         d.text((40, y), title, INK, h2)
         x = 40
@@ -365,10 +450,10 @@ def before_after(src: Image.Image) -> str:
             paste(sheet, fn(src, 260, shape), (x, y + 50))
             d.text((x, y + 320), label, INK, small)
             x += 310
-        if row == 1:
-            ios_icon = Image.open(RES / 'icon-1024-stand-in.png').convert('RGB').resize((260, 260), Image.LANCZOS)
+        if True:
+            ios_icon = (Image.open(RES / 'icon-1024-stand-in.png').convert('RGB') if row else resized(src, 1024, allow_any=True)).resize((260, 260), Image.LANCZOS)
             paste(sheet, masked(ios_icon, squircle_mask(260)), (x + 60, y + 50))
-            d.text((x + 60, y + 320), 'iPhone (unchanged)', INK, small)
+            d.text((x + 60, y + 320), 'iPhone', INK, small)
     out = APP.parent / 'docs/design/ck8/android-icon-before-after.png'
     sheet.save(out, optimize=True)
     return f'Before and after: {out.relative_to(APP.parent)}'
