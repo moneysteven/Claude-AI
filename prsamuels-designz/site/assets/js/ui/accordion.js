@@ -23,5 +23,8 @@ export function initFolds() {
     fold(d, !d.open || d.classList.contains('closing'));
   });
   // Paper has no taps: print everything opened.
-  addEventListener('beforeprint', () => document.querySelectorAll('details.fold').forEach((d) => { d.open = true; }));
+  // Afterwards the ones that were closed close again.
+  let shut = [];
+  addEventListener('beforeprint', () => { shut = [...document.querySelectorAll('details.fold')].filter((d) => !d.open || d.classList.contains('closing')); shut.forEach((d) => fold(d, true, true)); });
+  addEventListener('afterprint', () => { shut.forEach((d) => fold(d, false, true)); shut = []; });
 }

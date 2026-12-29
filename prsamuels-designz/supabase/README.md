@@ -11,12 +11,14 @@ Do this once. It adds rules and columns, and keeps every chart, order, request a
    (bank transfer or pay in person). It must come after 001.
 4. Do the same with **all** of `migrations/003_my_orders.sql` (My orders for returning
    customers). It must come after 002.
-5. Upload the new `site/` folder straight afterwards. The old website files can't place
+5. Do the same with **all** of `migrations/004_policy_versions.sql` (keeps track of which
+   policy text a customer agreed to). It must come after 003.
+6. Upload the new `site/` folder straight afterwards. The old website files can't place
    orders once the update is in, and the new ones can't before it.
 
 **Never run `setup.sql` again on this project.** It would bring the old, weaker rules back.
-If that ever happens, run 001, 002 and 003 again, in that order. All three are safe to repeat.
-Don't run 001 or 002 again by itself: that would undo part of what the later files added.
+If that ever happens, run 001, 002, 003 and 004 again, in that order. All four are safe to repeat.
+Don't run 001, 002 or 003 again by itself: that would undo part of what the later files added.
 
 ## The dashboard as an app
 
@@ -90,7 +92,8 @@ gets through, add Cloudflare Turnstile (free).
 
 1. Create a project at https://supabase.com and keep the database password somewhere safe.
 2. In **SQL Editor**, run all of `setup.sql`, then each file in `migrations/`, in
-   number order: `001_launch_fixes.sql`, `002_payment_methods.sql`, `003_my_orders.sql`.
+   number order: `001_launch_fixes.sql`, `002_payment_methods.sql`, `003_my_orders.sql`,
+   `004_policy_versions.sql`.
    Optional: run `sample-charts.sql` for sample charts. Samples can be seen but never ordered.
 3. In **Authentication > Sign In / Providers**, turn off *Allow new users to sign up*.
 4. In **Authentication > Users**, create the owner's login and tick *Auto Confirm User*. Then run:

@@ -54,7 +54,8 @@ section h2:focus { outline: none; }
 .totals div, .who div { display: flex; justify-content: space-between; gap: 18px; }
 .totals dd, .who dd { text-align: right; overflow-wrap: anywhere; }
 .totals .grand { padding-top: 10px; font-size: 1.1875rem; font-weight: 600; }
-.totals .grand dt { color: var(--ink); font-size: inherit; }
+.totals .grand dt { color: var(--ink); font-size: inherit; white-space: nowrap; }
+.totals + .notice { margin-bottom: 16px; }
 .who { display: grid; gap: 6px; padding-block: 14px; border-top: 1px solid var(--line); }
 .notice { padding: 18px 24px; border-radius: var(--r-lg); background: var(--linen); }
 .notice.bad { display: flex; gap: 12px; background: var(--alert-soft); color: #6E3527; } .notice.bad .icon { color: var(--alert); }

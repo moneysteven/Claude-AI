@@ -89,10 +89,11 @@ export const config = {
   orders: { paused: false, message: '' },
 
   /* What the legal pages say. These are filled in later.
-     A line with a missing value stays off the page. Saving that screen gives the
-     policies a new version, which is stored with every order and request. */
+     A line with a missing value stays off the page. `version` belongs to the text of
+     the policy pages: tools/build.mjs moves it on when that text changes. Saved
+     details have a version of their own. Orders and requests are stored with both. */
   legal: {
-    version: '2026-12-29.3',
+    version: '2026-12-29.4',
     legalName: todo('legal name of the business owner'),
     address: todo('business address'),
     registered: todo('is the business name registered? true or false'),

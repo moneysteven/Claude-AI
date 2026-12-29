@@ -2,7 +2,7 @@
    so that a tapped chart can grow straight into it. */
 import { canOrder, finishOf, getProduct, getProducts, inStock, pic, placeOf, priceOf, sizeOf, typeName } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
-import { amount, getSettings } from '../core/settings.js';
+import { amount, getSettings, timing } from '../core/settings.js';
 import { addButton, card, sampleTag, statusTag, stepper } from '../ui/card.js';
 import { icon } from '../ui/icon.js';
 import { setupSheet } from '../ui/sheet.js';
@@ -46,7 +46,7 @@ export default function product() {
     <p>${esc(p.description)}</p>
     <ul class="facts">
       <li>${icon('check')}${esc(sizeOf(p))}, ${esc(finishOf(p).toLowerCase())}</li>
-      <li>${icon('check')}Delivery within ${esc(getSettings().delivery.window)}</li>
+      ${timing().map((t) => `<li>${icon('check')}${esc(t)}</li>`).join('')}
       <li>${icon('check')}Delivered via ${esc(new Intl.ListFormat('en').format(getSettings().delivery.methods.filter((m) => !m.hidden).map((m) => m.name)))}</li>
     </ul>
     ${p.personalizable && canOrder(p) ? `<div class="field float"><label for="note">Personalization request <small>(optional)</small></label><input id="note" name="personalization" placeholder=" " maxlength="200" autocomplete="off" aria-describedby="note-price"><small id="note-price">${extra !== null ? (extra ? `${money(extra)} extra for each chart` : 'No extra charge') : 'Price confirmed by PRSamuels Designz'}</small></div>` : ''}

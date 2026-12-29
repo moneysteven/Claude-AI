@@ -23,4 +23,21 @@ export const known = (v) => (isFilled(v) ? v : null);
 /* For amounts, where 0 is a real answer (free). */
 export const amount = (v) => (isFilled(v) && Number.isFinite(Number(v)) ? Number(v) : null);
 export const methodFee = (id) => amount(getSettings().delivery.methods.find((m) => m.id === id)?.fee);
+/* Which ways to pay are on: 'both', 'bank' or 'person'. */
+export const payWays = () => { const { payments } = getSettings(); return payments.bank === false ? 'person' : payments.person === false ? 'bank' : 'both'; };
+/* How long it takes, for each way to pay that is on. */
+export const timing = () => {
+  const { delivery } = getSettings(), ways = payWays(), names = ways === 'both';
+  return [ways !== 'person' && `${names ? 'Bank transfer: delivery' : 'Delivery'} within ${delivery.window}`, ways !== 'bank' && `${names ? 'Pay in person: pickup' : 'Pickup'} time agreed with you`].filter(Boolean);
+};
+/* Said wherever a total is shown before payment, when GCT comes on top of the prices. */
+export const gctNote = () => (getSettings().legal.gct === 'extra' ? 'GCT will be added to these prices and confirmed by PRSamuels Designz before payment.' : '');
+
+/* The policies change in two ways: the text in the site files, and the details
+   saved under Legal. Each has its own version. A customer accepts both together,
+   written as "site+saved", and the later of the two is the "Last updated" date. */
+const ownTerms = () => changedSettings().legal?.version || '';
+export const termsVersion = () => [config.legal.version, ownTerms()].filter(Boolean).join('+');
+export const termsDate = () => [config.legal.version, ownTerms()].map((v) => String(v).slice(0, 10)).sort().at(-1);
+
 export const paused = () => { const o = getSettings().orders; return o.paused ? o.message || 'New orders are paused for now. Please check back soon.' : ''; };

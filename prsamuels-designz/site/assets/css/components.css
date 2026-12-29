@@ -83,9 +83,15 @@ html:has(dialog[open]) { overflow: hidden; }
 /* The printed order record */
 .print-sheet { display: none; }
 @media print {
-  body > :not(.print-sheet) { display: none !important; }
+  /* An order summary prints on its own: pages/order.js sets the class while it prints. */
+  .print-order body > :not(.print-sheet) { display: none !important; }
+  /* Any other page prints as it reads, without the floating bars and with nothing left faded out. */
+  :is(.site-header, .tabbar, .skip, .loader, .toc, .seg-nav, #toast, .silk) { display: none !important; }
+  .reveal-on [data-reveal] { opacity: 1 !important; transform: none !important; } .fold > summary { break-after: avoid; } .fold > summary > .icon { display: none; }
+  .btn { border: 1px solid #000; color: #000 !important; } .journey { height: 230mm !important; margin: 0 !important; } .stage { position: relative !important; height: 100% !important; overflow: hidden !important; }
+  .legal .paper-cols { display: block; } main { padding-top: 0 !important; }
   html, body { padding: 0; background: #fff !important; } body::before, body::after { display: none !important; }
-  .print-sheet { display: block; color: #000; font: 11pt/1.45 var(--font-body, sans-serif); }
+  .print-order .print-sheet { display: block; color: #000; font: 11pt/1.45 var(--font-body, sans-serif); }
   .print-sheet h1 { font-size: 20pt; } .print-sheet h2 { margin: 4pt 0 12pt; font-size: 14pt; }
   .print-sheet table { width: 100%; margin-bottom: 14pt; border-collapse: collapse; } .print-sheet :is(th, td) { padding: 4pt 8pt 4pt 0; border-bottom: .5pt solid #999; text-align: left; vertical-align: top; } .print-sheet table:not(.items) th { width: 32%; font-weight: 500; }
   .print-sheet p { margin-top: 6pt; overflow-wrap: anywhere; }

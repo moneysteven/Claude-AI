@@ -16,6 +16,20 @@ const tel = '+1' + phone.replace(/\D/g, '');
 const independent = 'PRSamuels Designz is an independent business. It is not affiliated with or endorsed by the Ministry of Education.';
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
+/* The policies' own version. When the text of a policy page has changed since the
+   last build, the version in site.config.js moves on by itself, so customers agree
+   to the new text and the page shows a new date. */
+const POLICIES = ['terms', 'privacy', 'delivery-returns', 'copyright'];
+const print = createHash('sha256').update(POLICIES.map((p) => text(`pages/${p}.html`)).join('\0')).digest('hex');
+if (JSON.parse(text('policies.json')).print !== print) {
+  const today = new Date().toISOString().slice(0, 10), [day, n] = config.legal.version.split('.'), next = `${today}.${day === today ? Number(n || 0) + 1 : 1}`;
+  const file = new URL('site.config.js', site), was = readFileSync(file, 'utf8'), now = was.replace(`version: '${config.legal.version}'`, `version: '${next}'`);
+  if (now === was) throw new Error('The policy version in site/site.config.js could not be updated.');
+  writeFileSync(file, now); config.legal.version = next;
+  writeFileSync(new URL('policies.json', here), `${JSON.stringify({ note: 'Written by build.mjs: a fingerprint of the policy pages.', print })}\n`);
+  console.log(`The policies changed, so their version is now ${next}.`);
+}
+
 /* The web address, once known. Links for search engines need it in full. */
 let base = '';
 if (isFilled(config.brand.webAddress)) {

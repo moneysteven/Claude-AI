@@ -2,7 +2,7 @@
    One click listener on the page handles every card. */
 import { canOrder, finishOf, getItem, getProduct, pic, placeOf, priceOf, sizeOf, STATUS } from '../core/catalog.js';
 import { addToCart, MAX_QTY } from '../core/cart.js';
-import { getSettings } from '../core/settings.js';
+import { timing } from '../core/settings.js';
 import { esc, money, plural } from '../core/format.js';
 import { flyToCart } from './fly.js';
 import { icon } from './icon.js';
@@ -80,7 +80,7 @@ function quickView(p) {
       <ul class="facts">
         <li>${icon('check')}${esc(sizeOf(p))}, ${esc(finishOf(p).toLowerCase())}</li>
         ${p.personalizable ? `<li>${icon('check')}Personalization available</li>` : ''}
-        <li>${icon('check')}Delivery within ${esc(getSettings().delivery.window)}</li>
+        ${timing().map((t) => `<li>${icon('check')}${esc(t)}</li>`).join('')}
       </ul>
       <div class="quick-buy">${canOrder(p) ? stepper() : ''}${addButton(p)}</div>
       <a class="more" href="${productUrl(p)}">See full details</a>

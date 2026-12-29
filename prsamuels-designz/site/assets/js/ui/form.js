@@ -1,6 +1,6 @@
 /* Small helpers every form shares: fields, friendly checks, clear errors. */
 import { esc, goodPhone } from '../core/format.js';
-import { getSettings } from '../core/settings.js';
+import { getSettings, termsVersion } from '../core/settings.js';
 import { read, remove, write } from '../core/storage.js';
 import { forgetMe, hasOrders } from '../core/orders.js';
 import { icon } from './icon.js';
@@ -113,7 +113,7 @@ export async function signed(form, content) {
     const { humanPass } = await import('../core/backend.js');
     try { pass = await humanPass(token); } finally { window.turnstile.reset(widget); }
   }
-  return { key: once.id, agreed: { version: getSettings().legal.version, adult: form.elements.agree.checked }, trap: form.elements.more_info.value, pass };
+  return { key: once.id, agreed: { version: termsVersion(), adult: form.elements.agree.checked }, trap: form.elements.more_info.value, pass };
 }
 export const sentOnce = () => { try { sessionStorage.removeItem('prs:once'); } catch { /* nothing kept */ } };
 

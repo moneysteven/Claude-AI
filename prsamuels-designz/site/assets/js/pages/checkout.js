@@ -2,7 +2,7 @@
 import { clearCart, getCart } from '../core/cart.js';
 import { bankReady, collects, keepOrder, PAYMENTS, placeOrder, waysToPay } from '../core/orders.js';
 import { esc, money, plural } from '../core/format.js';
-import { amount, getSettings, known, paused } from '../core/settings.js';
+import { amount, gctNote, getSettings, known, paused } from '../core/settings.js';
 import { agreement, busy, forgetForm, check, clearAsYouType, contactFields, field, flag, human, keepDetails, rememberMe, saved, sentOnce, signed, values } from '../ui/form.js';
 import { icon } from '../ui/icon.js';
 import { calm, curve } from '../ui/motion.js';
@@ -70,7 +70,8 @@ export default function checkout() {
       <dl class="totals"><div><dt>Subtotal</dt><dd>${money(c.subtotal)}</dd></div>
         ${marked ? `<div><dt>Personalization</dt><dd>${extra === null ? 'To be confirmed' : money(extra)}</dd></div>` : ''}
         <div><dt>${esc(m.name)}</dt><dd>${fee === null ? 'To be confirmed' : fee ? money(fee) : 'Free'}</dd></div>
-        <div class="grand"><dt>Total</dt><dd>${fee === null || extra === null ? 'Confirmed by PRSamuels Designz' : money(c.subtotal + fee + extra)}</dd></div></dl>
+        <div class="grand"><dt>${gctNote() ? 'Total before GCT' : 'Total'}</dt><dd>${fee === null || extra === null ? 'Confirmed by PRSamuels Designz' : money(c.subtotal + fee + extra)}</dd></div></dl>
+      ${gctNote() ? `<p class="notice">${icon('info')}<span>${gctNote()}</span></p>` : ''}
       <dl class="who"><div><dt>Name</dt><dd>${esc(v.name)}</dd></div><div><dt>Phone</dt><dd>${esc(v.phone)}</dd></div>${v.email ? `<div><dt>Email</dt><dd>${esc(v.email)}</dd></div>` : ''}
         ${!collects(m) ? `<div><dt>Deliver to</dt><dd>${esc([m.needs === 'address' && v.address, v.parish].filter(Boolean).join(', '))}</dd></div>` : v.meet ? `<div><dt>Good time to meet</dt><dd>${esc(v.meet)}</dd></div>` : ''}<div><dt>Payment</dt><dd>${pay.name}</dd></div></dl>
       <p class="aside-line">${icon(pay.icon)}<span>${v.payment === 'person' ? 'There is nothing to pay now. PRSamuels Designz confirms your order, prepares it and agrees a time and place to meet. You pay when you collect.' : bankReady() ? 'There is nothing to pay now. Once PRSamuels Designz confirms your order, the bank details appear on your order page. Your charts are prepared after your payment is received.' : 'There is nothing to pay now. PRSamuels Designz will send you the payment details when confirming your order. Your charts are prepared after your payment is received.'}</span></p>`;

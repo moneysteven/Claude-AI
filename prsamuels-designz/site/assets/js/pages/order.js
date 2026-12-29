@@ -4,7 +4,7 @@ import { connected } from '../core/backend.js';
 import { addToCart } from '../core/cart.js';
 import { canOrder, getItem } from '../core/catalog.js';
 import { code, dial, esc, money, plural } from '../core/format.js';
-import { getSettings, known } from '../core/settings.js';
+import { gctNote, getSettings, known } from '../core/settings.js';
 import { onChange } from '../core/storage.js';
 import { busy, canForget, check, clearAsYouType, field, forgetLine, values } from '../ui/form.js';
 import { icon } from '../ui/icon.js';
@@ -26,6 +26,8 @@ const nowLine = (o) => {
     sent: isPickup(o) ? (person ? 'Collect your charts and pay when you meet.' : 'Your charts are ready to collect.') : 'Your charts are on the way.', completed: 'Thank you for ordering.',
   })[o.status];
 };
+/* GCT that is still to be added. Once an order is paid or cancelled there is nothing to add. */
+const gctDue = (o) => (o.paidAt || o.status === 'cancelled' ? '' : gctNote());
 /* `was`: how many steps were filled the last time, so only new ones animate. */
 function timeline(o, was) {
   if (o.status === 'cancelled') return `<p class="notice bad">${icon('ban')}<span>This order was cancelled. Call PRSamuels Designz if that is not what you expected.</span></p>`;
@@ -47,9 +49,9 @@ function meetCard(o) {
 function bankCard(o) {
   if (payOf(o) === 'person' || ['completed', 'cancelled'].includes(o.status) || o.paidAt) return '';
   if (!o.bank) return `<div class="note-card stack"><h2>How to pay</h2><p>${o.status !== 'received' ? (o.total === null ? 'There is nothing to pay yet. PRSamuels Designz still has to confirm the total.' : 'PRSamuels Designz will send you the payment details.') : bankReady() ? 'There is nothing to pay yet. Once PRSamuels Designz confirms your order and the total, the bank details appear here.' : 'There is nothing to pay yet. PRSamuels Designz will send you the payment details when confirming your order.'}</p></div>`;
-  const rows = [['Payment name', o.bank.paymentName], ['Bank', o.bank.bank], ['Account type', o.bank.accountType], ['Account number', o.bank.accountNumber], ['Amount', money(o.total)], ['Transfer description', o.reference]];
+  const rows = [['Payment name', o.bank.paymentName], ['Bank', o.bank.bank], ['Account type', o.bank.accountType], ['Account number', o.bank.accountNumber], [gctDue(o) ? 'Amount before GCT' : 'Amount', money(o.total)], ['Transfer description', o.reference]];
   return `<div class="note-card stack bank"><h2>Pay by bank transfer</h2><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${/number|description/.test(k) ? code(v) : esc(v)}</dd><button class="btn clear" type="button" data-copy="${esc(v)}" aria-label="Copy ${k.toLowerCase()}">Copy</button></div>`).join('')}</dl>
-    <button class="btn" type="button" data-copy="${esc(rows.map((r) => r.join(': ')).join('\n'))}">Copy all transfer details</button><p class="fee">Put your order reference in the transfer description. This page shows when PRSamuels Designz has received your payment.</p></div>`;
+    <button class="btn" type="button" data-copy="${esc(rows.map((r) => r.join(': ')).join('\n'))}">Copy all transfer details</button><p class="fee">${gctDue(o) ? `${gctDue(o)} ` : ''}Put your order reference in the transfer description. This page shows when PRSamuels Designz has received your payment.</p></div>`;
 }
 function reach(o) {
   const { contact } = getSettings(), tel = dial(contact.phone);
@@ -78,8 +80,9 @@ const view = (o, was, fresh) => `${fresh ? nextSteps(o) : ''}
     ${chartRows(o.items.map((i) => ({ ...i, note: i.personalization })))}
     <dl class="totals"><div><dt>Subtotal</dt><dd>${money(o.subtotal)}</dd></div>${o.extra !== 0 ? `<div><dt>Personalization</dt><dd>${o.extra === null ? 'To be confirmed' : money(o.extra)}</dd></div>` : ''}
       <div><dt>${esc(o.delivery.name)}</dt><dd>${o.delivery.fee === null ? 'To be confirmed' : o.delivery.fee ? money(o.delivery.fee) : 'Free'}</dd></div>
-      <div class="grand"><dt>Total</dt><dd>${o.total === null ? 'To be confirmed' : money(o.total)}</dd></div>
+      <div class="grand"><dt>${gctDue(o) ? 'Total before GCT' : 'Total'}</dt><dd>${o.total === null ? 'To be confirmed' : money(o.total)}</dd></div>
       <div><dt>Payment</dt><dd>${PAYMENTS[payOf(o)].name}</dd></div></dl>
+    ${gctDue(o) ? `<p class="notice">${icon('info')}<span>${gctDue(o)}</span></p>` : ''}
     <div class="btn-row"><button class="btn clear" type="button" data-print>${icon('orders')}Print or save</button>${fresh ? '' : `<button class="btn clear" type="button" data-reorder>${icon('rotate')}Reorder</button>`}</div><p class="notice" data-says role="status" hidden></p>${reach(o)}</div></div>`;
 
 /* A plain record of the order for the customer to keep: words only, no chart pictures. */
@@ -89,8 +92,12 @@ function record(o) {
   document.body.insertAdjacentHTML('beforeend', `<div class="print-sheet"><h1>PRSamuels Designz</h1><h2>Order summary</h2>
     <table>${row('Order reference', o.reference)}${row('Placed', day(o.createdAt))}${row('Status', statusLabel(o.status, o))}${row('Name', o.customer.name)}${row('Phone', o.customer.phone)}${row('Email', o.customer.email)}${row('Delivery', o.delivery.name)}${row('Deliver to', [o.delivery.address, o.delivery.parish].filter(Boolean).join(', '))}${row('Payment', PAYMENTS[payOf(o)].name)}${row('Meeting', o.meeting && [meetWords(o.meeting), o.meeting.place].filter(Boolean).join(', '))}${row('Note', o.delivery.note)}</table>
     <table class="items"><thead><tr><th>Item</th><th>Quantity</th><th>Each</th><th>Total</th></tr></thead><tbody>${o.items.map((i) => `<tr><td>${esc(i.title)}${i.inside ? `<br>${esc(i.inside.join(', '))}` : ''}${i.personalization ? `<br>Personalization: ${esc(i.personalization)}` : ''}</td><td>${i.qty}</td><td>${money(i.unit)}</td><td>${money(i.qty * i.unit)}</td></tr>`).join('')}</tbody></table>
-    <table>${row('Subtotal', money(o.subtotal))}${o.extra === 0 ? '' : row('Personalization', o.extra === null ? tbc : money(o.extra))}${row(`${esc(o.delivery.name)} fee`, o.delivery.fee === null ? tbc : o.delivery.fee ? money(o.delivery.fee) : 'Free')}${row('Total', o.total === null ? tbc : money(o.total))}</table>
+    <table>${row('Subtotal', money(o.subtotal))}${o.extra === 0 ? '' : row('Personalization', o.extra === null ? tbc : money(o.extra))}${row(`${esc(o.delivery.name)} fee`, o.delivery.fee === null ? tbc : o.delivery.fee ? money(o.delivery.fee) : 'Free')}${row(gctDue(o) ? 'Total before GCT' : 'Total', o.total === null ? tbc : money(o.total))}</table>
+    ${gctDue(o) ? `<p>${gctDue(o)}</p>` : ''}
     <p>${[known(legal.legalName), known(legal.address), contact.phone, contact.email].filter(Boolean).map(esc).join(', ')}</p><p>Terms of sale: ${esc(new URL('terms.html', location.href).href)}</p></div>`);
+  const root = document.documentElement, sheet = document.querySelector('.print-sheet');
+  root.classList.add('print-order');
+  addEventListener('afterprint', () => { root.classList.remove('print-order'); sheet.remove(); }, { once: true });
   window.print();
 }
 
@@ -100,7 +107,7 @@ function card(o) {
   const n = o.items.reduce((t, i) => t + i.qty, 0), steps = stepsOf(o), at = steps.findIndex((s) => s.id === o.status), off = o.status === 'cancelled', link = `order.html?ref=${encodeURIComponent(o.reference)}`;
   return `<li class="note-card mine" data-ref="${esc(o.reference)}"><div class="card-top"><span class="mine-id">${code(o.reference)}<small>${day(o.createdAt)}</small></span><span class="state${off ? ' off' : o.status === 'completed' ? ' end' : ''}">${icon(mark(o))}${esc(statusLabel(o.status, o))}</span></div>
     ${off ? '' : `<div class="meter" aria-hidden="true"><i data-part="${(at + 1) / steps.length}"></i></div>`}
-    <div class="mine-body"><span class="stacked">${o.items.slice(0, 3).map((i) => mini(i.id)).join('')}</span><span><strong>${esc(o.items[0]?.title || '')}${o.items.length > 1 ? ` and ${o.items.length - 1} more` : ''}</strong><small>${plural(n, 'item')}, ${PAYMENTS[payOf(o)].name.toLowerCase()}</small></span><data>${o.total === null ? `${money(o.subtotal)}<small>before delivery</small>` : money(o.total)}</data></div>
+    <div class="mine-body"><span class="stacked">${o.items.slice(0, 3).map((i) => mini(i.id)).join('')}</span><span><strong>${esc(o.items[0]?.title || '')}${o.items.length > 1 ? ` and ${o.items.length - 1} more` : ''}</strong><small>${plural(n, 'item')}, ${PAYMENTS[payOf(o)].name.toLowerCase()}</small></span><data>${o.total === null ? `${money(o.subtotal)}<small>before delivery</small>` : `${money(o.total)}${gctDue(o) ? '<small>before GCT</small>' : ''}`}</data></div>
     <div class="btn-row"><a class="btn clear" href="${link}" aria-label="View order ${esc(o.reference)}">View order</a><button class="btn" type="button" data-again="${esc(o.reference)}" aria-label="Reorder ${esc(o.reference)}">${icon('rotate')}Reorder</button></div><p class="notice" data-says role="status" hidden></p></li>`;
 }
 /* Puts the same charts back in the cart, at today's prices. */
