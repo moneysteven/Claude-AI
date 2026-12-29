@@ -1,0 +1,66 @@
+/* @Helm, the school assistant (29 December 2026): the floating glass button, the chat in the
+   sheet, and the toast after a draft is placed. Colours are tokens (styles.css), so Day, Night
+   and high contrast follow; 8-point grid; 44pt targets; no movement with Reduce Motion. */
+
+/* The button: right side, just above the dock (phones), clear of the home indicator. */
+.sh-helm-fab {
+  position: fixed; z-index: 30; right: max(16px, var(--sh-safe-right));
+  bottom: calc(var(--sh-safe-bottom) + 96px);
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 16px;
+  border-radius: 999px; color: var(--color-ink); font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+  transition: scale 0.42s var(--spring);
+}
+.sh-helm-fab svg { color: var(--color-accent); }
+.sh-helm-fab:active { scale: 0.96; transition-duration: 0.12s; }
+.sh-helm-fab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+@media (min-width: 1024px) { .sh-helm-fab { bottom: calc(var(--sh-safe-bottom) + 24px); right: max(24px, var(--sh-safe-right)); } }
+
+.sh-helm-toast {
+  position: fixed; z-index: 60; left: 50%; translate: -50% 0; top: calc(var(--sh-safe-top) + 64px);
+  max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 16px;
+  color: var(--color-ink); font-size: 15px; line-height: 20px; font-weight: 600; text-align: center;
+}
+
+/* Suggested questions: glass chips. */
+.sh-helm-chip {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 999px; text-align: left;
+  background: var(--color-panel); color: var(--color-ink); border: 1px solid var(--color-line); font-size: 15px; line-height: 20px; font-weight: 500;
+}
+.sh-helm-chip:disabled { opacity: 0.5; }
+.sh-helm-chip:focus-visible, .sh-helm-source:focus-visible, .sh-helm-round:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+/* The chat. */
+.sh-helm-me {
+  margin-left: auto; width: fit-content; max-width: 85%; padding: 8px 16px; border-radius: 20px 20px 6px 20px;
+  background: var(--color-accent); color: var(--color-on-accent); font-size: 16px; line-height: 22px;
+}
+.sh-helm-answer {
+  display: flex; flex-direction: column; gap: 8px; max-width: 100%; padding: 16px; border-radius: 20px 20px 20px 6px;
+  background: var(--color-panel); border: 1px solid var(--color-line); color: var(--color-ink); font-size: 16px; line-height: 22px;
+}
+.sh-helm-key { display: flex; align-items: center; gap: 8px; }
+.sh-helm-dot { display: block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.sh-helm-note { padding: 8px 16px; border-radius: 16px; background: var(--color-panel); color: var(--color-ink-600); font-size: 15px; line-height: 20px; }
+.sh-helm-thinking::after { content: '...'; display: inline-block; width: 1.5em; animation: sh-helm-dots 1.2s steps(4, end) infinite; overflow: hidden; vertical-align: bottom; }
+@keyframes sh-helm-dots { from { width: 0; } to { width: 1.5em; } }
+.sh-helm-draft { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; border: 1px dashed var(--color-ink-500); }
+.sh-helm-reveal summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--color-accent); font-weight: 600; }
+.sh-helm-source {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px;
+  background: var(--color-accent-muted); color: var(--color-ink); font-size: 13px; line-height: 16px; font-weight: 600; text-decoration: none;
+}
+.sh-helm-source:hover { text-decoration: underline; }
+.sh-helm-source-plain { background: transparent; border: 1px solid var(--color-line); }
+
+/* The question box and its round Ask / Stop button. */
+.sh-helm-round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none; }
+.sh-helm-send { background: var(--color-accent); color: var(--color-on-accent); }
+.sh-helm-send:disabled { opacity: 0.4; }
+.sh-helm-stop { background: var(--color-ink); color: var(--color-page); }
+.sh-helm-input::placeholder { color: var(--color-ink-600); }
+
+html[data-contrast="high"] :is(.sh-helm-chip, .sh-helm-answer, .sh-helm-note, .sh-helm-source) { background: var(--color-white); border: 2px solid var(--color-black); color: var(--color-black); }
+
+@media (prefers-reduced-motion: reduce) { .sh-helm-fab, .sh-helm-fab:active { transition: none; scale: 1; } .sh-helm-thinking::after { animation: none; width: 1.5em; } }
+html[data-motion="reduce"] :is(.sh-helm-fab, .sh-helm-fab:active) { transition: none; scale: 1; }
+html[data-motion="reduce"] .sh-helm-thinking::after { animation: none; width: 1.5em; }
