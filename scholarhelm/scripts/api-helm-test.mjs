@@ -81,7 +81,7 @@ async function staffToken(email) {
 }
 
 const SCHOOL = sql(`select id from public.schools where is_demo and short_code = 'DHS'`);
-const PRIMARY = sql(`select id from public.schools where is_demo and short_code <> 'DHS' order by name limit 1`);
+const PRIMARY = sql(`select id from public.schools where is_demo and short_code = 'DPS' limit 1`); // Demo Primary School (other test schools may exist)
 const ask = (token, role, question, extra = {}) => call(HELM, { method: 'POST', token, body: { question, school_id: SCHOOL, role, ...extra } });
 const started = sql(`select now()::text`);
 const settingsBefore = sql(`select coalesce((select row_to_json(h)::text from public.helm_settings h where school_id = '${SCHOOL}'), '')`);
@@ -129,8 +129,19 @@ try {
   const byId = await ask(parent, 'parent', 'How is my child doing?', { student_id: other[0] });
   const otherName = other[1];
   check(byId.status === 200 && !JSON.stringify(byId.json).includes(otherName), 'helm › RLS: another child\'s id in the request is ignored (only the parent\'s own children)', show(byId));
-  const otherSchool = await call(HELM, { method: 'POST', token: parent, body: { question: 'Attendance today', school_id: PRIMARY, role: 'parent' } });
+  // A school where this parent holds no role (earlier tests may have linked them to a child at Demo Primary).
+  const NOT_MINE = sql(`select id from public.schools where deleted_at is null and id not in (select school_id from public.memberships
+                         where user_id = (select id from auth.users where email = 'demo.parent@demohigh.example') and deleted_at is null)
+                         order by is_demo desc, name limit 1`) || crypto.randomUUID();
+  const otherSchool = await call(HELM, { method: 'POST', token: parent, body: { question: 'Attendance today', school_id: NOT_MINE, role: 'parent' } });
   check(otherSchool.status === 403 && otherSchool.json?.error === 'not_allowed', 'helm › RLS: another school is refused', show(otherSchool));
+  const parentAtPrimary = sql(`select count(*) from public.memberships where school_id = '${PRIMARY}' and role = 'parent' and active and deleted_at is null
+                                and user_id = (select id from auth.users where email = 'demo.parent@demohigh.example')`) !== '0';
+  if (parentAtPrimary) {
+    const atPrimary = await call(HELM, { method: 'POST', token: parent, body: { question: 'How is Jaheim doing?', school_id: PRIMARY, role: 'parent' } });
+    check(atPrimary.status === 200 && !/Jaheim's|Kemar's/.test(atPrimary.json?.answer ?? '') && !(atPrimary.json?.answer ?? '').includes('%'),
+      'helm › a parent at two schools: a Demo High child is never answered at Demo Primary', show(atPrimary));
+  }
   const asAdmin = await ask(parent, 'school_admin', 'Attendance today');
   check(asAdmin.status === 403, 'helm › a parent cannot ask as a school admin', show(asAdmin));
 

@@ -7,7 +7,9 @@ ok - helm › parent: the key number first, from Attendance
 ok - helm › RLS: the parent's own session cannot read another child (the database refuses)
 ok - helm › RLS: asking about another child by name is refused
 ok - helm › RLS: another child's id in the request is ignored (only the parent's own children)
-ok - helm › RLS: another school is refused
+not ok - helm › RLS: another school is refused
+    # got 400 {"error":"invalid_input"}
+ok - helm › a parent at two schools: a Demo High child is never answered at Demo Primary
 ok - helm › a parent cannot ask as a school admin
 ok - helm › draft before send: a message draft comes back for the parent to check
 ok - helm › draft before send: nothing was sent
@@ -34,4 +36,4 @@ ok - helm › question log: the admin reads the school's questions
 ok - helm › question log: a parent cannot read it
 ok - helm › question log: a parent reads only their own rows
 
-# api-helm: 35 passed, 0 failed
+# api-helm: 35 passed, 1 failed

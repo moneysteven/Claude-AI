@@ -97,7 +97,12 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
 
   if (role === 'parent') {
     const home = await data(deps.rpc<{ children?: ChildRow[] }>('home_family', {}, token));
-    const kids = home?.children ?? [];
+    // Only the children at the school being asked about (a parent can have children at more than one school).
+    const all = (home?.children ?? []).filter((k) => UUID.test(k.id));
+    const here = all.length
+      ? new Set(((await deps.rest<{ id: string }[]>(`students?select=id&school_id=eq.${school}&id=in.(${all.map((k) => k.id).join(',')})`, token)) ?? []).map((r) => r.id))
+      : new Set<string>();
+    const kids = all.filter((k) => here.has(k.id));
     const stop = safetyCheck(role, question, [me, ...kids.map((k) => `${k.first_name} ${k.last_name}`)]);
     if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
     const q = question.toLowerCase();

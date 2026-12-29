@@ -58,3 +58,7 @@ The preview file has the same button, "@Helm" in boxes, and sheet (layer V37), w
 
 - **Attorney:** whether @Helm may be used with real school data (it stays off until you confirm), how long the question log is kept, and whether the asker's name belongs in the admin's log.
 - **A paid AI plan** that does not train on your data, only if and when you want answers from a real AI service. Demo answers work without one.
+
+## Fix after the first GitHub run (29 December 2026)
+
+GitHub's run found a real gap: a parent with children at two schools (the demo parent is linked to a Demo Primary child by an earlier test) asked @Helm at Demo Primary and got their Demo High child's attendance. @Helm now uses only the parent's children at the school being asked about (checked through the parent's own session). New checks: a Deno test (two schools, only the children at the school asked about) and an API test (a Demo High child is never answered at Demo Primary). The "another school is refused" API test now picks a school where the parent holds no role at all.

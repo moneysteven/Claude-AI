@@ -47,7 +47,7 @@ const READS = new Set(['my_context', 'home_family', 'family_progress', 'family_d
   'home_admin', 'early_warning', 'admin_school_bus_list', 'helm_school_trend']);
 
 type Call = { fn: string; args: Record<string, unknown>; token: string };
-function setup(opts: { begin?: RpcResult<unknown>; answers?: Record<string, RpcResult<unknown>>; provider?: ProviderConfig; fetchFn?: typeof fetch } = {}) {
+function setup(opts: { begin?: RpcResult<unknown>; answers?: Record<string, RpcResult<unknown>>; provider?: ProviderConfig; fetchFn?: typeof fetch; otherSchool?: string } = {}) {
   const calls: Call[] = [];
   const rests: { path: string; token: string }[] = [];
   const answers: Record<string, RpcResult<unknown>> = {
@@ -63,6 +63,12 @@ function setup(opts: { begin?: RpcResult<unknown>; answers?: Record<string, RpcR
     rpc: <T>(fn: string, args: Record<string, unknown>, token: string) => { calls.push({ fn, args, token }); return Promise.resolve((answers[fn] ?? fail(404, 'not_found')) as RpcResult<T>); },
     rest: <T>(path: string, token: string) => {
       rests.push({ path, token });
+      if (path.startsWith('students?select=id&school_id=eq.')) {
+        // The row rules: only the parent's own children at the school asked about.
+        const ids = (path.match(/id=in\.\(([^)]*)\)/)?.[1] ?? '').split(',');
+        const atSchool = opts.otherSchool && path.includes(`school_id=eq.${opts.otherSchool}`) ? [] : ids;
+        return Promise.resolve(atSchool.map((id) => ({ id })) as T);
+      }
       if (path.startsWith('homework?')) return Promise.resolve([{ id: 'h1', title: 'Fractions practice sheet', due_on: '2026-12-31', class_subjects: { classes: { name: '9A' }, subjects: { name: 'Mathematics' } } }] as T);
       return Promise.resolve([] as T);
     },
@@ -137,6 +143,16 @@ Deno.test('helm › RLS isolation: a parent cannot get another child\'s data', a
   const d = await json(await s2.handle(ask('parent', 'How is my child doing?', { student_id: OTHER_KID })));
   assertMatch(d.body.answer, /no child linked/);
   assertEquals(percentsIn(d.body.answer), []);
+});
+
+Deno.test('helm › a parent with children at two schools: only the children at the school asked about', async () => {
+  const PRIMARY = '4df324ba-eb9a-d9e4-d8da-bad49e01ed61';
+  const s = setup({ otherSchool: PRIMARY });
+  const r = await json(await s.handle(post({ question: 'How is my child doing?', school_id: PRIMARY, role: 'parent' })));
+  assertEquals(r.status, 200);
+  assertMatch(r.body.answer, /no child linked/);
+  assertEquals(percentsIn(r.body.answer), []);
+  assert(!s.calls.some((x) => x.fn === 'family_progress'), 'no child from the other school is read');
 });
 
 Deno.test('helm › a teacher is refused about a pupil outside their own classes', async () => {
