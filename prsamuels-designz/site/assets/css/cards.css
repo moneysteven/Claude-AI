@@ -16,7 +16,7 @@
 /* Product card */
 .card { position: relative; display: flex; flex-direction: column; height: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--card); transition: border-color var(--t-ui); }
 .card-media { position: relative; overflow: hidden; border-radius: 15px 15px 0 0; background: var(--wall); }
-.card-media .preview img { aspect-ratio: 600 / 660; transition: transform 600ms var(--ease-out); }
+.card-media .preview img { aspect-ratio: 600 / 660; transition: transform var(--t-spring) var(--ease-spring); }
 .card .sample { position: absolute; top: 10px; left: 10px; }
 .card h3 { padding: 14px 16px 0; font-size: 1.0625rem; line-height: 1.25; }
 .card h3 a { color: var(--ink); text-decoration: none; }
@@ -44,7 +44,7 @@
 .btn.add .done { position: absolute; inset: 0; opacity: 0; }
 .btn.added > span { opacity: 0; }
 .btn.added .done { opacity: 1; }
-.btn.added .done .icon { animation: bump 420ms var(--ease-spring); }
+.btn.added .done .icon { animation: bump var(--t-spring) var(--ease-out); }
 
 .stepper { display: inline-flex; height: 50px; border: 1.5px solid var(--field-line); border-radius: var(--r); background: var(--card); }
 .stepper button { display: grid; place-items: center; width: 46px; border: 0; background: none; border-radius: 10px; }
@@ -55,9 +55,9 @@
 .stepper input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 
 /* Bottom sheet on phones */
-.panel.sheet { width: 100%; height: auto; max-height: 90dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; transform: translateY(102%); }
+.panel.sheet { width: 100%; height: fit-content; max-height: 90dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; box-shadow: 0 90px 0 var(--paper), var(--lift); transform: translateY(104%); }
 .panel.sheet[open] { transform: none; }
-@starting-style { .panel.sheet[open] { transform: translateY(102%); } }
+@starting-style { .panel.sheet[open] { transform: translateY(104%); } }
 .sheet .panel-head { padding-top: 18px; touch-action: none; }
 .sheet .panel-head::before { content: ''; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--field-line); }
 
@@ -74,7 +74,7 @@
 .quick-buy .btn { flex: 1; }
 .more { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 @media (min-width: 768px) {
-  .panel.sheet.modal { width: min(880px, 92vw); max-height: 88dvh; margin: auto; border-radius: var(--r-lg); opacity: 0; transform: scale(.96); transition: transform 340ms var(--ease-spring), opacity 200ms, overlay 340ms allow-discrete, display 340ms allow-discrete; }
+  .panel.sheet.modal { width: min(880px, 92vw); max-height: 88dvh; margin: auto; border-radius: var(--r-lg); opacity: 0; box-shadow: var(--lift); transform: scale(.94); transition: transform var(--t-spring) var(--ease-spring), opacity var(--t-ui), overlay var(--t-ui) allow-discrete, display var(--t-ui) allow-discrete; }
   .panel.sheet.modal[open] { opacity: 1; transform: none; }
   .modal .panel-head { padding-top: 10px; touch-action: auto; }
   .modal .panel-head::before { display: none; }
@@ -83,7 +83,7 @@
   .quick-media .preview { width: min(100%, 300px); }
   .quick-info { padding: 32px; }
 }
-@media (min-width: 768px) { @starting-style { .panel.sheet.modal[open] { opacity: 0; transform: scale(.96); } } }
+@media (min-width: 768px) { @starting-style { .panel.sheet.modal[open] { opacity: 0; transform: scale(.94); } } }
 @media (max-width: 599px) {
   .card h3 { padding: 12px 12px 0; font-size: 1rem; }
   .card-place { padding-inline: 12px; }
@@ -91,3 +91,38 @@
   .quick { right: 8px; bottom: 8px; width: 44px; padding: 0; justify-content: center; }
   .quick > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* Cart: a drawer from the right, or a sheet from the bottom on phones */
+@media (min-width: 768px) {
+  .panel.cart-panel { width: min(460px, 92vw); height: 100dvh; max-height: none; margin: 0 0 0 auto; border-radius: 26px 0 0 26px; box-shadow: 80px 0 0 var(--paper), var(--lift); transform: translateX(104%); }
+  .panel.cart-panel[open] { transform: none; }
+  .cart-panel .panel-head { padding-top: 10px; touch-action: pan-y; }
+  .cart-panel .panel-head::before { display: none; }
+}
+@media (min-width: 768px) { @starting-style { .panel.cart-panel[open] { transform: translateX(104%); } } }
+.cart-panel[open] { display: flex; flex-direction: column; }
+.cart-body { display: flex; flex-direction: column; flex: 1; }
+.lines { flex: 1; padding: 8px 20px; }
+.lines li { position: relative; display: grid; grid-template-columns: 76px 1fr; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.lines .preview.wide { align-self: center; }
+.lines .icon-btn { position: absolute; top: 8px; right: -10px; }
+.line-info { display: grid; gap: 3px; min-width: 0; color: var(--muted); font-size: var(--text-sm); }
+.line-info > a { padding-right: 36px; color: var(--ink); font: 750 1.0625rem/1.25 var(--font-head); text-decoration: none; }
+.line-info > a:hover { text-decoration: underline; }
+.line-buy { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--ink); }
+.line-buy .stepper { height: 46px; }
+@media (max-width: 420px) { .line-buy .stepper button { width: 44px; } .line-buy .stepper input { width: 32px; } }
+.line-buy data { white-space: nowrap; font-weight: 850; font-size: 1.125rem; }
+.cart-foot { position: sticky; bottom: 0; display: grid; gap: 10px; padding: 16px 20px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+.cart-foot .btn { flex: 1; }
+.sum { display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 800; }
+.fee { color: var(--muted); font-size: var(--text-sm); }
+.cart-empty { display: none; justify-items: start; gap: 16px; padding: 28px 20px 36px; }
+.is-empty .cart-empty { display: grid; }
+.is-empty .cart-foot, .is-empty .lines { display: none; }
+.cart-page { max-width: 760px; overflow: hidden; border-radius: 26px; margin-bottom: 40px; }
+.cart-page .lines li { background: none; }
+.cart-page .cart-foot { position: static; background: none; }
+
+/* A tapped chart grows into its product page */
+.preview.growing { view-transition-name: chart-hero; }

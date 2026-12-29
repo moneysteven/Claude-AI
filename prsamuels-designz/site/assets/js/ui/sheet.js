@@ -1,35 +1,49 @@
 /* Opens a <dialog> as a panel. Backdrop click, the close button and Esc all
-   close it; .sheet panels can also be dragged down by their header. */
+   close it, and it can be thrown shut in the direction it came from:
+   data-side="left" or "right" for drawers; .sheet panels go down on phones. */
 export function setupSheet(dialog) {
   if (dialog.dataset.ready) return dialog;
   dialog.dataset.ready = '1';
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
   });
-  const handle = dialog.querySelector('.panel-head');
-  let startY = null, y = 0, at = 0;
-  handle.addEventListener('pointerdown', (e) => {
-    // Only when it is docked to the bottom of a phone screen.
-    if (e.target.closest('button') || !dialog.classList.contains('sheet') || !matchMedia('(max-width: 767px)').matches) return;
-    startY = e.clientY; y = 0; at = e.timeStamp;
-    handle.setPointerCapture(e.pointerId);
-    dialog.style.transition = 'none';
+  const phone = matchMedia('(max-width: 767px)');
+  /* [axis, direction that closes it] */
+  const way = () => (dialog.classList.contains('sheet') && phone.matches ? ['y', 1] : dialog.dataset.side ? ['x', dialog.dataset.side === 'left' ? -1 : 1] : null);
+  let from = null, moved = 0, speed = 0, last = 0, at = 0, dragging = false;
+  dialog.addEventListener('pointerdown', (e) => {
+    const w = way();
+    if (!w || e.button || e.target.closest('input, button, textarea, select') || (w[0] === 'y' && !e.target.closest('.panel-head'))) return;
+    if (e.pointerType === 'mouse' && !e.target.closest('.panel-head')) return; // leave text and links alone
+    from = { x: e.clientX, y: e.clientY, w }; moved = speed = 0; at = e.timeStamp; last = 0; dragging = false;
   });
-  handle.addEventListener('pointermove', (e) => {
-    if (startY === null) return;
-    y = Math.max(0, e.clientY - startY);
-    dialog.style.transform = `translateY(${y}px)`;
+  dialog.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const [axis, sign] = from.w, along = axis === 'x' ? e.clientX - from.x : e.clientY - from.y, across = axis === 'x' ? e.clientY - from.y : e.clientX - from.x;
+    if (!dragging) {
+      if (Math.abs(across) > 12 && Math.abs(across) > Math.abs(along)) { from = null; return; }
+      if (Math.abs(along) < 7) return;
+      dragging = true;
+      dialog.setPointerCapture(e.pointerId);
+      dialog.style.transition = 'none';
+    }
+    const d = along * sign;
+    moved = d > 0 ? d : d * .12; // gives a little the other way
+    speed = speed * .6 + (moved - last) / Math.max(1, e.timeStamp - at) * .4; last = moved; at = e.timeStamp;
+    dialog.style.transform = `translate${axis.toUpperCase()}(${moved * sign}px)`;
   });
-  const drop = (e) => {
-    if (startY === null) return;
-    startY = null;
-    const speed = y / Math.max(1, e.timeStamp - at);
+  const drop = () => {
+    if (!from) return;
+    from = null;
+    if (!dragging) return;
+    dialog.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, { capture: true, once: true });
+    setTimeout(() => { dragging = false; }, 0);
     dialog.style.transition = '';
-    dialog.getBoundingClientRect(); // start the glide from where the finger left it
+    dialog.getBoundingClientRect(); // spring from where the finger left it
     dialog.style.transform = '';
-    if (y > 120 || speed > .6) dialog.close();
+    if (moved > 120 || speed > .55) dialog.close();
   };
-  handle.addEventListener('pointerup', drop);
-  handle.addEventListener('pointercancel', drop);
+  dialog.addEventListener('pointerup', drop);
+  dialog.addEventListener('pointercancel', drop);
   return dialog;
 }

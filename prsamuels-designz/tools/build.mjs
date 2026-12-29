@@ -20,8 +20,8 @@ const here_ = (on) => (on ? ' aria-current="page"' : '');
 
 const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
-const CSS = { index: ['hero'], shop: ['shop'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
+const CSS = { index: ['hero'], shop: ['shop'], product: ['product'] };
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
 const store = JSON.stringify({
@@ -50,7 +50,7 @@ const header = (page) => `
     <a class="bar-link cart" href="cart.html" data-cart-link aria-label="Cart"${here_(page === 'cart')}>${cartIcon}<span>Cart</span></a>
   </nav>
 </div></header>
-<dialog class="panel browse" id="browse" aria-labelledby="browse-title">
+<dialog class="panel browse" id="browse" data-side="left" aria-labelledby="browse-title">
   <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div>
   <div data-browse-grades></div>
   <ul>
@@ -64,7 +64,7 @@ const header = (page) => `
 </dialog>`;
 
 const footer = (page) => `
-<footer class="site-footer">
+<footer class="site-footer"><div class="wash"></div>
   <div class="wrap footer-pad"><div class="footer-card">
     <div class="footer-brand">
       <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
@@ -86,7 +86,7 @@ const footer = (page) => `
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
 <nav class="tabbar glass" aria-label="Main">
-  ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
+  ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${page === id || (id === 'shop' && page === 'product') ? '<i class="tab-mark"></i>' : ''}${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
 </nav>`;
 
 function render(file) {
@@ -112,7 +112,7 @@ ${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page =
 <link rel="preload" href="assets/fonts/nunito-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${['tokens', 'base', 'layout', 'components', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
-<script src="assets/js/boot.js"></script>
+${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>

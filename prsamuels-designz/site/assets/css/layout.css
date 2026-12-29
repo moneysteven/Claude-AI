@@ -77,9 +77,9 @@ body:not([data-page='index']) main { padding-top: 92px; }
 @media (max-width: 767px) {
   .tabbar { position: fixed; z-index: 40; inset: auto 10px calc(8px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); height: 60px; border-radius: 20px; view-transition-name: tab-bar; }
   .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink); font-size: .8125rem; font-weight: 700; line-height: 1.1; text-decoration: none; }
-  .tabbar .icon { transition: transform var(--t-ui) var(--ease-spring); }
-  .tabbar a:active .icon { transform: scale(.88); }
+  .tabbar .icon { transition: transform var(--t-spring) var(--ease-spring); }
+  .tabbar a:active .icon { transform: scale(.84); transition-duration: var(--t-press); }
   .tabbar [aria-current] { color: var(--plum); }
-  .tabbar [aria-current]::before { content: ''; position: absolute; top: 0; width: 30px; height: 4px; border-radius: 0 0 4px 4px; background: var(--plum); }
+  .tab-mark { view-transition-name: tab-mark; position: absolute; top: 0; width: 30px; height: 4px; border-radius: 0 0 4px 4px; background: var(--plum); }
 }
 @media (max-width: 599px) { .footer-card { grid-template-columns: 1fr; gap: 24px; } }

@@ -9,13 +9,13 @@
 .still-end { display: none; }
 /* The flyer's gradient as a light grade over the room */
 .grade-light { z-index: 2; pointer-events: none; background: linear-gradient(135deg, rgb(135 179 66 / .3), rgb(94 173 125 / .08) 32%, transparent 52%, rgb(79 143 196 / .1) 70%, rgb(81 27 87 / .42)); mix-blend-mode: soft-light; }
-.grade-light::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 95% at 50% 46%, transparent 55%, rgb(59 17 64 / .26)); }
+.grade-light::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 95% at 50% 46%, transparent 55%, rgb(59 17 64 / .22)); }
 
 /* ---------- Captions ---------- */
-.band { position: absolute; z-index: 4; visibility: hidden; opacity: 0; color: #2A0F30; transition: opacity 260ms ease-in, visibility 0s 260ms; perspective: 900px; }
-.band.on { visibility: visible; opacity: 1; transition: opacity 260ms ease-out; }
-.b1 { visibility: visible; opacity: 1; }
-.journey-live .b1:not(.on), .b1[inert] { visibility: hidden; opacity: 0; }
+.band { position: absolute; z-index: 4; visibility: hidden; color: #2A0F30; }
+.cap { perspective: 900px; }
+.band.on, .b1 { visibility: visible; }
+.b1.off { visibility: hidden; }
 .band h1, .band h2, .band .sub { text-shadow: 0 0 2px rgb(255 252 240 / .95), 0 0 14px rgb(255 252 240 / .85), 0 0 34px rgb(255 252 240 / .6); }
 .band h2 { font-size: clamp(1.9rem, 1.2rem + 2.3vw, 3.3rem); font-weight: 800; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
 .scrim { position: absolute; z-index: -1; inset: -34% -26%; background: radial-gradient(closest-side, rgb(255 251 236 / .86), rgb(255 250 232 / .66) 48%, rgb(255 250 232 / .22) 76%, transparent); pointer-events: none; }
@@ -88,7 +88,7 @@
 .journey-still .still-start, .journey-still .stage canvas, .journey-still .cue, .journey-still .ring, .journey-still .scrim { display: none; }
 .journey-still .still-end { display: block; inset: 0 0 auto; height: auto; }
 .journey-still .still-end img { position: static; height: auto; max-height: none; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
-.journey-still .band { position: relative; inset: auto; width: auto; max-width: none; margin-inline: 0; padding: 26px 30px; border-radius: 24px; background: rgb(255 254 248 / .94); visibility: visible; opacity: 1; transform: none; text-align: left; }
+.journey-still .band { position: relative; inset: auto; width: auto; max-width: none; margin-inline: 0; padding: 26px 30px; border-radius: 24px; background: rgb(255 254 248 / .94); visibility: visible; transform: none; text-align: left; }
 .journey-still .b1, .journey-still .b5 { grid-column: 1 / -1; }
 .journey-still .b1 h1 { font-size: clamp(2.6rem, 6vw, 5rem); }
 .journey-still .band h1, .journey-still .band h2, .journey-still .band .sub { text-shadow: none; }
@@ -101,3 +101,10 @@
   .journey-still .marker { margin-left: 0; }
   .journey-still .band .btn-row { justify-content: flex-start; }
 }
+
+/* ---------- Leaving the classroom: the next part's colours rise over the floor.
+   A strip above the footer grows as the hero scrolls away. Its gradient is the
+   footer's own, read along its top edge (--tall is the footer height). ---------- */
+[data-page='index'] .site-footer { z-index: 5; }
+.wash { display: none; }
+.journey-live .wash { display: block; position: absolute; inset: auto 0 calc(100% - 1px); height: 46vh; pointer-events: none; transform: scaleY(0); transform-origin: 50% 100%; background: linear-gradient(90deg, var(--leaf), var(--green) 28%, var(--teal) 52%, var(--sky) 74%, var(--plum)) 0 0 / calc(100% + var(--tall, 500px)) 100%; -webkit-mask: linear-gradient(transparent, rgb(0 0 0 / .2) 25%, rgb(0 0 0 / .75) 65%, #000); mask: linear-gradient(transparent, rgb(0 0 0 / .2) 25%, rgb(0 0 0 / .75) 65%, #000); }

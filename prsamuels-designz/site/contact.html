@@ -30,6 +30,11 @@
 <link rel="modulepreload" href="assets/js/core/settings.js">
 <link rel="modulepreload" href="assets/js/core/storage.js">
 <link rel="modulepreload" href="assets/js/ui/card.js">
+<link rel="modulepreload" href="assets/js/ui/cart.js">
+<link rel="modulepreload" href="assets/js/ui/flip.js">
+<link rel="modulepreload" href="assets/js/ui/fly.js">
+<link rel="modulepreload" href="assets/js/ui/sheet.js">
+<link rel="modulepreload" href="assets/js/ui/icon.js">
 <link rel="modulepreload" href="assets/js/ui/header.js">
 <link rel="modulepreload" href="assets/js/ui/motion.js">
 <link rel="modulepreload" href="assets/js/ui/searchbar.js">
@@ -59,7 +64,7 @@
     <a class="bar-link cart" href="cart.html" data-cart-link aria-label="Cart"><span class="cart-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#cart"/></svg><span class="count" hidden></span></span><span>Cart</span></a>
   </nav>
 </div></header>
-<dialog class="panel browse" id="browse" aria-labelledby="browse-title">
+<dialog class="panel browse" id="browse" data-side="left" aria-labelledby="browse-title">
   <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button></div>
   <div data-browse-grades></div>
   <ul>
@@ -98,7 +103,7 @@
 </div>
 </main>
 
-<footer class="site-footer">
+<footer class="site-footer"><div class="wash"></div>
   <div class="wrap footer-pad"><div class="footer-card">
     <div class="footer-brand">
       <a class="wordmark script" href="index.html" aria-label="PRSamuels Designz, home"><svg class="crown" viewBox="0 0 48 44" aria-hidden="true"><path pathLength="1" d="M6.500 33.500C6 26 4.500 18 3 11.500c4 5 8 8.700 12 11.500 3.500-5.500 6.500-12 9-19 2.600 7 5.700 13.300 9.500 18.700 4-3 7.700-6.900 11.500-12.200-1.700 7.500-2.600 15-3 22.700-12-2-24-2-35.500.3Z"/><path pathLength="1" d="M7.500 39.500c11.500-2 22.500-2 34-.4"/></svg><span>PRSamuels Designz</span></a>

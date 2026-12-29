@@ -3,6 +3,8 @@ import { getGrades, getSubjects } from '../core/catalog.js';
 import { cartCount, onCart } from '../core/cart.js';
 import { esc, plural } from '../core/format.js';
 import { icon } from './icon.js';
+import { initCartPanel } from './cart.js';
+import { setupSheet } from './sheet.js';
 import { landed } from './fly.js';
 
 /* Phones: the search field opens over the bar. */
@@ -28,8 +30,7 @@ function browsePanel() {
     </details>`).join('');
   open.hidden = false;
   open.addEventListener('click', () => panel.showModal());
-  panel.querySelector('[data-close]').addEventListener('click', () => panel.close());
-  panel.addEventListener('click', (e) => { if (e.target === panel) panel.close(); });
+  setupSheet(panel);
 }
 
 function cartBadge() {
@@ -53,4 +54,4 @@ function cartBadge() {
   onCart(() => landed().then(paint)); // the count changes when the chart lands
 }
 
-export function initHeader() { searchToggle(); browsePanel(); cartBadge(); }
+export function initHeader() { searchToggle(); browsePanel(); cartBadge(); initCartPanel(); }

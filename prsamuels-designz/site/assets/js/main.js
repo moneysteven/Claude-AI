@@ -9,6 +9,8 @@ import { initCards } from './ui/card.js';
 const PAGES = {
   index: () => import('./pages/home.js'),
   shop: () => import('./pages/shop.js'),
+  product: () => import('./pages/product.js'),
+  cart: () => import('./pages/cart.js'),
 };
 
 /* Contact details in the HTML follow site.config.js when it changes. */

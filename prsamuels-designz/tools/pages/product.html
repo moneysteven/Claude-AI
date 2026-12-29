@@ -2,7 +2,15 @@
 title: Chart
 description: A laminated 11"x17" classroom chart from PRSamuels Designz.
 ---
-<div class="wrap">
-  <div class="page-head"><h1>Chart</h1><p class="lede">Laminated, 11"x17".</p></div>
-  <div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn outline" href="tel:{{tel}}" data-link="tel">Call {{phone}}</a></div>
+<div class="wrap product" data-product>
+  <div class="product-media glass" id="product-media"><span class="preview wall growing"><img alt="" width="600" height="660" decoding="sync" fetchpriority="high" draggable="false"></span></div>
+  <div class="product-info"><h1>&nbsp;</h1></div>
+  <script>
+    /* Paint the tapped chart before anything else loads */
+    (function (box) {
+      var id = new URLSearchParams(location.search).get('id'), open = null;
+      try { open = JSON.parse(sessionStorage.getItem('prs:open')); } catch (e) { /* first visit */ }
+      if (open && open.id === id && /^(assets\/|data:image\/)/.test(open.src)) { box.querySelector('img').src = open.src; box.querySelector('h1').textContent = open.title; }
+    })(document.currentScript.parentNode);
+  </script>
 </div>

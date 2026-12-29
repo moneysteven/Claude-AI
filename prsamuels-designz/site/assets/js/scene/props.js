@@ -53,7 +53,7 @@ function ruler() {
 
 function globe(map) {
   const g = new T.Group(), spin = new T.Group();
-  const ball = new T.Mesh(new T.SphereGeometry(.36, 64, 48), gloss('#fff', { map, roughness: .38 }));
+  const ball = new T.Mesh(new T.SphereGeometry(.36, 64, 48), gloss('#fff', { map, roughness: .42, clearcoatRoughness: .16 }));
   spin.add(ball);
   spin.rotation.z = -.41; // the real tilt of the Earth
   const brass = new T.MeshStandardMaterial({ color: '#D8A84E', metalness: 1, roughness: .2 });
@@ -61,7 +61,7 @@ function globe(map) {
   arc.rotation.z = -Math.PI / 2 - .41 - .1;
   const pins = [1, -1].map((s) => { const m = new T.Mesh(new T.CylinderGeometry(.012, .012, .07, 16), brass); m.position.y = s * .385; return m; });
   spin.add(...pins);
-  const stand = lathe([[0, -.6], [.2, -.6], [.205, -.585], [.19, -.565], [.07, -.545], [.03, -.52], [.024, -.41], [0, -.41]], gloss('#511B57'));
+  const stand = lathe([[0, -.6], [.2, -.6], [.205, -.585], [.19, -.565], [.07, -.545], [.03, -.52], [.024, -.41], [0, -.41]], new T.MeshPhysicalMaterial({ color: '#8A4C93', metalness: .92, roughness: .24, clearcoat: .6, clearcoatRoughness: .1 }));
   g.add(spin, arc, stand);
   g.userData.ball = ball;
   return g;
@@ -69,7 +69,11 @@ function globe(map) {
 
 function page(seed) {
   return canvas(420, 560, (x, w, h) => {
-    x.fillStyle = '#FFFBF0'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#FFFAEC'; x.fillRect(0, 0, w, h);
+    // Paper fibres, and shade falling into the fold
+    let r = seed * 7919 + 1;
+    const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(${rnd() > .5 ? '255,255,255' : '150,120,80'},${rnd() * .13})`; x.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 9, 1); }
     x.fillStyle = ['#C8372D', '#3E8FC2', '#5EAD7D', '#511B57'][seed % 4];
     x.fillRect(46, 50, 210, 24);
     x.fillStyle = '#B9BAC0';
@@ -115,17 +119,17 @@ function book() {
   g.add(spine);
   const sheet = (front, back) => {
     const geo = new T.PlaneGeometry(PW, PH, SEG, 1), grp = new T.Group();
-    const a = new T.Mesh(geo, new T.MeshPhysicalMaterial({ map: page(front), roughness: .6, clearcoat: .25 }));
+    const a = new T.Mesh(geo, new T.MeshPhysicalMaterial({ map: page(front), roughness: .88, clearcoat: 0 }));
     const tb = page(back); tb.wrapS = T.RepeatWrapping; tb.repeat.x = -1; // reads correctly from behind
-    const b = new T.Mesh(geo, new T.MeshPhysicalMaterial({ map: tb, roughness: .6, clearcoat: .25, side: T.BackSide }));
+    const b = new T.Mesh(geo, new T.MeshPhysicalMaterial({ map: tb, roughness: .88, clearcoat: 0, side: T.BackSide }));
     grp.add(a, b); g.add(grp);
     return geo;
   };
   const right = sheet(1, 2), left = sheet(3, 4), turning = [sheet(5, 6), sheet(7, 8)];
   bend(right, 0, .015); bend(left, 1, .015);
   g.userData.turn = (time) => turning.forEach((geo, i) => {
-    const t = ((time * .16 + i * .5) % 1) / .62;
-    bend(geo, t >= 1 ? 1 : t * t * (3 - 2 * t), .018 + i * .001);
+    const t = ((time * .075 + i * .5) % 1) / .5;
+    bend(geo, t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10), .018 + i * .001);
   });
   g.userData.turn(0);
   return g;
@@ -134,7 +138,8 @@ function book() {
 export const makeProps = (globeMap) => ({ pencil: pencil(), ruler: ruler(), globe: globe(globeMap), book: book() });
 /* Resting angle and drift for each object. */
 export const POSE = {
-  pencil: { turn: [.3, .3, -1.02], spin: [.12, .9, .1], scale: 1 },
+  pencil: { turn: [.3, .3, -1.02], spin: [.12, .5, .08], scale: 1 },
+  pencilPhone: { turn: [.2, .2, -1.3], spin: [.08, .22, .07] },
   ruler: { turn: [-.35, .42, .32], spin: [.22, .3, .1], scale: .95 },
   globe: { turn: [.16, 0, .06], spin: [.05, .1, .06], scale: 1 },
   book: { turn: [-.72, .22, .1], spin: [.1, .18, .08], scale: 1.12 },

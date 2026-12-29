@@ -2,10 +2,12 @@
    previews into site/assets/previews. Needs Playwright.
      node tools/art/render.mjs            all
      node tools/art/render.mjs k-shapes   only these ids
+     node tools/art/render.mjs --hero     the 14 classroom charts
    Three files each:  id.webp (800px long edge), id-s.webp (400px),
    id-wall.webp (angled on a classroom wall). */
 import { createRequire } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { wallLayout } from '../../site/assets/js/scene/journey.js';
 import { charts } from './charts.mjs';
 import { products } from '../../site/data/products.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -82,7 +84,10 @@ i{position:absolute;width:17px;height:17px;border-radius:50%;background:radial-g
 <div class="c"><div class="s"></div><img src="${png}"><div class="g"></div><i style="top:7px;left:7px"></i><i style="top:7px;right:7px"></i><i style="bottom:7px;left:7px"></i><i style="bottom:7px;right:7px"></i></div>`;
 }
 
-const only = process.argv.slice(2);
+// --hero: sharper copies (1000px, still watermarked) of the charts in the 3D classroom
+const hero = process.argv.includes('--hero');
+if (hero) mkdirSync(new URL('../../site/assets/hero/charts/', import.meta.url), { recursive: true });
+const only = hero ? wallLayout(false).charts.map((c) => c.id) : process.argv.slice(2);
 const jobs = products.map((p, i) => [p.id, i]).filter(([id]) => !only.length || only.includes(id));
 for (const [id] of jobs) if (!charts[id]) throw new Error(`No artwork for ${id}`);
 
@@ -107,6 +112,7 @@ async function worker() {
     });
     if (spill.length) console.log(`OVERFLOW ${id}\n  ${spill.join('\n  ')}`);
     const save = (name, data) => writeFileSync(new URL(name, out), Buffer.from(data, 'base64'));
+    if (hero) { save(`../hero/charts/${id}.webp`, await shoot(page, cdp, W, H, 1000 / 850, 82)); continue; }
     save(`${id}.webp`, await shoot(page, cdp, W, H, 800 / 850, 74));
     save(`${id}-s.webp`, await shoot(page, cdp, W, H, 400 / 850, 72));
     const flat = await shoot(page, cdp, W, H, 1, undefined, 'png');

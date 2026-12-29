@@ -1,5 +1,5 @@
 /* The chart lifts off the page and travels in a short arc to the cart. */
-import { calm } from './motion.js';
+import { calm, curve } from './motion.js';
 
 let flight = Promise.resolve();
 export const landed = () => flight;
@@ -24,10 +24,10 @@ export function flyToCart(img) {
   (document.querySelector('dialog[open]:modal') || document.body).append(ghost);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
   const end = Math.max(20 / a.width, .06);
-  const steps = Array.from({ length: 13 }, (_, i) => {
-    const t = i / 12, lift = Math.sin(Math.PI * t) * Math.min(120, 40 + Math.abs(dx) * .15);
-    return { transform: `translate(${dx * t}px, ${dy * t - lift}px) scale(${(1.04 + (end - 1.04) * t ** .7).toFixed(3)}) rotate(${(8 * t).toFixed(1)}deg)`, opacity: t > .9 ? .5 : 1 };
+  const steps = Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24, lift = Math.sin(Math.PI * t) * Math.min(170, 70 + Math.abs(dx) * .18);
+    return { transform: `translate(${dx * t}px, ${dy * t - lift}px) scale(${(1.04 + (end - 1.04) * t ** .7).toFixed(3)}) rotate(${(Math.sign(dx) * 14 * Math.sin(Math.PI * t * .8)).toFixed(1)}deg)`, opacity: Math.min(1, (1 - t) * 6 + .2) };
   });
-  flight = ghost.animate(steps, { duration: 640, easing: 'cubic-bezier(.45,.05,.55,.95)' }).finished
+  flight = ghost.animate(steps, { duration: 820, easing: curve.soft }).finished
     .catch(() => {}).then(() => ghost.remove());
 }

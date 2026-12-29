@@ -84,7 +84,22 @@ function quickView(p) {
   dialog.scrollTop = 0;
 }
 
+/* A tapped chart grows into its product page: name the picture for the page
+   transition and leave the next page enough to paint it at once. */
+function growInto() {
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('.card a[href^="product.html"]');
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const el = link.closest('.card'), img = el.querySelector('.preview img');
+    try { sessionStorage.setItem('prs:open', JSON.stringify({ id: el.dataset.id, src: img.getAttribute('src'), title: link.textContent })); } catch { /* the page still loads normally */ }
+    document.querySelectorAll('.growing').forEach((x) => x.classList.remove('growing'));
+    el.querySelector('.preview').classList.add('growing');
+  });
+  addEventListener('pageshow', (e) => { if (e.persisted) setTimeout(() => document.querySelectorAll('.growing').forEach((x) => x.classList.remove('growing')), 900); });
+}
+
 export function initCards() {
+  growInto();
   document.addEventListener('click', (e) => {
     const add = e.target.closest('[data-add]');
     const quick = e.target.closest('[data-quick]');
@@ -96,7 +111,7 @@ export function initCards() {
       const field = scope?.querySelector('.stepper input');
       const qty = field ? Number(field.value) || 1 : 1;
       flyToCart(scope?.querySelector('.preview img'));
-      addToCart(p.id, qty);
+      addToCart(p.id, qty, scope?.querySelector('[name="personalization"]')?.value || '');
       confirmAdded(add, `${plural(qty, 'copy', 'copies')} of ${p.title} added to your cart.`);
     } else if (quick) {
       const p = getProduct(quick.dataset.quick);

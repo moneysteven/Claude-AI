@@ -52,8 +52,8 @@ export const CAMERA = {
   phone: [
     [0, [.5, 1.9, 10.6], [0, .54, 0], 10],
     [.12, [.3, 1.9, 10], [0, .72, 0], 10],
-    [.24, [-1.3, 1.7, 6.2], [-.75, 1.62, 0], 6],
-    [.36, [-.3, 1.8, 6], [.1, 1.65, 0], 6],
+    [.24, [-1.3, 1.7, 6.2], [-.75, 1.86, 0], 6],
+    [.36, [-.3, 1.8, 6], [.1, 1.86, 0], 6],
     [.46, [.2, 2, 6.8], [0, 1.6, 0], 4],
     [.58, [0, 2, 7], [0, 1.6, 0], 4],
     [.68, [0, 1.9, 10], [0, 1.25, 0], 9.8],
@@ -63,22 +63,40 @@ export const CAMERA = {
   ],
 };
 
-/* Smooth curve through the keys (cubic Hermite, uneven times). */
-export function sample(keys, p, read, out) {
-  let i = keys.findIndex((k) => k[0] > p);
-  if (i < 0) i = keys.length - 1;
-  i = Math.max(1, i);
-  const at = (j) => keys[Math.min(keys.length - 1, Math.max(0, j))];
-  const a = at(i - 1), b = at(i), span = b[0] - a[0], t = Math.min(1, Math.max(0, (p - a[0]) / span));
-  const slope = (j) => (j <= 0 || j >= keys.length - 1 ? null : [at(j - 1), at(j + 1)]);
-  const sa = slope(i - 1), sb = slope(i), t2 = t * t, t3 = t2 * t;
-  for (let n = 0; n < out.length; n++) {
-    const v = (k) => read(k)[n];
-    const ma = sa ? ((v(sa[1]) - v(sa[0])) / (sa[1][0] - sa[0][0])) * span * .7 : 0;
-    const mb = sb ? ((v(sb[1]) - v(sb[0])) / (sb[1][0] - sb[0][0])) * span * .7 : 0;
-    out[n] = (2 * t3 - 3 * t2 + 1) * v(a) + (t3 - 2 * t2 + t) * ma + (-2 * t3 + 3 * t2) * v(b) + (t3 - t2) * mb;
+/* Turns keys into one continuous curve, prepared once so that reading it
+   makes no garbage. `flow` is a natural cubic spline: speed AND acceleration
+   are continuous, so the camera never kinks. Without it, a monotone cubic is
+   used, which never swings past a key (for objects that must stay put). */
+export function track(keys, read, flow) {
+  const n = keys.length, m = read(keys[0]).length, t = keys.map((k) => k[0]);
+  const ys = [], ms = [];
+  for (let c = 0; c < m; c++) {
+    const y = keys.map((k) => read(k)[c]), s = new Array(n).fill(0);
+    if (flow) { // second derivatives, then slopes at the keys
+      const u = new Array(n).fill(0), z = new Array(n).fill(0);
+      for (let i = 1; i < n - 1; i++) {
+        const h0 = t[i] - t[i - 1], h1 = t[i + 1] - t[i];
+        const l = 2 * (t[i + 1] - t[i - 1]) - h0 * u[i - 1];
+        u[i] = h1 / l; z[i] = (6 * ((y[i + 1] - y[i]) / h1 - (y[i] - y[i - 1]) / h0) - h0 * z[i - 1]) / l;
+      }
+      const d2 = new Array(n).fill(0);
+      for (let i = n - 2; i > 0; i--) d2[i] = z[i] - u[i] * d2[i + 1];
+      for (let i = 0; i < n - 1; i++) { const h = t[i + 1] - t[i]; s[i] = (y[i + 1] - y[i]) / h - h * (2 * d2[i] + d2[i + 1]) / 6; }
+      const h = t[n - 1] - t[n - 2]; s[n - 1] = (y[n - 1] - y[n - 2]) / h + h * (d2[n - 2] + 2 * d2[n - 1]) / 6;
+    } else {
+      const d = y.slice(1).map((v, i) => (v - y[i]) / (t[i + 1] - t[i]));
+      for (let i = 1; i < n - 1; i++) s[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 / (2 / d[i - 1] + 1 / d[i]) / 1.0;
+      for (let i = 1; i < n - 1; i++) s[i] = Math.sign(s[i]) * Math.min(Math.abs(s[i]), 3 * Math.min(Math.abs(d[i - 1]), Math.abs(d[i])));
+    }
+    ys.push(y); ms.push(s);
   }
-  return out;
+  return (p, out) => {
+    let i = 0;
+    while (i < n - 2 && p > t[i + 1]) i++;
+    const h = t[i + 1] - t[i], x = Math.min(1, Math.max(0, (p - t[i]) / h)), x2 = x * x, x3 = x2 * x;
+    for (let c = 0; c < m; c++) out[c] = (2 * x3 - 3 * x2 + 1) * ys[c][i] + (x3 - 2 * x2 + x) * h * ms[c][i] + (3 * x2 - 2 * x3) * ys[c][i + 1] + (x3 - x2) * h * ms[c][i + 1];
+    return out;
+  };
 }
 
 /* Band 3: places in the frame, as [across, up, distance, turn, tip, roll].
@@ -100,19 +118,23 @@ export const FLOAT = {
 export const PROPS = {
   desk: {
     globe: [[0, .87, -.60, 4.4], [.14, .92, -.64, 4.4], [.28, .88, -.62, 4.3], [.42, 1.6, -.7, 3.6], [.6, 1.6, .2, 4], [.72, .86, .60, 5.8], [.8, .88, .64, 5.8], [.92, .87, -.62, 5.2], [1, .87, -.62, 5.2]],
-    pencil: [[0, .40, .66, 5], [.14, .30, .72, 5], [.28, -.42, .74, 4.4], [.42, -1.2, 1.5, 3.4], [.6, -1.4, .9, 3.6], [.72, -.86, .56, 5.2], [.8, -.88, .6, 5.2], [.92, .94, .34, 5.4], [1, .94, .34, 5.4]],
-    ruler: [[0, -.90, -.90, 4], [.14, -.92, -.92, 4], [.28, .34, -.86, 4.2], [.42, 1.4, -1.6, 3.4], [.6, 1.4, -1.2, 3.6], [.72, .80, -.86, 5.2], [.82, .84, -.9, 5.2], [.92, -.93, .22, 5.6], [1, -.93, .22, 5.6]],
+    pencil: [[0, .40, .66, 5], [.14, .30, .72, 5], [.28, -.42, .74, 4.4], [.42, -1.2, 1.5, 3.4], [.6, -1.4, .9, 3.6], [.72, -.86, .56, 5.2], [.8, -.88, .6, 5.2], [.92, .86, .30, 6], [1, .86, .30, 6]],
+    ruler: [[0, -.90, -.90, 4], [.14, -.92, -.92, 4], [.28, .34, -.86, 4.2], [.42, 1.4, -1.6, 3.4], [.6, 1.4, -1.2, 3.6], [.72, .90, -1.0, 5.2], [.82, .92, -1.02, 5.2], [.92, -.96, .24, 6], [1, -.96, .24, 6]],
     book: [[0, .30, -.80, 4.7], [.14, .34, -.90, 4.7], [.28, .30, -1.6, 4], [.5, -.62, -1.7, 4], [.62, -.8, -1.4, 4], [.72, -.86, -1.0, 5.6], [.8, -.86, -1.02, 5.6], [.92, -.82, -.70, 5.2], [1, -.82, -.70, 5.2]],
   },
   phone: {
-    globe: [[0, .74, .06, 9.4], [.14, .76, .04, 9], [.28, .66, -.12, 8], [.42, 1.9, 0, 6], [.6, 1.9, -.9, 6], [.72, .66, .80, 9], [.8, .68, .82, 9], [.92, .68, -.10, 9], [1, .68, -.10, 9]],
-    pencil: [[0, -.40, .74, 8.4], [.14, -.36, .78, 8.2], [.28, -.5, 1.5, 6], [.42, .6, 1.5, 5], [.62, -1.4, 1, 6], [.72, -.55, .80, 9], [.8, -.55, .82, 9], [.92, .30, .80, 9.4], [1, .30, .80, 9.4]],
+    globe: [[0, .74, .06, 9.4], [.14, .76, .04, 9], [.28, .66, -.12, 8], [.42, 1.9, 0, 6], [.6, 1.9, -.9, 6], [.72, .66, .80, 9], [.8, .68, .82, 9], [.92, .70, -.185, 9], [1, .70, -.185, 9]],
+    pencil: [[0, -.40, .74, 8.4], [.14, -.36, .78, 8.2], [.28, -.5, 1.5, 6], [.42, .6, 1.5, 5], [.62, -1.4, 1, 6], [.72, -.55, .80, 9], [.8, -.55, .82, 9], [.92, -.36, .765, 9], [1, -.36, .765, 9]],
     ruler: [[0, 2, .9, 5], [.28, -.55, -.12, 8], [.4, -1.9, -.3, 7], [.72, -1.8, -.86, 6], [1, -1.8, -.6, 6]],
-    book: [[0, -.70, .0, 9.2], [.14, -.76, .0, 9], [.28, -1.9, -.2, 6], [.6, -1.9, -.6, 5], [.8, -1.8, -.4, 6], [.92, -.58, -.11, 9.4], [1, -.58, -.11, 9.4]],
+    book: [[0, -.70, .0, 9.2], [.14, -.76, .0, 9], [.28, -1.9, -.2, 6], [.6, -1.9, -.6, 5], [.8, -1.8, -.4, 6], [.92, -.60, -.20, 9], [1, -.60, -.20, 9]],
   },
 };
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const ease = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
-/* Eases in, passes the mark a little, settles. */
-export const settle = (t) => { t = clamp(t); return t === 1 ? 1 : 1 - Math.pow(2, -9 * t) * Math.cos(t * 7.2); };
+/* Slides in, passes the mark a little and settles. Starts and ends at rest. */
+export const settle = (t) => {
+  t = clamp(t);
+  const over = Math.sin(Math.PI * clamp((t - .5) / .5));
+  return ease(t / .76) + .05 * over * over;
+};

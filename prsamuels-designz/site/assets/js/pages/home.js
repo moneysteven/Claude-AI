@@ -5,6 +5,7 @@
 import { getProduct, priceOf } from '../core/catalog.js';
 import { getSettings } from '../core/settings.js';
 import { money } from '../core/format.js';
+import { T, glideOut, spring } from '../ui/motion.js';
 
 const html = document.documentElement;
 const $ = (s) => document.querySelector(s);
@@ -64,7 +65,7 @@ async function start(onSlow) {
   const bands = captions(gsap);
   let world = null, wanted = 0, shown = 0;
 
-  const lenis = new Lenis({ lerp: .11, anchors: true });
+  const lenis = new Lenis({ lerp: .1, anchors: true, wheelMultiplier: .95 });
   const raf = (t) => lenis.raf(t * 1000);
   gsap.ticker.add(raf); gsap.ticker.lagSmoothing(0);
   lenis.on('scroll', ScrollTrigger.update);
@@ -72,7 +73,15 @@ async function start(onSlow) {
     trigger: section, start: 'top top', end: 'bottom bottom',
     onUpdate: (s) => { wanted = s.progress; if (world) world.setProgress(wanted); else bands(wanted); },
   });
-  wanted = trigger.progress; bands(wanted, true);
+  wanted = trigger.progress; bands(wanted);
+  // Past the end, the room lingers behind while the page's own colours wash in.
+  const wash = $('.wash');
+  wash.style.setProperty('--tall', `${wash.parentNode.offsetHeight}px`);
+  const leave = ScrollTrigger.create({
+    trigger: section, start: 'bottom bottom', end: 'bottom top',
+    onUpdate: (s) => { wash.style.transform = `scaleY(${1 - (1 - Math.min(1, s.progress * 1.7)) ** 2})`; if (!tall.matches) canvas.style.transform = `translate3d(0, ${s.progress * 14}%, 0)`; },
+  });
+  undo.push(() => { leave.kill(); wash.style.transform = ''; canvas.style.transform = ''; });
   undo.push(() => gsap.ticker.remove(raf), () => lenis.destroy(), () => trigger.kill());
 
   const stop = () => { undo.forEach((f) => f()); undo.length = 0; bands.reset(); world?.dispose(); world = null; html.classList.remove('journey-live'); ring.hidden = true; };
@@ -82,10 +91,10 @@ async function start(onSlow) {
     const { createClassroom } = await import('../scene/classroom.js');
     progress(.3);
     // Uploaded previews are used as they are; ids missing from the catalogue fall back to the sample file.
-    const previews = (id) => getProduct(id)?.previews.front || `assets/previews/${id}.webp`;
+    const previews = (id) => { const p = getProduct(id); return p && !p.sample ? p.previews.front : phone ? `assets/previews/${id}.webp` : `assets/hero/charts/${id}.webp`; };
     const cores = navigator.hardwareConcurrency || 4;
     world = await createClassroom({
-      canvas, phone, previews, onSlow, fixedTier: forced !== null,
+      canvas, phone, previews, onSlow, loop: gsap.ticker, fixedTier: forced !== null,
       tier: forced !== null ? Number(forced) : phone ? 1 : cores >= 6 ? 2 : 1,
       onProgress: (n) => progress(.3 + n * .7),
     });
@@ -95,6 +104,7 @@ async function start(onSlow) {
   world.setProgress(wanted, true); bands(wanted);
   world.start();
   html.classList.add('journey-live');
+  ScrollTrigger.refresh();
   ring.hidden = true;
 
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -105,41 +115,55 @@ async function start(onSlow) {
   return { stop, world };
 }
 
-/* Each band has its own entrance, echoing what the scene is doing. Entrances
-   run on time, not scroll, so a fast flick always lands on readable text. */
+/* Each band has its own entrance, echoing what the scene is doing, inside one
+   shared move: rise and come into focus, then drift out softly. The old line is
+   still leaving while the new one arrives, so the screen is never empty.
+   Moves run on time, not scroll, so a fast flick always lands on readable text. */
 function captions(gsap) {
-  const out = 'power3.out', els = [...document.querySelectorAll('.band')];
+  const out = glideOut, els = [...document.querySelectorAll('.band')];
   const entrances = {
     b1: null, // already written by CSS on load
-    b2: (el, tl) => tl.from(el.words, { yPercent: 70, opacity: 0, rotate: 3, duration: .6, stagger: .035, ease: 'back.out(1.5)' }), // pinned up in order
-    b3: (el, tl) => tl.from(el.querySelectorAll('.kinds > span'), { scale: .62, z: -260, opacity: 0, duration: .7, stagger: .085, ease: out }), // coming closer
-    b4: (el, tl) => tl.from(el.words, { x: (i) => (i % 2 ? 26 : -26), y: (i) => (i % 3 - 1) * 20, opacity: 0, duration: .5, stagger: .022, ease: 'expo.out' }), // snapping to a grid
-    b5: (el, tl) => tl.from(el.querySelector('.settle-card'), { y: 40, opacity: 0, duration: .6, ease: out }, 0)
-      .from(el.words, { yPercent: 60, opacity: 0, duration: .55, stagger: .05, ease: 'back.out(1.4)' }, .1)
-      .from(el.querySelectorAll('.btn'), { y: 18, scale: .96, opacity: 0, duration: .5, stagger: .08, ease: 'back.out(1.7)' }, .4),
+    b2: (el, tl) => tl.from(el.words, { yPercent: 60, opacity: 0, rotate: 2.5, duration: T.reveal, stagger: .04, ease: spring }), // pinned up in order
+    b3: (el, tl) => tl.from(el.querySelectorAll('.kinds > span'), { scale: .7, z: -220, opacity: 0, duration: T.reveal, stagger: .08, ease: out }), // coming closer
+    b4: (el, tl) => tl.from(el.words, { x: (i) => (i % 2 ? 22 : -22), y: (i) => (i % 3 - 1) * 16, opacity: 0, duration: T.reveal, stagger: .022, ease: out }), // falling into line
+    b5: (el, tl) => tl.from(el.words, { yPercent: 50, opacity: 0, duration: T.reveal, stagger: .05, ease: spring }, .12)
+      .from(el.querySelectorAll('.btn'), { y: 16, opacity: 0, duration: T.reveal, stagger: .09, ease: spring }, .38),
   };
   const items = els.map((el) => {
-    const name = el.classList[1], h = el.querySelector('.words, .snap');
+    const name = el.classList[1], h = el.querySelector('.words, .snap'), cap = el.querySelector('.cap');
     el.words = h ? (h.querySelector('.w') ? [...h.querySelectorAll('.w')] : splitWords(h)) : [];
     const tl = entrances[name] ? gsap.timeline({ paused: true }) : null;
     if (tl) entrances[name](el, tl);
-    return { el, tl, from: +el.dataset.from, to: +el.dataset.to, on: null };
+    return { el, cap, tl, from: +el.dataset.from, to: +el.dataset.to, on: null };
   });
   const cue = document.querySelector('.cue');
-  let cueOn = null;
-  const update = (p, first) => {
+  let cueOn = null, before = 0, first = true;
+  const update = (p) => {
+    const way = p >= before ? 1 : -1;
+    before = p;
     for (const b of items) {
       const on = p >= b.from && p < b.to;
       if (on === b.on) continue;
       b.on = on;
-      b.el.classList.toggle('on', on);
       b.el.inert = !on;
-      if (on && b.tl) b.tl.restart();
-      else if (first && b.tl) b.tl.progress(1).pause();
+      if (first) {
+        b.el.classList.toggle('on', on); b.el.classList.toggle('off', !on);
+        b.tl?.progress(1).pause();
+        if (!on) gsap.set(b.cap, { opacity: 0 });
+        continue;
+      }
+      if (on) {
+        b.el.classList.add('on'); b.el.classList.remove('off');
+        if (gsap.getProperty(b.cap, 'opacity') < .1) { gsap.set(b.cap, { opacity: 0, y: 30 * way, filter: 'blur(9px)' }); b.tl?.restart(); }
+        gsap.to(b.cap, { opacity: 1, y: 0, filter: 'blur(0px)', duration: T.reveal, delay: .1, ease: out, overwrite: true, clearProps: 'filter,transform' });
+      } else {
+        gsap.to(b.cap, { opacity: 0, y: -26 * way, filter: 'blur(7px)', duration: T.spring, ease: 'sine.inOut', overwrite: true, onComplete: () => { b.el.classList.remove('on'); b.el.classList.add('off'); } });
+      }
     }
+    first = false; // a page opened part-way down starts with its caption already in place
     const c = p < .03;
     if (c !== cueOn) { cueOn = c; cue.classList.toggle('on', c); }
   };
-  update.reset = () => items.forEach((b) => { b.tl?.progress(1).kill(); b.el.classList.remove('on'); b.el.inert = false; });
+  update.reset = () => items.forEach((b) => { b.tl?.progress(1).kill(); gsap.killTweensOf(b.cap); gsap.set(b.cap, { clearProps: 'all' }); b.el.classList.remove('on', 'off'); b.el.inert = false; });
   return update;
 }

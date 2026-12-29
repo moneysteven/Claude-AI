@@ -4,7 +4,7 @@ Static store for physical, laminated classroom charts. Plain HTML, CSS and
 ES modules. No online payment and no digital files for sale.
 
 **Status:** the live 3D classroom hero, floating header, search, Browse menu,
-shop with filters, sample artwork and the demo data layer work. Product, cart,
+shop with filters, simple product page, cart, sample artwork and the demo data layer work. The 3D product view,
 checkout, tracking, the wall builder, request forms and the owner dashboard are
 still to be built.
 
@@ -13,6 +13,9 @@ still to be built.
 - `site/assets/js/scene/journey.js`: camera path, chart positions and timing.
 - `site/assets/js/scene/classroom.js`: room, light, laminated charts, quality steps.
 - `site/assets/js/scene/props.js`: pencil, ruler, globe, book.
+- `node tools/art/render.mjs --hero` redraws the 14 sharper classroom textures.
+- `site/assets/js/ui/motion.js` and `css/tokens.css`: the one set of curves and
+  timings that every animation uses.
 - `site/assets/js/pages/home.js`: captions, scroll and fallbacks.
 - Test a fixed quality with `index.html?scene=2` (full), `1`, `0` (lightest) or
   `still`. Without it, quality adjusts to the visitor's device.

@@ -47,10 +47,20 @@
   --lift: 0 12px 32px -14px rgb(31 36 48 / .3);
 
   --ease-out: cubic-bezier(.22, 1, .36, 1);
+  /* The one motion system. ui/motion.js holds the same curves for scripts. */
+  --ease-soft: cubic-bezier(.45, 0, .2, 1);
   --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
-  --t-ui: 260ms;
-  --t-reveal: 750ms;
+  --t-press: 90ms;
+  --t-ui: 280ms;
+  --t-spring: 560ms;
+  --t-panel: 640ms;
+  --t-reveal: 820ms;
 
   --tabbar: 0px;
 }
 @media (max-width: 767px) { :root { --tabbar: calc(62px + env(safe-area-inset-bottom)); } }
+
+/* A real damped spring where the browser can draw one */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ease-spring: linear(0, 0.061, 0.2, 0.371, 0.541, 0.692, 0.815, 0.907, 0.972, 1.013, 1.036, 1.045, 1.045, 1.041, 1.033, 1.025, 1.018, 1.011, 1.006, 1.003, 1, 0.999, 0.998, 0.998, 1); }
+}
