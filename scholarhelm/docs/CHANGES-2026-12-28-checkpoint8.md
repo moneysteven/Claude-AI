@@ -25,8 +25,8 @@ The owner said "next" (recorded in `SPEC.md`). This is Checkpoint 8 of the final
 | Picture | Made how | Quality |
 |---|---|---|
 | iPhone app icon, 1024 px | The whole logo | Stretched 2.67 times from 384 px. Clean at Home Screen sizes; soft on the App Store page. **A stand-in: please send a 1024 x 1024 original.** |
-| Android adaptive icon | The logo, rounded, on the brand emerald `#0d5c43`, whole inside circle, squircle and square shapes | Not stretched |
-| Android older square and round icons | The logo; the round one inside an emerald circle | Not stretched |
+| Android adaptive icon | The whole logo filling the shape the phone cuts, like the iPhone icon (changed 29 December, see the addendum) | Not stretched |
+| Android older square and round icons | The whole logo in an iPhone-style rounded square; the round one is the same picture cut to a circle | Not stretched |
 | Launch screen, iPhone and Android | The logo in the middle of the Day canvas `#faf8f3` or the Night canvas `#0b0d0f`, following the phone | At most 1.25 times |
 | Google Play icon 512 px, feature graphic 1024 x 500 | The logo; the graphic is the logo on emerald, no words added | Icon stretched 1.33 times (stand-in) |
 
@@ -60,3 +60,15 @@ The website's own installable icon (`public/icons/icon.svg`, the helm mark) is u
 - [ ] **[Awaiting attorney]** The privacy answers, the age rating, Google's target audience (students under 13), and the encryption question.
 - [ ] How App Review signs in after go-live, when the demo logins are removed.
 - [ ] Try the app on your iPhone from Xcode (`APP-STORES.md`, step 4).
+
+## Addendum, 29 December 2026: Android icons now look like the iPhone icon
+
+The owner said the Android and Google icons did not look good ("I don't like the square in the circle") and asked for them to look like the Apple one. Only the Android and Google Play icons changed; the iPhone icon, the launch screens and the app itself are unchanged.
+
+- **Before:** the logo was shrunk onto an emerald plate, so phones showed a small square inside a green circle or squircle.
+- **After:** the whole logo fills the shape, exactly as on the iPhone. On Android 8 and later the phone cuts the icon to its own shape (rounded square, squircle or circle); the part the phone hides around the edge continues the logo's own edge colours, so no plate or border appears when the phone zooms or moves the icon. Older phones get the logo in an iPhone-style rounded square (continuous corners), and their round icon is the same full picture cut to a circle.
+- **Circle phones (such as Google Pixel):** a circle trims the picture's corners and the ends of the words "ScholarHelm JA" and "Learn, Track, Achieve", as it does for every app on those phones. Shrinking the logo to avoid that would bring back the "square in a circle" look, so it was not done.
+- **Google Play's 512 px icon:** stays the full square picture. Google Play rounds the corners itself and does not accept icons that are already rounded or have see-through corners, so a square upload is what shows as a rounded icon in the store.
+- **No themed (one-colour) icon** for Android 13's themed icons: the logo is a full picture, and it cannot be made into a clean one-colour shape.
+- Pictures: before and after `design/ck8/android-icon-before-after.png`; the contact sheet `design/ck8/icons-and-splash.png` now shows the Android icons as a phone shows them, next to the iPhone icon.
+- One command remakes everything, the two pictures included: in `app/`, `python3 scripts/make-native-assets.py`. Decision 296.

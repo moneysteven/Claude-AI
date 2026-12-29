@@ -1240,3 +1240,9 @@ The owner's words, exactly: "next".
 "next" started Checkpoint 8 of the final locked design prompt: "8. Capacitor iOS + Android setup, icons, launch screen, store checklist. Stop." In the prompt's words: "Wrap the app with Capacitor (free), iOS first, then Android."; "App icons and launch screens from my real logo."; "Demo accounts for store review. Demo data only until attorney review."
 
 Done: `CHANGES-2026-12-28-checkpoint8.md`; `APP-STORES.md`; decisions 283 to 295 in `OWNER-DECISIONS.md`; store screenshots in `store/`; pictures in `design/ck8/`. Then stop and wait for "next".
+
+## Owner, 29 December 2026: the Android and Google Play app icons
+
+The owner's words, exactly (the icon part of a longer message): "Okay, so the app icons for Google and Android, I don't like it. I need it to be more um oh, I need it to look more as how the Apple one is look, the round corners. I don't like the square in the circle and all of that. It does not look good. I need you to make sure everything looks good. So change that, make it look more Apple and iOS like."
+
+Done: only the Android and Google Play icons changed (the iPhone icon and launch screens are unchanged): the whole logo now fills the shape the phone cuts, like the iPhone icon. Addendum in `CHANGES-2026-12-28-checkpoint8.md`; decision 296 in `OWNER-DECISIONS.md`; before and after in `design/ck8/android-icon-before-after.png`; contact sheet `design/ck8/icons-and-splash.png` updated.

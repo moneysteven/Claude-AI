@@ -468,6 +468,7 @@ Decisions 283 to 295. Details in `CHANGES-2026-12-28-checkpoint8.md` and `APP-ST
 | 293 | Review sign-in | `demo.parent@demohigh.example` with the demo password, and the student and staff demo accounts in the notes. After go-live the demo logins are removed, so how reviewers sign in then is open | Owner's prompt, 28 Dec 2026 | Owner |
 | 294 | Kids Category and target audience | Apple's Kids Category not selected; Google's target audience left for the attorney (students may be under 13) | Claude, 28 Dec 2026 | Owner, after the attorney |
 | 295 | Android build in CI | Not added: the Android tools could not be downloaded here (Google's download site is blocked), so a CI job was never seen to work | Claude, 28 Dec 2026 | Developer |
+| 296 | Android app icon shape | Like the iPhone icon: the whole logo fills the shape the phone cuts (rounded square, squircle or circle), with no emerald plate. The hidden edge of the Android 8+ icon continues the logo's own edge pixels; the background colour is the average of the logo's edge (`#5E6055`). Older phones: the logo in an iPhone-style rounded square, and the same picture cut to a circle for round icons. No monochrome (themed) icon, because a photo-style logo cannot be made into a clean one-colour shape. Google Play icon stays a full square (Google rounds it). On circle phones the corners and word ends are trimmed | Owner's request, 29 Dec 2026 | Owner |
 
 ## Open questions (only the owner can answer)
 

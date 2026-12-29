@@ -200,9 +200,9 @@ No iPad screenshots are needed while the app is iPhone only. Up to 10 screenshot
 Made from your logo only (`app/resources/logo-source-384.jpg`, a copy of your 384 x 384 app icon, the same picture as the welcome screen). Nothing new was drawn. Contact sheet: `docs/design/ck8/icons-and-splash.png`.
 
 - **iPhone icon:** the whole logo. Apple needs a 1024 x 1024 master, so the 384 px logo had to be stretched 2.67 times: on the phone's Home Screen (180 px and smaller) it looks clean, but on the App Store page it will look soft. **Please send a 1024 x 1024 (or larger) original of the logo** before the first submission; Claude then runs `python3 scripts/make-native-assets.py` again.
-- **Android icons:** the logo with rounded corners on the brand emerald (design token `#0d5c43`), sized so it stays whole in every shape phones cut icons to; plus the older square and round icons. No stretching.
+- **Android icons:** like the iPhone icon, the whole logo fills the shape the phone cuts (rounded square, squircle or circle). No emerald plate and no logo shrunk inside a circle (your request, 29 December 2026). On phones that use circles (such as Google Pixel) the circle trims the picture's corners and the ends of the words, as it does for every app there. No stretching. Before and after: `docs/design/ck8/android-icon-before-after.png`.
 - **Launch screens:** the logo in the middle of the Day canvas (`#faf8f3`) or the Night canvas (`#0b0d0f`), following the phone's setting. Never stretched more than 1.25 times.
-- **Google Play 512 px icon:** stretched 1.33 times; replace with the 1024 px original too.
+- **Google Play 512 px icon:** the full square picture with square corners. Google Play rounds the corners itself and does not allow icons that are already rounded or have see-through corners, so it is uploaded square and shows rounded in the store. Stretched 1.33 times; replace with the 1024 px original too.
 
 To remake everything from a new logo: replace `app/resources/logo-source-384.jpg` (any square size; keep the file name or change it in the script), then in `app/` run `python3 scripts/make-native-assets.py` (needs Python with Pillow: `pip3 install pillow`).
 
