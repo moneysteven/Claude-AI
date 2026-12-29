@@ -555,6 +555,7 @@ export const EN = {
   'devices.notDone': 'Not done',
   'devices.thisDevice': 'This device',
   'devices.lastUsed': 'Last used {day}',
+  'devices.mostRecent': 'Showing your 50 most recent devices. Sign out of all devices covers every one.',
   'devices.signOut': 'Sign out',
   'devices.signOutNamed': 'Sign out {name}',
   'devices.signOutAll': 'Sign out of all devices',

@@ -25,6 +25,9 @@ interface DeviceRow {
 /** The older name, kept for the screens that still use it. */
 export const describeDevice = deviceName;
 
+/** The most devices the server lists (migration 20261229000400). */
+export const DEVICE_LIMIT = 50;
+
 export function DevicesSignedIn() {
   const { signOut } = useAuth();
   const state = useRpc<DeviceRow[]>('my_devices');
@@ -73,6 +76,8 @@ export function DevicesSignedIn() {
           </ul>
         )}
       </Loadable>
+      {/* 29 December 2026: the server lists at most the 50 most recent devices. */}
+      {(state.data?.length ?? 0) >= DEVICE_LIMIT && <p className="mt-2 text-caption text-ink-600" data-devices-limit="">{t('devices.mostRecent')}</p>}
       <div className="mt-4">
         <Button variant="danger" icon={LogOut} onClick={() => setConfirm('all')}>{t('devices.signOutAll')}</Button>
       </div>

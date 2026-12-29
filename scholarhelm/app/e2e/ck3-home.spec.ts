@@ -280,3 +280,25 @@ test('a primary parent gets the same Home', async ({ page }) => {
   await dock.getByRole('link', { name: 'Progress' }).click();
   await expect(page).toHaveURL(/\/progress$/);
 });
+
+test('the family sheet opened again while it is still sliding away is shown and works (29 December 2026)', async ({ page }) => {
+  await homeAs(page);
+  const pill = page.locator('[data-child-pill]');
+  const sheet = page.locator('[data-family-sheet]');
+  await pill.click();
+  await expect(sheet).toBeVisible();
+  // Close it and tap the pill again at once, inside the 0.3 s slide: one script, no waiting between.
+  await page.evaluate(() => {
+    const d = document.querySelector('dialog[open]');
+    const done = [...(d?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.trim() === 'Done') as HTMLButtonElement | undefined;
+    done!.click();
+    window.setTimeout(() => (document.querySelector('[data-child-pill]') as HTMLButtonElement).click(), 60);
+  });
+  await page.waitForTimeout(700);
+  const dlg = page.locator('dialog[open]').filter({ has: sheet });
+  await expect(dlg).not.toHaveAttribute('data-closing', /.*/);
+  await expect(sheet).toBeVisible();
+  await sheet.locator('[data-switch-child="Jaheim"]').click();
+  await expect(sheet).toBeHidden();
+  await expect(pill).toContainText('Jaheim');
+});

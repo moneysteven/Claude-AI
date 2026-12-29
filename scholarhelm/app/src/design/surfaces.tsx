@@ -214,12 +214,16 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
   // only a close the person made (Escape) while this sheet is meant to be open is passed on.
   const openRef = useRef(open);
   openRef.current = open;
+  const selfClose = useRef(false);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) {
+    if (open) {
+      // Opened again while still sliding away (a quick second tap): cancel the slide, or the
+      // sheet would stay open but invisible (29 December 2026).
       d.removeAttribute('data-closing');
-      d.showModal();
+      d.style.transform = '';
+      if (!d.open) d.showModal();
     }
     if (!open && d.open) {
       // Let it slide away before it goes (instant with reduce motion).
@@ -228,7 +232,7 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
       const t = window.setTimeout(() => {
         d.removeAttribute('data-closing');
         d.style.transform = '';
-        d.close();
+        if (d.open) { selfClose.current = true; d.close(); }
       }, quick ? 0 : 300);
       return () => window.clearTimeout(t);
     }
@@ -238,7 +242,9 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
     <dialog
       ref={ref}
       aria-labelledby={id}
-      onClose={() => { if (openRef.current) onClose(); }}
+      // The browser reports a close a moment after it happens. A close the sheet made itself is never
+      // passed on, even if the sheet was opened again in between (29 December 2026).
+      onClose={() => { if (selfClose.current) { selfClose.current = false; return; } if (openRef.current) onClose(); }}
       className={`${sheetClass} sh-sheet m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-black/40`}
     >
       <span className="sh-sheet-grab" aria-hidden="true" />

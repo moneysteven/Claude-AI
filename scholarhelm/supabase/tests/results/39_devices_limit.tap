@@ -1,0 +1,8 @@
+
+ok 1 - devices › limit: at most 50 devices listed
+ok 2 - devices › limit: this device first, even used longest ago
+ok 3 - devices › limit: then the most recently used
+ok 4 - devices › limit: the 50th is the 49th most recent other device
+ok 5 - devices › limit: another person's sign-in is never listed
+ok 6 - devices › limit: nothing is deleted, only the list is shorter
+1..6
