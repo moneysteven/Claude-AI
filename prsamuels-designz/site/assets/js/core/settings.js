@@ -1,4 +1,4 @@
-/* Settings and website words: site.config.js, with the owner's changes on top. */
+/* Settings and website words: site.config.js, with the shop's changes on top. */
 import { config, isFilled } from '../../../site.config.js';
 import { connected } from './backend.js';
 import { read, write } from './storage.js';
@@ -11,14 +11,14 @@ export const merge = (base, over) => {
   return out;
 };
 
-let stored = null; // the owner's changes, from Supabase
+let stored = null; // the shop's changes, from Supabase
 export const useSettings = (changes) => { stored = changes || {}; };
 export const changedSettings = () => (connected ? stored || {} : read('settings', {}));
 export const getSettings = () => merge(config, changedSettings());
 /* Demo mode only. With Supabase, the saving is done there. */
 export const saveSettings = (changes) => write('settings', merge(read('settings', {}), changes));
 
-/* The value when the owner has provided it, otherwise null. */
+/* The value when the shop has provided it, otherwise null. */
 export const known = (v) => (isFilled(v) ? v : null);
 /* For amounts, where 0 is a real answer (free). */
 export const amount = (v) => (isFilled(v) && Number.isFinite(Number(v)) ? Number(v) : null);

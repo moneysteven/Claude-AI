@@ -8,7 +8,7 @@ import { keepPicture } from './pictures.js';
 import { amount, getSettings, known, paused } from './settings.js';
 import { read, remove, write } from './storage.js';
 
-/* The steps a customer sees. Only the owner moves an order past the first. */
+/* The steps a customer sees. Only the shop moves an order past the first. */
 export const ORDER_STATUSES = [
   { id: 'received', label: 'Request received', short: 'New' },
   { id: 'confirmed', label: 'Confirmed', short: 'Confirmed' },
@@ -30,9 +30,9 @@ export const PAYMENTS = {
 };
 export const payOf = (o) => (o.payment === 'person' ? 'person' : 'bank');
 export const collects = (method) => (method.needs || 'none') === 'none';
-/* What a delivery method allows, out of the ways the owner has switched on. */
+/* What a delivery method allows, out of the ways the shop has switched on. */
 export const waysToPay = (method) => { const on = getSettings().payments; return ['bank', 'person'].filter((p) => on[p] !== false && (p === 'bank' || collects(method))); };
-/* Whether the owner has entered an account number yet. Never the number itself. */
+/* Whether the shop has entered an account number yet. Never the number itself. */
 export const bankReady = () => (connected ? allData().bankReady === true : !!known({ ...getSettings().bank, ...read('bank', {}) }.accountNumber));
 /* Orders from before the two ways to pay do not carry `needs`. */
 export const isPickup = (o) => (o.delivery.needs ? collects(o.delivery) : o.delivery.method === 'pickup');
@@ -66,7 +66,7 @@ function insert(list, record) {
 }
 
 /* What the customer may see: never the private note. Bank details come along only
-   for a bank transfer, once the owner has confirmed the order, the total is known
+   for a bank transfer, once the shop has confirmed the order, the total is known
    and it is unpaid. */
 function visible(order) {
   const { ownerNote, accepted, requestKey, token, ...o } = order, bank = { ...getSettings().bank, ...read('bank', {}) };

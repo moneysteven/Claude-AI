@@ -1,9 +1,9 @@
 /* ============================================================
    PRSamuels Designz - starting settings
-   These are the values the website starts with. Everything the owner changes
+   These are the values the website starts with. Everything the shop changes
    later is stored separately and wins over this file.
 
-   todo('...') marks something only the owner can answer. Customers
+   todo('...') marks something only the shop can answer. Customers
    never see these markers: the site hides the item or shows friendly
    wording. The setup list shows what is still missing.
    To fill one in, replace  todo('...')  with the real value in quotes.
@@ -88,7 +88,7 @@ export const config = {
   /* The switch that stops new orders for a while, with a message for customers. */
   orders: { paused: false, message: '' },
 
-  /* What the legal pages say. The owner fills these in under Website > Legal.
+  /* What the legal pages say. These are filled in later.
      A line with a missing value stays off the page. Saving that screen gives the
      policies a new version, which is stored with every order and request. */
   legal: {

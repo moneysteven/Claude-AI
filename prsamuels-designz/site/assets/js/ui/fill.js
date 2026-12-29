@@ -2,7 +2,7 @@ import { dial, esc } from '../core/format.js';
 import { getSettings, known } from '../core/settings.js';
 import { icon } from './icon.js';
 
-/* Every word and detail the owner can edit is filled in here, so a change in the
+/* Every word and detail the shop can edit is filled in here, so a change in the
    her own side shows on the next visit without rebuilding anything. */
 export function fillSite(root = document) {
   const { contact, brand, content, delivery } = getSettings();

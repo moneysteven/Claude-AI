@@ -1,4 +1,4 @@
-/* The policy pages, also shown in a sheet at checkout (ui/papers.js). Each line that needs something from the owner stays hidden
+/* The policy pages, also shown in a sheet at checkout (ui/papers.js). Each line that needs something from the shop stays hidden
    until it is filled in. */
 import { esc, money, plural } from '../core/format.js';
 import { amount, getSettings, known } from '../core/settings.js';

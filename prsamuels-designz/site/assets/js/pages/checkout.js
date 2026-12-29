@@ -49,7 +49,7 @@ export default function checkout() {
   const method = () => methods.find((m) => m.id === form.elements.method.value);
   const showFor = () => form.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(method().needs || 'none'); });
   /* Paying in person goes only with a pickup. A card that does not apply says why;
-     one the owner has switched off is not shown at all. */
+     one the shop has switched off is not shown at all. */
   function fit() {
     showFor();
     const ways = waysToPay(method()), on = getSettings().payments, person = methods.find((m) => waysToPay(m).includes('person'));

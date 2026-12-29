@@ -29,7 +29,7 @@ const PAGES = {
   copyright: () => import('./pages/legal.js'),
 };
 
-/* An open page catches up when the owner has changed something meanwhile. */
+/* An open page catches up when the shop has changed something meanwhile. */
 function stayCurrent() {
   let stale = false;
   const mark = () => { stale = true; };

@@ -39,7 +39,7 @@ export default async function home() {
   mode();
 }
 
-/* The owner's words, set the way the design needs them. */
+/* The shop's words, set the way the design needs them. */
 function words() {
   const { hero } = getSettings().content, list = hero.title.trim().split(/\s+/);
   let cut = 1;
@@ -52,7 +52,7 @@ function words() {
   $('.price-line').textContent = `${money(getSettings().pricing.chart)} each.`;
 }
 
-/* The owner's featured charts take the arc, the first one in the middle. Sample
+/* The shop's featured charts take the arc, the first one in the middle. Sample
    artwork fills the places left only while the shop still has sample charts, and
    the small note says so. An odd number keeps one chart in the middle. */
 const SAMPLES = ['k-shapes', 'k-numbers-10', 'g3-fractions', 'g2-plant', 'g5-solar', 'g3-compass', 'g4-water'];
@@ -67,7 +67,7 @@ function arcOf(phone) {
   return out;
 }
 /* The picture shown before the 3D arrives, and instead of it where it can't run.
-   Sample artwork only while there are samples, otherwise the owner's own charts. */
+   Sample artwork only while there are samples, otherwise the shop's own charts. */
 function stills() {
   const stage = $('.stage'), sample = $('[data-sample-stills]');
   if (getProducts().some((p) => p.sample)) stage.prepend(sample.content);

@@ -1,4 +1,4 @@
-/* Custom chart requests and school orders: one form each, sent to the owner. */
+/* Custom chart requests and school orders: one form each, sent to the shop. */
 import { getGrades, getSubjects, reloadCatalog } from '../core/catalog.js';
 import { placeRequest } from '../core/orders.js';
 import { code, esc } from '../core/format.js';

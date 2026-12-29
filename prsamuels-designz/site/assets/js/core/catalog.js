@@ -24,7 +24,7 @@ export async function loadCatalog() {
 }
 /* Fetch the newest prices again, for example after one changed mid-checkout. */
 export function reloadCatalog() { data = null; return loadCatalog(); }
-/* True when the owner has changed something since this page loaded. */
+/* True when the shop has changed something since this page loaded. */
 export async function hasNews() { const was = JSON.stringify(read('site-copy')); return JSON.stringify(await rpc('site_data')) !== was; }
 export function useSite({ settings, ...rest }) { data = rest; useSettings(settings); }
 export const allData = () => data;

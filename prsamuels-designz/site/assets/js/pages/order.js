@@ -35,7 +35,7 @@ function timeline(o, was) {
     return `<li class="${done ? 'done' : ''}${i < now ? ' past' : ''}${i < now && i >= was ? ' fill' : ''}${here && !end ? ' here' : ''}"${here ? ' aria-current="step"' : ''}><i>${icon(sign(s.id, o))}</i><span><strong>${esc(statusLabel(s.id, o))}</strong><small>${done && when ? day(when) : done ? 'Done' : 'Not yet'}</small>${here ? `<small class="now-line">${nowLine(o)}</small>` : ''}</span></li>`;
   }).join('')}</ol>`;
 }
-/* The meeting the owner has agreed, or the time the customer suggested. */
+/* The meeting the shop has agreed, or the time the customer suggested. */
 const meetWords = (m) => [m.date && new Intl.DateTimeFormat('en-JM', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${m.date}T12:00`)), m.time && new Intl.DateTimeFormat('en-JM', { hour: 'numeric', minute: '2-digit' }).format(new Date(`2000-01-01T${m.time}`))].filter(Boolean).join(', ');
 function meetCard(o) {
   if (!isPickup(o) || ['completed', 'cancelled'].includes(o.status)) return '';

@@ -21,7 +21,7 @@ export async function rpc(fn, args = {}) {
   return body;
 }
 
-/* Customers may add a reference picture, but nobody except the owner can open it. */
+/* Customers may add a reference picture, but nobody except the shop can open it. */
 export async function sendPrivate(path, blob) {
   const res = await fetch(`${base}/storage/v1/object/references/${path}`, { method: 'POST', headers: { ...headers(), 'Content-Type': blob.type }, body: blob });
   if (!res.ok) throw new Error('The picture could not be sent.');

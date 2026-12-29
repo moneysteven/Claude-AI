@@ -87,7 +87,7 @@ export const forgetForm = (form) => canForget(form, () => {
 });
 
 /* The optional Cloudflare Turnstile check. Nothing loads from Cloudflare unless
-   the owner has switched it on. */
+   the shop has switched it on. */
 let widget;
 export function human(form) {
   const key = getSettings().security.turnstile, box = form.querySelector('[data-human]');

@@ -64,7 +64,7 @@ export default function product() {
     }
     d.querySelector('.closer-body img').src = pic(front); d.showModal();
   });
-  // More photos of the same chart, when the owner has added them.
+  // More photos of the same chart, when the shop has added them.
   if (p.photos?.length > 1) {
     root.querySelector('.gallery-stage').insertAdjacentHTML('beforeend', `<div class="thumbs">${p.photos.map((f, i) => `<button type="button" data-photo="${i}" aria-label="Photo ${i + 1} of ${p.photos.length}"${i ? '' : ' aria-current="true"'}><img src="${esc(pic(f.small))}" alt="" draggable="false"></button>`).join('')}</div>`);
     root.querySelector('.thumbs').addEventListener('click', (e) => {
