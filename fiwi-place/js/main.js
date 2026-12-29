@@ -181,7 +181,7 @@
     }
     function setVisible(el, show) {
       el.hidden = !show;
-      el.querySelectorAll('input, select, textarea').forEach(function (c) { c.disabled = !show; });
+      el.querySelectorAll('input, select, textarea').forEach(function (c) { c.disabled = !show || c.hasAttribute('data-off'); });
       if (el.matches('input, select, textarea')) el.disabled = !show;
     }
     function listHas(attr, ev) {
@@ -208,6 +208,12 @@
         var rule = el.getAttribute('data-show-choice').split('=');
         var pick = Array.prototype.filter.call(form.querySelectorAll('input[type="radio"]:checked'), function (r) { return r.name === rule[0]; })[0];
         setVisible(el, !!pick && !pick.disabled && pick.value.indexOf(rule[1]) === 0);
+      });
+      // ...and the opposite: hide a section for one answer ("Field name=Answer")
+      form.querySelectorAll('[data-hide-choice]').forEach(function (el) {
+        var rule = el.getAttribute('data-hide-choice').split('=');
+        var pick = Array.prototype.filter.call(form.querySelectorAll('input[type="radio"]:checked'), function (r) { return r.name === rule[0]; })[0];
+        setVisible(el, !(pick && !pick.disabled && pick.value.indexOf(rule[1]) === 0));
       });
       // private dinner: show the starters and mains of the chosen menu only
       var pdMenu = form.querySelector('input[name="Private dinner menu"]:checked');
@@ -285,6 +291,10 @@
       doneEl.hidden = view !== 'done';
       fallbackEl.hidden = view !== 'fallback';
       page.scrollTop = 0;
+      // the button that was focused is now hidden: move focus to the result heading so it is read out
+      var result = view === 'done' ? doneEl : view === 'fallback' ? fallbackEl : null;
+      var heading = result && result.querySelector('h3');
+      if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
     }
     function selectEvent(ev) {
       if (!ev) return;
@@ -311,6 +321,7 @@
       closeModal();
       setMenu(false);
       selectEvent(ev);
+      page.dispatchEvent(new CustomEvent('fp:open'));
       if (notes) {
         var box = form.querySelector('textarea[name="Special requests"], textarea[name="Additional details"]');
         if (box && box.value.indexOf(notes) === -1) box.value = box.value ? box.value + '\n' + notes : notes;
@@ -336,6 +347,7 @@
     function validate() {
       var missing = [];
       setDateLimits(); // the page may have stayed open past midnight
+      page.dispatchEvent(new CustomEvent('fp:validate'));
       form.querySelectorAll('[data-req]').forEach(function (wrap) {
         if (wrap.closest('[hidden]')) return;
         var radios = wrap.querySelectorAll('input[type="radio"]');
@@ -352,6 +364,12 @@
         wrap.classList.toggle('has-error', bad);
         if (bad) missing.push(label);
       });
+      // optional dates that must be today or later (e.g. the tour form's exact event date)
+      form.querySelectorAll('input.fp-from-today').forEach(function (c) {
+        if (c.disabled || c.closest('[data-req]') || c.closest('[hidden]') || !c.value || !c.min || c.value >= c.min) return;
+        c.classList.add('is-invalid');
+        missing.push(c.name.toLowerCase() + ' (today or later)');
+      });
       // optional email boxes: blank is fine, but a mistyped address would bounce our reply
       form.querySelectorAll('input[type="email"]').forEach(function (c) {
         if (c.disabled || c.closest('[data-req]') || c.closest('[hidden]') || !c.value.trim()) return;
@@ -359,7 +377,7 @@
         c.classList.toggle('is-invalid', bad);
         if (bad) missing.push('a valid email (or leave it blank)');
       });
-      // number boxes: keep within their min/max (e.g. 1-20 people for a viewing)
+      // number boxes: keep within their min/max
       form.querySelectorAll('input[type="number"]').forEach(function (c) {
         if (c.disabled || c.readOnly || c.closest('[hidden]') || (!c.value && !c.validity.badInput) || c.checkValidity()) return;
         var wrap = c.closest('[data-req]');
@@ -412,10 +430,17 @@
       if (kind === 'Review') {
         data._subject = 'New FiWi Experience review: ' + data['Rating'] + ' from ' + data['Name'] + ' (' + data['Event type'] + ')' +
           (data['OK to post'] ? ' - OK to post' : ' - private, do not post');
-      } else if (kind === 'Viewing') {
-        ['Preferred date', 'Event date'].forEach(function (k) { if (data[k]) data[k] = niceDate(data[k]); });
-        if (data['Preferred time']) data['Preferred time'] = niceTime(data['Preferred time']);
-        data._subject = 'Viewing appointment request: ' + data['Preferred date'] + ' at ' + data['Preferred time'] +
+      } else if (kind === 'Tour') {
+        delete data.vslot; // the time buttons only fill in the two tour times
+        ['Preferred date 1', 'Preferred date 2'].forEach(function (k) {
+          if (!data[k]) return;
+          var p = data[k].split(' ');
+          data[k] = niceDate(p[0]) + ' at ' + niceTime(p[1]);
+        });
+        if (data['Event date']) data['Event date'] = niceDate(data['Event date']);
+        var how = data['Tour type'] || '';
+        data._subject = (/^Just/.test(how) ? 'Photos + pricing request'
+          : (/^Virtual/.test(how) ? 'Video call tour request: ' : 'Tour request: ') + data['Preferred date 1']) +
           ' (' + data['Name'] + ')' + (data['Event type'] ? ' - ' + data['Event type'] : '');
       } else {
         data._subject = kind + ' request: ' + data['Event type'] + ' (' + data['Name'] + ')';
@@ -522,6 +547,278 @@
   pages.quote = setupPage(document.getElementById('quotePage'));
   pages.review = setupPage(document.getElementById('reviewPage'));
   pages.viewing = setupPage(document.getElementById('viewingPage'));
+  setupViewingPicker(document.getElementById('viewingPage'));
+
+  // ---- Book Your Tour: calendar (Sunday to Saturday) and time slots (8:00 am to 5:00 pm) ----
+  // Visitors pick 2 preferred tour times. "Preferred Date 1" / "Preferred Date 2" buttons choose which
+  // one the calendar and time buttons fill in; each is kept in a hidden input as "YYYY-MM-DD HH:MM"
+  // (empty until it has both a day and a time), so the shared form code checks and sends it like
+  // any other field. Days and hours already past in Jamaica can't be picked.
+  function setupViewingPicker(page) {
+    var cal = page && page.querySelector('.vcal');
+    if (!cal) return;
+    var form = page.querySelector('form');
+    var section = page.querySelector('.vwhen');
+    var hidden = [form.querySelector('input[name="Preferred date 1"]'), form.querySelector('input[name="Preferred date 2"]')];
+    var choiceBtns = Array.prototype.slice.call(page.querySelectorAll('.vchoice'));
+    var times = Array.prototype.slice.call(page.querySelectorAll('input[name="vslot"]'));
+    var monthEl = cal.querySelector('.vcal-month');
+    var daysEl = cal.querySelector('.vcal-days');
+    var prevBtn = cal.querySelector('[data-step="-1"]');
+    var nextBtn = cal.querySelector('[data-step="1"]');
+    var summary = page.querySelector('.vpick-summary');
+    var monthSel = form.querySelector('.vmonth');
+    var exact = form.querySelector('.vexact');
+    var FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var MONTHS_AHEAD = 12;
+    var picks = [{ date: '', time: '' }, { date: '', time: '' }];
+    var active = 0; // which preferred date is being chosen
+    var view = null; // month on show: { y, m } (m 0-11)
+    var focusDate = ''; // the day button that keyboard focus should land on
+
+    function utc(iso) { var p = iso.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+    function isoOf(d) { return d.toISOString().slice(0, 10); }
+    function addDays(iso, n) { var d = utc(iso); d.setUTCDate(d.getUTCDate() + n); return isoOf(d); }
+    function monthOf(iso) { var d = utc(iso); return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; }
+    function shortDate(iso) { var d = utc(iso); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
+    function range() {
+      var now = venueNow();
+      var lastSlot = times[times.length - 1].value;
+      var first = now.time < lastSlot ? now.date : addDays(now.date, 1); // after 5 pm, today is over
+      var end = utc(now.date); end.setUTCMonth(end.getUTCMonth() + MONTHS_AHEAD + 1, 0);
+      return { now: now, first: first, last: isoOf(end) };
+    }
+    function complete(p) { return !!(p.date && p.time); }
+    function writeHidden(i) {
+      var v = complete(picks[i]) ? picks[i].date + ' ' + picks[i].time : '';
+      if (hidden[i].value === v) return;
+      hidden[i].value = v;
+      if (v) hidden[i].dispatchEvent(new Event('change', { bubbles: true })); // clears the "please fill in" mark
+    }
+    // drop choices that are no longer possible (the page may have stayed open past a time, or past midnight)
+    function dropStale(r) {
+      var dropped = false;
+      picks.forEach(function (p, i) {
+        if (p.date && (p.date < r.first || p.date > r.last)) { p.date = ''; dropped = true; }
+        if (p.date === r.now.date && p.time && p.time <= r.now.time) { p.time = ''; dropped = true; }
+        writeHidden(i);
+      });
+      // point the calendar at the choice that now needs a new time, so the next tap fills that one
+      if (dropped && complete(picks[active]) && !complete(picks[1 - active])) {
+        active = 1 - active;
+        if (picks[active].date) view = monthOf(picks[active].date);
+      }
+    }
+
+    function render() {
+      var r = range();
+      dropStale(r);
+      var cur = picks[active], other = picks[1 - active];
+      if (!view) view = monthOf(cur.date || r.first);
+      var firstM = monthOf(r.first), lastM = monthOf(r.last);
+      if (view.y * 12 + view.m < firstM.y * 12 + firstM.m) view = firstM;
+      if (view.y * 12 + view.m > lastM.y * 12 + lastM.m) view = lastM;
+      monthEl.textContent = FULL_MONTHS[view.m] + ' ' + view.y;
+      prevBtn.disabled = view.y === firstM.y && view.m === firstM.m;
+      nextBtn.disabled = view.y === lastM.y && view.m === lastM.m;
+
+      var hadFocus = daysEl.contains(document.activeElement);
+      var lead = new Date(Date.UTC(view.y, view.m, 1)).getUTCDay();
+      var count = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate();
+      var html = '';
+      for (var i = 0; i < lead; i++) html += '<span class="vcal-blank"></span>';
+      var tabDate = '';
+      for (var d = 1; d <= count; d++) {
+        var iso = view.y + '-' + pad2(view.m + 1) + '-' + pad2(d);
+        var off = iso < r.first || iso > r.last;
+        var dow = (lead + d - 1) % 7;
+        var sel = iso === cur.date, mark = !sel && iso === other.date;
+        html += '<button type="button" class="vcal-day' + (iso === r.now.date ? ' is-today' : '') + (sel ? ' is-selected' : '') +
+          (mark ? ' is-other' : '') + '" data-date="' + iso + '"' + (mark ? ' data-mark="' + (2 - active) + '"' : '') +
+          ' tabindex="-1"' + (off ? ' disabled' : '') + ' aria-pressed="' + sel + '" aria-label="' + FULL_DAYS[dow] + ' ' + d + ' ' +
+          FULL_MONTHS[view.m] + ' ' + view.y + (iso === r.now.date ? ', today' : '') + (mark ? ', Preferred Date ' + (2 - active) : '') +
+          (off ? ', not available' : '') + '">' + d + '</button>';
+        if (!off && !tabDate) tabDate = iso;
+      }
+      daysEl.innerHTML = html;
+      // one day button takes Tab focus: the one being moved to, else the chosen day, else the first open day
+      var want = [focusDate, cur.date, tabDate].filter(function (x) { return x && daysEl.querySelector('[data-date="' + x + '"]:not([disabled])'); })[0];
+      if (want) {
+        var btn = daysEl.querySelector('[data-date="' + want + '"]');
+        btn.tabIndex = 0;
+        if (hadFocus) btn.focus(); // keep keyboard users in the calendar after a pick
+      }
+      syncTimes(r);
+      syncChoices();
+    }
+    function syncTimes(r) {
+      var cur = picks[active], other = picks[1 - active];
+      var sectionOff = section.hidden;
+      times.forEach(function (t) {
+        var gone = cur.date === r.now.date && t.value <= r.now.time;
+        var taken = !!cur.date && other.date === cur.date && other.time === t.value; // same slot as the other choice
+        var off = gone || taken;
+        t.disabled = off || sectionOff;
+        t.toggleAttribute('data-off', off);
+        t.parentNode.classList.toggle('is-off', gone);
+        t.parentNode.classList.toggle('is-taken', taken);
+        t.nextElementSibling.setAttribute('data-taken', taken ? 'Date ' + (2 - active) : '');
+        t.checked = !off && t.value === cur.time;
+      });
+    }
+    function choiceText(p) {
+      if (complete(p)) return shortDate(p.date) + ' at ' + niceTime(p.time);
+      if (p.date) return shortDate(p.date) + ', now pick a time';
+      if (p.time) return niceTime(p.time) + ', now pick a day';
+      return 'Pick a day and time';
+    }
+    function syncChoices() {
+      choiceBtns.forEach(function (b, i) {
+        b.classList.toggle('is-active', i === active);
+        b.classList.toggle('is-done', complete(picks[i]));
+        b.setAttribute('aria-pressed', String(i === active));
+        b.querySelector('.vchoice-value').textContent = choiceText(picks[i]);
+      });
+      var cur = picks[active];
+      summary.textContent = complete(picks[0]) && complete(picks[1])
+        ? 'Your tour times: ' + niceDate(picks[0].date) + ' at ' + niceTime(picks[0].time) + ', or ' + niceDate(picks[1].date) + ' at ' + niceTime(picks[1].time) + '.'
+        : complete(cur)
+          ? 'Preferred Date ' + (active + 1) + ': ' + niceDate(cur.date) + ' at ' + niceTime(cur.time) + '. Next, tap Preferred Date ' + (2 - active) + '.'
+          : 'Choosing Preferred Date ' + (active + 1) + ': ' + (cur.date ? 'now pick a time.' : cur.time ? 'now pick a day.' : 'pick a day, then a time.');
+    }
+    // once one choice has a day and a time, move on to the other if it still needs one
+    // (not while arrow keys are stepping through the times: each step checks a radio)
+    function afterPick(advance) {
+      writeHidden(0); writeHidden(1);
+      if (advance !== false && complete(picks[active]) && !complete(picks[1 - active])) {
+        active = 1 - active;
+        if (picks[active].date) view = monthOf(picks[active].date);
+      }
+      render();
+    }
+    function pickDay(iso) {
+      picks[active].date = iso;
+      focusDate = iso;
+      var other = picks[1 - active];
+      if (other.date === iso && other.time === picks[active].time) picks[active].time = ''; // not the same slot twice
+      afterPick();
+    }
+    function step(n) {
+      view = { y: view.y, m: view.m + n };
+      if (view.m < 0) { view.m = 11; view.y--; }
+      if (view.m > 11) { view.m = 0; view.y++; }
+      focusDate = '';
+      render();
+    }
+
+    choiceBtns.forEach(function (b, i) {
+      b.addEventListener('click', function () {
+        active = i;
+        focusDate = '';
+        if (picks[i].date) view = monthOf(picks[i].date);
+        render();
+      });
+    });
+    prevBtn.addEventListener('click', function () { step(-1); });
+    nextBtn.addEventListener('click', function () { step(1); });
+    daysEl.addEventListener('click', function (e) {
+      var b = e.target.closest('.vcal-day');
+      if (b && !b.disabled) pickDay(b.getAttribute('data-date'));
+    });
+    // arrow keys move between days (into the next or previous month too); Home/End go to the week's ends
+    daysEl.addEventListener('keydown', function (e) {
+      var b = e.target.closest('.vcal-day');
+      if (!b) return;
+      var moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+      var iso = b.getAttribute('data-date'), to = null;
+      if (moves[e.key]) to = addDays(iso, moves[e.key]);
+      else if (e.key === 'Home') to = addDays(iso, -utc(iso).getUTCDay());
+      else if (e.key === 'End') to = addDays(iso, 6 - utc(iso).getUTCDay());
+      if (!to) return;
+      e.preventDefault();
+      var r = range();
+      if (to < r.first || to > r.last) return;
+      focusDate = to;
+      var m = monthOf(to);
+      if (m.y !== view.y || m.m !== view.m) { view = m; render(); }
+      else {
+        daysEl.querySelectorAll('.vcal-day').forEach(function (x) { x.tabIndex = -1; });
+        daysEl.querySelector('[data-date="' + to + '"]').tabIndex = 0;
+      }
+      var next = daysEl.querySelector('[data-date="' + to + '"]');
+      if (next && !next.disabled) next.focus();
+    });
+    // a tap, click or Space picks a time; arrow keys only step through them (and set the time) without moving on
+    var deliberate = false;
+    var timesEl = page.querySelector('.vtimes');
+    timesEl.addEventListener('pointerdown', function () { deliberate = true; });
+    timesEl.addEventListener('keydown', function (e) { deliberate = e.key === ' ' || e.key === 'Spacebar'; });
+    times.forEach(function (t) {
+      t.addEventListener('change', function () {
+        if (!t.checked) return;
+        picks[active].time = t.value;
+        afterPick(deliberate);
+        deliberate = false;
+      });
+    });
+
+    // "When is your event?": the next 24 months; an exact date picks its month too
+    function exactMonth() {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(exact.value)) return '';
+      var d = utc(exact.value);
+      return FULL_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+    }
+    function hasMonth(label) { return Array.prototype.some.call(monthSel.options, function (o) { return o.value === label; }); }
+    // the exact date's month is always chosen (added to the list if it is further ahead)
+    function syncMonthToExact() {
+      var label = exactMonth();
+      if (!label || exact.value < todayISO()) return;
+      if (!hasMonth(label)) { var o = document.createElement('option'); o.textContent = label; monthSel.appendChild(o); }
+      monthSel.value = label;
+    }
+    function fillMonths() {
+      var now = venueNow();
+      var y = +now.date.slice(0, 4), m = +now.date.slice(5, 7) - 1;
+      var keep = monthSel.value;
+      var html = '<option value="">Not sure yet</option>';
+      for (var i = 0; i < 24; i++) html += '<option>' + FULL_MONTHS[(m + i) % 12] + ' ' + (y + Math.floor((m + i) / 12)) + '</option>';
+      monthSel.innerHTML = html;
+      monthSel.value = keep;
+      if (monthSel.value !== keep) monthSel.value = '';
+      syncMonthToExact();
+    }
+    exact.addEventListener('change', syncMonthToExact);
+    // choosing another month means the exact date no longer applies
+    monthSel.addEventListener('change', function () {
+      if (exact.value && monthSel.value !== exactMonth()) exact.value = '';
+    });
+
+    // the thank-you note matches the request: a tour, or photos + pricing first
+    form.addEventListener('submit', function () {
+      var how = form.querySelector('input[name="Tour type"]:checked');
+      var photos = !!how && /^Just/.test(how.value);
+      page.querySelector('.tour-done-photos').hidden = !photos;
+      page.querySelector('.tour-done-tour').hidden = photos;
+    });
+    // the "send photos + pricing first" choice hides the tour times; refresh the time buttons when it changes
+    form.addEventListener('change', function (e) { if (e.target.name === 'Tour type') syncTimes(range()); });
+    // before checking the form: drop any time that has passed while the page was open
+    page.addEventListener('fp:validate', function () { render(); });
+    // each time the form opens: today may have moved on
+    page.addEventListener('fp:open', function () { fillMonths(); view = null; focusDate = ''; render(); });
+    // after a request is sent the form is reset; the hidden choices need clearing by hand
+    form.addEventListener('reset', function () {
+      setTimeout(function () {
+        picks = [{ date: '', time: '' }, { date: '', time: '' }];
+        active = 0; view = null; focusDate = '';
+        hidden[0].value = ''; hidden[1].value = '';
+        render();
+      }, 0);
+    });
+    fillMonths();
+    render();
+  }
 
   document.querySelectorAll('[data-book]').forEach(function (btn) {
     btn.addEventListener('click', function (e) {

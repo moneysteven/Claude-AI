@@ -40,7 +40,7 @@
       <a href="#gallery">Gallery</a>
       <a href="#yard-view">Yard View</a>
       <a href="#rates">Rates &amp; Availability</a>
-      <a href="#viewing">Book a Viewing</a>
+      <a href="#viewing">Book a Tour</a>
       <a href="#testimonials">Reviews</a>
       <a href="#contact">Contact</a>
       <button type="button" class="btn btn-outline-light btn-small nav-quote" data-quote="">Request Quote</button>
@@ -128,7 +128,7 @@
 <!-- ============ BOOKING WIDGET (floats over hero) ============ -->
 <section class="booking-widget-wrap" aria-label="Start a booking">
   <form class="booking-widget" id="bookingWidget">
-    <button type="button" class="widget-viewing" data-viewing=""><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9.2 14.6 1.9 1.9 3.8-3.8"/></svg>Book a Viewing</button>
+    <button type="button" class="widget-viewing" data-viewing=""><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9.2 14.6 1.9 1.9 3.8-3.8"/></svg>Book a Tour</button>
     <div class="widget-field">
       <label for="eventType">Type of Event</label>
       <select id="eventType" name="eventType">
@@ -416,6 +416,7 @@
       <div class="hero-actions center">
         <button type="button" class="btn btn-primary" data-book="General Inquiry">Book Now</button>
         <button type="button" class="btn btn-outline-dark" data-quote="">Request Quote</button>
+        <button type="button" class="btn btn-outline-dark" data-viewing="">Request to View Property</button>
       </div>
     </div>
   </div>
@@ -426,7 +427,7 @@
   <div class="container about-grid viewing-grid">
     <div class="about-copy viewing-copy">
       <p class="eyebrow">Visit FiWi Place</p>
-      <h2 class="section-title">Book a Viewing</h2>
+      <h2 class="section-title">Book a Tour</h2>
       <p>See FiWi Place for yourself before your big day. Make an appointment to walk the grounds with our team and picture your event in person.</p>
       <ul class="viewing-points">
         <li>Tour the event spaces, from the front decks to the open back lawn</li>
@@ -434,10 +435,10 @@
         <li>Talk through menus, rentals and packages with us</li>
       </ul>
       <div class="hero-actions">
-        <button type="button" class="btn btn-primary" data-viewing="">Book a Viewing</button>
+        <button type="button" class="btn btn-primary" data-viewing="">Request to View Property</button>
         <a class="btn btn-outline-dark" href="https://wa.me/18768585172?text=Hi%20FiWi%20Place%21%20I%27d%20like%20to%20make%20an%20appointment%20to%20view%20the%20property." target="_blank" rel="noopener">WhatsApp Us</a>
       </div>
-      <p class="viewing-note">Pick a day and time that suits you, and we will call, WhatsApp or email you to confirm your appointment.</p>
+      <p class="viewing-note">Tour in person or by video call, Sunday to Saturday, 8:00 am to 5:00 pm. Pick 2 times that suit you and we&rsquo;ll confirm your tour on WhatsApp.</p>
     </div>
     <div class="about-media viewing-media">
       <div class="about-glow" aria-hidden="true"></div>
@@ -481,7 +482,7 @@
       <a href="#catering">Catering</a>
       <a href="#gallery">Gallery</a>
       <a href="#rates">Rates &amp; Availability</a>
-      <a href="#viewing">Book a Viewing</a>
+      <a href="#viewing">Book a Tour</a>
       <a href="#testimonials">FiWi Experience</a>
     </div>
 
@@ -1268,6 +1269,15 @@
         </div>
       </fieldset>
 
+      <div class="photog-card">
+        <svg class="photog-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+        <div class="photog-copy">
+          <p class="photog-title">Need a photographer?</p>
+          <p>Have your event captured by Candid Expressions Jamaica.</p>
+        </div>
+        <a class="btn btn-outline-dark photog-link" href="https://candidexpressionsjamaica.com" target="_blank" rel="noopener">Click here &rarr;<span class="visually-hidden"> (Candid Expressions Jamaica, opens in a new tab)</span></a>
+      </div>
+
       <p class="q-error fp-error" role="alert" hidden></p>
       <button type="submit" class="btn btn-primary q-submit fp-submit">Request Quote</button>
     </form>
@@ -1386,107 +1396,148 @@
 </div>
 
 <!-- ============ VIEWING APPOINTMENT PAGE ============ -->
-<div class="quote-page form-page" id="viewingPage" data-kind="Viewing" hidden>
+<div class="quote-page form-page" id="viewingPage" data-kind="Tour" hidden>
   <div class="quote-inner">
     <div class="quote-top">
       <button type="button" class="quote-back fp-close">&larr; Back to site</button>
       <img class="quote-logo" src="assets/logo-color.png" alt="FiWi Place" width="320" height="328" loading="lazy" decoding="async">
     </div>
     <p class="eyebrow">Visit FiWi Place</p>
-    <h2 class="section-title fp-title">Book a Viewing</h2>
-    <p class="section-lede">Choose a day and time to come and see FiWi Place. Your request goes straight to the FiWi Place team, and we will call, WhatsApp or email you to confirm your appointment.</p>
+    <h2 class="section-title fp-title">Book Your Tour of FiWi Place</h2>
+    <p class="section-lede">Come see it in person &mdash; it looks even better than the photos.</p>
 
     <form class="quote-form fp-form" id="viewingForm" novalidate>
       <fieldset>
-        <legend>Your Visit</legend>
-        <div class="q-grid">
-          <label class="q-field" data-req="preferred date">Preferred date *
-            <input type="date" name="Preferred date" class="fp-from-today">
-          </label>
-          <label class="q-field" data-req="preferred time">Preferred time *
-            <input type="time" name="Preferred time" class="fp-after-now">
-          </label>
-          <label class="q-field">Another day or time that works
-            <input type="text" name="Other day or time" maxlength="80" placeholder="e.g. Saturday morning">
-          </label>
-          <label class="q-field">How many people are coming?
-            <input type="number" name="People visiting" min="1" max="20" inputmode="numeric" placeholder="e.g. 2">
-          </label>
+        <legend>How would you like to tour? *</legend>
+        <div class="q-options q-options--3 tour-types" data-req="how you would like to tour">
+          <label class="q-check"><input type="radio" name="Tour type" value="In-Person Tour at FiWi Place"> In-Person Tour at FiWi Place</label>
+          <label class="q-check"><input type="radio" name="Tour type" value="Virtual Tour / Video Call"> Virtual Tour / Video Call</label>
+          <label class="q-check"><input type="radio" name="Tour type" value="Just Send Me Photos + Pricing First"> Just Send Me Photos + Pricing First</label>
         </div>
       </fieldset>
 
       <fieldset>
         <legend>Your Event</legend>
-        <p class="q-note">Planning something? Tell us a little so we can show you the right spaces. It is fine if you are not sure yet.</p>
         <div class="q-grid">
-          <label class="q-field">Event you are planning
+          <label class="q-field" data-req="what you are planning">What are you planning? *
             <select id="vEvent" class="fp-event" name="Event type">
-              <option value="">Not sure yet</option>
+              <option value="">Choose one</option>
+              <option>Birthday</option>
+              <option>Brunch</option>
+              <option>Baby Shower</option>
               <option>Wedding</option>
               <option>Vow Renewal</option>
-              <option>Baby Shower</option>
-              <option>Bridal Shower</option>
-              <option>Birthday</option>
-              <option>Engagement Party</option>
-              <option>Brunch</option>
-              <option>Family Reunion</option>
-              <option>Prayer Breakfast</option>
-              <option>Banquet</option>
-              <option>Graduation Party</option>
-              <option>Staff Party</option>
-              <option>Prom</option>
-              <option>Corporate Event</option>
-              <option>Private Dinner</option>
-              <option>Sip &amp; Paint</option>
-              <option>Catering</option>
+              <option>Repast</option>
+              <option>Graduation</option>
+              <option>Corporate</option>
               <option>Other</option>
             </select>
           </label>
-          <label class="q-field">Approximate event date
-            <input type="date" name="Event date">
+          <label class="q-field">When is your event?
+            <select name="Event month" class="vmonth">
+              <option value="">Not sure yet</option>
+            </select>
           </label>
-          <label class="q-field">Expected number of guests
-            <input type="number" name="Expected guests" min="1" inputmode="numeric">
+          <label class="q-field">Exact date, if you know it
+            <input type="date" name="Event date" class="fp-from-today vexact">
           </label>
+          <p class="q-note vmonth-note">It&rsquo;s okay if you don&rsquo;t have an exact date yet &mdash; pick a month.</p>
+        </div>
+        <h4 class="q-group">How many guests? *</h4>
+        <div class="q-options q-options--4" data-req="how many guests">
+          <label class="q-check"><input type="radio" name="Guests" value="0-50"> <span class="nowrap">0&ndash;50</span></label>
+          <label class="q-check"><input type="radio" name="Guests" value="50-100"> <span class="nowrap">50&ndash;100</span></label>
+          <label class="q-check"><input type="radio" name="Guests" value="100-200"> <span class="nowrap">100&ndash;200</span></label>
+          <label class="q-check"><input type="radio" name="Guests" value="200+"> <span class="nowrap">200+</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="vwhen" data-hide-choice="Tour type=Just Send">
+        <legend>When can we show you around?</legend>
+        <p class="q-note">Tours are Sunday to Saturday, 8:00 am to 5:00 pm. Pick your 2 preferred tour times: tap Preferred Date 1, choose a day and a time, then do the same for Preferred Date 2.</p>
+        <div class="vchoices">
+          <div class="vchoice-wrap" data-req="preferred date 1 (day and time)">
+            <input type="hidden" name="Preferred date 1">
+            <button type="button" class="vchoice is-active" data-choice="0" aria-pressed="true"><span class="vchoice-label"><span class="vchoice-long">Preferred </span>Date 1 *</span><span class="vchoice-value">Pick a day and time</span></button>
+          </div>
+          <div class="vchoice-wrap" data-req="preferred date 2 (day and time)">
+            <input type="hidden" name="Preferred date 2">
+            <button type="button" class="vchoice" data-choice="1" aria-pressed="false"><span class="vchoice-label"><span class="vchoice-long">Preferred </span>Date 2 *</span><span class="vchoice-value">Pick a day and time</span></button>
+          </div>
+        </div>
+        <div class="vpick-grid">
+          <div class="vpick">
+            <p class="vpick-label" id="vDateLabel">Day</p>
+            <div class="vcal" role="group" aria-labelledby="vDateLabel">
+              <div class="vcal-head">
+                <button type="button" class="vcal-nav" data-step="-1" aria-label="Previous month">&#8249;</button>
+                <p class="vcal-month" aria-live="polite"></p>
+                <button type="button" class="vcal-nav" data-step="1" aria-label="Next month">&#8250;</button>
+              </div>
+              <div class="vcal-week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+              <div class="vcal-days"></div>
+            </div>
+          </div>
+          <div class="vpick">
+            <p class="vpick-label" id="vTimeLabel">Time</p>
+            <div class="vtimes" role="radiogroup" aria-labelledby="vTimeLabel">
+                <label class="vtime"><input type="radio" name="vslot" value="08:00"><span>8:00 am</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="09:00"><span>9:00 am</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="10:00"><span>10:00 am</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="11:00"><span>11:00 am</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="12:00"><span>12:00 pm</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="13:00"><span>1:00 pm</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="14:00"><span>2:00 pm</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="15:00"><span>3:00 pm</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="16:00"><span>4:00 pm</span></label>
+                <label class="vtime"><input type="radio" name="vslot" value="17:00"><span>5:00 pm</span></label>
+            </div>
+          </div>
+          <p class="vpick-summary" aria-live="polite"></p>
+        </div>
+        <h4 class="q-group">Best time of day?</h4>
+        <div class="q-options">
+          <label class="q-check"><input type="radio" name="Best time of day" value="Morning (8 am - 12 pm)"> Morning <small>8 am &ndash; 12 pm</small></label>
+          <label class="q-check"><input type="radio" name="Best time of day" value="Afternoon (12 - 5 pm)"> Afternoon <small>12 &ndash; 5 pm</small></label>
         </div>
       </fieldset>
 
       <fieldset>
         <legend>Your Details</legend>
         <div class="q-grid">
-          <label class="q-field" data-req="full name">Full name *
-            <input type="text" name="Name" autocomplete="name">
+          <label class="q-field" data-req="full name">Full Name *
+            <input type="text" name="Name" autocomplete="name" placeholder="Your name">
           </label>
-          <label class="q-field" data-req="phone">Phone / WhatsApp *
-            <input type="tel" name="Phone" autocomplete="tel">
+          <label class="q-field" data-req="phone / WhatsApp">Phone / WhatsApp *
+            <input type="tel" name="Phone" autocomplete="tel" placeholder="Your WhatsApp number">
           </label>
           <label class="q-field q-full">Email
-            <input type="email" name="email" autocomplete="email">
+            <input type="email" name="email" autocomplete="email" placeholder="Your email">
           </label>
         </div>
-        <h4 class="q-group">Best way to confirm your appointment</h4>
-        <div class="q-options q-options--3">
-          <label class="q-check"><input type="radio" name="Confirm by" value="Phone call"> Phone call</label>
-          <label class="q-check"><input type="radio" name="Confirm by" value="WhatsApp"> WhatsApp</label>
-          <label class="q-check"><input type="radio" name="Confirm by" value="Email" data-needs="email"> Email</label>
-        </div>
-        <label class="q-field q-full">Anything you would like to see or ask?
-          <textarea name="Additional details" rows="3"></textarea>
+        <label class="q-field q-full vnotes">Anything we should know?
+          <textarea name="Anything we should know" rows="3" placeholder="Tell us about your vision, theme, must-haves..."></textarea>
         </label>
+        <label class="q-check vpricing"><input type="checkbox" name="Send pricing + packages" value="Yes"> Yes, send me pricing + packages too</label>
       </fieldset>
 
       <p class="q-error fp-error" role="alert" hidden></p>
-      <button type="submit" class="btn btn-primary q-submit fp-submit">Request Viewing</button>
+      <button type="submit" class="btn btn-primary q-submit fp-submit">Request My Tour &rarr;</button>
     </form>
 
     <div class="quote-done fp-done" hidden>
-      <h3>Thank you, your viewing request was sent</h3>
-      <p>The FiWi Place team has your request and will call, WhatsApp or email you to confirm your appointment. If you need us sooner, call +1 (876) 993-1818. We look forward to showing you around.</p>
-      <button type="button" class="btn btn-outline-dark fp-close">Back to site</button>
+      <h3>Thank you!</h3>
+      <p class="tour-done-tour">We&rsquo;ve got your request. We&rsquo;ll confirm your tour on WhatsApp within a few hours.</p>
+      <p class="tour-done-photos" hidden>We&rsquo;ve got your request. We&rsquo;ll send you photos and pricing on WhatsApp within a few hours.</p>
+      <p class="tour-done-wait"><strong>Can&rsquo;t wait?</strong></p>
+      <div class="modal-actions">
+        <a class="btn btn-primary btn-whatsapp" href="https://wa.me/18768585172?text=Hi%20FiWi%20Place%21%20I%20just%20requested%20a%20tour%20on%20your%20website." target="_blank" rel="noopener">Message Us on WhatsApp Now&nbsp;&rarr;</a>
+        <button type="button" class="btn btn-outline-dark fp-close">Back to site</button>
+      </div>
     </div>
     <div class="quote-done fp-fallback" hidden>
       <h3>We couldn&rsquo;t send your request</h3>
-      <p>Please copy your request below and email it to fiwiplacejaofficial@gmail.com, call us on +1 (876) 993-1818, or send it on WhatsApp to +1 (876) 858-5172.</p>
+      <p>Please copy your request below and send it on WhatsApp to <a class="nowrap" href="https://wa.me/18768585172" target="_blank" rel="noopener">+1 (876) 858-5172</a>, email it to fiwiplacejaofficial@gmail.com, or call us on <a class="nowrap" href="tel:+18769931818">+1 (876) 993-1818</a>.</p>
       <pre class="quote-summary fp-summary"></pre>
       <div class="modal-actions">
         <button type="button" class="btn btn-primary fp-copy">Copy Request</button>

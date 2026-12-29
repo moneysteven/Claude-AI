@@ -1322,6 +1322,121 @@ a.credit-ig:hover { transform: scale(1.08); }
 .q-check--wide { grid-column: 1 / -1; font-weight: 600; }
 
 /* ===================== BOOK A VIEWING (form: #viewingPage) ===================== */
+/* calendar (Sunday to Saturday) and time slots (8:00 am to 5:00 pm) */
+.vpick-grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); margin-bottom: 18px; }
+@media (min-width: 640px) { .vpick-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .vpick-summary { grid-column: 1 / -1; } }
+.vpick { min-width: 0; }
+.vpick-label {
+  margin: 0 0 8px; font-family: var(--font-label); font-weight: 600; font-size: 12px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft);
+}
+.vcal { border: 1px solid rgba(77, 51, 36, 0.18); border-radius: 16px; background: var(--cream); padding: 12px; }
+.vcal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.vcal-month { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: 0.04em; color: var(--cocoa); }
+.vcal-nav {
+  width: 40px; height: 40px; flex: none; border-radius: 50%;
+  border: 1px solid rgba(77, 51, 36, 0.18); background: #fff; color: var(--cocoa);
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+@media (hover: hover) { .vcal-nav:hover:not(:disabled) { border-color: var(--ember); color: var(--ember); } }
+.vcal-nav:disabled { opacity: 0.35; cursor: default; }
+.vcal-week, .vcal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.vcal-week span {
+  padding: 4px 0; text-align: center; font-family: var(--font-label); font-weight: 600; font-size: 11px;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft);
+}
+.vcal-day {
+  aspect-ratio: 1; min-height: 38px; border: 0; border-radius: 10px; background: transparent;
+  font-family: var(--font-body); font-size: 15px; color: var(--ink); cursor: pointer;
+}
+@media (hover: hover) { .vcal-day:hover:not(:disabled):not(.is-selected) { background: #fbe3c8; } }
+.vcal-day.is-today { box-shadow: inset 0 0 0 2px var(--amber); font-weight: 600; }
+.vcal-day.is-selected { background: var(--flame); color: var(--ink); font-weight: 700; box-shadow: 0 4px 12px rgba(232, 98, 26, 0.35); }
+.vcal-day:disabled { color: #b9b0a5; cursor: default; text-decoration: line-through; text-decoration-color: rgba(185, 176, 165, 0.6); }
+.vcal-day:focus-visible, .vcal-nav:focus-visible { outline: 3px solid var(--ember); outline-offset: 1px; }
+.vtimes { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+@media (min-width: 640px) { .vtimes { grid-template-columns: 1fr 1fr; } }
+.vtime { position: relative; display: block; cursor: pointer; }
+.vtime input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.vtime span {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 10px;
+  border: 1px solid rgba(77, 51, 36, 0.18); border-radius: 12px; background: var(--cream);
+  font-family: var(--font-body); font-size: 15px; color: var(--ink); white-space: nowrap;
+}
+@media (hover: hover) { .vtime:hover input:not(:disabled) + span { border-color: var(--ember); } }
+.vtime input:checked + span { background: var(--flame); border-color: transparent; font-weight: 700; box-shadow: 0 4px 12px rgba(232, 98, 26, 0.35); }
+.vtime input:focus-visible + span { outline: 3px solid var(--ember); outline-offset: 2px; }
+.vtime.is-off { cursor: default; }
+.vtime.is-off input { cursor: default; }
+.vtime.is-off span { color: #b9b0a5; background: transparent; text-decoration: line-through; }
+.vpick-summary { margin: 0; min-height: 1.5em; font-weight: 600; color: var(--eyebrow-light); }
+/* the other preferred date, shown with a small number on the calendar and the time buttons */
+.vcal-day.is-other { position: relative; box-shadow: inset 0 0 0 2px rgba(232, 98, 26, 0.55); }
+.vcal-day.is-other::after {
+  content: attr(data-mark); position: absolute; top: 2px; right: 3px;
+  font-size: 9px; font-weight: 700; line-height: 1; color: var(--ember);
+}
+.vtime.is-taken { cursor: default; }
+.vtime.is-taken input { cursor: default; }
+.vtime.is-taken span { flex-direction: column; gap: 1px; color: #9a9288; background: transparent; border-style: dashed; }
+.vtime.is-taken span::after { content: attr(data-taken); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Preferred Date 1 / Preferred Date 2 */
+.vchoices { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin: 4px 0 16px; }
+.vchoice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; height: 100%;
+  padding: 11px 14px; border: 1px solid rgba(77, 51, 36, 0.18); border-radius: 14px; background: var(--cream);
+  text-align: left; cursor: pointer; color: var(--ink);
+}
+.vchoice-label { font-family: var(--font-label); font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.vchoice-value { font-family: var(--font-body); font-size: 15px; line-height: 1.3; }
+.vchoice.is-active { border-color: var(--ember); background: #fff6ea; box-shadow: 0 0 0 2px rgba(232, 98, 26, 0.25); }
+.vchoice.is-done .vchoice-label::after { content: ' \2713'; color: var(--ember); }
+.vchoice:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+.vchoice-wrap.has-error .vchoice { border-color: #c0392b; background: #fdf1ef; }
+.vchoice-wrap.has-error .vchoice.is-active { background: #fff6ea; box-shadow: 0 0 0 3px rgba(232, 98, 26, 0.5); }
+@media (max-width: 480px) {
+  /* phones: "Date 1" / "Date 2" (screen readers still hear "Preferred Date 1") */
+  .vchoice-long { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .vchoice { padding: 10px 12px; }
+}
+/* the rest of the tour form */
+.q-options--4 { grid-template-columns: 1fr 1fr; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 389px) {
+  .vcal { padding: 10px 8px; }
+  .vcal-week, .vcal-days { gap: 2px; }
+  .vcal-week span { font-size: 10px; letter-spacing: 0.02em; }
+  .vcal-day { aspect-ratio: auto; min-height: 0; height: 36px; font-size: 14px; }
+  .q-options--4 .q-check { padding: 12px 10px; gap: 8px; }
+  .rates .hero-actions .btn, .viewing-copy .hero-actions .btn { max-width: 100%; white-space: normal; text-align: center; }
+}
+@media (min-width: 620px) { .q-options--4 { grid-template-columns: repeat(4, 1fr); } }
+.q-check small { margin-left: auto; font-size: 12.5px; color: var(--ink-soft); }
+.vmonth-note { margin: 0; align-self: center; }
+.vnotes { margin-top: 14px; }
+.vpricing { margin-top: 14px; }
+.tour-done-wait { margin: 18px 0 10px; }
+/* buttons on the thank-you screens are buttons, not underlined text links */
+.quote-done a.btn { text-decoration: none; }
+.quote-done a.btn-primary { color: #22150a; }
+.btn-whatsapp { max-width: 100%; text-align: center; white-space: normal; line-height: 1.35; }
+@media (max-width: 480px) { .btn-whatsapp { flex: 1 1 100%; padding-left: 18px; padding-right: 18px; letter-spacing: 0.1em; } }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Request a Quote: "Need a photographer?" link to Candid Expressions Jamaica */
+.photog-card {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 18px 20px; border: 1px solid rgba(77, 51, 36, 0.12); border-radius: var(--radius);
+  background: linear-gradient(135deg, #fff6ea, #fdeedd);
+}
+.photog-icon { width: 34px; height: 34px; flex: none; fill: none; stroke: var(--ember); stroke-width: 1.6; stroke-linejoin: round; }
+.photog-copy { flex: 1 1 200px; }
+.photog-copy p { margin: 0; }
+.photog-title { font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: 0.03em; color: var(--cocoa); }
+.photog-link { flex: none; }
+
 .viewing { padding-top: 40px; padding-bottom: 80px; overflow: clip; }
 .viewing-points { list-style: none; padding: 0; margin: 4px 0 24px; display: grid; gap: 12px; }
 .viewing-points li { position: relative; padding-left: 32px; color: var(--ink-soft); font-size: 15.5px; line-height: 1.55; }

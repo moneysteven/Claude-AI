@@ -42,7 +42,7 @@ The browser-tab icon is the flame from the same artwork.
 - `js/snow.js` draws soft snowflakes drifting down over the whole page (a
   fixed `canvas.snow` layer, `.snow` in `css/style.css`). It ignores taps and
   clicks, sits under the header, phone menu, booking forms and pop-ups,
-  rests while the opening video or a booking, quote, review or viewing page
+  rests while the opening video or a booking, quote, review or tour page
   is open,
   and is skipped for visitors whose device is set to reduce motion.
 - Seasonal: to take it down, delete the `<script src="js/snow.js">` line at
@@ -142,27 +142,63 @@ The browser-tab icon is the flame from the same artwork.
   sees their request as copyable text with the phone number. The button
   says "Still sending..." after 6 seconds, and after 20 seconds without an
   answer the form stops waiting and shows that same copy / call screen.
+  On the thank-you and could-not-send screens keyboard focus moves to the
+  heading, so screen readers read the result out.
 
-## Book a Viewing
+## Book a Tour (property viewings)
 
-- The **Book a Viewing** section (`#viewing`, between Rates & Availability and
-  the reviews; also in the top menu and the footer) invites visitors to make
-  an appointment to see the property, with a **WhatsApp Us** link as well.
-- **Book a Viewing** opens the viewing form (`#viewingPage`): preferred date
-  and time (not already past in Jamaica), another day or time, how many are
-  coming (1-20), the
-  event they are planning (optional), name, phone/WhatsApp, optional email
-  (needed if they ask to be confirmed by email), how to confirm, and notes.
-  It emails fiwiplacejaofficial@gmail.com (copy to `FORM_CC`) through
-  the same `FORM_ENDPOINT`, with a subject like "Viewing appointment request:
-  Thu 7 Jan 2027 at 2:30 pm (Name) - Wedding".
+- The **Book a Tour** section (`#viewing`, between Rates & Availability and
+  the reviews; "Book a Tour" in the top menu and the footer) invites visitors
+  to see the property, with a **WhatsApp Us** link as well.
+- The owner's tour buttons (December 2026): **Book a Tour** on the hero photo
+  and **Request to View Property** in the Book a Tour section and the Rates &
+  Availability ("packages") section. All open the same form.
+- The form (`#viewingPage`, `data-kind="Tour"`) is titled **Book Your Tour of
+  FiWi Place** and asks, in four parts:
+  1. How would you like to tour: In-Person Tour at FiWi Place, Virtual Tour /
+     Video Call, or Just Send Me Photos + Pricing First (that last one hides
+     the tour times, `data-hide-choice`).
+  2. What they are planning (Birthday, Brunch, Baby Shower, Wedding, Vow
+     Renewal, Repast, Graduation, Corporate, Other), how many guests (0-50,
+     50-100, 100-200, 200+), and when the event is: a month (the next 24,
+     filled in by the script) or an exact date (today or later), which picks
+     its month too; choosing a different month clears the exact date.
+  3. **2 preferred tour times**: a calendar (Sunday to Saturday) and time
+     buttons (8:00 am to 5:00 pm). "Preferred Date 1" / "Preferred Date 2"
+     choose which one is being filled in; it moves to Date 2 by itself once
+     Date 1 has a day and a time. Days and hours already past in Jamaica can't
+     be picked (and are dropped if they pass while the page is open), and the
+     same slot can't be used twice. A tap, click or Space on a time picks it
+     and moves on; arrow keys only step through the times (setting the time)
+     without moving on. If a chosen time passes while the page is open, the
+     calendar switches back to that choice. Each is kept in a hidden input as
+     `YYYY-MM-DD HH:MM`. Then best time of day: Morning (8 am - 12 pm) or
+     Afternoon (12 - 5 pm). The owner's draft also had Evening; it was left
+     out because tours run 8 am to 5 pm.
+  4. Full name, Phone / WhatsApp, email (optional), "Anything we should
+     know?", and "Yes, send me pricing + packages too".
+- **Request My Tour** emails fiwiplacejaofficial@gmail.com (copy to `FORM_CC`)
+  through the same `FORM_ENDPOINT`, with a subject like "Tour request: Thu 7
+  Jan 2027 at 2:00 pm (Name) - Wedding" ("Video call tour request: ..." or
+  "Photos + pricing request (Name) - Wedding" for the other choices).
+- The thank-you screen says "We'll confirm your tour on WhatsApp within a few
+  hours" (or "send you photos and pricing") and has a **Message Us on WhatsApp
+  Now** button (+1 876 858-5172).
 - Buttons with `data-viewing` open it (`data-viewing="Wedding"` picks the event).
-- A **Book a Viewing** button (`.widget-viewing`) also sits on the hero photo,
+- The **Book a Tour** button on the hero photo (`.widget-viewing`) sits
   above the right end of the booking box: in line with the slide dots on larger
   screens; on phones the dots move to the left and the button takes the right
   end of that row. On short phone screens (700px tall or less) and the
   narrowest phones it rests on the box's top edge instead, and the slide text
   gets a little more room underneath, so the two never touch.
+
+## Need a photographer? (Request a Quote)
+
+- The owner asked (December 2026) for a "Need a photographer? Click here" box
+  in the Request a Quote form, just above the Request Quote button
+  (`.photog-card`). It links to Candid Expressions Jamaica
+  (https://candidexpressionsjamaica.com) in a new tab, so the quote form stays
+  as it was.
 
 ## FiWi Experience / Testimonial
 
@@ -223,8 +259,8 @@ Or run it the way Hostinger does: `npm install` then `npm start` in
   opening the Google Maps link.
 - Contact: office (calls) +1 (876) 993-1818 in the footer, merch modal, form
   "call us" messages and the Yard View video's closing card; WhatsApp
-  +1 (876) 858-5172 (footer WhatsApp line, the Book a Viewing "WhatsApp Us"
-  link and the viewing form's could-not-send message). Address: Old Hope, Little
+  +1 (876) 858-5172 (footer WhatsApp line, the Book a Tour "WhatsApp Us"
+  link, and the tour form's thank-you button and could-not-send message). Address: Old Hope, Little
   London, Westmoreland, Jamaica.
 - [ ] Upcoming Events: Kidz Fest (April 2027, "Next Up").
 - [ ] Review nav links, section copy, and event list for accuracy.
