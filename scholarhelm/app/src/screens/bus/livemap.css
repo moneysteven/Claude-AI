@@ -39,6 +39,8 @@ html[data-contrast="high"] .sh-lm-glass { background: var(--color-white); border
 .sh-lm-crest::before { content: ""; position: absolute; inset: -14px; border-radius: 22px; background: var(--lm-emerald-soft); z-index: -1; }
 .sh-lm-label { padding: 4px 10px; border-radius: 999px; background: var(--lm-pill); color: var(--lm-pill-ink); font-size: 12px; font-weight: 600; line-height: 16px;
   box-shadow: var(--lm-marker-shadow); white-space: nowrap; }
+/* An approximate pin says so under the school's name (29 December 2026). */
+.sh-lm-approx { display: block; font-size: 11px; font-weight: 600; line-height: 14px; color: var(--color-ink-600); text-align: center; }
 
 /* Buses: the selected one emerald with radar ripples; the others small and grey with "Bus 4". */
 .sh-lm-bus { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; background: none; border: 0; padding: 0; min-width: 44px; min-height: 44px; }

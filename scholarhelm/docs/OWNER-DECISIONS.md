@@ -505,6 +505,18 @@ Decisions 303 to 316. Details in `CHANGES-2026-12-29-helm.md` and `HELM-SETUP.md
 | 315 | What @Helm reads per role | Parents: their children's summary, progress, day (timetable and bus), My Bus Zone, homework. Students: their own home, homework and progress. Teachers: their own classes' days absent and averages this term. Admins: today's registers, early warning, buses, attendance by week for their school | Claude, 29 Dec 2026 | Owner |
 | 316 | Preview | Layer V37 (after V35 here, after V36 once merged): the same button, "@Helm" in boxes and sheet, with answers from the preview's own data. No AI service in the preview | Claude, 29 Dec 2026 | Owner |
 
+## Four small fixes, 29 December 2026 ("Fix those")
+
+Decisions 330 to 334. Real app and preview (layer V38). Pictures in `design/fixes-dec29/`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 330 | Grade colours are always in the built app | The six grade colours (Good, Watch, Support; fill and ink) are kept with Tailwind's `@theme static`, and every screen picks them from one written-out list (`BAND_FILL`, `BAND_INK` in `gradeColour.ts`), never a name built from pieces. The Day red "Support" word is red (#c42f25) again, not black. A browser test reads all six colours, Day and Night, from the built app; a unit test fails if a colour name is ever built from pieces | Owner's request, 29 Dec 2026 | Developer |
+| 331 | The map's school pin is the school building | The Map's school pin uses the same small school building as the top bar (no shield, no tick), on the same emerald tile, at the same size, with the same name label, in Day and Night, on the live map and the offline map | Owner's request, 29 Dec 2026 | Tell Claude |
+| 332 | Primary families get the map | A primary-school parent's Map tab is the real Jamaica map on their own school, in their own parish, with only their school's pin, and Bus tracking says "Live school bus tracking will appear here once your school connects GPS trackers." No buses are shown or made up. The real app already did this for Demo Primary School; the preview now does too | Owner's request, 29 Dec 2026 | Tell Claude |
+| 333 | Approximate pins say so on the pin | A pin marked approximate (`school_locations.is_approx` in the app; the school list's `approx` in the preview, 138 schools) shows "Approximate location" under the school's name on the pin, as well as the card's note. No coordinates were made up or moved | Owner's request, 29 Dec 2026 | Tell Claude |
+| 334 | Setting the exact gate pin | The server already lets a school admin set the exact pin (`set_school_pin`, after a fresh sign-in; it clears "approximate"), but there is no screen for it in the app or the preview, so no "Set your school's exact gate pin" prompt is shown yet (it would lead nowhere). Building that screen is a separate step | Claude, 29 Dec 2026 | Owner: say "add the gate pin screen" |
+
 ## N+1 pass, 29 December 2026
 
 Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.

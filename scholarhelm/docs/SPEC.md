@@ -1323,3 +1323,15 @@ Check the busiest areas first: attendance, grades, class lists, the parent home 
 Then stop and wait for "next"."
 
 Done: `N-PLUS-ONE-2026-12-29.md`; decisions 318 to 321 in `OWNER-DECISIONS.md`. Then stop and wait for "next".
+
+## Owner, 29 December 2026: "Fix those" (four small fixes)
+
+The owner's words, exactly: "Fix those". They were the four things found after the life pass and the map:
+
+1. In Day, the red "Support" word showed in black (a missing grade colour in the built app).
+2. The Map's school pin was still a shield with a tick; it should be the mini school building from the top bar.
+3. Primary-school families in the preview saw "No school bus" on the Map tab instead of the map. The owner wants the map for everyone: the real Jamaica map on their own school in their parish, with their school pin, and the honest note that bus tracking will appear once the school connects GPS trackers; never fake buses.
+4. 138 school pins are approximate: no made-up coordinates; say "Approximate location" on the user's own school pin, and let the school admin set the exact gate pin.
+
+Done in the real app and the preview (layer v38): decisions 330 to 334 in `OWNER-DECISIONS.md`; pictures in `design/fixes-dec29/`. The admin's gate pin screen does not exist yet (decision 334).
+

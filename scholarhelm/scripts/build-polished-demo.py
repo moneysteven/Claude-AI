@@ -914,6 +914,11 @@ exec(open(os.path.join(HERE, "demo-v36-patches.py"), encoding="utf-8").read())
 # files). Runs after V36. v37.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v37-patches.py"), encoding="utf-8").read())
 
+# ---- V38 (owner, 29 December 2026, "Fix those"): the map's school pin is the school building from the
+# top bar (no shield), primary families get the real map on their own school with the honest bus note,
+# and an approximate pin says so on the pin. Runs after V37. v38.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v38-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

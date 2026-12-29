@@ -21,7 +21,7 @@ import { ErrorState, Loadable, Skeleton } from '../../design';
 import { EmptyIllustrated, Ring, SwitcherPill, useCountUp } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { setSelectedChild, useSelectedChild } from '../../lib/child';
-import { gradeColour, type SchoolCutoffs } from '../../lib/gradeColour';
+import { BAND_FILL, gradeColour, type SchoolCutoffs } from '../../lib/gradeColour';
 import { tap } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { averageCaption, initials, legendItems, progressHeader, summaryLine, type FamilyProgress, type ProgressSubject } from '../../lib/progress';
@@ -172,7 +172,7 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
 
           <ul className="sh-prog-legend" aria-label={t('ck5.legend')} data-legend="">
             {legendItems(cut.grade).map((l) => (
-              <li key={l.band} data-band={l.band}><i aria-hidden="true" style={{ background: `var(--color-grade-${l.band})` }} />{l.text}</li>
+              <li key={l.band} data-band={l.band}><i aria-hidden="true" style={{ background: BAND_FILL[l.band] }} />{l.text}</li>
             ))}
           </ul>
           {line && <p className="sh-prog-line" data-progress-line="">{line}</p>}

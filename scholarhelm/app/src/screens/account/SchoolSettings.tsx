@@ -11,7 +11,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/grades';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useSchoolKind } from '../../lib/schoolKind';
-import { cutoffError, cutoffsFromRow, DEFAULT_CUTOFFS, legend, type SchoolCutoffs } from '../../lib/gradeColour';
+import { BAND_FILL, cutoffError, cutoffsFromRow, DEFAULT_CUTOFFS, legend, type SchoolCutoffs } from '../../lib/gradeColour';
 import { fetchCutoffsRow, rememberCutoffs } from '../../lib/cutoffs';
 import { whenScreenReady } from '../../lib/ready';
 import { HelmSettingsCard } from '../../helm/HelmSettings';
@@ -146,7 +146,7 @@ function ColourCutoffs({ school }: { school: string }) {
         <ul className="flex flex-wrap gap-2" aria-label={`${t('sSchoolSettings.colourPreview')}: ${title}`}>
           {legend(cut[kind]).map((l) => (
             <li key={l.band} data-band={l.band} className="sh-grade-pill sh-num inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-caption font-semibold">
-              <span aria-hidden="true" className="size-2 rounded-full" style={{ background: `var(--color-grade-${l.band})` }} />{l.text}
+              <span aria-hidden="true" className="size-2 rounded-full" style={{ background: BAND_FILL[l.band] }} />{l.text}
             </li>
           ))}
         </ul>

@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bandFor, cutoffError, cutoffsFromRow, DEFAULT_CUTOFFS, gradeColour, legend, registrationColour } from './gradeColour';
+import { BAND_FILL, BAND_INK, bandFor, cutoffError, cutoffsFromRow, DEFAULT_CUTOFFS, gradeColour, legend, registrationColour } from './gradeColour';
 
 const SRC = path.resolve(__dirname, '..');
 const css = readFileSync(path.join(SRC, 'styles.css'), 'utf8');
@@ -173,5 +173,31 @@ describe('rings and bars › one solid colour, no gradient', () => {
     }
     expect(bad).toEqual([]);
     expect(css).not.toMatch(/\.sh-ring-(red|orange|green)/);
+  });
+});
+
+// 29 December 2026: the Day red "Support" word showed in black because a token name was built from
+// pieces, so Tailwind never saw it and left it out of the built CSS (e2e/grade-ink.spec.ts checks the
+// built colours themselves).
+describe('grade colour › every band\'s token is written out in full', () => {
+  it('the fill and ink for Good, Watch and Support are literal names', () => {
+    expect(BAND_FILL).toEqual({ good: 'var(--color-grade-good)', watch: 'var(--color-grade-watch)', support: 'var(--color-grade-support)' });
+    expect(BAND_INK).toEqual({ good: 'var(--color-grade-good-ink)', watch: 'var(--color-grade-watch-ink)', support: 'var(--color-grade-support-ink)' });
+    for (const band of ['good', 'watch', 'support'] as const) expect(gradeColour(band === 'good' ? 90 : band === 'watch' ? 60 : 30)!.ink).toBe(BAND_INK[band]);
+  });
+  it('no colour token name is built from pieces anywhere in the app', () => {
+    const built: string[] = [];
+    for (const f of files(SRC)) {
+      readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        if (/--color-[a-z0-9-]*\$\{/.test(line)) built.push(`${path.relative(SRC, f)}:${i + 1}`);
+      });
+    }
+    expect(built).toEqual([]);
+  });
+  it('the six grade tokens are kept with @theme static, Day ink included', () => {
+    const block = css.slice(css.indexOf('@theme static {'));
+    const body = block.slice(0, block.indexOf('}'));
+    for (const name of ['good', 'watch', 'support', 'good-ink', 'watch-ink', 'support-ink']) expect(body).toMatch(new RegExp(`--color-grade-${name}:\\s*#`));
+    expect(token('--color-grade-support-ink', body)).toBe('#c42f25');
   });
 });

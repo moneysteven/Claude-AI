@@ -35,6 +35,7 @@ import { Bell, BellRing, Bus, LocateFixed, Target, X } from 'lucide-react';
 import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useAuth } from '../../auth/AuthProvider';
+import { schoolGlyphElement } from '../../design/SchoolBadge';
 import { t } from '../../lib/i18n';
 import { useRpc } from '../../lib/useRpc';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -127,7 +128,6 @@ function icon(paths: string[], circles: [number, number, number][] = []): SVGSVG
 }
 const busIcon = () => icon(['M8 6v6', 'M15 6v6', 'M2 12h19.6',
   'M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3', 'M9 18h5'], [[7, 18, 2], [16, 18, 2]]);
-const crestIcon = () => icon(['M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z', 'M9 12l2 2 4-4']);
 function el(tag: string, cls: string, text?: string): HTMLElement {
   const e = document.createElement(tag);
   e.className = cls;
@@ -446,7 +446,7 @@ export default function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPl
         s.setAttribute('role', 'img');
         s.setAttribute('aria-label', t('lm.schoolPin', { school: place.school_name }));
         const crest = el('span', 'sh-lm-crest');
-        crest.appendChild(crestIcon());
+        crest.appendChild(schoolGlyphElement(22));
         s.append(crest, el('span', 'sh-lm-label', place.school_name));
         extra.current.school = new ml.Marker({ element: s, anchor: 'bottom', offset: [0, -2] }).setLngLat([school[1], school[0]]).addTo(map);
       }

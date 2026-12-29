@@ -41,8 +41,25 @@ export function bandFor(percent: number, cut: Cutoffs = DEFAULT_CUTOFFS.grade): 
   return 'support';
 }
 
+/**
+ * The fill and ink token for each band, written out in full (29 December 2026). Tailwind v4 only
+ * keeps a theme colour in the built CSS when it sees its whole name in the source, so a name built
+ * from the band at run time left the Day red ink out and "Support" fell back to black. Never
+ * build these names from pieces; src/styles.css also keeps them with `@theme static`.
+ */
+export const BAND_FILL: Record<Band, string> = {
+  good: 'var(--color-grade-good)',
+  watch: 'var(--color-grade-watch)',
+  support: 'var(--color-grade-support)',
+};
+export const BAND_INK: Record<Band, string> = {
+  good: 'var(--color-grade-good-ink)',
+  watch: 'var(--color-grade-watch-ink)',
+  support: 'var(--color-grade-support-ink)',
+};
+
 function paint(band: Band): GradeColour {
-  return { band, word: BAND_WORD[band], colour: `var(--color-grade-${band})`, ink: `var(--color-grade-${band}-ink)` };
+  return { band, word: BAND_WORD[band], colour: BAND_FILL[band], ink: BAND_INK[band] };
 }
 
 /**
