@@ -1371,3 +1371,129 @@ html[data-contrast="high"] {
   [data-progress-page] #main { padding-top: var(--sh-safe-top); }
 }
 .sh-ring-groove { stroke: var(--ck5-groove); }
+
+/* ===================================================================
+   The life pass (owner, Monday 28 December 2026): "where you have
+   homework ... it looks a bit clustered and flat ... it should have space
+   so it can breathe ... the app itself, it just needs a little more life
+   ... It's bald." Nothing moves place and no words change: soft light
+   behind the screens (very low contrast emerald and warm gold glows),
+   a time-of-day sky band on Home, homework as its own glass cards with a
+   subject tile and the solid due colours, more air in lists, a gentle
+   staggered entrance, and the school building badge in the top bar.
+   CSS only: no pictures, no downloads, nothing that shifts the layout.
+   High contrast, Reduce Transparency and Reduce Motion are respected.
+   =================================================================== */
+:root {
+  --life-glow-emerald: rgba(13, 92, 67, 0.085);
+  --life-glow-gold: rgba(201, 151, 58, 0.12);
+  --life-glow-sky: rgba(120, 160, 190, 0.07);
+  --life-sky-morning: rgba(246, 214, 160, 0.5);
+  --life-sky-midday: rgba(190, 218, 236, 0.5);
+  --life-sky-afternoon: rgba(243, 204, 156, 0.46);
+  --life-sky-evening: rgba(214, 196, 214, 0.42);
+  --life-rim: rgba(255, 255, 255, 0.9);
+  --life-badge-rim: rgba(255, 255, 255, 0.28);
+  --life-badge-shadow: rgba(13, 92, 67, 0.28);
+  --life-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 28px -12px rgba(90, 66, 20, 0.2), 0 2px 6px rgba(70, 56, 24, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    --life-glow-emerald: rgba(52, 211, 153, 0.075);
+    --life-glow-gold: rgba(217, 178, 90, 0.055);
+    --life-glow-sky: rgba(96, 130, 200, 0.06);
+    --life-sky-morning: rgba(217, 178, 90, 0.1);
+    --life-sky-midday: rgba(96, 150, 200, 0.12);
+    --life-sky-afternoon: rgba(217, 150, 80, 0.1);
+    --life-sky-evening: rgba(80, 96, 170, 0.16);
+    --life-rim: rgba(255, 255, 255, 0.07);
+    --life-badge-rim: rgba(255, 255, 255, 0.2);
+    --life-badge-shadow: rgba(0, 0, 0, 0.5);
+    --life-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* The light behind the screens: fixed, behind everything, never in the way of a tap. */
+.sh-ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict;
+  background:
+    radial-gradient(70% 42% at 100% 0%, var(--life-glow-emerald), transparent 72%),
+    radial-gradient(60% 46% at 0% 100%, var(--life-glow-gold), transparent 72%),
+    radial-gradient(46% 30% at 0% 34%, var(--life-glow-sky), transparent 70%); }
+/* Home: a sky band at the top that follows the time of day (the parent's Home has its own sunlight). */
+.sh-ambient[data-home]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 420px;
+  background: linear-gradient(180deg, var(--life-sky, transparent), transparent); }
+.sh-ambient[data-daypart="morning"] { --life-sky: var(--life-sky-morning); }
+.sh-ambient[data-daypart="midday"] { --life-sky: var(--life-sky-midday); }
+.sh-ambient[data-daypart="afternoon"] { --life-sky: var(--life-sky-afternoon); }
+.sh-ambient[data-daypart="evening"] { --life-sky: var(--life-sky-evening); }
+:is([data-sky], [data-fullmap], [data-progress-page]) > .sh-ambient { display: none; }
+html[data-contrast="high"] .sh-ambient { display: none; }
+@media (prefers-reduced-transparency: reduce) { .sh-ambient { display: none; } }
+
+/* The school mark in the top bar: a small school building on a rounded emerald tile (no letter, no shield). */
+.sh-school-badge { display: inline-grid; place-items: center; flex: none; background: var(--color-accent); color: var(--color-on-accent);
+  box-shadow: inset 0 1px 0 var(--life-badge-rim), 0 2px 6px -1px var(--life-badge-shadow); }
+.sh-school-glyph { display: block; }
+.sh-hero-card .sh-school-badge { background: var(--color-hero-btn); color: var(--color-hero-on); box-shadow: none; }
+html[data-contrast="high"] .sh-school-badge { box-shadow: none; }
+
+/* Homework: each piece its own glass card, room between them, a clear order (title, subject, due). */
+.sh-hw-list { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.sh-hw-item { position: relative; padding: 16px 16px 12px; border-radius: 22px; background: var(--color-glass);
+  border: 1px solid var(--color-glass-edge); box-shadow: var(--life-item-shadow); overflow: hidden;
+  --hw-tile: var(--color-area-learning-100); --hw-ink: var(--color-area-learning); }
+.sh-hw-item[data-hue="marks"] { --hw-tile: var(--color-area-marks-100); --hw-ink: var(--color-area-marks); }
+.sh-hw-item[data-hue="messages"] { --hw-tile: var(--color-area-messages-100); --hw-ink: var(--color-area-messages); }
+.sh-hw-item[data-hue="attendance"] { --hw-tile: var(--color-area-attendance-100); --hw-ink: var(--color-area-attendance); }
+.sh-hw-item[data-hue="calendar"] { --hw-tile: var(--color-area-calendar-100); --hw-ink: var(--color-area-calendar); }
+/* Due today or tomorrow, late or done: a solid bar down the left edge in the status colour (no gradient). */
+.sh-hw-item::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: transparent; }
+.sh-hw-item[data-due="soon"]::before { background: var(--color-dot-orange); }
+.sh-hw-item[data-due="late"]::before { background: var(--color-dot-red); }
+.sh-hw-item[data-due="done"]::before { background: var(--color-dot-green); }
+.sh-hw-head { display: flex; align-items: flex-start; gap: 12px; }
+.sh-hw-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px;
+  background: var(--hw-tile); color: var(--hw-ink); box-shadow: inset 0 1px 0 var(--life-rim); }
+.sh-hw-title { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.015em; color: var(--color-ink); }
+.sh-hw-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--color-ink-600); }
+.sh-hw-meta > [aria-hidden] { display: none; }
+.sh-hw-subject { color: var(--hw-ink); font-weight: 600; }
+.sh-hw-due { display: inline-flex; align-items: center; gap: 5px; }
+.sh-hw-due i { display: none; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.sh-hw-item[data-due="soon"] .sh-hw-due { color: var(--color-warn); font-weight: 600; }
+.sh-hw-item[data-due="soon"] .sh-hw-due i { display: inline-block; background: var(--color-dot-orange); }
+.sh-hw-item[data-due="late"] .sh-hw-due { color: var(--color-danger); font-weight: 600; }
+.sh-hw-item[data-due="late"] .sh-hw-due i { display: inline-block; background: var(--color-dot-red); }
+.sh-hw-item[data-due="done"] .sh-hw-due { color: var(--color-good); }
+.sh-hw-item[data-due="done"] .sh-hw-due i { display: inline-block; background: var(--color-dot-green); }
+.sh-hw-details { margin: 12px 0 0 52px; font-size: 15px; line-height: 21px; color: var(--color-ink); }
+.sh-hw-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
+  margin-top: 16px; padding-top: 12px; border-top: 0.5px solid var(--color-line); }
+.sh-hw-actions > button:last-child:not(:first-child) { padding-inline: 12px; margin-right: -8px; }
+html[data-contrast="high"] .sh-hw-item { background: var(--color-white); border: 2px solid var(--color-black); box-shadow: none; }
+html[data-contrast="high"] .sh-hw-icon { box-shadow: inset 0 0 0 1px var(--color-black); }
+
+/* More air in grouped lists (Notices, Notes, Settings, Today), the same rows in the same order. */
+.sh-page .sh-card ul.divide-y > li { padding-top: 6px; padding-bottom: 6px; }
+.sh-page > .space-y-4 > :not(:last-child) { margin-block-end: 24px; }
+
+/* A small icon tile at the start of a row (Notices): neutral, emerald while new. */
+.sh-row-tile { display: grid; place-items: center; flex: none; align-self: flex-start; margin-top: 2px; width: 36px; height: 36px; border-radius: 11px;
+  background: var(--color-fill); color: var(--color-ink-600); box-shadow: inset 0 1px 0 var(--life-rim); }
+.sh-row-tile[data-new] { background: var(--color-accent-pill); color: var(--color-accent); }
+html[data-contrast="high"] .sh-row-tile { background: var(--color-white); color: var(--color-black); box-shadow: inset 0 0 0 1px var(--color-black); }
+
+/* A gentle staggered entrance for homework cards and list rows, the first time a screen opens.
+   Reduce Motion shows them at once (the rule in the Stage 3 block above). */
+.sh-page:not([data-entered]) .sh-hw-item { animation: sh-rise 0.42s var(--ease-ios) backwards; animation-delay: calc(80ms + var(--hw-i, 0) * 45ms); }
+.sh-page:not([data-entered]) .sh-card ul.divide-y > li:nth-child(-n+8) { animation: sh-rise 0.38s var(--ease-ios) backwards; }
+.sh-page:not([data-entered]) .sh-card ul.divide-y > li:nth-child(2) { animation-delay: 40ms; }
+.sh-page:not([data-entered]) .sh-card ul.divide-y > li:nth-child(3) { animation-delay: 80ms; }
+.sh-page:not([data-entered]) .sh-card ul.divide-y > li:nth-child(4) { animation-delay: 120ms; }
+.sh-page:not([data-entered]) .sh-card ul.divide-y > li:nth-child(n+5) { animation-delay: 160ms; }
+/* Press: a glass card you can tap gives a little, with the iOS spring back. */
+.sh-hw-item:has(button:active) { transform: scale(0.99); }
+.sh-hw-item { transition: transform 0.3s var(--ease-spring); }
+/* At the top of a screen the bar is clear, so the light runs up behind the school name, as in iOS;
+   it frosts once the page scrolls (the V14 rule). High contrast keeps its solid bar. */
+:root:not([data-contrast="high"]) .sh-topbar:not([data-scrolled]) { background: transparent; }

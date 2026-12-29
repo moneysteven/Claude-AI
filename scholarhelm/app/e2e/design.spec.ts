@@ -125,11 +125,13 @@ test.describe('design', () => {
     expect(dock.img).toContain('linear-gradient');
   });
 
-  test('crest shown in top bar', async ({ page }) => {
+  // Owner, 28 December 2026: the shield with the school's first letter is replaced by a small school
+  // building on a rounded tile, named for the person's own school (e2e/life-dec28.spec.ts has more).
+  test('school badge shown in top bar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, 'teacher');
-    await expect(page.locator('header [data-crest]').first()).toBeVisible();
-    await expect(page.locator('header [data-crest]').first()).toHaveAccessibleName(/Crest of Demo High School/);
+    await expect(page.locator('header [data-school-badge]').filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator('header [data-school-badge]').filter({ visible: true }).first()).toHaveAccessibleName(/School: Demo High School/);
   });
 
   test('computer layout uses side bar at 1440px', async ({ page }) => {

@@ -1,7 +1,7 @@
 // School notices: read them (a read receipt is saved when opened);
 // the office posts to anyone, teachers to their own classes.
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, Plus, Send } from 'lucide-react';
+import { Bell, Megaphone, Plus, Send } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, relativeTime } from '../../lib/format';
@@ -114,6 +114,8 @@ function NoticeItem({ n, read, mine, onOpen }: { n: Notice; read: boolean; mine:
         }
       }}>
         <summary className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+          {/* 28 December 2026 (life pass): a small tile, emerald while the notice is new. */}
+          <span className="sh-row-tile" data-new={!read && !mine ? '' : undefined} aria-hidden="true"><Megaphone className="size-[18px]" strokeWidth={2} /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{n.title}</span>
             <span className="block text-caption text-ink-600">{formatDay(n.publish_at)} · {relativeTime(n.publish_at)} · {AUDIENCE_LABEL[n.audience]}</span>

@@ -65,6 +65,19 @@ export function relativeTime(value: string | Date, now: Date = new Date()): stri
 }
 
 /** "Overdue", "Due today", "Due tomorrow" or "Due Thursday 10 December 2026". */
+/**
+ * How pressing a piece of homework is, for its colour (28 December 2026): done (green), late (red),
+ * soon (due today or tomorrow: orange) or later (no colour). The solid status colours only.
+ */
+export type DueTone = 'done' | 'late' | 'soon' | 'later';
+export function dueTone(due: string, today: string, done: boolean): DueTone {
+  if (done) return 'done';
+  if (due < today) return 'late';
+  const tomorrow = new Date(`${today}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return due <= tomorrow.toISOString().slice(0, 10) ? 'soon' : 'later';
+}
+
 export function dueLabel(due: string, today: string): string {
   if (due < today) return 'Overdue';
   if (due === today) return 'Due today';

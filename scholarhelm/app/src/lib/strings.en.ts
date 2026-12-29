@@ -20,6 +20,7 @@ export const EN = {
   'common.and': ' and ',
   'demo.label': 'Demo data - not real',
   'crest.alt': 'Crest of {school}',
+  'school.badge': 'School: {school}',
   'greeting.line': '{hello}, {name}',
   'empty.caughtUp': 'All caught up',
   'empty.noHomework': 'No homework',

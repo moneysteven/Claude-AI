@@ -5,5 +5,6 @@ export { Card, Alert, Badge, ListRow, Stat, PageHeader, Dialog, sheetClass } fro
 export type { BadgeKind } from './surfaces';
 export { Skeleton, EmptyState, ErrorState, Loadable } from './states';
 export { BrandMark } from './BrandMark';
+export { SchoolBadge, SchoolGlyph } from './SchoolBadge';
 export { DataTable, useWide, useWidePage } from './table';
 export type { Column, Row } from './table';

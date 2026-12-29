@@ -7,6 +7,7 @@ import { ROLE_LABEL, type Role } from '../../lib/types';
 import { ACADEMICS, SCHOOL_LIFE } from '../../lib/nav';
 import { useSchoolKind } from '../../lib/schoolKind';
 import { t } from '../../lib/i18n';
+import { activeSchoolName } from '../../lib/schoolName';
 // 28 December 2026: the student's My Parent Code (QR, no camera), loaded only on a student's Me.
 const ParentCodeCard = lazy(() => import('../children/ParentCodeCard').then((m) => ({ default: m.ParentCodeCard })));
 
@@ -85,7 +86,7 @@ export function More() {
         )}
         <Card>
           <p className="text-title-sm font-semibold">{p ? `${p.first_name} ${p.last_name}` : ''}</p>
-          <p className="text-ink-600">{active ? ROLE_LABEL[active.role] : ''}{active?.school ? ` · ${active.school.name}` : ''}</p>
+          <p className="text-ink-600">{active ? ROLE_LABEL[active.role] : ''}{active?.school ? ` · ${activeSchoolName(active, '')}` : ''}</p>
           {p?.email && !p.email.endsWith('.invalid') && <p className="break-all text-ink-600">{p.email}</p>}
         </Card>
         <Card>

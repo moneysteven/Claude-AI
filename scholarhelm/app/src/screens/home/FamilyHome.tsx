@@ -12,9 +12,10 @@
 // "Things to do" (consent, homework, SBA stages) is one quiet row that opens a sheet.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Bus, ChevronRight, FlaskConical, GraduationCap, NotebookPen, Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { Bus, ChevronRight, FlaskConical, NotebookPen, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { Dialog, Button, ButtonLink, EmptyState, Loadable, Skeleton } from '../../design';
 import { StatusPill, TaskCard } from '../../design/bold';
+import { SchoolGlyph } from '../../design/SchoolBadge';
 import { formatDay, todayJm } from '../../lib/format';
 import { useSelectedChild } from '../../lib/child';
 import { t, tn } from '../../lib/i18n';
@@ -170,7 +171,7 @@ function ChildDay({ family }: { family: FamilyToday }) {
     <>
       <div className="sh-home-head">
         <p className="sh-top-pill sh-glass sh-home-school" data-home-school="">
-          <span className="sh-top-pill-crest" aria-hidden="true"><GraduationCap className="size-[15px]" strokeWidth={2.2} /></span>
+          <span className="sh-top-pill-crest" aria-hidden="true"><SchoolGlyph size={15} /></span>
           <span className="sr-only">{t('day.schoolPillLabel', { school })}</span>
           <span className="truncate" aria-hidden="true" data-school-name="">{school}</span>
         </p>

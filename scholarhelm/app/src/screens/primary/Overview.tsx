@@ -5,8 +5,9 @@
 // need attention and each class are chunky cards with attendance rings.
 import { useEffect, useState } from 'react';
 import { ChevronDown, Pencil } from 'lucide-react';
-import { ButtonLink, ErrorState, PageHeader, Skeleton } from '../../design';
-import { BandWord, Crest, EmptyIllustrated, GradeNum, Hero, HeroBar, HeroNumber, Ring, Section } from '../../design/bold';
+import { ButtonLink, ErrorState, PageHeader, SchoolBadge, Skeleton } from '../../design';
+import { activeSchoolName } from '../../lib/schoolName';
+import { BandWord, EmptyIllustrated, GradeNum, Hero, HeroBar, HeroNumber, Ring, Section } from '../../design/bold';
 import { t, tn } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -39,13 +40,13 @@ export default function Overview() {
 
   return (
     <>
-      <PageHeader title={t('overview.title')} subtitle={active?.school?.name}
+      <PageHeader title={t('overview.title')} subtitle={active?.school ? activeSchoolName(active, '') : undefined}
         action={<ButtonLink to="/school-settings" variant="secondary" icon={Pencil}>{t('overview.classNames')}</ButtonLink>} />
       {error ? <ErrorState message={error} /> : !data ? <Skeleton lines={6} /> : data.classes.length === 0 ? (
         <EmptyIllustrated kind="caught-up" title={t('overview.noClasses')}>{t('overview.noClassesBody')}</EmptyIllustrated>
       ) : (
         <div className="space-y-8">
-          <Hero title={t('overview.heroTitle')} label={t('overview.heroLabel')} aside={<><Crest school={active?.school} size={18} />{tn('overview.children', all.length)}</>}>
+          <Hero title={t('overview.heroTitle')} label={t('overview.heroLabel')} aside={<>{active?.school && <SchoolBadge size={18} />}{tn('overview.children', all.length)}</>}>
             <HeroNumber value={here == null ? null : Math.round(here * 10) / 10} unit="%" />
             <p className="sh-hero-sub text-subhead">{t('overview.heroLine', { classes: tn('overview.classes', data.classes.length), marks: pc(marks) })}</p>
             <HeroBar pct={here ?? 0} kind="attendance" label={t('overview.heroLabel')} />

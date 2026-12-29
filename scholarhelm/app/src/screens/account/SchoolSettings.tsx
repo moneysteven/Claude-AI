@@ -6,6 +6,7 @@ import { useFreshCheck } from '../../auth/FreshCheck';
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Save, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, ErrorState, PageHeader, Skeleton, TextField, Toggle } from '../../design';
 import { t } from '../../lib/i18n';
+import { activeSchoolName } from '../../lib/schoolName';
 import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/grades';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
@@ -429,7 +430,7 @@ export default function SchoolSettings() {
   return (
     <FreshContext.Provider value={fresh.ensure}>
       {fresh.dialog}
-      <PageHeader title={t('sSchoolSettings.schoolSettings')} subtitle={active.school.name} />
+      <PageHeader title={t('sSchoolSettings.schoolSettings')} subtitle={activeSchoolName(active, '')} />
       <div className="space-y-4">
         <ClassNames school={active.school.id} primary={kind === 'primary'} />
         <GradingScale school={active.school.id} />

@@ -7898,6 +7898,138 @@ body { padding-left: var(--sh-safe-left); padding-right: var(--sh-safe-right); b
 .btn.small, .chip, button.pill, .seg > button, [role="tab"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), summary { min-height: 44px; }
 /* Short text buttons ("See all") stay 44 wide whatever the font measures on the phone. */
 button { min-width: 44px; }
+/* ======== V36: the life pass (owner, 28 December 2026) ========
+   The same look as the real app's life pass block (app/src/styles.css): soft light behind the screens,
+   a time-of-day sky band on Home, homework as its own glass cards with a subject tile and the solid
+   due colours, and the school building badge with the school's own name in the top bar.
+   High contrast (html.hc), Reduce Transparency and Reduce Motion are respected. */
+:root:root {
+  --v36-glow-emerald: rgba(13, 92, 67, 0.085);
+  --v36-glow-gold: rgba(201, 151, 58, 0.12);
+  --v36-glow-sky: rgba(120, 160, 190, 0.07);
+  --v36-sky-morning: rgba(246, 214, 160, 0.5);
+  --v36-sky-midday: rgba(190, 218, 236, 0.5);
+  --v36-sky-afternoon: rgba(243, 204, 156, 0.46);
+  --v36-sky-evening: rgba(214, 196, 214, 0.42);
+  --v36-rim: rgba(255, 255, 255, 0.9);
+  --v36-badge-rim: rgba(255, 255, 255, 0.28);
+  --v36-badge-shadow: rgba(13, 92, 67, 0.28);
+  --v36-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 28px -12px rgba(90, 66, 20, 0.2), 0 2px 6px rgba(70, 56, 24, 0.05);
+  --v36-marks: #6b4d12; --v36-marks-100: #f1dfb4;
+  --v36-attendance: #325a40; --v36-attendance-100: #d4e6d8;
+  --v36-learning: #27595c; --v36-learning-100: #cfe5e4;
+  --v36-messages: #7d422c; --v36-messages-100: #f3d6c8;
+  --v36-calendar: #5d503c; --v36-calendar-100: #e7dcc8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:not([data-theme="light"]) {
+    --v36-glow-emerald: rgba(52, 211, 153, 0.075);
+    --v36-glow-gold: rgba(217, 178, 90, 0.055);
+    --v36-glow-sky: rgba(96, 130, 200, 0.06);
+    --v36-sky-morning: rgba(217, 178, 90, 0.1);
+    --v36-sky-midday: rgba(96, 150, 200, 0.12);
+    --v36-sky-afternoon: rgba(217, 150, 80, 0.1);
+    --v36-sky-evening: rgba(80, 96, 170, 0.16);
+    --v36-rim: rgba(255, 255, 255, 0.07);
+    --v36-badge-rim: rgba(255, 255, 255, 0.2);
+    --v36-badge-shadow: rgba(0, 0, 0, 0.5);
+    --v36-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --v36-marks: #d8b46a; --v36-marks-100: #3b3018;
+    --v36-attendance: #8ec29e; --v36-attendance-100: #1e3326;
+    --v36-learning: #84c0c0; --v36-learning-100: #1a3335;
+    --v36-messages: #e19c7f; --v36-messages-100: #3d251b;
+    --v36-calendar: #c9b796; --v36-calendar-100: #332d22;
+  }
+}
+:root:root[data-theme="dark"] {
+  --v36-glow-emerald: rgba(52, 211, 153, 0.075);
+  --v36-glow-gold: rgba(217, 178, 90, 0.055);
+  --v36-glow-sky: rgba(96, 130, 200, 0.06);
+  --v36-sky-morning: rgba(217, 178, 90, 0.1);
+  --v36-sky-midday: rgba(96, 150, 200, 0.12);
+  --v36-sky-afternoon: rgba(217, 150, 80, 0.1);
+  --v36-sky-evening: rgba(80, 96, 170, 0.16);
+  --v36-rim: rgba(255, 255, 255, 0.07);
+  --v36-badge-rim: rgba(255, 255, 255, 0.2);
+  --v36-badge-shadow: rgba(0, 0, 0, 0.5);
+  --v36-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --v36-marks: #d8b46a; --v36-marks-100: #3b3018;
+  --v36-attendance: #8ec29e; --v36-attendance-100: #1e3326;
+  --v36-learning: #84c0c0; --v36-learning-100: #1a3335;
+  --v36-messages: #e19c7f; --v36-messages-100: #3d251b;
+  --v36-calendar: #c9b796; --v36-calendar-100: #332d22;
+}
+
+/* The light behind the screens: fixed, behind everything, never in the way of a tap. */
+#v36-ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict; display: none;
+  background:
+    radial-gradient(70% 42% at 100% 0%, var(--v36-glow-emerald), transparent 72%),
+    radial-gradient(60% 46% at 0% 100%, var(--v36-glow-gold), transparent 72%),
+    radial-gradient(46% 30% at 0% 34%, var(--v36-glow-sky), transparent 70%); }
+body.v13-on #v36-ambient { display: block; }
+#v36-ambient[data-home]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 420px;
+  background: linear-gradient(180deg, var(--v36-sky, transparent), transparent); }
+#v36-ambient[data-daypart="morning"] { --v36-sky: var(--v36-sky-morning); }
+#v36-ambient[data-daypart="midday"] { --v36-sky: var(--v36-sky-midday); }
+#v36-ambient[data-daypart="afternoon"] { --v36-sky: var(--v36-sky-afternoon); }
+#v36-ambient[data-daypart="evening"] { --v36-sky: var(--v36-sky-evening); }
+body:has(.v27-sky, .maplibregl-canvas) #v36-ambient, html.hc #v36-ambient { display: none !important; }
+@media (prefers-reduced-transparency: reduce) { #v36-ambient { display: none !important; } }
+/* The bar at the top is clear, so the light runs up behind the school name. */
+html:not(.hc) body.v13-on #navbar { background: transparent !important; }
+
+/* The school mark: a small school building on a rounded emerald tile (no letters, no shield). */
+.v36-glyph { display: block; width: 60%; height: 60%; fill: currentColor; }
+.v36-badge { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ck2-emerald); color: var(--ck2-on-emerald);
+  box-shadow: inset 0 1px 0 var(--v36-badge-rim), 0 2px 6px -1px var(--v36-badge-shadow); }
+.v36-badge-sm { display: inline-grid; width: 18px; height: 18px; border-radius: 5px; vertical-align: -4px; margin-right: 6px; box-shadow: none; }
+.v13-hero-tag .v36-badge-sm { background: var(--ck2-emerald); color: var(--ck2-on-emerald); }
+.v27-crest[data-v36] .v36-glyph { width: 15px; height: 15px; }
+.lv-crest[data-v36] { display: inline-grid; place-items: center; color: var(--ck2-on-emerald) !important; background: var(--ck2-emerald) !important; border-radius: 10px !important; }
+.lv-crest[data-v36] .v36-glyph { width: 58%; height: 58%; }
+body.v13-on .v13-crest { width: 30px; height: 30px; }
+body.v13-on .v36-school { grid-column: 3 / span 3; grid-row: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--ck2-ink); font: 600 15px/20px var(--ck2-text); letter-spacing: -0.01em; }
+.v36-school[hidden], body:not(.v13-on) .v36-school { display: none !important; }
+body.z-has-back #navbar .v36-school { visibility: hidden; }
+html.hc .v36-badge { box-shadow: none; }
+
+/* Homework: each piece its own glass card, room between them. */
+.card.list.v36-hw-list { background: transparent !important; box-shadow: none !important; border: 0 !important; display: flex; flex-direction: column; gap: 16px; overflow: visible !important; padding: 0 !important; }
+.v36-hw-list > button.row[data-v36] { position: relative; align-items: flex-start; gap: 12px; min-height: 76px; padding: 16px 16px 16px 16px !important; border-radius: 22px !important;
+  background: var(--ck2-surface) !important; border: 1px solid var(--ck2-hair) !important; box-shadow: var(--v36-item-shadow) !important; overflow: hidden;
+  --hw-tile: var(--v36-learning-100); --hw-ink: var(--v36-learning); transition: transform 0.3s cubic-bezier(0.34, 1.36, 0.64, 1); }
+.v36-hw-list > button.row[data-v36]::after { display: none !important; } /* no hairline between cards */
+.v36-hw-list > button.row[data-v36]:active { transform: scale(0.985); transition-duration: 0.08s; }
+.v36-hw-list > button.row[data-hue="marks"] { --hw-tile: var(--v36-marks-100); --hw-ink: var(--v36-marks); }
+.v36-hw-list > button.row[data-hue="messages"] { --hw-tile: var(--v36-messages-100); --hw-ink: var(--v36-messages); }
+.v36-hw-list > button.row[data-hue="attendance"] { --hw-tile: var(--v36-attendance-100); --hw-ink: var(--v36-attendance); }
+.v36-hw-list > button.row[data-hue="calendar"] { --hw-tile: var(--v36-calendar-100); --hw-ink: var(--v36-calendar); }
+.v36-hw-list > button.row[data-v36]::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: transparent; }
+.v36-hw-list > button.row[data-due="soon"]::before { background: var(--ck2-watch); }
+.v36-hw-list > button.row[data-due="late"]::before { background: var(--ck2-support); }
+.v36-hw-list > button.row[data-due="done"]::before { background: var(--ck2-good); }
+.v36-hw-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--hw-tile); color: var(--hw-ink); box-shadow: inset 0 1px 0 var(--v36-rim); }
+.v36-hw-list > button.row[data-v36] .smart-dot { display: none; }
+.v36-hw-list > button.row[data-v36] .title { font-weight: 600; letter-spacing: -0.015em; }
+.v36-hw-list > button.row[data-v36] .detail { margin-top: 4px; }
+.v36-hw-list > button.row[data-due="soon"] .detail { color: var(--ck2-watch-ink) !important; font-weight: 600; }
+.v36-hw-list > button.row[data-due="late"] .detail { color: var(--ck2-support-ink) !important; font-weight: 600; }
+.v36-hw-list > button.row[data-due="done"] .detail { color: var(--ck2-good-ink) !important; }
+html.hc .v36-hw-list > button.row[data-v36] { border: 2px solid var(--ck2-ink) !important; box-shadow: none !important; }
+html.hc .v36-hw-icon { box-shadow: inset 0 0 0 1px var(--ck2-ink); }
+/* A gentle staggered entrance the first time the list shows (Reduce Motion: at once). */
+@keyframes v36-rise { from { opacity: 0; transform: translateY(6px); } }
+.v36-hw-list > button.row[data-v36] { animation: v36-rise 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.v36-hw-list > button.row[data-v36]:nth-child(2) { animation-delay: 45ms; }
+.v36-hw-list > button.row[data-v36]:nth-child(3) { animation-delay: 90ms; }
+.v36-hw-list > button.row[data-v36]:nth-child(n+4) { animation-delay: 135ms; }
+:root[data-motion="reduce"] .v36-hw-list > button.row[data-v36] { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .v36-hw-list > button.row[data-v36] { animation: none !important; transition: none !important; } }
+
+/* More air between groups and rows in lists (Notices, Notes, Settings): the same rows in the same order. */
+body.v13-on #view .group + .group { margin-top: 24px; }
+body.v13-on #view .card.list:not(.v36-hw-list) > .row { padding-top: 14px; padding-bottom: 14px; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -24890,6 +25022,93 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.getElementById("v35-policy-page")) v35ClosePolicy(); });
   window.__v35 = { policy: () => V35_POLICY, step: () => V35.step, tabs: () => tabsFor().map((t) => t[0]), audits: () => (S.audit || []).filter((r) => r.text === "Delete my account on a test account: nothing was deleted").length };
+  // ======== V36: the life pass (owner, 28 December 2026) ========
+  // "where you have homework, that section, it looks a bit clustered and flat. I need it to be like it
+  // should have space so it can breathe and life to it ... the app itself, it just needs a little more
+  // life ... It's bald ... at the top where it says demo high school. I don't want a D. I don't want
+  // the D in a shield. I rather you put maybe like a mini school icon there, and make sure that ...
+  // whatever school that they have selected, that's the school that shows."
+  // The same as the real app (app/src/styles.css, the life pass block; SchoolBadge.tsx):
+  //  - the shield with the school's letters becomes a small school building on a rounded emerald tile,
+  //    in the top bar with the picked school's own name beside it (v13School: the child's school for a
+  //    parent, the student's own school, the primary school for a primary account, else the school
+  //    picked on "Find your school"), and in the school pills, hero tags and school cards;
+  //  - homework: each piece is its own glass card, a subject tile, the due words in the solid
+  //    status colours and a solid bar down the left edge; the same rows, words and taps;
+  //  - soft light behind the screens and, on Home, a sky band that follows the time of day.
+  // Nothing moves place and no words change. CSS and a few small marks only; nothing is downloaded.
+  const V36_GLYPH = '<svg class="v36-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 21.4 7.7a.9.9 0 0 1-.43 1.7H3.03a.9.9 0 0 1-.43-1.7z"/><rect x="4.6" y="10.8" width="2.4" height="7.4" rx="0.9"/><rect x="8.9" y="10.8" width="2.4" height="7.4" rx="0.9"/><rect x="12.7" y="10.8" width="2.4" height="7.4" rx="0.9"/><rect x="17" y="10.8" width="2.4" height="7.4" rx="0.9"/><rect x="2.6" y="19.4" width="18.8" height="2.2" rx="1.1"/></svg>';
+  const V36_BADGE = `<span class="v36-badge" data-school-badge="">${V36_GLYPH}</span>`;
+  const v36Svg = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const V36_IC = {
+    calc: v36Svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>'),
+    book: v36Svg('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8 11h8M8 7h6"/>'),
+    flask: v36Svg('<path d="M10 2v7.31M14 9.3V2M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0M5.52 16h12.96"/>'),
+    globe: v36Svg('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>'),
+    monitor: v36Svg('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+    case: v36Svg('<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>'),
+    open: v36Svg('<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>'),
+  };
+  // A quiet colour family and icon per subject (the real app's subjectHue and subjectIcon).
+  const V36_SUBJ = [
+    [/math/i, "marks", "calc"],
+    [/english|literature|reading|language|spanish|french/i, "messages", "book"],
+    [/science|biology|chemistry|physics|agri/i, "attendance", "flask"],
+    [/social|geography|history|civics|religio/i, "calendar", "globe"],
+    [/information|computer|technology|\bict\b/i, "learning", "monitor"],
+    [/business|account|economics|office/i, "learning", "case"],
+  ];
+  const v36Subject = (n) => (V36_SUBJ.find(([re]) => re.test(n || "")) || [null, "learning", "open"]).slice(1);
+  function v36SchoolName() {
+    try { return v13School(); } catch (_) { const ns = document.querySelector(".nav-school"); return (ns && ns.textContent.trim()) || ""; }
+  }
+  function v36Decorate() {
+    // The light behind the screens (once), and the sky band on Home.
+    let amb = document.getElementById("v36-ambient");
+    if (!amb) { document.body.insertAdjacentHTML("afterbegin", '<div id="v36-ambient" aria-hidden="true"></div>'); amb = document.getElementById("v36-ambient"); }
+    let home = false;
+    try { const tabs = tabsFor(); home = !!(S.role && signedIn(S.role) && tabs.length && S.tab === tabs[0][0]); } catch (_) { home = false; }
+    if (amb.hasAttribute("data-home") !== home) amb.toggleAttribute("data-home", home);
+    let part = "evening";
+    try { const m = jmMins(); part = m >= 300 && m < 660 ? "morning" : m >= 660 && m < 840 ? "midday" : m >= 840 && m < 1050 ? "afternoon" : "evening"; } catch (_) { /* evening */ }
+    if (amb.getAttribute("data-daypart") !== part) amb.setAttribute("data-daypart", part);
+    // The top bar: the school building, and the school's own name beside it.
+    document.querySelectorAll(".v13-crest .v13-crest-svg").forEach((svg) => { svg.outerHTML = V36_BADGE; });
+    document.querySelectorAll(".v13-hero-tag .v13-crest-svg").forEach((svg) => { svg.outerHTML = `<span class="v36-badge v36-badge-sm">${V36_GLYPH}</span>`; });
+    document.querySelectorAll(".v27-crest:not([data-v36])").forEach((c) => { c.setAttribute("data-v36", ""); c.innerHTML = V36_GLYPH; });
+    document.querySelectorAll(".lv-crest:not([data-v36])").forEach((c) => { c.setAttribute("data-v36", ""); c.innerHTML = V36_GLYPH; });
+    const inner = document.querySelector("#navbar .navbar-inner");
+    if (inner) {
+      let n = inner.querySelector(".v36-school");
+      if (!n) { inner.insertAdjacentHTML("beforeend", '<span class="v36-school" data-school-name=""></span>'); n = inner.querySelector(".v36-school"); }
+      const name = v36SchoolName();
+      if (n.textContent !== name) n.textContent = name;
+      const sw = inner.querySelector(".v13-switch"), hide = !name || !!(sw && !sw.hidden);
+      if (n.hidden !== hide) n.hidden = hide;
+      const cr = inner.querySelector(".v13-crest");
+      if (cr && name && cr.getAttribute("aria-label") !== `School: ${name}`) cr.setAttribute("aria-label", `School: ${name}`);
+    }
+    // Homework: each row its own card, with a subject tile and the due colour.
+    document.querySelectorAll("button.row[data-hw-go]:not([data-v36])").forEach((r) => {
+      r.setAttribute("data-v36", "");
+      let subj = "";
+      try { const p = (S.posts || []).find((x) => String(x.id) === r.dataset.hwGo); subj = p ? p.subject : ""; } catch (_) { subj = ""; }
+      const [hue, ic] = v36Subject(subj);
+      const dot = r.querySelector(".smart-dot");
+      r.dataset.due = !dot ? "later" : dot.classList.contains("g") ? "done" : dot.classList.contains("r") ? "late" : dot.classList.contains("o") ? "soon" : "later";
+      r.dataset.hue = hue;
+      r.insertAdjacentHTML("afterbegin", `<span class="v36-hw-icon" aria-hidden="true">${V36_IC[ic]}</span>`);
+      const list = r.closest(".card.list"); if (list) list.classList.add("v36-hw-list");
+    });
+  }
+  const v36Render0 = render;
+  render = function () { v36Render0(); try { v36Decorate(); } catch (_) { /* the screen still shows */ } };
+  let v36Queued = false;
+  new MutationObserver(() => {
+    if (v36Queued) return; v36Queued = true;
+    requestAnimationFrame(() => { v36Queued = false; try { v36Decorate(); } catch (_) { /* the screen still shows */ } });
+  }).observe(document.body, { childList: true, subtree: true });
+  window.__v36 = { school: () => v36SchoolName(), decorate: () => v36Decorate() };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

@@ -1,13 +1,17 @@
 // The frame around every signed-in screen (step 2b, "B and C mixed"):
-// a flat top bar with the account initials and the school crest on the
+// a flat top bar with the account initials and the school mark (a small
+// school building, 28 December 2026) on the
 // left, the school name or a child switcher in the middle and the bell on
 // the right; the demo label under it; a side bar on computers and a flat
 // tab bar on phones (at most 5 tabs). No glass.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
-import { BrandMark } from '../design';
-import { Crest, Initials } from '../design/bold';
+import { BrandMark, SchoolBadge } from '../design';
+import { Initials } from '../design/bold';
+import { activeSchoolName } from '../lib/schoolName';
+import { dayPart } from '../lib/life';
+import { nowMinutesJm } from '../lib/lessons';
 import { t, tn } from '../lib/i18n';
 import { useAuth } from '../auth/AuthProvider';
 import { areaOf } from '../lib/area';
@@ -166,7 +170,7 @@ export function AppShell() {
   const p = ctx?.profile;
   const fullName = p ? `${p.first_name} ${p.last_name}` : '';
   const account = active.role === 'student' ? '/me' : '/more';
-  const schoolName = active.school?.name ?? t('shell.ministryView');
+  const schoolName = activeSchoolName(active, t('shell.ministryView'));
 
   return (
     <div className={`isolate min-h-dvh pb-28 lg:pb-0 ${inner ? 'sh-has-back' : ''}`} data-shell=""
@@ -176,6 +180,10 @@ export function AppShell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
         {t('shell.skip')}
       </a>
+      {/* 28 December 2026 (owner: "It's bald. It needs some more season to it"): soft light behind the
+          screens, and on Home a sky band that follows the time of day. CSS only, behind everything. */}
+      <div className="sh-ambient" aria-hidden="true" data-daypart={dayPart(nowMinutesJm())}
+        data-home={location.pathname === '/today' ? '' : undefined} />
       <OfflineStrip />
       <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>
         <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
@@ -187,10 +195,10 @@ export function AppShell() {
           <Link to="/today" className="hidden min-h-11 items-center no-underline hover:no-underline lg:inline-flex" aria-label={t('shell.brandHome')}>
             <BrandMark />
           </Link>
-          {!inner && <span className="lg:hidden"><Crest school={active.school} size={24} /></span>}
+          {!inner && active.school && <span className="inline-flex lg:hidden"><SchoolBadge name={schoolName} size={26} /></span>}
           <div id="sh-topbar-centre" className="sh-centre flex min-w-0 flex-1 items-center gap-2">
             <span className="sh-centre-default flex min-w-0 items-center gap-2 lg:ml-auto">
-              <span className="hidden lg:inline"><Crest school={active.school} size={24} /></span>
+              {active.school && <span className="hidden lg:inline-flex"><SchoolBadge name={schoolName} size={26} /></span>}
               <span className="truncate text-subhead font-semibold" data-school-name="">{schoolName}</span>
               <span className="hidden text-caption text-ink-600 lg:inline">· {ROLE_LABEL[active.role]}</span>
             </span>

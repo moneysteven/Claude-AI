@@ -903,6 +903,12 @@ exec(open(os.path.join(HERE, "demo-v34-patches.py"), encoding="utf-8").read())
 # browser tests can stand in for an iPhone's notch and home indicator. v35.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v35-patches.py"), encoding="utf-8").read())
 
+# ---- V36, the life pass (owner, 28 December 2026): the school building badge (no shield, no letters) with the
+# picked school's own name in the top bar, homework as its own glass cards with a subject tile and the solid
+# due colours, soft light behind the screens and a time-of-day sky band on Home. v36.css is the very last layer.
+# (V37 is kept for the @Helm assistant.)
+exec(open(os.path.join(HERE, "demo-v36-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

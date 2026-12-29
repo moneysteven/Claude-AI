@@ -2,11 +2,12 @@
 // photo or PDF of the work through the upload checks. Teachers set
 // homework from a subject page (SetHomework below) and see who has
 // handed in (HandIns below).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { BookOpen, Check, Paperclip, Plus, Users } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField, DateField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { dueLabel, todayJm } from '../../lib/format';
+import { dueLabel, dueTone, todayJm } from '../../lib/format';
+import { subjectHue, subjectIcon } from '../../lib/subjects';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { formatDay } from '../../lib/format';
@@ -35,6 +36,17 @@ function HandInPicker({ title, onPick }: { title: string; onPick: (file: File | 
         {t('handin.add')}
       </Button>
     </>
+  );
+}
+
+/** A titled group whose items are their own cards (the group title is the same as a Card's). */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="sh-hw-group">
+      <div className="mb-2.5 flex min-h-6 items-end px-1"><h2 id={id} className="sh-group-title min-w-0">{title}</h2></div>
+      {children}
+    </section>
   );
 }
 
@@ -101,20 +113,30 @@ export default function Homework() {
   const upcoming = (rows ?? []).filter((r) => r.due_on >= today);
   const past = (rows ?? []).filter((r) => r.due_on < today);
 
+  // 28 December 2026 (owner: "it looks a bit clustered and flat ... it should have space so it can
+  // breathe"): each piece of homework is its own glass card in the group, with its subject's icon on a
+  // tinted tile, the subject over the title, and the due date as a pill: solid orange when it is due
+  // today or tomorrow, red when it is late, green when it is done. Same words, same buttons, same order.
   const list = (items: HomeworkRow[]) => (
-    <ul className="divide-y divide-line">
-      {items.map((h) => {
+    <ul className="sh-hw-list" data-hw-list="">
+      {items.map((h, i) => {
         const isDone = done.has(h.id);
         const late = !isDone && h.due_on < today;
+        const subject = h.class_subjects.subjects.name;
+        const Icon = subjectIcon(subject);
         return (
-          <li key={h.id} className="flex items-start gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">{h.title}</p>
-              <p className="text-caption text-ink-600">{h.class_subjects.subjects.name} · {dueLabel(h.due_on, today)}</p>
-              {h.details && <p className="mt-1 whitespace-pre-line">{h.details}</p>}
+          <li key={h.id} className="sh-hw-item" data-due={dueTone(h.due_on, today, isDone)} data-hue={subjectHue(subject)}
+            style={{ '--hw-i': Math.min(i, 8) } as CSSProperties}>
+            <div className="sh-hw-head">
+              <span className="sh-hw-icon" aria-hidden="true"><Icon className="size-5" strokeWidth={2} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="sh-hw-title">{h.title}</p>
+                <p className="sh-hw-meta"><span className="sh-hw-subject">{subject}</span><span aria-hidden="true"> · </span><span className="sh-hw-due"><i aria-hidden="true" />{dueLabel(h.due_on, today)}</span></p>
+              </div>
+              {late && <Badge kind="overdue">{t('pill.overdue')}</Badge>}
             </div>
-            {late && <Badge kind="overdue">{t('pill.overdue')}</Badge>}
-            <div className="flex shrink-0 flex-col items-end gap-2">
+            {h.details && <p className="sh-hw-details whitespace-pre-line">{h.details}</p>}
+            <div className="sh-hw-actions">
               <Button variant={isDone ? 'primary' : 'secondary'} icon={isDone ? Check : undefined} busy={busy === h.id}
                 aria-pressed={isDone} onClick={() => toggle(h.id)}>
                 {isDone ? t('handin.markedDone') : t('handin.markDone')}
@@ -139,11 +161,11 @@ export default function Homework() {
       {error && <div className="mb-4"><ErrorState message={error} onRetry={load} /></div>}
       {handed && <div className="mb-4"><Alert tone="success" title={t('handin.doneTitle')}>{handed}</Alert></div>}
       {!rows ? <Skeleton lines={5} /> : (
-        <div className="space-y-4">
-          <Card title={t('sHomework.comingUp')}>
-            {upcoming.length === 0 ? <EmptyState icon={BookOpen} title={t('sHomework.nothingDue')}>{t('sHomework.noHomeworkSetFor')}</EmptyState> : list(upcoming)}
-          </Card>
-          {past.length > 0 && <Card title={t('sHomework.lastTwoWeeks')}>{list(past.reverse())}</Card>}
+        <div className="space-y-8">
+          {upcoming.length === 0 ? (
+            <Card title={t('sHomework.comingUp')}><EmptyState icon={BookOpen} title={t('sHomework.nothingDue')}>{t('sHomework.noHomeworkSetFor')}</EmptyState></Card>
+          ) : <Group title={t('sHomework.comingUp')}>{list(upcoming)}</Group>}
+          {past.length > 0 && <Group title={t('sHomework.lastTwoWeeks')}>{list(past.reverse())}</Group>}
         </div>
       )}
     </>

@@ -470,6 +470,19 @@ Decisions 283 to 295. Details in `CHANGES-2026-12-28-checkpoint8.md` and `APP-ST
 | 295 | Android build in CI | Not added: the Android tools could not be downloaded here (Google's download site is blocked), so a CI job was never seen to work | Claude, 28 Dec 2026 | Developer |
 | 296 | Android app icon shape | Like the iPhone icon: the whole logo fills the shape the phone cuts (rounded square, squircle or circle), with no emerald plate. The hidden edge of the Android 8+ icon continues the logo's own edge pixels; the background colour is the average of the logo's edge (`#5E6055`). Older phones: the logo in an iPhone-style rounded square, and the same picture cut to a circle for round icons. No monochrome (themed) icon, because a photo-style logo cannot be made into a clean one-colour shape. Google Play icon stays a full square (Google rounds it). On circle phones the corners and word ends are trimmed | Owner's request, 29 Dec 2026 | Owner |
 
+## The life pass, 28 December 2026
+
+Decisions 297 to 302. Details in `CHANGES-2026-12-28-life.md`; pictures in `design/life-dec28/`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 297 | The school mark in the top bar | A small school building (roof, four columns, step) drawn in the app, on a rounded emerald tile; no letter, no shield, no picture. Also in the parent's school pill and the primary Overview. The school crest upload in School Settings is kept as it was | Owner's request; drawing Claude, 28 Dec 2026 | Owner |
+| 298 | Which school's name shows | Always the school of the account the person is using now (`src/lib/schoolName.ts`), in the top bar, More, School Settings and the primary Overview; in the preview, the school picked on "Find your school" (the child's school for a parent, the primary school for a primary account) | Owner's request, 28 Dec 2026 | Developer |
+| 299 | Homework cards | Each piece its own card, 16 points apart; subject tile with an icon in the subject's quiet area colour; due today or tomorrow solid orange, late solid red, done solid green, as words, a dot and a solid left bar; same buttons and words | Owner's request; layout Claude, 28 Dec 2026 | Owner |
+| 300 | Light behind the screens | Very faint emerald and warm gold glows, fixed behind every screen except the parent's Home, the Live Map and the parent's Progress (they have their own backdrops); off in high contrast and with Reduce Transparency | 27 Dec addendum and owner's request; strengths Claude, 28 Dec 2026 | Owner |
+| 301 | Home sky band | Students', teachers' and admins' Home: a band that follows the time in Jamaica (morning 5 am to 11 am, midday to 2 pm, afternoon to 5:30 pm, then evening) | 27 Dec addendum; times Claude, 28 Dec 2026 | Owner |
+| 302 | Clear top bar | The top bar is clear at the top of a screen and frosts once the page scrolls; high contrast keeps the solid bar | Claude, 28 Dec 2026 | Owner |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.
