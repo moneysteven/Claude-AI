@@ -61,7 +61,9 @@ test.describe('Stage 4: parish, school and the map', () => {
     await tabs.nth(1).click();
     await expect(page.locator('.sh-lm-school .sh-lm-label')).toHaveText('Demo Primary School');
     await expect(page.locator('.sh-lm-school')).toHaveCount(1);
-    await expect(page.getByText('Approximate location')).toBeVisible();
+    // Since 29 December 2026 the note is on the pin and in the card: both are checked.
+    await expect(page.getByTestId('lm-approx-pin')).toHaveText('Approximate location');
+    await expect(page.getByTestId('lm-approx')).toContainText('Approximate location');
   });
 
   test('map › a school with no pin is not placed: "Location not confirmed"', async ({ page }) => {

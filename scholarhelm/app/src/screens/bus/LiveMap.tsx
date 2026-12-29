@@ -112,14 +112,14 @@ function schoolPin(name: string, approx = false): HTMLElement {
   label.className = 'sh-lm-label';
   label.textContent = name;
   // 29 December 2026: a pin that is near the school, not on its gate, says so on the pin itself.
+  s.append(crest, label);
   if (approx) {
     const note = document.createElement('small');
     note.className = 'sh-lm-approx';
     note.dataset.testid = 'lm-approx-pin';
     note.textContent = t('bus.approx');
-    label.appendChild(note);
+    s.appendChild(note);
   }
-  s.append(crest, label);
   return s;
 }
 
