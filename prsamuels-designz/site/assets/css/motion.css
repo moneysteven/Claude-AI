@@ -1,0 +1,41 @@
+/* Page changes. Browsers without cross-page transitions get .fade-pages. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: fade-out 140ms ease-in both; }
+::view-transition-new(root) { animation: page-in 420ms var(--ease-out) both; }
+::view-transition-group(site-header), ::view-transition-group(grade-bar), ::view-transition-group(tab-bar) { animation-duration: 0s; z-index: 2; }
+::view-transition-old(site-header), ::view-transition-old(grade-bar), ::view-transition-old(tab-bar) { display: none; }
+::view-transition-new(site-header), ::view-transition-new(grade-bar), ::view-transition-new(tab-bar) { animation: none; }
+.fade-pages main { animation: page-in 420ms var(--ease-out) both; }
+
+/* Scroll reveals. Hidden only once the script has confirmed it will reveal. */
+.reveal-on [data-reveal] { opacity: 0; transform: translateY(26px); }
+.reveal-on [data-reveal].in { opacity: 1; transform: none; transition: opacity var(--t-reveal) var(--ease-out), transform var(--t-reveal) var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
+
+/* First-visit loader: one second at most, any tap or key skips it. */
+.loader { display: none; }
+.show-loader .loader { position: fixed; z-index: 90; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; background: var(--paper); animation: loader-out 220ms ease-in 760ms both; }
+.show-loader .loader .crown { width: 104px; height: 96px; stroke-width: 1.8; }
+.show-loader .loader path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 620ms var(--ease-out) forwards; }
+.show-loader .loader path + path { animation-delay: 160ms; }
+.show-loader .loader .script { font-size: 2.1rem; animation: page-in 420ms var(--ease-out) 180ms both; }
+
+.bump { animation: bump 460ms var(--ease-spring); }
+
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes loader-out { to { opacity: 0; visibility: hidden; } }
+@keyframes bump { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: none; } }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .show-loader .loader { display: none; }
+  .fade-pages main { animation: fade-in 200ms both !important; }
+  ::view-transition-old(root) { animation: none; opacity: 0; }
+  ::view-transition-new(root) { animation: fade-in 200ms both; }
+  .reveal-on [data-reveal] { transform: none; }
+  .strip:hover, .wordmark:hover .crown, .btn:active { transform: none; }
+}

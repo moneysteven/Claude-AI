@@ -1,0 +1,96 @@
+/* Search box with suggestions (ARIA combobox). Without JavaScript the
+   form still submits to shop.html?q=... */
+import { searchPlaces, searchProducts, normalise } from '../core/search.js';
+import { placeOf, priceOf } from '../core/catalog.js';
+import { esc, money } from '../core/format.js';
+
+const icon = (id) => `<svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#${id}"/></svg>`;
+
+/* Bold the start of each word that matches what was typed. */
+function mark(text, q) {
+  const parts = normalise(q).split(' ').filter(Boolean);
+  return text.split(/(\s+)/).map((word) => {
+    const hit = parts.filter((p) => word.toLowerCase().startsWith(p)).sort((a, b) => b.length - a.length)[0];
+    return hit ? `<b>${esc(word.slice(0, hit.length))}</b>${esc(word.slice(hit.length))}` : esc(word);
+  }).join('');
+}
+
+export function initSearch() {
+  const form = document.querySelector('.search');
+  const input = form.querySelector('input');
+  const box = form.querySelector('.suggest');
+  const clear = form.querySelector('.search-clear');
+  const live = form.querySelector('[role=status]');
+  let active = -1;
+  let typed = '';
+
+  input.value = new URLSearchParams(location.search).get('q') || '';
+  clear.hidden = !input.value;
+
+  const options = () => [...box.querySelectorAll('[role=option]')];
+  function close() {
+    box.hidden = true;
+    active = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function render() {
+    typed = input.value;
+    clear.hidden = !typed;
+    if (!normalise(typed)) { live.textContent = ''; return close(); }
+    const found = searchProducts(typed);
+    const charts = found.slice(0, 5);
+    const places = searchPlaces(typed).slice(0, 4);
+    const row = (href, inner) => `<a class="suggest-item" role="option" aria-selected="false" tabindex="-1" href="${esc(href)}">${inner}</a>`;
+    const group = (title, rows) => (rows.length
+      ? `<div role="group" aria-label="${title}"><div class="suggest-title" aria-hidden="true">${title}</div>${rows.join('')}</div>` : '');
+    box.innerHTML = group('Grades and subjects', places.map((p) => row(p.href, `${icon('wall')}<span>${mark(p.label, typed)}</span>`)))
+      + group('Charts', charts.map((p) => row(`product.html?id=${encodeURIComponent(p.id)}`,
+        `${icon('shop')}<span>${mark(p.title, typed)}<small>${esc(placeOf(p))}${p.sample ? ' (Sample)' : ''}</small></span><data value="${priceOf(p)}">${money(priceOf(p))}</data>`)))
+      + (found.length > charts.length ? row(`shop.html?q=${encodeURIComponent(typed)}`, `${icon('search')}<span>See all ${found.length} results</span>`) : '')
+      || `<div role="group" aria-label="No matches"><p class="suggest-empty">No charts match "${esc(typed)}".</p>${row('custom.html', `${icon('message')}<span>Request a custom chart</span>`)}</div>`;
+    options().forEach((o, i) => { o.id = `suggest-${i}`; });
+    active = -1;
+    input.removeAttribute('aria-activedescendant');
+    box.hidden = false;
+    box.scrollTop = 0;
+    input.setAttribute('aria-expanded', 'true');
+    const n = options().length;
+    live.textContent = found.length || places.length ? `${n} suggestions` : 'No charts match. One suggestion: request a custom chart.';
+  }
+
+  function move(step) {
+    const opts = options();
+    active = (active + step + opts.length + 1) % (opts.length + 1);
+    if (active === opts.length) active = -1; // back to the text box
+    opts.forEach((o, i) => o.setAttribute('aria-selected', String(i === active)));
+    if (active < 0) return input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-activedescendant', opts[active].id);
+    opts[active].scrollIntoView({ block: 'nearest' });
+  }
+
+  input.addEventListener('input', render);
+  input.addEventListener('focus', () => { if (input.value && input.value !== new URLSearchParams(location.search).get('q')) render(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (box.hidden) render();
+      if (!box.hidden) {
+        if (active === -1 && e.key === 'ArrowUp') active = options().length;
+        move(e.key === 'ArrowDown' ? 1 : -1);
+      }
+    } else if (e.key === 'Enter' && active >= 0) {
+      e.preventDefault();
+      options()[active].click();
+    } else if (e.key === 'Escape' && !box.hidden) {
+      e.preventDefault();
+      close();
+    }
+  });
+  form.addEventListener('submit', (e) => { if (!normalise(input.value)) { e.preventDefault(); input.focus(); } });
+  clear.addEventListener('click', () => { input.value = ''; render(); input.focus(); });
+  form.addEventListener('focusout', (e) => { if (!form.contains(e.relatedTarget)) close(); });
+  box.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box while clicking
+}

@@ -1,0 +1,138 @@
+/* Stamps the shared header, footer and <head> around tools/pages/*.html
+   and writes plain HTML into site/. Run:  node tools/build.mjs
+   No dependencies. Edit pages here, not in site/. */
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { config } from '../site/site.config.js';
+import { grades, types } from '../site/data/products.js';
+
+const here = new URL('.', import.meta.url);
+const site = new URL('../site/', here);
+const text = (p) => readFileSync(new URL(p, here), 'utf8');
+const crown = text('crown.svgpart').trim();
+const { name, tagline } = config.brand;
+const { phone, email, tiktok } = config.contact;
+const tel = '+1' + phone.replace(/\D/g, '');
+const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
+const icon = (id) => `<svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#${id}"/></svg>`;
+const crownSvg = `<svg class="crown" viewBox="0 0 48 44" aria-hidden="true">${crown}</svg>`;
+const here_ = (on) => (on ? ' aria-current="page"' : '');
+
+const SERVICES = [['wall', 'Classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
+const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
+const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
+
+const store = JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'Store', name, telephone: tel, email,
+  description: config.brand.line, sameAs: [`https://www.tiktok.com/@${tiktok}`],
+});
+
+const header = (page) => `
+<a class="skip" href="#main">Skip to content</a>
+<div class="loader" aria-hidden="true">${crownSvg}<span class="script">${name}</span></div>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
+    <form class="search" action="shop.html" role="search">
+      <div class="search-box">
+        <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+        <button class="search-clear" type="button" aria-label="Clear search" hidden>${icon('close')}</button>
+        <button class="search-go" aria-label="Search">${icon('search')}</button>
+      </div>
+      <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
+      <span class="sr-only" role="status"></span>
+    </form>
+    <div class="header-actions">
+      <a class="header-action orders" href="order.html" aria-label="Orders, track an order"${here_(page === 'order')}>${icon('orders')}<span>Orders</span></a>
+      <a class="header-action" href="cart.html" data-cart-link aria-label="Cart"${here_(page === 'cart')}>${cartIcon}<span>Cart</span></a>
+    </div>
+  </div>
+</header>
+<nav class="gradebar" aria-label="Grades and services">
+  <div class="wrap gradebar-row">
+    <button class="strip menu" type="button" data-open-browse aria-haspopup="dialog" hidden>${icon('menu')}Browse</button>
+    <ul data-grades>${[...grades.map((g) => ['grade', g]), ...types.filter((t) => t.id !== 'chart').map((t) => ['type', t])]
+    .map(([k, x]) => `<li><a class="strip" href="shop.html?${k}=${x.id}">${x.name}</a></li>`).join('')}</ul>
+    <ul class="services">${SERVICES.map(([id, label]) => `<li><a class="strip plain" href="${id}.html"${here_(page === id)}>${label}</a></li>`).join('')}</ul>
+  </div>
+</nav>
+<dialog class="panel browse" id="browse" aria-labelledby="browse-title">
+  <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div>
+  <div data-browse-grades></div>
+  <ul>
+    <li><a href="shop.html">All charts</a></li>
+    ${types.filter((t) => t.id !== 'chart').map((t) => `<li><a href="shop.html?type=${t.id}">${t.name}</a></li>`).join('')}
+    ${SERVICES.map(([id, label]) => `<li><a href="${id}.html">${label}</a></li>`).join('')}
+    <li><a href="order.html">Track an order</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="contact.html">Contact and questions</a></li>
+  </ul>
+</dialog>`;
+
+const footer = (page) => `
+<footer class="site-footer">
+  <div class="wrap footer-pad"><div class="footer-card">
+    <div class="footer-brand">
+      <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
+      <span class="script">${tagline}</span>
+      <p>${config.brand.line}</p>
+    </div>
+    <div><h2>Shop</h2><ul>
+      <li><a href="shop.html">All charts</a></li><li><a href="wall.html">My classroom wall</a></li>
+      <li><a href="custom.html">Custom charts</a></li><li><a href="schools.html">School orders</a></li>
+    </ul></div>
+    <div><h2>Contact</h2><ul>
+      <li><a href="tel:${tel}" data-link="tel" data-text="phone">${phone}</a></li>
+      <li><a href="mailto:${email}" data-link="mail" data-text="email">${email}</a></li>
+      <li><a href="https://www.tiktok.com/@${tiktok}" data-link="tiktok" rel="noopener">TikTok: ${tiktok}</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul></div>
+    <div><h2>Delivery</h2><ul>${config.delivery.methods.map((m) => `<li>${m.name}</li>`).join('')}<li><a href="order.html">Track an order</a></li></ul></div>
+  </div></div>
+  <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
+</footer>
+<nav class="tabbar" aria-label="Main">
+  ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
+</nav>`;
+
+function render(file) {
+  const raw = text(`pages/${file}`);
+  const [, front, body] = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  const meta = Object.fromEntries(front.split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
+  const page = file.replace('.html', '');
+  const title = page === 'index' ? `${name} | ${meta.title}` : `${meta.title} | ${name}`;
+  const html = `<!doctype html>
+<html lang="en-JM">
+<head>
+<meta charset="utf-8">
+${page === '404' ? '<base href="/">\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${attr(title)}</title>
+<meta name="description" content="${attr(meta.description)}">
+${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}<meta name="theme-color" content="#FFFFFF">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${name}">
+<meta property="og:title" content="${attr(title)}">
+<meta property="og:description" content="${attr(meta.description)}">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/nunito-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+${['tokens', 'base', 'layout', 'components', 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
+<script src="assets/js/boot.js"></script>
+<script type="module" src="assets/js/main.js"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<script type="application/ld+json">${store}</script>
+</head>
+<body data-page="${page}">
+${header(page)}
+<main id="main" tabindex="-1">
+${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ phone, email, tiktok, tel, tagline })[k]).trim()}
+</main>
+${footer(page)}
+</body>
+</html>
+`;
+  writeFileSync(new URL(file, site), html);
+  return file;
+}
+const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.html')).map(render);
+console.log(`Built ${done.length} pages: ${done.join(', ')}`);
