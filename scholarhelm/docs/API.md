@@ -480,3 +480,31 @@ Phone numbers (step 4c): `people_import_prepare` accepts Jamaican mobiles with a
 What `delete_my_account` removes: push subscriptions, the person's own notifications and notice reads, My Bus Zone, bus preferences and notify-me requests, trusted devices and remembered phones, platform operator rows. Guardian links are ended with `removed_how = 'account_deleted'`; a student record keeps the record but loses its sign-in (`students.user_id` emptied); memberships are ended; the profile is kept as "Deleted account" with no phone or email, so school records that name the person still add up. School records (attendance, marks, reports, messages) are not touched. Who is told (in-app notices): a student's linked parents and the school admins; for a parent, the school admins; for staff, the other school admins. Each school gets one audit row (table `accounts`) with ids only; the audit rows written while deleting keep only ids and dates.
 
 `profiles.id` no longer cascades from `auth.users` (many school-record tables point at profiles); the trigger `scholarhelm_account_deleted` on `auth.users` removes the profile when nothing points at it and otherwise keeps the "Deleted account" tombstone. `private.account_deletions` lists deleted accounts so an old token is refused by `require_signed_in`.
+
+## @Helm, the school assistant (added Tuesday 29 December 2026)
+
+`POST /functions/v1/helm` `{question, school_id, role, student_id?, tutor?}` with the person's own token (gateway JWT check off; the database checks the person). Every read inside the function uses that token with the public key, so the row rules decide what it sees; it never reads the service key. Setup of a real AI service: `HELM-SETUP.md`.
+
+| Result | Meaning |
+|---|---|
+| 200 `{answer, key?, sources[], draft?, quiz?, steps?, refused?, remaining, limit, mode}` | `key` `{text, percent?, kind?, band?}` is the number to show first (the app colours it with the shared grading function). `sources` `[{label, route}]` say where it came from. `draft` `{kind: message \| note \| report_comment, text, target}` is for the person to check; nothing is saved or sent. `refused` names why a question was not answered (`other_student`, `other_class`, `other_school`, `unsafe`, `off_topic`, `wellbeing`). `mode` is `demo` or `provider`. |
+| 400 `invalid_input` | No question, over 500 characters, or a bad school or role. |
+| 401 `not_signed_in` | No token, or the database did not accept it. |
+| 403 `not_allowed` | Not that role at that school (or a staff sign-in without the authenticator code). |
+| 403 `helm_off {reason}` | `school_off`, `role_off`, `under_13`, `coming_soon` (a real school before the attorney gate), `role_not_supported`. |
+| 429 `rate_limited {detail}` | Today's questions are used up ("You have asked 30 questions today, the most for one day. Try again tomorrow."). |
+
+Function settings (Supabase secrets): `HELM_PROVIDER` = `demo` (default) \| `anthropic` \| `xai`; `HELM_MODEL` (no default); `ANTHROPIC_API_KEY` or `XAI_API_KEY`. Missing any of these means demo answers.
+
+| Function | Who | Returns | Errors |
+|---|---|---|---|
+| `helm_status(p_school, p_role)` | the signed-in person | `{available, reason, limit, used, remaining}` (the app shows the button only when `available`) | `not_signed_in` |
+| `helm_begin(p_school, p_role, p_question)` | the signed-in person (called by the function) | `{question_id, limit, remaining, demo}`; checks every rule again, takes one of today's questions and logs it | `not_signed_in`, `invalid_input`, `not_allowed`, `feature_off` (detail: the reason), `rate_limited` |
+| `helm_finish(p_question, p_answered, p_refused)` | the person who asked, once | nothing | `not_signed_in`, `invalid_input`, `not_found` |
+| `helm_admin_settings(p_school)` | that school's admin | `{enabled, parent_on, student_on, teacher_on, admin_on, daily_limit, real_data_approved, demo, asked_today}` | `not_signed_in`, `not_allowed` |
+| `helm_save_settings(p_school, p_enabled, p_parent, p_student, p_teacher, p_admin, p_daily_limit)` | that school's admin | the settings, as above | `not_signed_in`, `not_allowed`, `invalid_input` (limit not 1 to 200) |
+| `helm_question_log(p_school, p_before, p_limit)` | that school's admin | rows `{id, asked_at, role, asker, question, answered, refused}`, newest first, a page at a time (names logged as a list read) | `not_signed_in`, `not_allowed` |
+| `helm_class_facts(p_school)` | a teacher | `{term, students[{name, class, absent_days, subjects[{subject, average}]}]}`, their own classes this term only (logged as a list read) | `not_signed_in`, `not_allowed` |
+| `helm_school_trend(p_school)` | that school's admin | `[{week_of, percent, marks}]`, attendance by week this term | `not_signed_in`, `not_allowed` |
+
+Tables: `helm_settings` (one row per school; no row means on for every role and 30 a day; admins of the school read it), `helm_questions` (the log; the person reads their own rows, the school's admins read the school's; nobody writes directly). `private.helm_launch` holds the real-data lock, set only by the owner by hand.

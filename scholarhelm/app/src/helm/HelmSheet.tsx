@@ -146,6 +146,8 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
 }) {
   const cutoffs = useCutoffs();
   const colour = keyColour(answer.key, cutoffs);
+  // The words' shade, falling back to the solid fill where the build left the Day -ink token out.
+  const ink = colour ? colour.ink.replace(/\)$/, `, ${colour.colour})`) : undefined;
   const [draft, setDraft] = useState(answer.draft?.text ?? '');
   const [copied, setCopied] = useState(false);
   const target = answer.draft?.target ? sourceRoute(answer.draft.target, allowed) : null;
@@ -154,8 +156,8 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
       {answer.key && (
         <p className="sh-helm-key" data-helm-key="" data-band={colour?.band}>
           {colour && <span aria-hidden="true" className="sh-helm-dot" style={{ background: colour.colour }} />}
-          <span className="text-title-sm font-bold" style={colour ? { color: colour.ink } : undefined}>{answer.key.text}</span>
-          {colour && <span className="text-caption font-semibold" style={{ color: colour.ink }}>{colour.word}</span>}
+          <span className="text-title-sm font-bold" style={ink ? { color: ink } : undefined}>{answer.key.text}</span>
+          {colour && <span className="text-caption font-semibold" style={{ color: ink }}>{colour.word}</span>}
         </p>
       )}
       <p className="whitespace-pre-line">{answer.answer}</p>

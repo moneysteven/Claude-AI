@@ -1,0 +1,114 @@
+ok 1 - helm › who: signed out cannot ask for the status
+ok 2 - helm: signed out cannot ask a question
+ok 3 - helm: a signed-in person can
+ok 4 - helm: the rules themselves are server-only
+ok 5 - helm: nobody writes the log directly
+ok 6 - helm: nobody changes the settings directly
+ok 7 - helm: the teacher facts are read as the reader role, which keeps the row rules
+ok 8 - helm: the school trend too
+ok 9 - helm › lock: real data is not approved yet
+
+ok 10 - helm › status: a parent at a demo school can use it
+ok 11 - helm: 30 questions a day by default
+ok 12 - helm: not at another school
+ok 13 - helm: not in a role they do not hold
+ok 14 - helm › begin: refused at another school
+ok 15 - helm: an empty question is refused
+ok 16 - helm: over 500 characters is refused
+ok 17 - helm: one question taken, 29 left
+ok 18 - helm: the question is in the log
+ok 19 - helm: the person reads their own question
+
+ok 20 - helm: the Ministry view has no @Helm
+
+ok 21 - helm › under 13: no date of birth on record, hidden (fail safe)
+
+ok 22 - helm: a 12-year-old student does not get @Helm
+ok 23 - helm: and cannot ask by calling the server directly
+
+ok 24 - helm: the day before the 13th birthday, still hidden
+
+ok 25 - helm: on the 13th birthday, @Helm is there
+
+ok 26 - helm › switches: a parent cannot change them
+
+ok 27 - helm: a teacher cannot read them
+
+ok 28 - helm: another school's admin cannot change them
+
+ok 29 - helm: the admin sees the default limit
+ok 30 - helm: a limit of 0 is refused
+ok 31 - helm: over 200 is refused
+ok 32 - helm › off per role: the admin turns parents off
+
+ok 33 - helm: a parent then has no @Helm
+ok 34 - helm: and the server refuses their question
+
+ok 35 - helm: teachers still have it
+
+ok 36 - helm › off per school: the admin turns @Helm off for the school
+
+ok 37 - helm: then no role has it
+ok 38 - helm: and the server refuses
+
+ok 39 - helm: the admin too
+
+ok 40 - helm: another school is not affected
+ok 41 - helm: each change of the settings is in the audit log
+
+ok 42 - helm › limit: the admin sets 3 a day
+
+ok 43 - helm: one used earlier today, 2 left
+ok 44 - helm: the second question
+ok 45 - helm: the third question
+ok 46 - helm: the fourth is refused (429)
+ok 47 - helm: none left today
+ok 48 - helm: the refused one is not logged as asked
+
+ok 49 - helm: the limit is per person
+
+ok 50 - helm: a new day, a new allowance (Jamaica date)
+
+ok 51 - helm: back to 30
+
+ok 52 - helm › finish: parent 2 asks
+
+ok 53 - helm: someone else cannot mark another person's question
+
+ok 54 - helm: the person marks it refused
+ok 55 - helm: only once
+ok 56 - helm: refusal codes are short codes only
+
+ok 57 - helm › log: a parent reads only their own questions
+
+ok 58 - helm: a teacher reads none of them
+
+ok 59 - helm: another school's admin reads none
+ok 60 - helm: nor through the review list
+
+ok 61 - helm: the school admin reads the school's questions
+ok 62 - helm: and the review list, newest first
+ok 63 - helm: with the refusal reason
+ok 64 - helm: a page at a time
+ok 65 - helm: the audit log never copies the words of a question
+ok 66 - helm: opening the review list is logged
+
+ok 67 - helm › facts: the teacher sees their own pupils
+ok 68 - helm: never a pupil from a class they do not teach
+ok 69 - helm: the absent day on record is counted (and only that one)
+ok 70 - helm: the average is worked out from the mark on record (40 out of 50)
+ok 71 - helm: not at another school
+
+ok 72 - helm: a parent cannot read class facts
+ok 73 - helm: nor the school trend
+
+ok 74 - helm: another school's admin cannot read this school's trend
+
+ok 75 - helm: the admin reads their own school's trend (one week of registers)
+ok 76 - helm: counted from their school's marks only
+
+ok 77 - helm › lock: a real school gets "coming soon"
+ok 78 - helm: and the server refuses its questions
+
+ok 79 - helm: only once the owner records the attorney's approval
+1..79
