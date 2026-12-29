@@ -6,9 +6,26 @@ import { amount, getSettings } from '../core/settings.js';
 import { addButton, card, sampleTag, statusTag, stepper } from '../ui/card.js';
 import { icon } from '../ui/icon.js';
 
+/* For search engines: the real chart, its price and its own address. Samples and
+   charts that are not in the shop ask to be left out. */
+const AVAILABLE = { available: 'InStock', made: 'MadeToOrder', soldout: 'SoldOut' };
+function describe(p) {
+  const add = (tag, props) => document.head.append(Object.assign(document.createElement(tag), props));
+  if (!p || p.sample) { add('meta', { name: 'robots', content: 'noindex' }); return; }
+  const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(p.id)}`, image = new URL(pic(p.previews.front), document.baseURI).href;
+  add('link', { rel: 'canonical', href: url });
+  if (p.description) document.querySelector('meta[name="description"]').content = p.description;
+  add('script', { type: 'application/ld+json', textContent: JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description || undefined, sku: p.id,
+    image: /^https?:/.test(image) ? image : undefined, brand: { '@type': 'Brand', name: 'PRSamuels Designz' },
+    offers: { '@type': 'Offer', url, price: priceOf(p), priceCurrency: 'JMD', availability: `https://schema.org/${AVAILABLE[p.status] || 'InStock'}` },
+  }) });
+}
+
 export default function product() {
   const root = document.querySelector('[data-product]'), p = getProduct(new URLSearchParams(location.search).get('id'));
   const title = root.querySelector('h1');
+  describe(p);
   if (!p) {
     title.textContent = 'Chart not found';
     root.classList.add('missing');

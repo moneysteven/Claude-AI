@@ -37,6 +37,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  /* Visible at once, so the field can take the keyboard as it opens. */
+  .bar > .search, .search * { transition: none !important; }
   .show-loader .loader { display: none; }
   .fade-pages main { animation: fade-in 200ms both !important; }
   ::view-transition-old(root) { animation: none; opacity: 0; }

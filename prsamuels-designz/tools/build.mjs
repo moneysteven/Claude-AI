@@ -1,9 +1,9 @@
 /* Stamps the shared header, footer and <head> around tools/pages/*.html
    and writes plain HTML into site/. Run:  node tools/build.mjs
    No dependencies. Edit pages here, not in site/. */
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { config } from '../site/site.config.js';
-import { types } from '../site/data/products.js';
+import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { config, isFilled } from '../site/site.config.js';
+import { products, types } from '../site/data/products.js';
 
 const here = new URL('.', import.meta.url);
 const site = new URL('../site/', here);
@@ -13,6 +13,15 @@ const { name, tagline } = config.brand;
 const { phone, email, tiktok } = config.contact;
 const tel = '+1' + phone.replace(/\D/g, '');
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
+/* The web address, once known. Links for search engines need it in full. */
+let base = '';
+if (isFilled(config.brand.webAddress)) {
+  const u = new URL(config.brand.webAddress);
+  if (u.protocol !== 'https:') throw new Error('brand.webAddress must start with https://');
+  base = u.href.replace(/\/?$/, '/');
+}
+const address = (page) => base + (page === 'index' ? '' : `${page}.html`);
 
 const icon = (id) => `<svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#${id}"/></svg>`;
 const crownSvg = `<svg class="crown" viewBox="0 0 48 44" aria-hidden="true">${crown}</svg>`;
@@ -27,7 +36,7 @@ const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hid
 
 const store = JSON.stringify({
   '@context': 'https://schema.org', '@type': 'Store', name, telephone: tel, email,
-  description: config.brand.line, sameAs: [`https://www.tiktok.com/@${tiktok}`],
+  description: config.brand.line, ...(base && { url: base, image: `${base}assets/share.jpg` }), sameAs: [`https://www.tiktok.com/@${tiktok}`],
 });
 
 const header = (page) => `
@@ -110,7 +119,13 @@ ${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page =
 <meta property="og:site_name" content="${name}">
 <meta property="og:title" content="${attr(title)}">
 <meta property="og:description" content="${attr(meta.description)}">
-<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<meta property="og:locale" content="en_JM">
+<meta property="og:image" content="${base}assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${attr(`${name}. ${tagline}`)}">
+<meta name="twitter:card" content="summary_large_image">
+${base && page !== '404' && page !== 'product' ? `<link rel="canonical" href="${address(page)}">\n<meta property="og:url" content="${address(page)}">\n` : ''}<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -131,10 +146,17 @@ ${footer(page)}
 </html>
 `;
   writeFileSync(new URL(file, site), html);
-  return file;
+  return { file, page, listed: meta.index !== 'no' && !['404', 'product'].includes(page) };
 }
 const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.html')).map(render);
 writeFileSync(new URL('owner/index.html', site), text('owner.html')
   .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n'))
   .replace('{{crown}}', `<a class="wordmark script" href="index.html" aria-label="${name}, website">${crownSvg}<span>${name}</span></a>`));
-console.log(`Built ${done.length} pages: ${done.join(', ')}`);
+
+/* Search engines. Sample charts are never listed. */
+const pages = [...done.filter((d) => d.listed).map((d) => address(d.page)), ...products.filter((p) => !p.sample && p.status !== 'hidden').map((p) => `${base}product.html?id=${encodeURIComponent(p.id)}`)];
+writeFileSync(new URL('robots.txt', site), `User-agent: *\nAllow: /\n${base ? `\nSitemap: ${base}sitemap.xml\n` : ''}`);
+if (base) writeFileSync(new URL('sitemap.xml', site), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((u) => `  <url><loc>${attr(u)}</loc></url>`).join('\n')}\n</urlset>\n`);
+else rmSync(new URL('sitemap.xml', site), { force: true });
+console.log(`Built ${done.length} pages: ${done.map((d) => d.file).join(', ')}`);
+if (!base) console.log('No sitemap yet: fill in brand.webAddress in site/site.config.js, then build again.');

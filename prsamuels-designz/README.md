@@ -6,7 +6,6 @@ ES modules. No online payment and no digital files for sale.
 **Works now:** the 3D hero, home page, shop, product page, cart, checkout, order
 tracking, custom and school requests, and the owner dashboard. Also the classroom wall
 (`core/wall.js`, `pages/wall.js`, `css/wall.css`), kept on the customer's device.
-Still to build: the files search engines use.
 
 ## How it is connected
 
@@ -44,6 +43,13 @@ one liquid glass material (`glass.css`). Fraunces for headings, Hanken
 Grotesk for everything else, Caveat for the logo only. `tools/art/render.mjs`
 holds the one style shared by all sample charts. Uploaded charts keep their own
 colours.
+
+## When the web address is known
+
+Put it in `site/site.config.js` as `webAddress: 'https://www.example.com'`, then run
+`npm run build` and upload `site/`. That adds the sitemap, each page's address and the
+link picture. Uploading works without it, but shared links may show no picture.
+`node tools/art/share.mjs` redraws that picture. Sample charts ask search engines to skip them.
 
 ## Folders
 
