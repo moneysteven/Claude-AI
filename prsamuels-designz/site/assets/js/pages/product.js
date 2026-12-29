@@ -1,6 +1,6 @@
 /* Product page. The picture is already in the HTML (see tools/pages/product.html)
    so that a tapped chart can grow straight into it. */
-import { finishOf, getProduct, getProducts, pic, placeOf, priceOf, sizeOf, typeName } from '../core/catalog.js';
+import { canOrder, finishOf, getProduct, getProducts, pic, placeOf, priceOf, sizeOf, typeName } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
 import { amount, getSettings } from '../core/settings.js';
 import { addButton, card, sampleTag, statusTag, stepper } from '../ui/card.js';
@@ -32,7 +32,8 @@ export default function product() {
       <li>${icon('check')}Delivered via ${esc(new Intl.ListFormat('en').format(getSettings().delivery.methods.filter((m) => !m.hidden).map((m) => m.name)))}</li>
     </ul>
     ${p.personalizable ? `<div class="field"><label for="note">Personalization request (optional)</label><input id="note" name="personalization" maxlength="200" autocomplete="off" aria-describedby="note-price"><small id="note-price">${extra !== null ? (extra ? `${money(extra)} extra for each chart` : 'No extra charge') : 'Price confirmed by PRSamuels Designz'}</small></div>` : ''}
-    <div class="quick-buy">${stepper()}${addButton(p)}</div>`);
+    <div class="quick-buy">${stepper()}${addButton(p)}</div>
+    ${canOrder(p) ? `<a class="btn clear" href="wall.html?add=${encodeURIComponent(p.id)}">See on my wall</a>` : ''}`);
   // More photos of the same chart, when the owner has added them.
   if (p.photos?.length > 1) {
     root.querySelector('.product-media').insertAdjacentHTML('beforeend', `<div class="thumbs">${p.photos.map((f, i) => `<button type="button" data-photo="${i}" aria-label="Photo ${i + 1} of ${p.photos.length}"${i ? '' : ' aria-current="true"'}><img src="${esc(pic(f.small))}" alt="" draggable="false"></button>`).join('')}</div>`);

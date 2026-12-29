@@ -1,8 +1,33 @@
 ---
 title: My classroom wall
-description: Arrange charts on a classroom wall before you order.
+description: Arrange laminated charts on a classroom wall, group them under header strips and see the total before you order.
 ---
-<div class="wrap">
-  <div class="page-head"><h1>My classroom wall</h1><p class="lede">See your charts together before you order.</p></div>
-  <div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn clear" href="tel:{{tel}}" data-link="tel">Call {{phone}}</a></div>
+<div class="wrap wall-page">
+  <div class="wall-top">
+    <div><h1>My classroom wall</h1><p class="lede"><span class="by-mouse">Drag charts to arrange them, or select one for more options.</span><span class="by-touch">Press and hold a chart to move it, or tap it for options.</span></p></div>
+    <div class="wall-bar">
+      <div class="seg glass" role="group" aria-label="Layout"><button type="button" data-rows="1" aria-pressed="false">1 row</button><button type="button" data-rows="2" aria-pressed="true">2 rows</button></div>
+      <button class="btn clear" type="button" data-new-strip>{{icon plus}}Add a header</button>
+    </div>
+  </div>
+  <div class="stage-wall empty">
+    <div class="floor" aria-hidden="true"></div>
+    <div class="wall-scroll" tabindex="0" role="region" aria-label="Your wall"><div class="board"></div></div>
+    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.</p><div></div></div>
+  </div>
+  <div class="wall-dock">
+    <div class="wall-sum glass">
+      <div><strong data-total>JMD $0</strong><p><span data-count>0 charts</span><span data-span></span></p></div>
+      <button class="btn add" type="button" data-buy disabled><span>Add wall to cart</span><span class="done" aria-hidden="true">{{icon check}}Added</span></button>
+    </div>
+    <div class="wall-tools glass" hidden></div>
+    <div class="wall-note smoke" role="status"></div>
+  </div>
+  <div class="wall-more"><p>Your wall is saved on this device.</p><button class="btn clear" type="button" data-copy data-needs disabled>{{icon copy}}Copy list</button><button class="btn clear" type="button" data-clear data-needs disabled>Clear wall</button></div>
+  <section class="shelf" aria-labelledby="shelf-title">
+    <div class="shelf-head"><h2 id="shelf-title">Choose charts</h2><label class="shelf-find">{{icon search}}<input type="search" placeholder="Search charts" aria-label="Search charts to hang" autocomplete="off"></label><select aria-label="Grade"></select></div>
+    <ul class="shelf-list" aria-label="Charts to hang"></ul>
+    <p class="shelf-none" hidden>No charts match. <a href="custom.html">Request a custom chart</a>.</p>
+  </section>
+  <noscript><p>Please turn on JavaScript to arrange your wall.</p></noscript>
 </div>

@@ -4,8 +4,9 @@ Static store for physical, laminated classroom charts. Plain HTML, CSS and
 ES modules. No online payment and no digital files for sale.
 
 **Works now:** the 3D hero, home page, shop, product page, cart, checkout, order
-tracking, custom and school requests, and the owner dashboard. Still to build: the
-classroom wall page, and the files search engines use.
+tracking, custom and school requests, and the owner dashboard. Also the classroom wall
+(`core/wall.js`, `pages/wall.js`, `css/wall.css`), kept on the customer's device.
+Still to build: the files search engines use.
 
 ## How it is connected
 

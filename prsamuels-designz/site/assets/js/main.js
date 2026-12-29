@@ -18,6 +18,7 @@ const PAGES = {
   order: () => import('./pages/order.js'),
   custom: () => import('./pages/request.js'),
   schools: () => import('./pages/request.js'),
+  wall: () => import('./pages/wall.js'),
 };
 
 /* Every word and detail the owner can edit is filled in here, so a change in the

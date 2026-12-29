@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My classroom wall | PRSamuels Designz</title>
-<meta name="description" content="Arrange charts on a classroom wall before you order.">
+<meta name="description" content="Arrange laminated charts on a classroom wall, group them under header strips and see the total before you order.">
 <meta name="theme-color" content="#F7F4EE">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PRSamuels Designz">
 <meta property="og:title" content="My classroom wall | PRSamuels Designz">
-<meta property="og:description" content="Arrange charts on a classroom wall before you order.">
+<meta property="og:description" content="Arrange laminated charts on a classroom wall, group them under header strips and see the total before you order.">
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="assets/css/layout.css">
 <link rel="stylesheet" href="assets/css/components.css">
 <link rel="stylesheet" href="assets/css/cards.css">
+<link rel="stylesheet" href="assets/css/wall.css">
 <link rel="stylesheet" href="assets/css/motion.css">
 <script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
@@ -82,9 +83,34 @@
   </ul>
 </dialog>
 <main id="main" tabindex="-1">
-<div class="wrap">
-  <div class="page-head"><h1>My classroom wall</h1><p class="lede">See your charts together before you order.</p></div>
-  <div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn clear" href="tel:+18764123930" data-link="tel">Call 876-412-3930</a></div>
+<div class="wrap wall-page">
+  <div class="wall-top">
+    <div><h1>My classroom wall</h1><p class="lede"><span class="by-mouse">Drag charts to arrange them, or select one for more options.</span><span class="by-touch">Press and hold a chart to move it, or tap it for options.</span></p></div>
+    <div class="wall-bar">
+      <div class="seg glass" role="group" aria-label="Layout"><button type="button" data-rows="1" aria-pressed="false">1 row</button><button type="button" data-rows="2" aria-pressed="true">2 rows</button></div>
+      <button class="btn clear" type="button" data-new-strip><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#plus"/></svg>Add a header</button>
+    </div>
+  </div>
+  <div class="stage-wall empty">
+    <div class="floor" aria-hidden="true"></div>
+    <div class="wall-scroll" tabindex="0" role="region" aria-label="Your wall"><div class="board"></div></div>
+    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.</p><div></div></div>
+  </div>
+  <div class="wall-dock">
+    <div class="wall-sum glass">
+      <div><strong data-total>JMD $0</strong><p><span data-count>0 charts</span><span data-span></span></p></div>
+      <button class="btn add" type="button" data-buy disabled><span>Add wall to cart</span><span class="done" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#check"/></svg>Added</span></button>
+    </div>
+    <div class="wall-tools glass" hidden></div>
+    <div class="wall-note smoke" role="status"></div>
+  </div>
+  <div class="wall-more"><p>Your wall is saved on this device.</p><button class="btn clear" type="button" data-copy data-needs disabled><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#copy"/></svg>Copy list</button><button class="btn clear" type="button" data-clear data-needs disabled>Clear wall</button></div>
+  <section class="shelf" aria-labelledby="shelf-title">
+    <div class="shelf-head"><h2 id="shelf-title">Choose charts</h2><label class="shelf-find"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg><input type="search" placeholder="Search charts" aria-label="Search charts to hang" autocomplete="off"></label><select aria-label="Grade"></select></div>
+    <ul class="shelf-list" aria-label="Charts to hang"></ul>
+    <p class="shelf-none" hidden>No charts match. <a href="custom.html">Request a custom chart</a>.</p>
+  </section>
+  <noscript><p>Please turn on JavaScript to arrange your wall.</p></noscript>
 </div>
 </main>
 

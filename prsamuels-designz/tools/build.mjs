@@ -21,7 +21,7 @@ const here_ = (on) => (on ? ' aria-current="page"' : '');
 const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
-const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms'], order: ['forms'], custom: ['forms'], schools: ['forms'], cart: ['forms'] };
+const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms'], order: ['forms'], custom: ['forms'], schools: ['forms'], cart: ['forms'], wall: ['wall'] };
 const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
