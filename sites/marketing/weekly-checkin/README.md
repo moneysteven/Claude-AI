@@ -1,9 +1,9 @@
 # Sealand Foods: weekly check-in poster
 
-Client message poster, 1080x1350 (4:5), exported at 2x.
+Client message poster, 1080x1440 (3:4), exported at 2x.
 
 - `sealand-weekly-checkin.jpg`: send this one on WhatsApp/email (smaller file).
-- `sealand-weekly-checkin.png`: full quality (2160x2700).
+- `sealand-weekly-checkin.png`: full quality (2160x2880).
 - `sealand-weekly-checkin.pdf`: for print or email attachments.
 
 Edit the text in `poster.html`, then re-export from this folder:
