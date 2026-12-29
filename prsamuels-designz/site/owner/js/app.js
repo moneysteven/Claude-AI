@@ -13,13 +13,14 @@ import bundles, { bundle } from './screens/bundles.js';
 import orders, { order } from './screens/orders.js';
 import requests, { request } from './screens/requests.js';
 import website from './screens/website.js';
+import settings from './screens/settings.js';
 
 if (location.pathname.endsWith('/index.html')) history.replaceState(null, '', location.pathname.replace(/index\.html$/, '') + location.hash);
 const $ = (s) => document.querySelector(s);
-const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'orders'], ['requests', 'Requests', 'message'], ['charts', 'Charts', 'shop'], ['grades', 'Grades', 'layers'], ['bundles', 'Bundles', 'wall'], ['website', 'Website', 'globe']];
+const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'orders'], ['requests', 'Requests', 'message'], ['charts', 'Charts', 'shop'], ['grades', 'Grades', 'layers'], ['bundles', 'Bundles', 'wall'], ['website', 'Website', 'globe'], ['settings', 'Settings', 'gear']];
 const waiting = (id) => (id === 'orders' || id === 'requests' ? S[id].filter((r) => r.status === 'received').length : 0);
 
-const ROUTES = { home: () => home(), connect: () => connect(), charts: (id) => (id ? chart(id) : charts()), grades: () => grades(), bundles: (id) => (id ? bundle(id) : bundles()), orders: (id, x) => (id && id !== 'show' ? order(id) : orders(x)), requests: (id, x) => (id && id !== 'show' ? request(id) : requests(x)), website: (tab) => website(tab) };
+const ROUTES = { home: () => home(), connect: () => connect(), charts: (id) => (id ? chart(id) : charts()), grades: () => grades(), bundles: (id) => (id ? bundle(id) : bundles()), orders: (id, x) => (id && id !== 'show' ? order(id) : orders(x)), requests: (id, x) => (id && id !== 'show' ? request(id) : requests(x)), website: (tab) => website(tab), settings: () => settings() };
 let screen = null, at = null, holding = false;
 const route = () => (location.hash.replace(/^#\/?/, '') || 'home').split('/').map(decodeURIComponent);
 
@@ -105,6 +106,6 @@ else {
     ? `<h1>Welcome back</h1><form class="stack" novalidate>${field('email', 'Email', { type: 'email', attrs: 'autocomplete="username"' })}${field('password', 'Password', { type: 'password', attrs: 'autocomplete="current-password"' })}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Sign in</button></form>`
     : `<h1>Your dashboard</h1><p class="notice"><strong>Demo mode.</strong> Changes are saved in this browser only, and there is no password yet. Connect Supabase to go live.</p><form><p class="error" data-problem role="alert"></p><button class="btn" type="submit">Open dashboard</button></form>`;
   const form = $('.door form');
-  form.addEventListener('submit', (e) => { e.preventDefault(); if (connected && !check(form)) return; const v = values(form); busy(form.querySelector('button'), form.querySelector("[data-problem]"), async () => { await signIn(v.email, v.password); await open(); }).catch(() => {}); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); if (connected && !check(form)) return; const v = values(form); busy(form.querySelector('button'), form.querySelector("[data-problem]"), async () => { await signIn(v.email, form.elements.password?.value); await open(); }).catch(() => {}); });
 }
 export { esc, go };

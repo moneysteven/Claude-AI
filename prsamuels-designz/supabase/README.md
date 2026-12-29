@@ -34,6 +34,8 @@ charts in the dashboard after connecting.
 
 ## Good to know
 
+- **Change your password:** in the dashboard, open *Settings*. This also signs out your
+  other devices.
 - **Forgotten password:** in *Authentication > Users*, delete the login and repeat steps 4
   and 5, or set a new password there if the option is shown.
 - **Free projects pause** after a quiet spell with no visits. Open the Supabase dashboard

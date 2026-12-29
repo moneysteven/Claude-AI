@@ -16,6 +16,7 @@ const COLS = {
   bundles: ['id', 'name', 'products', 'price', 'published', 'sample'],
 };
 let sb = null;
+export const account = { email: '' };
 const need = ({ data, error }) => {
   if (error) { console.warn(error.message); throw new Error('That did not save. Check your connection, or sign in again.'); }
   return data;
@@ -28,6 +29,7 @@ export async function start() {
   const { createClient } = await import('../../assets/vendor/supabase.js');
   sb = createClient(config.supabase.url, config.supabase.anonKey);
   const { data } = await sb.auth.getSession();
+  account.email = data.session?.user?.email || '';
   return !!data.session && isOwner();
 }
 async function isOwner() {
@@ -40,6 +42,34 @@ export async function signIn(email, password) {
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw new Error(error.status === 400 ? 'That email and password do not match.' : 'Could not sign in just now. Please try again.');
   if (!await isOwner()) throw new Error('This account cannot open the dashboard.');
+  account.email = email;
+}
+/* Signs in again to prove the current password, then sets the new one.
+   Returns whether every other session was signed out. An error about one box
+   carries its name in `field`. Nothing here is logged. */
+export async function changePassword(current, next) {
+  const fail = (text, field) => Object.assign(new Error(text), { field });
+  const common = (e) => {
+    if (e.status === 429) return fail('Too many tries. Please wait a few minutes, then try again.');
+    if (!e.status || e.status >= 500) return fail('Could not reach Supabase. Check your connection, then try again.');
+    return null;
+  };
+  const { error: no } = await sb.auth.signInWithPassword({ email: account.email, password: current });
+  if (no) throw common(no) || (no.code === 'invalid_credentials' || no.status === 400 ? fail('That is not your current password.', 'current') : fail('Could not check your password. Please sign out, sign in and try again.'));
+  // Supabase also checks current_password itself when that setting is on.
+  const { error } = await sb.auth.updateUser({ password: next, current_password: current });
+  if (error) {
+    // The answer was lost, so the change may or may not have gone through.
+    if (!error.status || error.status >= 500) throw fail('The connection dropped before we could confirm the change. Please try again. If your current password is refused, your new one is already in place.');
+    throw common(error) || ({
+      same_password: fail('Please choose a password that is different from your current one.', 'next'),
+      weak_password: fail('That password is too easy to guess. Please try a longer or less common one.', 'next'),
+    })[error.code] || (/^current_password/.test(error.code) ? fail('That is not your current password.', 'current') : fail('Your password was not changed. Please sign out, sign in and try again.'));
+  }
+  return signOutOthers();
+}
+export async function signOutOthers() {
+  try { return !(await sb.auth.signOut({ scope: 'others' })).error; } catch { return false; }
 }
 export async function signOut() {
   sessionStorage.removeItem('prs:owner');

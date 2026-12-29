@@ -151,3 +151,6 @@ main { display: block; max-width: 1240px; padding: 34px var(--pad) 120px; margin
 .picker :checked ~ .tick .icon { color: var(--paper); height: 16px; }
 .field { min-width: 0; } .field select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 main { overflow-wrap: anywhere; } .top p, .btn, .tag, .strip { overflow-wrap: normal; }
+
+/* Settings */
+.changed h2 { display: flex; align-items: center; gap: 12px; outline: none; } .changed .btn { justify-self: start; }
