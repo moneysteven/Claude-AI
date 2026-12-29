@@ -5,18 +5,41 @@
 // (src/lib/schoolName.ts), never a fixed one.
 import { t } from '../lib/i18n';
 
+/** The school building's shapes (24 x 24): a pediment roof, four columns and a base. */
+const ROOF = 'M12 2.6 21.4 7.7a.9.9 0 0 1-.43 1.7H3.03a.9.9 0 0 1-.43-1.7z';
+const BARS: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  [4.6, 10.8, 2.4, 7.4, 0.9], [8.9, 10.8, 2.4, 7.4, 0.9], [12.7, 10.8, 2.4, 7.4, 0.9], [17, 10.8, 2.4, 7.4, 0.9], [2.6, 19.4, 18.8, 2.2, 1.1],
+];
+
 /** A school building: a pediment roof, four columns and a base, filled like an SF Symbol. */
 export function SchoolGlyph({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="sh-school-glyph" data-school-glyph="">
-      <path d="M12 2.6 21.4 7.7a.9.9 0 0 1-.43 1.7H3.03a.9.9 0 0 1-.43-1.7z" fill="currentColor" />
-      <rect x="4.6" y="10.8" width="2.4" height="7.4" rx="0.9" fill="currentColor" />
-      <rect x="8.9" y="10.8" width="2.4" height="7.4" rx="0.9" fill="currentColor" />
-      <rect x="12.7" y="10.8" width="2.4" height="7.4" rx="0.9" fill="currentColor" />
-      <rect x="17" y="10.8" width="2.4" height="7.4" rx="0.9" fill="currentColor" />
-      <rect x="2.6" y="19.4" width="18.8" height="2.2" rx="1.1" fill="currentColor" />
+      <path d={ROOF} fill="currentColor" />
+      {BARS.map(([x, y, w, h, r]) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx={r} fill="currentColor" />)}
     </svg>
   );
+}
+
+/**
+ * The same school building made with DOM calls, for map pins that live outside Preact (MapLibre
+ * markers, the plain 2D map). 29 December 2026: the Map's school pin uses this, not a shield.
+ */
+export function schoolGlyphElement(size = 22): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [k, v] of [['width', String(size)], ['height', String(size)], ['viewBox', '0 0 24 24'], ['aria-hidden', 'true'], ['focusable', 'false'], ['class', 'sh-school-glyph'], ['data-school-glyph', '']]) svg.setAttribute(k!, v!);
+  const roof = document.createElementNS(ns, 'path');
+  roof.setAttribute('d', ROOF);
+  roof.setAttribute('fill', 'currentColor');
+  svg.appendChild(roof);
+  for (const [x, y, w, h, r] of BARS) {
+    const rect = document.createElementNS(ns, 'rect');
+    for (const [k, v] of [['x', x], ['y', y], ['width', w], ['height', h], ['rx', r]] as const) rect.setAttribute(k, String(v));
+    rect.setAttribute('fill', 'currentColor');
+    svg.appendChild(rect);
+  }
+  return svg;
 }
 
 /**

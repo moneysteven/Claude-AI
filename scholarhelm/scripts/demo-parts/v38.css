@@ -1,0 +1,6 @@
+/* ======== V38 (owner, 29 December 2026): the map's school pin is the school building ======== */
+/* The same building as the top bar (V36), on the same emerald tile, at the same size, on the bundled
+   offline map and on the live tiles. An approximate pin says so under the school's name. */
+.bz { --school-glyph: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M12%202.6%2021.4%207.7a.9.9%200%200%201-.43%201.7H3.03a.9.9%200%200%201-.43-1.7z%22/%3E%3Crect%20x=%224.6%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%228.9%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%2212.7%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%2217%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%222.6%22%20y=%2219.4%22%20width=%2218.8%22%20height=%222.2%22%20rx=%221.1%22/%3E%3C/svg%3E"); }
+.bz.v33 .v33-pin i svg { width: 22px; height: 22px; fill: currentColor; }
+.bz.v33 .v33-pin b small.v38-approx, .map .schoolmk .v25-approx { display: block; font-size: 11px; font-weight: 600; line-height: 14px; color: var(--label2); text-align: center; }

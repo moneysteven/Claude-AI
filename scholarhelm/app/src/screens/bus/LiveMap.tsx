@@ -24,6 +24,7 @@ import type { Map as MlMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Loadable } from '../../design';
 import { EmptyIllustrated } from '../../design/bold';
+import { schoolGlyphElement } from '../../design/SchoolBadge';
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lib/i18n';
 import { useRpc } from '../../lib/useRpc';
@@ -98,31 +99,26 @@ export default function LiveMap() {
   );
 }
 
-/** The school's pin: a deep emerald crest with a soft halo and the school's name (DOM calls only: Trusted Types). */
-function schoolPin(name: string): HTMLElement {
+/** The school's pin: the school building (as in the top bar) on a deep emerald tile with a soft halo, and the school's name (DOM calls only: Trusted Types). */
+function schoolPin(name: string, approx = false): HTMLElement {
   const s = document.createElement('div');
   s.className = 'sh-lm-school';
   s.setAttribute('role', 'img');
-  s.setAttribute('aria-label', t('lm.schoolPin', { school: name }));
+  s.setAttribute('aria-label', approx ? `${t('lm.schoolPin', { school: name })}, ${t('bus.approx')}` : t('lm.schoolPin', { school: name }));
   const crest = document.createElement('span');
   crest.className = 'sh-lm-crest';
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const d of ['M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z', 'M9 12l2 2 4-4']) {
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', d);
-    svg.appendChild(p);
-  }
-  crest.appendChild(svg);
+  crest.appendChild(schoolGlyphElement(22));
   const label = document.createElement('span');
   label.className = 'sh-lm-label';
   label.textContent = name;
+  // 29 December 2026: a pin that is near the school, not on its gate, says so on the pin itself.
+  if (approx) {
+    const note = document.createElement('small');
+    note.className = 'sh-lm-approx';
+    note.dataset.testid = 'lm-approx-pin';
+    note.textContent = t('bus.approx');
+    label.appendChild(note);
+  }
   s.append(crest, label);
   return s;
 }
@@ -192,7 +188,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
         if (cancelled || !host.current || !o) return;
         flat = new FlatMap(host.current, { ...o.data, names: parishNames }, school, OPEN_ZOOM);
         flatRef.current = flat;
-        const pin = schoolPin(place.school_name);
+        const pin = schoolPin(place.school_name, place.is_approx);
         pin.classList.add('sh-lm-flatpin');
         host.current.appendChild(pin);
         flat.onRender = () => {
@@ -255,7 +251,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
       });
       map.on('pitch', () => { shell.current?.toggleAttribute('data-pitched', (map?.getPitch() ?? 0) > 5); });
       map.on('rotate', () => { shell.current?.toggleAttribute('data-turned', Math.abs(map?.getBearing() ?? 0) > 1); });
-      marker = new ml.Marker({ element: schoolPin(place.school_name), anchor: 'bottom', offset: [0, -2] }).setLngLat(school).addTo(map);
+      marker = new ml.Marker({ element: schoolPin(place.school_name, place.is_approx), anchor: 'bottom', offset: [0, -2] }).setLngLat(school).addTo(map);
       map.once('load', () => { if (!cancelled && map) map.easeTo({ center: school, offset: [0, -lift()], duration: 0 }); });
       // Day and Night follow the phone: the style is rebuilt with the other colours.
       const onScheme = () => map?.setStyle(style());
@@ -336,7 +332,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
         <section className="sh-map-card sh-glass sh-lm-glass" aria-label={t('map.info')}>
           {mode === 'flat' && <p className="sh-lm-cap">{t('map.flat')}</p>}
           <Switcher rows={rows} current={place.school_id} onPick={onPick} />
-          {place.is_approx && <p className="sh-lm-cap mt-2"><b>{t('bus.approx')}.</b> {t('bus.approxBody', { school: place.school_name })}</p>}
+          {place.is_approx && <p className="sh-lm-cap mt-2" data-testid="lm-approx"><b>{t('bus.approx')}.</b> {t('bus.approxBody', { school: place.school_name })}</p>}
           {place.is_demo_pin && <p className="sh-lm-cap mt-1">{t('bus.demoPin')}</p>}
           <p className="sh-lm-credits" data-testid="lm-credits">{credits.join(' · ')}</p>
         </section>
