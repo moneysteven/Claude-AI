@@ -2,9 +2,9 @@
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: fade-out 140ms ease-in both; }
 ::view-transition-new(root) { animation: page-in 420ms var(--ease-out) both; }
-::view-transition-group(site-header), ::view-transition-group(grade-bar), ::view-transition-group(tab-bar) { animation-duration: 0s; z-index: 2; }
-::view-transition-old(site-header), ::view-transition-old(grade-bar), ::view-transition-old(tab-bar) { display: none; }
-::view-transition-new(site-header), ::view-transition-new(grade-bar), ::view-transition-new(tab-bar) { animation: none; }
+::view-transition-group(site-header), ::view-transition-group(tab-bar) { animation-duration: 0s; z-index: 2; }
+::view-transition-old(site-header), ::view-transition-old(tab-bar) { display: none; }
+::view-transition-new(site-header), ::view-transition-new(tab-bar) { animation: none; }
 .fade-pages main { animation: page-in 420ms var(--ease-out) both; }
 
 /* Scroll reveals. Hidden only once the script has confirmed it will reveal. */
@@ -31,11 +31,11 @@
 @keyframes fade-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; animation-delay: 0s !important; }
+  *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   .show-loader .loader { display: none; }
   .fade-pages main { animation: fade-in 200ms both !important; }
   ::view-transition-old(root) { animation: none; opacity: 0; }
   ::view-transition-new(root) { animation: fade-in 200ms both; }
   .reveal-on [data-reveal] { transform: none; }
-  .strip:hover, .wordmark:hover .crown, .btn:active { transform: none; }
+  .wordmark:hover .crown, .btn:active { transform: none; }
 }

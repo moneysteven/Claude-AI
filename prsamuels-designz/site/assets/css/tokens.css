@@ -1,4 +1,5 @@
-@font-face { font-family: 'Nunito'; src: url('../fonts/nunito-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: 'Baloo 2'; src: url('../fonts/baloo-2-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: 'DM Mono'; src: url('../fonts/dm-mono-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'Nunito Sans'; src: url('../fonts/nunito-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
 @font-face { font-family: 'Caveat'; src: url('../fonts/caveat-latin-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 
@@ -9,8 +10,8 @@
   --mint: #D4EFE8;
   --plum: #511B57;
   --ink: #1F2430;
-  --paper: #FBFBF8;
-  --card: #FFFFFF;
+  --paper: #EDF5F2;
+  --card: #FFFEFA;
   --line: #E3E1DA;
   --chart-red: #C8372D;
 
@@ -18,14 +19,15 @@
   --plum-deep: #3B1140;
   --teal: #3E9C9C;
   --sky: #4F8FC4;
-  --wall: #DCEAF3;         /* the light blue classroom wall */
+  --wall: #CFE6F2;         /* the light blue classroom wall */
   --wall-line: #C3D7E4;
   --muted: #555B69;        /* 6.5:1 on paper */
   --field-line: #868B97;   /* 3:1 for form outlines */
   --flyer: linear-gradient(135deg, var(--leaf), var(--green) 28%, var(--teal) 52%, var(--sky) 74%, var(--plum));
 
   --font-script: 'Caveat', 'Segoe Script', cursive;
-  --font-head: 'Nunito', 'Trebuchet MS', sans-serif;
+  --font-head: 'Baloo 2', 'Trebuchet MS', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
   --font-body: 'Nunito Sans', system-ui, sans-serif;
 
   --text-sm: .9375rem;
@@ -39,6 +41,9 @@
   --r-sm: 8px;
   --r: 12px;
   --r-lg: 20px;
+  --glass: rgb(255 254 248 / .72);
+  --glass-line: rgb(255 255 255 / .75);
+  --glass-shadow: 0 18px 40px -18px rgb(38 20 60 / .38), inset 0 1px 0 rgb(255 255 255 / .8);
   --lift: 0 12px 32px -14px rgb(31 36 48 / .3);
 
   --ease-out: cubic-bezier(.22, 1, .36, 1);

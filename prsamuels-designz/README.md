@@ -3,8 +3,22 @@
 Static store for physical, laminated classroom charts. Plain HTML, CSS and
 ES modules. No online payment and no digital files for sale.
 
-**Status: Stage 1 of 5.** Header, search, grade menu, page transitions and
-the demo data layer work. Pages with a dashed note are finished in later stages.
+**Status:** the live 3D classroom hero, floating header, search, Browse menu,
+shop with filters, sample artwork and the demo data layer work. Product, cart,
+checkout, tracking, the wall builder, request forms and the owner dashboard are
+still to be built.
+
+## The 3D classroom
+
+- `site/assets/js/scene/journey.js`: camera path, chart positions and timing.
+- `site/assets/js/scene/classroom.js`: room, light, laminated charts, quality steps.
+- `site/assets/js/scene/props.js`: pencil, ruler, globe, book.
+- `site/assets/js/pages/home.js`: captions, scroll and fallbacks.
+- Test a fixed quality with `index.html?scene=2` (full), `1`, `0` (lightest) or
+  `still`. Without it, quality adjusts to the visitor's device.
+- `npm install`, then `npm run vendor` rebuilds the Three.js and GSAP bundles and
+  `npm run art` redraws the sample charts. Neither is needed to host the site.
+- `tools/later/` holds earlier home page sections, not part of the site.
 
 ## Folders
 

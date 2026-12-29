@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shop charts | PRSamuels Designz</title>
 <meta name="description" content="Browse laminated 11&quot;x17&quot; classroom charts by grade and subject, from Kindergarten to Grade 6, plus posters and subject labels.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#8CC6E6">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PRSamuels Designz">
 <meta property="og:title" content="Shop charts | PRSamuels Designz">
@@ -17,60 +17,92 @@
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/layout.css">
 <link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/cards.css">
+<link rel="stylesheet" href="assets/css/shop.css">
 <link rel="stylesheet" href="assets/css/motion.css">
 <script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
+<link rel="modulepreload" href="site.config.js">
+<link rel="modulepreload" href="data/products.js">
+<link rel="modulepreload" href="assets/js/core/catalog.js">
+<link rel="modulepreload" href="assets/js/core/cart.js">
+<link rel="modulepreload" href="assets/js/core/format.js">
+<link rel="modulepreload" href="assets/js/core/search.js">
+<link rel="modulepreload" href="assets/js/core/settings.js">
+<link rel="modulepreload" href="assets/js/core/storage.js">
+<link rel="modulepreload" href="assets/js/ui/card.js">
+<link rel="modulepreload" href="assets/js/ui/header.js">
+<link rel="modulepreload" href="assets/js/ui/motion.js">
+<link rel="modulepreload" href="assets/js/ui/searchbar.js">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"PRSamuels Designz","telephone":"+18764123930","email":"samuels_paige@yahoo.com","description":"Custom-made charts for teachers, students and parents.","sameAs":["https://www.tiktok.com/@paristheteacher"]}</script>
 </head>
 <body data-page="shop">
+<div class="world" aria-hidden="true"></div>
 
 <a class="skip" href="#main">Skip to content</a>
 <div class="loader" aria-hidden="true"><svg class="crown" viewBox="0 0 48 44" aria-hidden="true"><path pathLength="1" d="M6.500 33.500C6 26 4.500 18 3 11.500c4 5 8 8.700 12 11.500 3.500-5.500 6.500-12 9-19 2.600 7 5.700 13.300 9.500 18.700 4-3 7.700-6.900 11.500-12.200-1.700 7.500-2.600 15-3 22.700-12-2-24-2-35.500.3Z"/><path pathLength="1" d="M7.500 39.500c11.500-2 22.500-2 34-.4"/></svg><span class="script">PRSamuels Designz</span></div>
-<header class="site-header">
-  <div class="wrap header-row">
-    <a class="wordmark script" href="index.html" aria-label="PRSamuels Designz, home"><svg class="crown" viewBox="0 0 48 44" aria-hidden="true"><path pathLength="1" d="M6.500 33.500C6 26 4.500 18 3 11.500c4 5 8 8.700 12 11.500 3.500-5.500 6.500-12 9-19 2.600 7 5.700 13.300 9.500 18.700 4-3 7.700-6.900 11.500-12.200-1.700 7.500-2.600 15-3 22.700-12-2-24-2-35.500.3Z"/><path pathLength="1" d="M7.500 39.500c11.500-2 22.500-2 34-.4"/></svg><span>PRSamuels Designz</span></a>
-    <form class="search" action="shop.html" role="search">
-      <div class="search-box">
-        <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
-        <button class="search-clear" type="button" aria-label="Clear search" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button>
-        <button class="search-go" aria-label="Search"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg></button>
-      </div>
-      <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
-      <span class="sr-only" role="status"></span>
-    </form>
-    <div class="header-actions">
-      <a class="header-action orders" href="order.html" aria-label="Orders, track an order"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#orders"/></svg><span>Orders</span></a>
-      <a class="header-action" href="cart.html" data-cart-link aria-label="Cart"><span class="cart-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#cart"/></svg><span class="count" hidden></span></span><span>Cart</span></a>
+<header class="site-header"><div class="bar glass">
+  <a class="wordmark script" href="index.html" aria-label="PRSamuels Designz, home"><svg class="crown" viewBox="0 0 48 44" aria-hidden="true"><path pathLength="1" d="M6.500 33.500C6 26 4.500 18 3 11.500c4 5 8 8.700 12 11.500 3.500-5.500 6.500-12 9-19 2.600 7 5.700 13.300 9.500 18.700 4-3 7.700-6.900 11.500-12.200-1.700 7.500-2.600 15-3 22.700-12-2-24-2-35.500.3Z"/><path pathLength="1" d="M7.500 39.500c11.500-2 22.500-2 34-.4"/></svg><span>PRSamuels Designz</span></a>
+  <form class="search" action="shop.html" role="search">
+    <div class="search-box">
+      <button class="search-go" aria-label="Search"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg></button>
+      <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts, subjects, grades" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+      <button class="search-clear" type="button" aria-label="Clear search" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button>
     </div>
-  </div>
-</header>
-<nav class="gradebar" aria-label="Grades and services">
-  <div class="wrap gradebar-row">
-    <button class="strip menu" type="button" data-open-browse aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#menu"/></svg>Browse</button>
-    <ul data-grades><li><a class="strip" href="shop.html?grade=k">Kindergarten</a></li><li><a class="strip" href="shop.html?grade=g1">Grade 1</a></li><li><a class="strip" href="shop.html?grade=g2">Grade 2</a></li><li><a class="strip" href="shop.html?grade=g3">Grade 3</a></li><li><a class="strip" href="shop.html?grade=g4">Grade 4</a></li><li><a class="strip" href="shop.html?grade=g5">Grade 5</a></li><li><a class="strip" href="shop.html?grade=g6">Grade 6</a></li><li><a class="strip" href="shop.html?type=poster">Posters</a></li><li><a class="strip" href="shop.html?type=label">Subject Labels</a></li></ul>
-    <ul class="services"><li><a class="strip plain" href="wall.html">Classroom wall</a></li><li><a class="strip plain" href="custom.html">Custom charts</a></li><li><a class="strip plain" href="schools.html">School orders</a></li></ul>
-  </div>
-</nav>
+    <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
+    <span class="sr-only" role="status"></span>
+  </form>
+  <nav class="bar-links" aria-label="Main menu">
+    <button class="bar-link search-open" type="button" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg></button>
+    <button class="bar-link" type="button" data-open-browse aria-label="Browse" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#menu"/></svg><span>Browse</span></button>
+    <a class="bar-link orders" href="order.html" aria-label="Orders"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#orders"/></svg><span>Orders</span></a>
+    <a class="bar-link cart" href="cart.html" data-cart-link aria-label="Cart"><span class="cart-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#cart"/></svg><span class="count" hidden></span></span><span>Cart</span></a>
+  </nav>
+</div></header>
 <dialog class="panel browse" id="browse" aria-labelledby="browse-title">
   <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button></div>
   <div data-browse-grades></div>
   <ul>
     <li><a href="shop.html">All charts</a></li>
     <li><a href="shop.html?type=poster">Posters</a></li><li><a href="shop.html?type=label">Subject Labels</a></li>
-    <li><a href="wall.html">Classroom wall</a></li><li><a href="custom.html">Custom charts</a></li><li><a href="schools.html">School orders</a></li>
+    <li><a href="wall.html">My classroom wall</a></li><li><a href="custom.html">Custom charts</a></li><li><a href="schools.html">School orders</a></li>
     <li><a href="order.html">Track an order</a></li>
     <li><a href="about.html">About</a></li>
     <li><a href="contact.html">Contact and questions</a></li>
   </ul>
 </dialog>
 <main id="main" tabindex="-1">
-<div class="wrap">
-  <div class="page-head"><h1>All charts</h1><p class="lede" data-total role="status"></p></div>
-  <p data-ask hidden><a class="btn" href="custom.html">Request a custom chart</a></p>
-  <ul class="results"></ul>
+<div class="wrap shop">
+  <nav class="crumbs" aria-label="Breadcrumb" hidden><ol></ol></nav>
+  <div class="shop-top">
+    <div><h1 tabindex="-1">All charts</h1><p data-total role="status">&nbsp;</p></div>
+    <div class="shop-tools">
+      <button class="btn outline" type="button" data-open-filters aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#filter"/></svg>Filters<b data-filter-count hidden></b></button>
+      <label class="sort"><span>Sort by</span><select id="sort"><option value="featured">Featured</option><option value="name">Name A-Z</option><option value="low">Price low to high</option><option value="high">Price high to low</option><option value="newest">Newest</option></select></label>
+    </div>
+  </div>
+  <div class="shop-cols">
+    <aside class="filter-side" aria-label="Filters"><form id="filters"></form></aside>
+    <div>
+      <ul class="chips" aria-label="Active filters" hidden></ul>
+      <h2 class="sr-only">Charts in this view</h2>
+      <ul class="shop-grid" aria-label="Charts"></ul>
+      <div class="empty" hidden>
+        <h2></h2>
+        <ul><li>Check the spelling, or try one shorter word</li><li>Search for a subject or a grade</li><li>Ask for the topic you need as a custom chart</li></ul>
+        <div class="btn-row"><a class="btn" href="custom.html">Request a custom chart</a><button class="btn outline" type="button" data-clear>Clear filters</button></div>
+      </div>
+      <div class="after-grid"><div><h2>Can't find your topic?</h2><p>Charts are created based on the specified topics.</p></div><a class="btn outline" href="custom.html">Request a custom chart</a></div>
+    </div>
+  </div>
   <noscript><p>Please turn on JavaScript to browse the charts, or call 876-412-3930.</p></noscript>
 </div>
+<dialog class="panel sheet" id="filter-sheet" aria-labelledby="filter-title">
+  <div class="panel-head"><h2 id="filter-title">Filters</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button></div>
+  <div class="sheet-body"></div>
+  <div class="sheet-foot"><button class="btn" type="button" data-close data-show>Show items</button></div>
+</dialog>
 </main>
 
 <footer class="site-footer">
@@ -94,7 +126,7 @@
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
-<nav class="tabbar" aria-label="Main">
+<nav class="tabbar glass" aria-label="Main">
   <a href="index.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#home"/></svg><span>Home</span></a>
   <a href="shop.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#shop"/></svg><span>Shop</span></a>
   <a href="wall.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#wall"/></svg><span>Wall</span></a>

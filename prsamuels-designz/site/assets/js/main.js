@@ -4,8 +4,12 @@ import { getSettings, known } from './core/settings.js';
 import { initHeader } from './ui/header.js';
 import { initSearch } from './ui/searchbar.js';
 import { initLoader, reveal } from './ui/motion.js';
+import { initCards } from './ui/card.js';
 
-const PAGES = { shop: () => import('./pages/shop.js') };
+const PAGES = {
+  index: () => import('./pages/home.js'),
+  shop: () => import('./pages/shop.js'),
+};
 
 /* Contact details in the HTML follow site.config.js when it changes. */
 function fillContact() {
@@ -34,5 +38,6 @@ fillContact();
 await loadCatalog();
 initHeader();
 initSearch();
+initCards();
 await PAGES[document.body.dataset.page]?.().then((m) => m.default());
 reveal();

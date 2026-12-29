@@ -2,9 +2,33 @@
 title: Shop charts
 description: Browse laminated 11"x17" classroom charts by grade and subject, from Kindergarten to Grade 6, plus posters and subject labels.
 ---
-<div class="wrap">
-  <div class="page-head"><h1>All charts</h1><p class="lede" data-total role="status"></p></div>
-  <p data-ask hidden><a class="btn" href="custom.html">Request a custom chart</a></p>
-  <ul class="results"></ul>
+<div class="wrap shop">
+  <nav class="crumbs" aria-label="Breadcrumb" hidden><ol></ol></nav>
+  <div class="shop-top">
+    <div><h1 tabindex="-1">All charts</h1><p data-total role="status">&nbsp;</p></div>
+    <div class="shop-tools">
+      <button class="btn outline" type="button" data-open-filters aria-haspopup="dialog">{{icon filter}}Filters<b data-filter-count hidden></b></button>
+      <label class="sort"><span>Sort by</span><select id="sort"><option value="featured">Featured</option><option value="name">Name A-Z</option><option value="low">Price low to high</option><option value="high">Price high to low</option><option value="newest">Newest</option></select></label>
+    </div>
+  </div>
+  <div class="shop-cols">
+    <aside class="filter-side" aria-label="Filters"><form id="filters"></form></aside>
+    <div>
+      <ul class="chips" aria-label="Active filters" hidden></ul>
+      <h2 class="sr-only">Charts in this view</h2>
+      <ul class="shop-grid" aria-label="Charts"></ul>
+      <div class="empty" hidden>
+        <h2></h2>
+        <ul><li>Check the spelling, or try one shorter word</li><li>Search for a subject or a grade</li><li>Ask for the topic you need as a custom chart</li></ul>
+        <div class="btn-row"><a class="btn" href="custom.html">Request a custom chart</a><button class="btn outline" type="button" data-clear>Clear filters</button></div>
+      </div>
+      <div class="after-grid"><div><h2>Can't find your topic?</h2><p>Charts are created based on the specified topics.</p></div><a class="btn outline" href="custom.html">Request a custom chart</a></div>
+    </div>
+  </div>
   <noscript><p>Please turn on JavaScript to browse the charts, or call {{phone}}.</p></noscript>
 </div>
+<dialog class="panel sheet" id="filter-sheet" aria-labelledby="filter-title">
+  <div class="panel-head"><h2 id="filter-title">Filters</h2><button class="icon-btn" type="button" data-close aria-label="Close">{{icon close}}</button></div>
+  <div class="sheet-body"></div>
+  <div class="sheet-foot"><button class="btn" type="button" data-close data-show>Show items</button></div>
+</dialog>

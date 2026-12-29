@@ -3,7 +3,7 @@
    No dependencies. Edit pages here, not in site/. */
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { config } from '../site/site.config.js';
-import { grades, types } from '../site/data/products.js';
+import { types } from '../site/data/products.js';
 
 const here = new URL('.', import.meta.url);
 const site = new URL('../site/', here);
@@ -18,8 +18,10 @@ const icon = (id) => `<svg class="icon" aria-hidden="true"><use href="assets/ico
 const crownSvg = `<svg class="crown" viewBox="0 0 48 44" aria-hidden="true">${crown}</svg>`;
 const here_ = (on) => (on ? ' aria-current="page"' : '');
 
-const SERVICES = [['wall', 'Classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
+const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
+const CSS = { index: ['hero'], shop: ['shop'] };
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
 const store = JSON.stringify({
@@ -30,32 +32,24 @@ const store = JSON.stringify({
 const header = (page) => `
 <a class="skip" href="#main">Skip to content</a>
 <div class="loader" aria-hidden="true">${crownSvg}<span class="script">${name}</span></div>
-<header class="site-header">
-  <div class="wrap header-row">
-    <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
-    <form class="search" action="shop.html" role="search">
-      <div class="search-box">
-        <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
-        <button class="search-clear" type="button" aria-label="Clear search" hidden>${icon('close')}</button>
-        <button class="search-go" aria-label="Search">${icon('search')}</button>
-      </div>
-      <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
-      <span class="sr-only" role="status"></span>
-    </form>
-    <div class="header-actions">
-      <a class="header-action orders" href="order.html" aria-label="Orders, track an order"${here_(page === 'order')}>${icon('orders')}<span>Orders</span></a>
-      <a class="header-action" href="cart.html" data-cart-link aria-label="Cart"${here_(page === 'cart')}>${cartIcon}<span>Cart</span></a>
+<header class="site-header"><div class="bar glass">
+  <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
+  <form class="search" action="shop.html" role="search">
+    <div class="search-box">
+      <button class="search-go" aria-label="Search">${icon('search')}</button>
+      <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts, subjects, grades" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+      <button class="search-clear" type="button" aria-label="Clear search" hidden>${icon('close')}</button>
     </div>
-  </div>
-</header>
-<nav class="gradebar" aria-label="Grades and services">
-  <div class="wrap gradebar-row">
-    <button class="strip menu" type="button" data-open-browse aria-haspopup="dialog" hidden>${icon('menu')}Browse</button>
-    <ul data-grades>${[...grades.map((g) => ['grade', g]), ...types.filter((t) => t.id !== 'chart').map((t) => ['type', t])]
-    .map(([k, x]) => `<li><a class="strip" href="shop.html?${k}=${x.id}">${x.name}</a></li>`).join('')}</ul>
-    <ul class="services">${SERVICES.map(([id, label]) => `<li><a class="strip plain" href="${id}.html"${here_(page === id)}>${label}</a></li>`).join('')}</ul>
-  </div>
-</nav>
+    <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
+    <span class="sr-only" role="status"></span>
+  </form>
+  <nav class="bar-links" aria-label="Main menu">
+    <button class="bar-link search-open" type="button" aria-label="Search" aria-expanded="false">${icon('search')}</button>
+    <button class="bar-link" type="button" data-open-browse aria-label="Browse" aria-haspopup="dialog" hidden>${icon('menu')}<span>Browse</span></button>
+    <a class="bar-link orders" href="order.html" aria-label="Orders"${here_(page === 'order')}>${icon('orders')}<span>Orders</span></a>
+    <a class="bar-link cart" href="cart.html" data-cart-link aria-label="Cart"${here_(page === 'cart')}>${cartIcon}<span>Cart</span></a>
+  </nav>
+</div></header>
 <dialog class="panel browse" id="browse" aria-labelledby="browse-title">
   <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div>
   <div data-browse-grades></div>
@@ -91,7 +85,7 @@ const footer = (page) => `
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
-<nav class="tabbar" aria-label="Main">
+<nav class="tabbar glass" aria-label="Main">
   ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
 </nav>`;
 
@@ -101,6 +95,7 @@ function render(file) {
   const meta = Object.fromEntries(front.split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
   const page = file.replace('.html', '');
   const title = page === 'index' ? `${name} | ${meta.title}` : `${meta.title} | ${name}`;
+  const script = page === 'index' ? '' : '\n<div class="world" aria-hidden="true"></div>';
   const html = `<!doctype html>
 <html lang="en-JM">
 <head>
@@ -108,7 +103,7 @@ function render(file) {
 ${page === '404' ? '<base href="/">\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${attr(title)}</title>
 <meta name="description" content="${attr(meta.description)}">
-${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}<meta name="theme-color" content="#FFFFFF">
+${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page === 'index' ? '<meta name="live-hero" content="1">\n' : ''}<meta name="theme-color" content="#8CC6E6">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${name}">
 <meta property="og:title" content="${attr(title)}">
@@ -116,13 +111,14 @@ ${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}<meta na
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/nunito-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-${['tokens', 'base', 'layout', 'components', 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
+${['tokens', 'base', 'layout', 'components', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
 <script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
+${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">${store}</script>
 </head>
-<body data-page="${page}">
+<body data-page="${page}">${script}
 ${header(page)}
 <main id="main" tabindex="-1">
 ${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ phone, email, tiktok, tel, tagline })[k]).trim()}

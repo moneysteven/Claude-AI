@@ -5,7 +5,9 @@
 
    price: null            uses the standard price in site.config.js
    personalizable: true   shows the personalization request field
-   previews: []           low-resolution, watermarked images only.
+   wide: true             landscape artwork (subject labels)
+   previews               low-resolution, watermarked images only:
+                          front, small (thumbnail) and wall (angled mockup).
                           Never put original artwork in this folder.
    ============================================================ */
 
@@ -40,7 +42,8 @@ export const subjects = grades.flatMap((g) =>
 
 const make = (id, title, grade, subject, description, extra = {}) => ({
   id, title, grade, subject: grade ? `${grade}-${subject}` : null, type: 'chart',
-  size: null, finish: null, price: null, previews: [], description,
+  size: null, finish: null, price: null, wide: false, description,
+  previews: { front: `assets/previews/${id}.webp`, small: `assets/previews/${id}-s.webp`, wall: `assets/previews/${id}-wall.webp` },
   personalizable: true, active: true, sample: true, added: '2026-12-29', ...extra,
 });
 const M = 'mathematics', L = 'language-arts', S = 'science', SS = 'social-studies';
@@ -50,7 +53,7 @@ export const products = [
   make('k-alphabet', 'The Alphabet: Aa to Zz', 'k', 'early-literacy', 'Capital and common letters side by side, in order.'),
   make('k-vowels', 'The Five Vowels', 'k', 'early-literacy', 'Aa, Ee, Ii, Oo and Uu, each with a picture word.'),
   make('k-numbers-10', 'Numbers 1 to 10', 'k', 'numbers', 'Each numeral with its word and a set to count.'),
-  make('k-count-20', 'Let\'s Count to 20', 'k', 'numbers', 'Numerals 1 to 20 in two rows of ten.'),
+  make('k-count-20', 'Let\'s Count to 20', 'k', 'numbers', 'Numerals 1 to 20 on balloons, in order.'),
   make('k-shapes', 'Basic Shapes', 'k', 'shapes', 'Circle, square, triangle, rectangle, oval and star.'),
   make('k-colours', 'Colours Around Us', 'k', 'colours', 'Colour names matched with everyday things.'),
   // Grade 1
@@ -70,6 +73,7 @@ export const products = [
   // Grade 3
   make('g3-times', 'Times Tables: 2 to 5', 'g3', M, 'The 2, 3, 4 and 5 times tables.'),
   make('g3-fractions', 'Fractions: Halves, Thirds, Quarters', 'g3', M, 'Equal parts of a whole, with the fraction for each.'),
+  make('g3-length', 'Measuring Length', 'g3', M, 'Millimetres, centimetres, metres and kilometres.'),
   make('g3-adjectives', 'Describing Words (Adjectives)', 'g3', L, 'Words that tell us more about a noun.'),
   make('g3-synonyms', 'Synonyms and Antonyms', 'g3', L, 'Word pairs with the same meaning and with opposite meanings.'),
   make('g3-matter', 'States of Matter', 'g3', S, 'Solids, liquids and gases, with examples.'),
@@ -101,10 +105,10 @@ export const products = [
   make('p-months', 'Months of the Year', null, null, 'January to December, in order.', { type: 'poster' }),
   make('p-kind', 'Kind Words We Use', null, null, 'Please, thank you, excuse me and more.', { type: 'poster' }),
   // Subject labels
-  make('l-math', 'Mathematics Label', null, null, 'A header for the Mathematics section of the wall.', { type: 'label' }),
-  make('l-lang', 'Language Arts Label', null, null, 'A header for the Language Arts section of the wall.', { type: 'label' }),
-  make('l-science', 'Science Label', null, null, 'A header for the Science section of the wall.', { type: 'label' }),
-  make('l-social', 'Social Studies Label', null, null, 'A header for the Social Studies section of the wall.', { type: 'label' }),
+  make('l-math', 'Mathematics Label', null, null, 'A header for the Mathematics section of the wall.', { type: 'label', wide: true }),
+  make('l-lang', 'Language Arts Label', null, null, 'A header for the Language Arts section of the wall.', { type: 'label', wide: true }),
+  make('l-science', 'Science Label', null, null, 'A header for the Science section of the wall.', { type: 'label', wide: true }),
+  make('l-social', 'Social Studies Label', null, null, 'A header for the Social Studies section of the wall.', { type: 'label', wide: true }),
 ];
 
 /* price: null means the sum of the charts inside. No discount is implied. */

@@ -4,6 +4,19 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "vendor": "node tools/vendor.mjs",
+    "art": "node tools/art/render.mjs",
     "start": "python3 -m http.server 4173 -d site"
+  },
+  "devDependencies": {
+    "@fontsource-variable/baloo-2": "^6.0.1",
+    "@fontsource/dm-mono": "^6.0.0",
+    "d3-geo": "^3.1.2",
+    "esbuild": "^0.28.2",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
+    "three": "^0.188.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   }
 }

@@ -1,25 +1,17 @@
-/* Grade bar state, browse panel and cart count. */
-import { getGrades, getSubjects, getTypes } from '../core/catalog.js';
+/* Search on phones, browse panel and cart count. */
+import { getGrades, getSubjects } from '../core/catalog.js';
 import { cartCount, onCart } from '../core/cart.js';
 import { esc, plural } from '../core/format.js';
+import { icon } from './icon.js';
+import { landed } from './fly.js';
 
-const icon = (id) => `<svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#${id}"/></svg>`;
-
-function gradeBar() {
-  const list = document.querySelector('[data-grades]');
-  const onShop = document.body.dataset.page === 'shop';
-  const q = new URLSearchParams(location.search);
-  const entries = [
-    ...getGrades().map((g) => ({ name: g.name, key: 'grade', id: g.id })),
-    ...getTypes().filter((t) => t.id !== 'chart').map((t) => ({ name: t.name, key: 'type', id: t.id })),
-  ];
-  list.innerHTML = entries.map((e) => `<li><a class="strip" href="shop.html?${e.key}=${esc(e.id)}"${
-    onShop && q.get(e.key) === e.id ? ' aria-current="page"' : ''}>${esc(e.name)}</a></li>`).join('');
-  const current = list.querySelector('[aria-current]');
-  if (current) {
-    const row = list.closest('.gradebar-row');
-    row.scrollLeft = current.getBoundingClientRect().left + row.scrollLeft - (row.clientWidth - current.offsetWidth) / 2;
-  }
+/* Phones: the search field opens over the bar. */
+function searchToggle() {
+  const bar = document.querySelector('.bar'), open = bar.querySelector('.search-open'), input = bar.querySelector('.search input');
+  const set = (on) => { bar.classList.toggle('searching', on); open.setAttribute('aria-expanded', String(on)); };
+  open.addEventListener('click', () => { set(true); input.focus(); });
+  bar.addEventListener('focusout', (e) => { if (!bar.querySelector('.search').contains(e.relatedTarget)) set(false); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !input.value) { set(false); open.focus(); } });
 }
 
 function browsePanel() {
@@ -58,7 +50,7 @@ function cartBadge() {
     last = n;
   };
   paint();
-  onCart(paint);
+  onCart(() => landed().then(paint)); // the count changes when the chart lands
 }
 
-export function initHeader() { gradeBar(); browsePanel(); cartBadge(); }
+export function initHeader() { searchToggle(); browsePanel(); cartBadge(); }
