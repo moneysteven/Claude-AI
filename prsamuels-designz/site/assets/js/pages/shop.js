@@ -160,6 +160,9 @@ export default function shop() {
   /* One form: beside the grid on wide screens, inside the sheet on phones. */
   const wide = matchMedia('(min-width: 1024px)');
   const place = () => { (wide.matches ? $('.filter-side') : $('.sheet-body')).append(form); if (wide.matches) sheet.close(); };
+  const small = matchMedia('(max-width: 767px)'), sort = $('.sort');
+  const placeSort = () => { (small.matches ? $('.sort-slot') : $('.shop-tools')).append(sort); };
+  placeSort(); small.addEventListener('change', placeSort);
   place();
   wide.addEventListener('change', place);
   $('[data-open-filters]').addEventListener('click', () => sheet.showModal());

@@ -130,6 +130,7 @@ ${base && page !== '404' && page !== 'product' ? `<link rel="canonical" href="${
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${['tokens', 'base', 'glass', 'layout', 'components', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
+<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
 ${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
@@ -150,7 +151,7 @@ ${footer(page)}
 }
 const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.html')).map(render);
 writeFileSync(new URL('owner/index.html', site), text('owner.html')
-  .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n'))
+  .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
   .replace('{{crown}}', `<a class="wordmark script" href="index.html" aria-label="${name}, website">${crownSvg}<span>${name}</span></a>`));
 
 /* Search engines. Sample charts are never listed. */

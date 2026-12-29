@@ -25,7 +25,7 @@ export function cartList(root, { page = false } = {}) {
   root.innerHTML = `<ul class="lines"></ul><div class="cart-empty"><p>Your cart is empty.</p><a class="btn" href="shop.html">Shop charts</a></div>
     <div class="cart-foot"><p class="pause" hidden></p><p class="sum"><span>Subtotal</span><strong></strong></p>
       <p class="fee">The delivery fee varies depending on the chosen delivery method.</p>
-      <div class="btn-row"><a class="btn" href="checkout.html" data-checkout>Check out</a>${page ? '<a class="btn clear" href="shop.html">Keep shopping</a>' : '<a class="btn clear" href="cart.html">View cart</a>'}</div></div>`;
+      <div class="btn-row"><a class="btn" href="checkout.html" data-checkout>Check out</a>${page ? '<a class="btn clear quiet" href="shop.html">Keep shopping</a>' : '<a class="btn clear quiet" href="cart.html">View cart</a>'}</div></div>`;
   const list = root.querySelector('.lines'), items = new Map();
   const paint = () => {
     const cart = getCart();

@@ -4,21 +4,23 @@ description: Arrange laminated charts on a classroom wall, group them under head
 ---
 <div class="wrap wall-page">
   <div class="wall-top">
-    <div><h1>My classroom wall</h1><p class="lede"><span class="by-mouse">Drag charts to arrange them, or select one for more options.</span><span class="by-touch">Press and hold a chart to move it, or tap it for options.</span></p></div>
+    <div><h1>My classroom wall</h1><p class="lede"><span class="on-phone">Arrange your charts, then order them all.</span><span class="by-mouse off-phone">Drag charts to arrange them, or select one for more options.</span><span class="by-touch off-phone">Press and hold a chart to move it, or tap it for options.</span></p></div>
     <div class="wall-bar">
       <div class="seg glass" role="group" aria-label="Layout"><button type="button" data-rows="1" aria-pressed="false">1 row</button><button type="button" data-rows="2" aria-pressed="true">2 rows</button></div>
-      <button class="btn clear" type="button" data-new-strip>{{icon plus}}Add a header</button>
+      <button class="btn clear off-phone" type="button" data-new-strip>{{icon plus}}Add a header</button>
+      <button class="round glass on-phone" type="button" data-wall-menu aria-label="More options" aria-haspopup="dialog">{{icon dots}}</button>
     </div>
   </div>
+  <div class="wall-tabs" role="group" aria-label="Headers on your wall"></div>
   <div class="stage-wall empty">
     <div class="floor" aria-hidden="true"></div>
     <div class="wall-scroll" tabindex="0" role="region" aria-label="Your wall"><div class="board"></div></div>
-    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.</p><div></div></div>
+    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.<span class="on-phone"> To move a chart later, press and hold it.</span></p><div></div></div>
   </div>
   <div class="wall-dock">
     <div class="wall-sum glass">
       <div><strong data-total>JMD $0</strong><p><span data-count>0 charts</span><span data-span></span></p></div>
-      <button class="btn add" type="button" data-buy disabled><span>Add wall to cart</span><span class="done" aria-hidden="true">{{icon check}}Added</span></button>
+      <button class="btn add" type="button" data-buy disabled><span><span class="off-phone">Add wall to cart</span><span class="on-phone">Add to cart</span></span><span class="done" aria-hidden="true">{{icon check}}Added</span></button>
     </div>
     <div class="wall-tools glass" hidden></div>
     <div class="wall-note smoke" role="status"></div>
@@ -27,7 +29,19 @@ description: Arrange laminated charts on a classroom wall, group them under head
   <section class="shelf" aria-labelledby="shelf-title">
     <div class="shelf-head"><h2 id="shelf-title">Choose charts</h2><label class="shelf-find">{{icon search}}<input type="search" placeholder="Search charts" aria-label="Search charts to hang" autocomplete="off"></label><select aria-label="Grade"></select></div>
     <ul class="shelf-list" aria-label="Charts to hang"></ul>
+    <button class="btn clear" type="button" data-more-charts hidden>Show more charts</button>
     <p class="shelf-none" hidden>No charts match. <a href="custom.html">Request a custom chart</a>.</p>
   </section>
+  <dialog class="panel sheet modal" id="wall-menu" aria-labelledby="wall-menu-title">
+    <div class="panel-head"><h2 id="wall-menu-title">Your wall</h2><button class="icon-btn" type="button" data-close aria-label="Close">{{icon close}}</button></div>
+    <div class="wall-menu">
+      <button type="button" data-new-strip>{{icon plus}}Add a header</button>
+      <button type="button" data-copy data-needs>{{icon copy}}Copy list</button>
+      <button type="button" data-clear data-needs>{{icon trash}}Clear wall</button>
+      <button type="button" data-undo data-can-undo>{{icon rotate}}Undo last change</button>
+      <div class="strip-edit"><label for="strip-name">This header</label><input id="strip-name" maxlength="32" autocomplete="off" placeholder="Name this header"><div><button class="btn clear" type="button" data-strip-act="left">{{icon left}}Earlier</button><button class="btn clear" type="button" data-strip-act="right">Later{{icon right}}</button><button class="btn clear" type="button" data-strip-act="off">Remove</button></div></div>
+      <p>Your wall is saved on this device.</p>
+    </div>
+  </dialog>
   <noscript><p>Please turn on JavaScript to arrange your wall.</p></noscript>
 </div>

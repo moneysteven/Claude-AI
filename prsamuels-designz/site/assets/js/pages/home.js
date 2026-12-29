@@ -55,7 +55,7 @@ function words() {
    artwork fills any places left, and the small note says so. */
 const SAMPLES = ['k-shapes', 'k-numbers-10', 'g3-fractions', 'g2-plant', 'g5-solar', 'g3-compass', 'g4-water'];
 function arcOf(phone) {
-  const n = phone ? 5 : 7, ready = getProducts().filter((p) => !p.wide && p.previews.front && p.status !== 'soldout');
+  const n = innerWidth < 768 ? 3 : phone ? 5 : 7, ready = getProducts().filter((p) => !p.wide && p.previews.front && p.status !== 'soldout');
   const real = ready.filter((p) => !p.sample).sort((a, b) => b.featured - a.featured).map((p) => pic(p.previews.front));
   const fill = SAMPLES.map((id) => (phone ? `assets/previews/${id}.webp` : `assets/hero/charts/${id}.webp`));
   const all = [...real, ...fill].slice(0, n), out = new Array(n), mid = (n - 1) / 2;

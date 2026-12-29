@@ -19,14 +19,15 @@ export default function charts() {
     <details class="more-menu"><summary class="icon-btn" aria-label="More for ${esc(p.title)}">${icon('menu')}</summary><div class="glass"><button type="button" data-copy>${icon('copy')}Duplicate</button><button type="button" data-hide>${icon('eye')}${p.status === 'hidden' ? 'Show on website' : 'Hide from website'}</button><button type="button" data-delete>${icon('trash')}Delete</button></div></details></li>`;
   const all = list('products'), samples = all.some((p) => p.sample);
   return {
-    html: `${head('Charts', { sub: all.length ? `${all.length} in your shop. Tap the star to show one on the home page.` : '', action: `<a class="btn" href="${to('charts/new')}">${icon('plus')}Add a chart</a>` })}
-      ${all.length ? `<div class="finder"><label class="find">${icon('search')}<input type="search" placeholder="Search charts" aria-label="Search charts" value="${esc(filter.q)}"></label>
+    html: `${head('Charts', { sub: all.length ? `${all.length} in your shop. <span class="off-phone">Tap the star to show one on the home page.</span><span class="on-phone">Starred ones show on the home page.</span>` : '', action: `<a class="btn" href="${to('charts/new')}">${icon('plus')}Add a chart</a>` })}
+      ${all.length ? `<div class="finder"><label class="find">${icon('search')}<input type="search" placeholder="Search charts" aria-label="Search charts" value="${esc(filter.q)}"></label><button class="round glass on-phone" type="button" data-more-filters aria-expanded="false" aria-label="Filters">${icon('filter')}</button>
         <select aria-label="Grade" data-f="grade"><option value="">All grades</option>${list('grades').map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select>
         <select aria-label="Status" data-f="status"><option value="">Any status</option>${Object.entries(STATUS).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
       <ul class="rows sort card-glass" data-list></ul><p class="none-found soft" hidden>No charts match. Try a shorter word.</p>${samples ? '<p class="foot-act"><button class="btn clear" type="button" data-samples>Remove all sample charts</button></p>' : ''}` : empty('No charts yet', 'Add a photo, a title and a grade. It takes less than a minute.', `<a class="btn" href="${to('charts/new')}">Add your first chart</a>`)}`,
     mount(root) {
       const box = root.querySelector('[data-list]');
       if (!box) return;
+      root.querySelector('[data-more-filters]').addEventListener('click', (e) => { const on = root.querySelector('.finder').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(on)); });
       const paint = () => {
         const q = filter.q.toLowerCase().split(/\s+/).filter(Boolean);
         const show = list('products').filter((p) => q.every((w) => words(p).includes(w)) && (!filter.grade || p.grades.includes(filter.grade)) && (!filter.status || p.status === filter.status));
@@ -77,7 +78,7 @@ export function chart(id) {
       <form class="editor" novalidate><div class="stack">
         <section class="card-glass stack"><h2>Photos</h2><div class="drop"><ul class="shots"></ul>
           <div class="adders"><label class="btn clear">${icon('plus')}Add photos<input class="sr-only" type="file" accept="image/*" multiple data-photos></label><label class="btn clear cam">${icon('camera')}Take a photo<input class="sr-only" type="file" accept="image/*" capture="environment" data-photos></label></div>
-          <p class="soft" data-photo-note>You can also drag photos here. The website only ever shows a small copy with your watermark. The full photo stays on this device.</p><p class="error" data-photo-problem role="alert"></p></div></section>
+          <p class="soft" data-photo-note><span class="off-phone">You can also drag photos here. </span>The website only ever shows a small copy with your watermark. The full photo stays on this device.</p><p class="error" data-photo-problem role="alert"></p></div></section>
         <section class="card-glass stack"><h2>Details</h2>${field('title', 'Title', { value: p.title, attrs: 'maxlength="140" autocomplete="off"' })}
           <fieldset class="checks-wrap"><legend>Grade</legend>${chips('grades', list('grades').map((g) => [g.id, g.name]), p.grades, true)}<small class="soft">Choose one or more. Leave empty for posters and labels.</small></fieldset>
           <div class="two"><div class="field"><label for="f-subject">Subject</label><select id="f-subject" name="subject"></select></div>${field('type', 'Type', { options: getTypes().map((t) => [t.id, t.one]), value: p.type })}</div>

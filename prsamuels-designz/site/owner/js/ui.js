@@ -11,15 +11,19 @@ export const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/
 
 /* One message at a time, at the bottom of the screen. */
 let timer;
+const phone = matchMedia('(max-width: 767px)');
+/* The last change that can still be undone. The More menu offers it too. */
+export const latest = { undo: null };
 export function toast(text, { undo, link, long } = {}) {
   const box = document.querySelector('#toast');
   clearTimeout(timer);
+  if (!link) latest.undo = undo || null;
   box.innerHTML = `<div class="smoke"><span>${esc(text)}</span>${undo ? '<button type="button">Undo</button>' : ''}${link ? `<a href="${to(link)}">Open</a>` : ''}</div>`;
   const el = box.firstElementChild, end = () => { clearTimeout(timer); el.remove(); };
   el.querySelector('button')?.addEventListener('click', async () => { end(); try { await undo(); toast('Undone'); } catch (err) { toast(err.message); } });
   el.querySelector('a')?.addEventListener('click', end);
   if (!calm()) el.animate([{ opacity: 0, transform: 'translateY(24px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: curve.out });
-  timer = setTimeout(end, undo || link || long ? 9000 : 3500);
+  timer = setTimeout(end, phone.matches ? (long ? 5000 : 3000) : undo || link || long ? 9000 : 3500);
 }
 export const attempt = async (task) => { try { return await task(); } catch (err) { toast(err.message, { long: true }); return undefined; } };
 

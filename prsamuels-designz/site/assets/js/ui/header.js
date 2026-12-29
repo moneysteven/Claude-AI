@@ -35,7 +35,7 @@ function menuGlow() {
 
 /* The capsules draw in a little once the page has moved. */
 function shrink() {
-  const head = document.querySelector('.site-header'), set = () => head.classList.toggle('small', scrollY > 60);
+  const head = document.querySelector('.site-header'), phone = matchMedia('(max-width: 767px)'), set = () => head.classList.toggle('small', scrollY > (phone.matches ? 6 : 60));
   addEventListener('scroll', set, { passive: true }); set();
 }
 

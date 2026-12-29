@@ -5,7 +5,7 @@ import { busy, check, field, values } from '../../assets/js/ui/form.js';
 import { calm, curve } from '../../assets/js/ui/motion.js';
 import { setupSheet } from '../../assets/js/ui/sheet.js';
 import { connected, live, loadAll, S, signIn, signOut, start } from './data.js';
-import { ask, go, icon, to, toast } from './ui.js';
+import { ask, go, icon, latest, to, toast } from './ui.js';
 import home, { connect } from './screens/home.js';
 import charts, { chart } from './screens/charts.js';
 import grades from './screens/grades.js';
@@ -67,16 +67,19 @@ function shell() {
     <div class="phone-top">${crown}<a class="round glass" href="index.html" target="_blank" rel="noopener" aria-label="View website">${icon('eye')}</a></div>
     <main id="main">${''}</main><div id="toast" role="status" aria-live="polite"></div>
     <nav class="owner-tabs glass" aria-label="Dashboard"><i class="glow" aria-hidden="true"></i>${[NAV[0], NAV[1], NAV[3], NAV[2]].map(link).join('')}<button type="button" data-more-open aria-haspopup="dialog">${icon('menu')}<span>More</span></button></nav>
-    <dialog class="panel sheet modal" id="more" aria-labelledby="more-t"><div class="panel-head"><h2 id="more-t">More</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div><div class="more-list">${NAV.slice(4).map(link).join('')}${extra}${demo}</div></dialog>`;
+    <dialog class="panel sheet modal" id="more" aria-labelledby="more-t"><div class="panel-head"><h2 id="more-t">More</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div><div class="more-list"><button type="button" data-undo-last hidden>${icon('rotate')}<span>Undo last change</span></button>${NAV.slice(4).map(link).join('')}${extra}${demo}</div></dialog>`;
   if (!connected) $('.phone-top').insertAdjacentHTML('beforeend', `<a class="demo" href="${to('connect')}"><strong>Demo mode</strong></a>`);
   const more = setupSheet($('#more'));
   document.addEventListener('click', (e) => {
     if (e.target.closest('.skip')) { e.preventDefault(); $('h1').focus(); }
-    if (e.target.closest('[data-more-open]')) more.showModal();
+    if (e.target.closest('[data-more-open]')) { $('[data-undo-last]').hidden = !latest.undo; more.showModal(); }
+    if (e.target.closest('[data-undo-last]')) { const undo = latest.undo; more.close(); latest.undo = null; undo?.().then(() => toast('Undone'), (err) => toast(err.message)); }
     if (e.target.closest('#more a')) more.close();
     if (e.target.closest('[data-out]')) signOut();
     document.querySelectorAll('.more-menu[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.more-menu button')) d.open = false; });
   });
+  const mark = () => document.body.classList.toggle('scrolled', scrollY > 6);
+  addEventListener('scroll', mark, { passive: true });
   addEventListener('hashchange', change); addEventListener('resize', glide);
   addEventListener('beforeunload', (e) => { if (screen?.dirty?.()) e.preventDefault(); });
   change();

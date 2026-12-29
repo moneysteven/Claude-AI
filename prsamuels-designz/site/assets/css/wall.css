@@ -84,20 +84,6 @@
 .shelf-list [aria-pressed='true'] { background: rgb(200 176 138 / .3); cursor: pointer; } .shelf-list [aria-pressed='true'] .preview { opacity: .5; }
 .shelf-list [aria-pressed='true'] i { background: var(--ink); color: var(--paper); } .shelf-list [aria-pressed='true'] i .icon { display: none; } .shelf-list [aria-pressed='true'] i .icon + .icon { display: block; }
 
-@media (max-width: 767px) {
-  .wall-top { padding: 2px 0 12px; gap: 12px; } .wall-bar { width: 100%; } .wall-bar .btn { flex: 1; padding-inline: 12px; } .seg button { padding-inline: 17px; }
-  .stage-wall { height: clamp(380px, 100svh - 426px, 600px); margin-inline: calc(var(--gutter) * -1 + 8px); border-radius: 30px; }
-  .board { gap: 22px; padding: 8px 18px 0; } .strip-head { margin-bottom: 10px; }
-  .wall-tools, .wall-sum { padding: 10px 10px 10px 22px; border-radius: 34px; } .wall-tools { padding: 12px 14px; }
-  .chosen { grid-template-columns: 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 0 6px; } .chosen strong { overflow: hidden; font-size: 1.125rem; text-overflow: ellipsis; white-space: nowrap; } .chosen .sample { display: none; }
-  .acts { width: 100%; gap: 8px; } .under { order: 1; flex: 1 1 90px; } .under select { width: 100%; max-width: none; text-overflow: ellipsis; }
-  .acts [data-act='done'] { order: 2; margin-left: auto; } .acts .btn { order: 3; flex: 1 1 40%; padding-inline: 12px; white-space: nowrap; }
-  .wall-sum strong { font-size: 1.3125rem; } .wall-sum p { font-size: .875rem; } .wall-sum [data-span] { display: none; } .wall-sum .btn { padding-inline: 20px; }
-  .wall-more p { width: 100%; margin: 0 6px; } .wall-more .btn { flex: 1; }
-  .shelf-find { flex: 1 1 100%; } .shelf select { flex: 1; max-width: none; } .shelf-head h2 { width: 100%; }
-  .shelf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wall-note { max-width: calc(100vw - 32px); white-space: normal; width: max-content; }
-}
 @media (prefers-reduced-motion: reduce) { .stage-wall::after { animation: none; } .board, .tile { transition: none; } }
 
 /* Last on screen, so the total and Undo stay in view while choosing charts.
@@ -108,3 +94,6 @@
 .shelf { padding: 30px 0 28px; }
 .shelf-list small { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .wall-page + * { margin-top: 24px; }
+
+.wall-tabs { display: none; }
+.wall-menu { display: none; }

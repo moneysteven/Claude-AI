@@ -127,7 +127,9 @@ export async function createGallery({ canvas, phone, tier, pictures, space, onPr
   const ball = new T.SphereGeometry(1, 40, 28), hoop = new T.TorusGeometry(1, .017, 14, 110);
   const pearl = new T.MeshPhysicalMaterial({ color: '#EFE5D6', roughness: .22, clearcoat: 1, clearcoatRoughness: .12, sheen: .5, sheenColor: new T.Color('#F3DCC8'), envMap: gloss, envMapIntensity: .75 });
   const metal = new T.MeshStandardMaterial({ color: '#D9BE92', roughness: .2, metalness: 1, envMap: gloss, envMapIntensity: 1.25 });
-  const DRIFT = phone
+  const DRIFT = innerWidth < 768
+    ? [[ball, 1.32, -1.92, -12, .1], [hoop, -1.7, -2.6, -19, .8]]
+    : phone
     ? [[ball, -1.2, -2.45, -11, .15], [ball, 1.5, -2.35, -12, .12], [ball, 1.75, .75, -17, .2], [ball, -1.5, -1.5, -20, .26], [hoop, 1.75, -1.2, -14, .6], [hoop, -1.7, -2.6, -19, .8]]
     : [[ball, -2.75, .62, -10.5, .15], [ball, 2.55, 1.0, -12.5, .22], [ball, 3.35, -1.72, -10, .12], [ball, -3.9, -2.3, -14, .3], [ball, 3.9, 1.9, -19, .24], [ball, -2.6, 1.5, -22, .34], [hoop, -4.35, -.5, -13, .78], [hoop, 4.9, .4, -15.5, 1.05], [hoop, -6.2, -2.2, -23, 1.2]];
   const drifts = DRIFT.map(([geo, x, y, z, r], i) => { const m = new T.Mesh(geo, geo === ball ? pearl : metal); m.position.set(x, y, z); m.scale.setScalar(r); scene.add(m); return { m, x, y, i, ring: geo === hoop }; });

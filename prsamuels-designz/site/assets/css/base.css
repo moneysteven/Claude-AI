@@ -34,3 +34,6 @@ main:focus { outline: none; }
 /* A hint of the silk at the top of every inside page */
 body:not([data-page='index'])::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: min(560px, 70vh); background: url(../hero/start-desk.webp) 50% 30% / cover; opacity: .7; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
 body { position: relative; isolation: isolate; }
+
+/* Shorter wording for phones; phone.css swaps the two. */
+.on-phone { display: none !important; }
