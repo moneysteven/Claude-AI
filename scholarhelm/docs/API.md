@@ -79,6 +79,8 @@ Key for "Who": **S** student, **P** parent, **T** teacher, **A** school admin, *
 | `submit_register` | T, A (code) | class, date, exceptions, session, version, client event id | teaches class or admin; version; replay ignored | register result | 03, 06 |
 | `correct_attendance` | T (same day), A | mark, status, reason, version | as above; old value kept; 200 an hour | new version | 03 |
 | `attendance_summary` | S, P, T, A | student, from, to | `rls.can_read_student` | percentages | 02, 03 |
+| `family_attendance_summaries` | P | up to 20 students, from, to | runs as the caller; calls `attendance_summary` for each (same checks and log) | one summary per child | 38 |
+| `family_attendance_records` | P | up to 20 students | runs as the caller; calls `open_student_record(student, ['attendance'])` for each (same checks; each opening logged) | one attendance record per child | 38 |
 | `submit_absence_note` | P | child, dates, reason, photo path | guardian; photo only if switched on; 10 a day | note id | 02, 12 |
 | `review_absence_note` | T, A (code) | note, approve, comment | teaches the student or admin | nothing | 06 |
 
@@ -129,6 +131,7 @@ Key for "Who": **S** student, **P** parent, **T** teacher, **A** school admin, *
 | Function | Who | Inputs | Checks | Returns | Test |
 |---|---|---|---|---|---|
 | `fee_statement` | P, fees clerk, A | student | guardian or fees rights | charges, payments, balance | 11 |
+| `family_fee_statements` | P | up to 20 students | runs as the caller; calls `fee_statement` for each (same checks and log) | one statement per child | 38 |
 | `fee_overview` | fees clerk, A (code) | school, search | fees rights | who owes what | 11 |
 | `create_fee_item` | A (code) | school, name, amount J$, grade, due | admin; text limits; rate limited | result | 11 |
 | `record_payment` | fees clerk, A (code) | student, amount J$, method, receipt number, date | fees rights; 200 an hour | id | 11, 15 |
@@ -143,6 +146,7 @@ There is no online payment function, webhook or provider. Payments are recorded 
 | `report_incident` | T, A (code) | student, time, category, description, action | teaches student or admin; 30 an hour | id | 12 |
 | `review_incident` | A, behaviour lead (code) | incident, status, share, summary | admin or dean power | nothing | 07 |
 | `parent_incident_summaries` | P | student | guardian; shared summaries only | list | 05 |
+| `family_incident_summaries` | P | up to 20 students | runs as the caller; calls `parent_incident_summaries` for each (same checks and log) | list, with the child's id | 38 |
 | `add_counsellor_note` | counsellor (code) | student, text | counsellor power; encrypted; 60 an hour | id | 05 |
 | `read_counsellor_notes` | counsellor, principal if allowed (code) | student | power check; each opening audited | notes | 05 |
 | `send_emergency_broadcast` | A (code) | school, kind, title, body, audiences | admin; 5 an hour per school | counts | 06 |

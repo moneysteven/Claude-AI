@@ -183,7 +183,11 @@ async function cutoffs(deps: HelmDeps, token: string, school: string) {
 async function parentHomework(deps: HelmDeps, token: string, child: ChildRow, day: string): Promise<Homework[]> {
   const rows = await deps.rest<{ id: string; title: string; due_on: string; class_subjects: { classes: { name: string } | null; subjects: { name: string } | null } | null }[]>(
     `homework?select=id,title,due_on,class_subjects(classes(name),subjects(name))&deleted_at=is.null&due_on=gte.${day}&order=due_on&limit=30`, token);
-  const done = await deps.rest<{ homework_id: string }[]>(`homework_completions?select=homework_id&student_id=eq.${child.id}`, token);
+  // Only the ticks for the homework found (at most 30), not every tick the child ever made (N+1 pass, 29 December 2026).
+  const ids = (rows ?? []).map((h) => h.id);
+  const done = ids.length
+    ? await deps.rest<{ homework_id: string }[]>(`homework_completions?select=homework_id&student_id=eq.${child.id}&homework_id=in.(${ids.join(',')})`, token)
+    : [];
   const finished = new Set((done ?? []).map((d) => d.homework_id));
   return (rows ?? [])
     .filter((h) => !child.class || !h.class_subjects?.classes?.name || h.class_subjects.classes.name === child.class)

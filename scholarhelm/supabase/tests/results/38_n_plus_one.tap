@@ -1,0 +1,40 @@
+ok 1 - n+1 › shape: the four family functions are SECURITY INVOKER, volatile (they log), with a fixed search_path
+ok 2 - n+1: a signed-out visitor cannot call them
+ok 3 - n+1: a signed-in person can
+ok 4 - n+1 › views: every view reads with the reader's own row rules (security_invoker)
+
+ok 5 - n+1 › fees: both children's statements in one call, the same as asking one at a time
+ok 6 - n+1 › attendance: both children's summaries in one call, the same as one at a time
+ok 7 - n+1: Sasha's absence in the fixture is counted
+ok 8 - n+1 › days: both children's attendance records in one call, the same as one at a time
+ok 9 - n+1 › welfare: both children's notes from the school in one call, the same rows as one at a time
+ok 10 - n+1: each note says which child it is about
+ok 11 - n+1: a note the school did not share with the parent is still not shown
+ok 12 - n+1: no children, an empty answer
+ok 13 - n+1: a child named twice is answered once
+
+ok 14 - n+1 › privacy: another family's child is refused (fees)
+ok 15 - n+1: one other child in the list refuses the whole call (attendance)
+ok 16 - n+1: another family's record is refused
+ok 17 - n+1: another family's notes are refused
+
+ok 18 - n+1: another school's teacher is refused
+
+ok 19 - n+1: a person with no link to the child is refused
+
+ok 20 - n+1: a signed-out visitor is refused
+
+ok 21 - n+1: at most 20 children in one call
+
+ok 22 - n+1: Pam opens both children's days in one call
+ok 23 - n+1: and both statements in one call
+ok 24 - n+1 › log: each child's record opening is still logged, one entry per child
+ok 25 - n+1: each child's statement is still logged as a list read
+
+ok 26 - n+1 › overview: school A's overview is exactly the same as before
+ok 27 - n+1: 7A's pupil count is its 13 pupils (the fixture)
+ok 28 - n+1: a class with no pupils still shows, with no pupils
+
+ok 29 - n+1: school B's overview is exactly the same as before
+ok 30 - n+1: still only for the school's own admin
+1..30

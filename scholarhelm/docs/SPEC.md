@@ -1295,3 +1295,31 @@ OWNER, 29 DECEMBER 2026: THE WHOLE LOGO IN EVERY ICON SHAPE
 "I don't like how it's cut off. Like you can't see the full images in any of the shapes."
 Then: "I want the whole picture visible in every shape: squircle, rounded square, circle and iPhone. Keep the artwork exactly as it is. Don't redesign, recolour or crop any part of it. Remove the dark border and the rounded corners baked into the image. Start from the original square artwork at 1024x1024, with no frame, no transparency and no pre-rounded corners. Fill each shape edge to edge. Extend the background of the scene outward so it blends naturally to the edges, with no visible box or seam. Keep the graduate, cap, book, bus, "ScholarHelm JA" and "LEARN • TRACK • ACHIEVE" fully inside the safe area of every mask, as large as possible. For Android, make a proper adaptive icon: the extended background on the back layer and the main artwork on the front layer, inside the central safe zone. For iPhone, export a full-bleed square and let iOS round the corners. Show me all four shapes again at large and small sizes so I can check that nothing important is cut off."
 Note: the logo file in the project (384 x 384) has no border or rounded corners baked in; no 1024 x 1024 original is in the project, so the icons are made from the 384 px file until the owner sends one.
+
+
+======================================================================
+OWNER, 29 DECEMBER 2026: FIND AND FIX EVERY N+1 QUERY
+======================================================================
+"Find every N+1 query in ScholarHelm JA and fix it. This is a performance-only pass. Don't change the design, screens, features, sign-in flow, QR linking rules or map privacy. Use demo data only and free tools only.
+1. FIND THEM
+Search the whole codebase, including screens, components, hooks, data helpers, Edge Functions and database functions, for:
+- a database or Supabase call inside a loop, map, forEach or Promise.all over a list
+- list items or cards that each fetch their own data
+- one insert or update per row, such as saving attendance or grades student by student
+- counts, averages and totals calculated with a separate query per class or student
+- RLS policies that run an expensive lookup for every row
+Check the busiest areas first: attendance, grades, class lists, the parent home screen, notifications, messages, the early warning list, admin dashboards and the school map.
+2. FIX THEM
+- Replace repeated reads with one query using Supabase embedded selects, a SQL join, or a single batched .in() query.
+- Calculate counts and averages in the database with one grouped query.
+- Save attendance and grades in one batched insert or upsert.
+- Select only the columns each screen needs, and keep pagination on long lists.
+- Add indexes on the foreign keys and filter columns these joins use, if they're missing.
+- Keep row-level security fully in force. Views must use security_invoker, and database functions should run as the signed-in user. Never bypass RLS or use a service key to make a query faster.
+3. PROVE IT
+- Add tests that count database requests on the main screens and fail if the number grows with the number of rows.
+- Rerun all existing tests, including the RLS and privacy tests, to confirm no one can see another child's or school's data.
+- Give me a short table showing each problem found, the screen it affected, and the number of requests before and after. If you find none, say so and list what you checked.
+Then stop and wait for "next"."
+
+Done: `N-PLUS-ONE-2026-12-29.md`; decisions 318 to 321 in `OWNER-DECISIONS.md`. Then stop and wait for "next".

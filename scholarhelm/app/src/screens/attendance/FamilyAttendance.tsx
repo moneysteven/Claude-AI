@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Card, DateField, EmptyState, ErrorState, Loadable
 import { formatDay, formatPercent, todayJm } from '../../lib/format';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
-import { useRpc } from '../../lib/useRpc';
+import { useRpc, type RpcState } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
 import { daysBefore, MARK_LABEL, type AbsenceNote, type Mark } from './data';
 import { t } from '../../lib/i18n';
@@ -41,10 +41,9 @@ function usePhotosEnabled(school: string | undefined): boolean {
   return on;
 }
 
-function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
+function NoteForm({ child, photosOn, onSent }: { child: Child; photosOn: boolean; onSent: () => void }) {
   const { active } = useAuth();
   const school = active?.school?.id;
-  const photosOn = usePhotosEnabled(school);
   const [photo, setPhoto] = useState<File | null>(null);
   const today = todayJm();
   const [from, setFrom] = useState(today);
@@ -130,34 +129,55 @@ function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
   );
 }
 
-function ChildAttendance({ child }: { child: Child }) {
-  const today = todayJm();
-  const from = daysBefore(today, WINDOW_DAYS);
-  const summary = useRpc<Summary>('attendance_summary', { p_student_id: child.id, p_from: from, p_to: today });
-  const [days, setDays] = useState<DayMark[] | null>(null);
-  const [notes, setNotes] = useState<AbsenceNote[]>([]);
-  const [error, setError] = useState<string | null>(null);
+interface SummaryRow { student_id: string; summary: Summary }
+interface RecordRow { student_id: string; record: { attendance?: DayMark[] } | null }
 
+/**
+ * N+1 pass (29 December 2026): every child's days missed and absence notes in
+ * two requests for the whole family, not two per child. The days still come
+ * through open_student_record, which logs each child's record being opened
+ * (step 3); the notes through the row rules, the newest 10 per child.
+ */
+function useFamilyDays(ids: string[], from: string) {
+  const [days, setDays] = useState<Record<string, DayMark[]> | null>(null);
+  const [notes, setNotes] = useState<Record<string, AbsenceNote[]>>({});
+  const [error, setError] = useState<string | null>(null);
+  const key = ids.join(',');
   const load = useCallback(async () => {
+    if (!key) return;
+    const list = key.split(',');
     setError(null);
     const [m, n] = await Promise.all([
-      // Through open_student_record, which logs the opening (step 3).
-      supabase.rpc('open_student_record', { p_student: child.id, p_parts: ['attendance'] }),
-      supabase.from('absence_notes').select('id, student_id, from_date, to_date, reason, status, review_comment, created_at')
-        .eq('student_id', child.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
+      supabase.rpc('family_attendance_records', { p_students: list }),
+      supabase.from('students').select('id, absence_notes(id, student_id, from_date, to_date, reason, status, review_comment, created_at)')
+        .in('id', list).is('absence_notes.deleted_at', null)
+        .order('created_at', { referencedTable: 'absence_notes', ascending: false }).limit(10, { referencedTable: 'absence_notes' }),
     ]);
     if (m.error || n.error) return setError(friendlyError(m.error ?? n.error));
-    const rows = (((m.data as { attendance?: DayMark[] } | null)?.attendance ?? []))
-      .filter((r) => r.status !== 'present' && r.register_date >= from)
-      .map((r) => ({ status: r.status, register_date: r.register_date }))
-      .sort((a, b) => b.register_date.localeCompare(a.register_date));
-    setDays(rows);
-    setNotes((n.data as AbsenceNote[]) ?? []);
-  }, [child.id, from]);
-
+    const byChild: Record<string, DayMark[]> = {};
+    for (const r of (m.data as RecordRow[] | null) ?? []) {
+      byChild[r.student_id] = (r.record?.attendance ?? [])
+        .filter((d) => d.status !== 'present' && d.register_date >= from)
+        .map((d) => ({ status: d.status, register_date: d.register_date }))
+        .sort((a, b) => b.register_date.localeCompare(a.register_date));
+    }
+    const notesBy: Record<string, AbsenceNote[]> = {};
+    for (const r of (n.data as { id: string; absence_notes: AbsenceNote[] | null }[] | null) ?? []) notesBy[r.id] = r.absence_notes ?? [];
+    setDays(byChild);
+    setNotes(notesBy);
+  }, [key, from]);
   useEffect(() => {
     void load();
   }, [load]);
+  return { days, notes, error, load };
+}
+
+function ChildAttendance({ child, summary, days: allDays, notes: allNotes, error, load, photosOn }: {
+  child: Child; summary: RpcState<Summary>; days: Record<string, DayMark[]> | null; notes: Record<string, AbsenceNote[]>;
+  error: string | null; load: () => void; photosOn: boolean;
+}) {
+  const days = allDays ? (allDays[child.id] ?? []) : null;
+  const notes = allNotes[child.id] ?? [];
 
   return (
     <section aria-labelledby={`h-${child.id}`} className="space-y-4">
@@ -188,7 +208,7 @@ function ChildAttendance({ child }: { child: Child }) {
         )}
       </Card>
       <Card title={t('family.sendNote')}>
-        <NoteForm child={child} onSent={load} />
+        <NoteForm child={child} photosOn={photosOn} onSent={load} />
         {notes.length > 0 && (
           <ul className="mt-4 divide-y divide-line border-t border-line" aria-label={t('sFamilyAttendance.notesYouSent')}>
             {notes.map((n) => (
@@ -212,10 +232,25 @@ export function FamilyAttendance() {
     <>
       <PageHeader title={t('sFamilyAttendance.attendance')} />
       <Loadable state={family}>
-        {(d) => d.children.length === 0 ? <EmptyState icon={CalendarCheck} title={t('family.noChildren')} /> : (
-          <div className="space-y-8">{d.children.map((c) => <ChildAttendance key={c.id} child={c} />)}</div>
-        )}
+        {(d) => d.children.length === 0 ? <EmptyState icon={CalendarCheck} title={t('family.noChildren')} /> : <Children kids={d.children} />}
       </Loadable>
     </>
+  );
+}
+
+/** The children's panels: one request each for the summaries, the days and the notes, whatever the number of children. */
+function Children({ kids }: { kids: Child[] }) {
+  const { active } = useAuth();
+  const photosOn = usePhotosEnabled(active?.school?.id);
+  const today = todayJm();
+  const from = daysBefore(today, WINDOW_DAYS);
+  const ids = kids.map((c) => c.id);
+  const sums = useRpc<SummaryRow[]>('family_attendance_summaries', { p_students: ids, p_from: from, p_to: today });
+  const fam = useFamilyDays(ids, from);
+  return (
+    <div className="space-y-8">{kids.map((c) => (
+      <ChildAttendance key={c.id} child={c} summary={{ ...sums, data: sums.data?.find((r) => r.student_id === c.id)?.summary ?? null }}
+        days={fam.days} notes={fam.notes} error={fam.error} load={() => void fam.load()} photosOn={photosOn} />
+    ))}</div>
   );
 }

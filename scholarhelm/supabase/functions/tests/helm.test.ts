@@ -115,6 +115,14 @@ Deno.test('helm › session: every read uses the person\'s own token, and only r
   assertEquals(other, [], 'no function that writes school records is ever called');
 });
 
+Deno.test('helm › N+1 pass: a homework question reads the ticks only for the homework found, in one request', async () => {
+  const s = setup();
+  assertEquals((await s.handle(ask('parent', 'What homework is due?'))).status, 200);
+  const ticks = s.rests.filter((r) => r.path.startsWith('homework_completions?'));
+  assertEquals(ticks.length, 1, 'one request for the ticks, whatever the number of homework items');
+  assert(ticks[0]!.path.includes('&homework_id=in.(h1)'), 'only the ticks of the homework found');
+});
+
 Deno.test('helm › session: the function never reads a service key (by its code)', async () => {
   for (const f of ['index.ts', 'handler.ts', 'rules.ts', 'provider.ts', 'topics.ts']) {
     const text = await Deno.readTextFile(new URL(`../helm/${f}`, import.meta.url));

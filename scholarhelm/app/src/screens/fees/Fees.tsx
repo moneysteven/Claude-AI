@@ -10,7 +10,7 @@ import {
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatMoney, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
-import { useRpc } from '../../lib/useRpc';
+import { useRpc, type RpcState } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
 import { t } from '../../lib/i18n';
 
@@ -311,8 +311,7 @@ export function StudentFees() {
   );
 }
 
-function ChildFees({ child }: { child: Child }) {
-  const state = useRpc<Statement>('fee_statement', { p_student_id: child.id });
+function ChildFees({ child, state }: { child: Child; state: RpcState<Statement> }) {
   return (
     <section aria-labelledby={`fees-${child.id}`} className="space-y-3">
       <h2 id={`fees-${child.id}`} className="text-title-sm font-semibold">{child.first_name} {child.last_name}</h2>
@@ -328,6 +327,16 @@ function ChildFees({ child }: { child: Child }) {
   );
 }
 
+/** N+1 pass (29 December 2026): every child's statement in one request, not one per child. */
+function ChildrenFees({ kids }: { kids: Child[] }) {
+  const all = useRpc<{ student_id: string; statement: Statement }[]>('family_fee_statements', { p_students: kids.map((c) => c.id) });
+  return (
+    <div className="space-y-8">{kids.map((c) => (
+      <ChildFees key={c.id} child={c} state={{ ...all, data: all.data?.find((r) => r.student_id === c.id)?.statement ?? null }} />
+    ))}</div>
+  );
+}
+
 function FamilyFees() {
   const family = useRpc<{ children: Child[] }>('home_family');
   return (
@@ -339,7 +348,7 @@ function FamilyFees() {
         </Alert>
         <Loadable state={family}>
           {(d) => d.children.length === 0 ? <EmptyState icon={Wallet} title={t('family.noChildren')} /> : (
-            <div className="space-y-8">{d.children.map((c) => <ChildFees key={c.id} child={c} />)}</div>
+            <ChildrenFees kids={d.children} />
           )}
         </Loadable>
       </div>

@@ -505,6 +505,17 @@ Decisions 303 to 316. Details in `CHANGES-2026-12-29-helm.md` and `HELM-SETUP.md
 | 315 | What @Helm reads per role | Parents: their children's summary, progress, day (timetable and bus), My Bus Zone, homework. Students: their own home, homework and progress. Teachers: their own classes' days absent and averages this term. Admins: today's registers, early warning, buses, attendance by week for their school | Claude, 29 Dec 2026 | Owner |
 | 316 | Preview | Layer V37 (after V35 here, after V36 once merged): the same button, "@Helm" in boxes and sheet, with answers from the preview's own data. No AI service in the preview | Claude, 29 Dec 2026 | Owner |
 
+## N+1 pass, 29 December 2026
+
+Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 318 | A parent's screens ask once for all children | Attendance, Fees and Welfare send one request for all the children shown (at most 20), not one per child. Each child is still checked as the caller's own, and each record opening and list read is still logged one by one; one child that is not the caller's refuses the whole request | Owner's request, 29 Dec 2026; design Claude | Developer |
+| 319 | New list functions run as the person | Functions added for speed are SECURITY INVOKER (the row rules apply) and only call the existing checked functions. Existing SECURITY DEFINER functions, which check the caller themselves, are left as they are | Owner's request, 29 Dec 2026 | Developer |
+| 320 | Every view uses the reader's row rules | All views use `security_invoker`; the one private view without it (`directory_problems`, owner-only) was switched. Database test 38 fails if a view is added without it | Owner's request, 29 Dec 2026 | Developer |
+| 321 | Request counts are tested | A browser test opens the main screens with few and with many extra fake rows and fails if any screen sends more requests the second time | Owner's request, 29 Dec 2026 | Developer |
+
 ## Open questions (only the owner can answer)
 
 Each has a suggested default that Claude will use until the owner answers.

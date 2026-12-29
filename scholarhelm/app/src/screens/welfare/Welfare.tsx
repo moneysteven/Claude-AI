@@ -10,7 +10,7 @@ import { Alert, Badge, Button, Card, EmptyState, Loadable, PageHeader, TextField
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
-import { useRpc } from '../../lib/useRpc';
+import { useRpc, type RpcState } from '../../lib/useRpc';
 import { readCache } from '../../lib/offlineCache';
 import type { Child } from '../home/FamilyHome';
 import { INCIDENT_STATUS, type IncidentStatus } from '../alerts/Alerts';
@@ -233,8 +233,7 @@ function StaffWelfare() {
   );
 }
 
-function ChildWelfare({ child }: { child: Child }) {
-  const state = useRpc<ParentSummary[]>('parent_incident_summaries', { p_student_id: child.id });
+function ChildWelfare({ child, state }: { child: Child; state: RpcState<ParentSummary[]> }) {
   return (
     <Card title={`${child.first_name} ${child.last_name}`}>
       <Loadable state={state} lines={1}>
@@ -250,6 +249,17 @@ function ChildWelfare({ child }: { child: Child }) {
         )}
       </Loadable>
     </Card>
+  );
+}
+
+/** N+1 pass (29 December 2026): every child's notes from the school in one request, not one per child. */
+function ChildrenWelfare({ kids }: { kids: Child[] }) {
+  const all = useRpc<(ParentSummary & { student_id: string })[]>('family_incident_summaries', { p_students: kids.map((c) => c.id) });
+  return (
+    <>{kids.map((c) => (
+      <ChildWelfare key={c.id} child={c}
+        state={{ ...all, data: all.data ? all.data.filter((r) => r.student_id === c.id).map(({ student_id: _s, ...r }) => r) : null }} />
+    ))}</>
   );
 }
 
@@ -276,7 +286,7 @@ function FamilyWelfare() {
       {kids ? (
         kids.length === 0 ? <EmptyState icon={HeartHandshake} title={t('family.noChildren')} /> : (
           <div className="space-y-6">
-            {kids.map((c) => <ChildWelfare key={c.id} child={c} />)}
+            <ChildrenWelfare kids={kids} />
             <p className="text-caption text-ink-600">{t('sWelfare.toTalkAboutA')}</p>
           </div>
         )
