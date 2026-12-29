@@ -7,6 +7,7 @@ import { Alert, Button, Card, Dialog, ErrorState, ListRow, Skeleton, TextField, 
 import { t } from '../lib/i18n';
 import { formatDay, formatTime } from '../lib/format';
 import { friendlyError, supabase } from '../lib/supabase';
+import { forgetHelmStatus } from './helm';
 
 interface Settings {
   enabled: boolean; parent_on: boolean; student_on: boolean; teacher_on: boolean; admin_on: boolean;
@@ -71,6 +72,7 @@ function HelmAdminSheet({ open, school, onClose }: { open: boolean; school: stri
     });
     setBusy(false);
     if (e) return setMsg({ ok: false, text: friendlyError(e) });
+    forgetHelmStatus();
     setSet(data as Settings);
     setMsg({ ok: true, text: t('helm.admin.saved') });
   }

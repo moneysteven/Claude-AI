@@ -136,9 +136,33 @@ export async function askHelm(body: { question: string; school_id: string; role:
 }
 
 /** May the button show? Asked once the screen has its content, so it never slows a screen down. */
+// Whether the button shows is kept for this tab for a few minutes, so opening screen after screen
+// (or reloading) does not ask the server each time. The server still checks every rule on every question.
+const STATUS_KEY = 'sh-helm-status';
+const STATUS_TTL_MS = 5 * 60 * 1000;
+function statusKey(school: string, role: HelmRole, uid: string) { return `${STATUS_KEY}:${uid}:${school}:${role}`; }
+
 export async function helmStatus(school: string, role: HelmRole): Promise<HelmStatus | null> {
+  const uid = (await supabase.auth.getSession()).data.session?.user.id ?? '';
+  const key = statusKey(school, role, uid);
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) ?? 'null') as { at: number; s: HelmStatus } | null;
+    if (hit && Date.now() - hit.at < STATUS_TTL_MS) return hit.s;
+  } catch { /* no saved answer */ }
   const { data, error } = await supabase.rpc('helm_status', { p_school: school, p_role: role });
-  return error ? null : (data as HelmStatus);
+  if (error) return null;
+  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), s: data })); } catch { /* storage full or off */ }
+  return data as HelmStatus;
+}
+
+/** Forget the saved answers (after an admin changes the @Helm settings). */
+export function forgetHelmStatus(): void {
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith(STATUS_KEY)) sessionStorage.removeItem(k);
+    }
+  } catch { /* storage off */ }
 }
 
 // The sheet opens from the floating button and from "@Helm" typed in a box.

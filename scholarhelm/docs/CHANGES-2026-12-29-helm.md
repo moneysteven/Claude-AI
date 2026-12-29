@@ -62,3 +62,7 @@ The preview file has the same button, "@Helm" in boxes, and sheet (layer V37), w
 ## Fix after the first GitHub run (29 December 2026)
 
 GitHub's run found a real gap: a parent with children at two schools (the demo parent is linked to a Demo Primary child by an earlier test) asked @Helm at Demo Primary and got their Demo High child's attendance. @Helm now uses only the parent's children at the school being asked about (checked through the parent's own session). New checks: a Deno test (two schools, only the children at the school asked about) and an API test (a Demo High child is never answered at Demo Primary). The "another school is refused" API test now picks a school where the parent holds no role at all.
+
+## Second fix: "Too many requests" when opening screens quickly (29 December 2026)
+
+GitHub's browser test that opens every screen in turn was told "Too many requests". The question "does the @Helm button show here?" was counted as a change (limit 120 a minute) on every screen. It is now a read (migration `20261229000200_helm_status_read_only.sql`), and the app keeps the answer for 5 minutes in that tab (forgotten at once when an admin changes the @Helm settings). The server still checks every rule on every question.
