@@ -1,6 +1,7 @@
 /* ============================================================
-   PRSamuels Designz - site settings
-   Everything the owner may need to change lives in this file.
+   PRSamuels Designz - starting settings
+   These are the values the website starts with. Everything the owner changes
+   in the dashboard (owner/) is stored separately and wins over this file.
 
    todo('...') marks something only the owner can answer. Customers
    never see these markers: the site hides the item or shows friendly
@@ -58,6 +59,31 @@ export const config = {
     accountNumber: todo('bank account number'),
   },
 
+  /* Words on the website. The dashboard edits all of these. */
+  content: {
+    hero: {
+      title: 'Chart your way to learning...',
+      line: 'Tailor-made classroom charts that make learning truly stand out!',
+      second: 'Physical charts for classroom walls, kindergarten to grade 6.',
+      third: 'PEP Content Charts, NSC Grades 1-6 Charts, K1-K3 Charts, Posters, Subject Labels and much more!',
+    },
+    about: {
+      title: 'Custom-made charts for teachers, students and parents.',
+      text: 'Get your captivating, tailor-made classroom charts that make learning truly stand out! Enhance engagement and motivate students with visuals designed specifically for them!',
+    },
+    faq: [
+      { q: 'How long does delivery take?', a: 'Delivery occurs within 2-5 business days after payment is received.' },
+      { q: 'How are charts delivered?', a: 'Charts are delivered via Knutsford, Zip Mail and In-Person pick up. The delivery fee varies depending on the chosen delivery method.' },
+      { q: 'Can a chart be personalized?', a: 'Yes. Personalization options are available for charts.' },
+      { q: 'Can I ask for a topic that is not in the shop?', a: 'Yes. Charts are created based on the specified topics. Use the custom chart page to ask for yours.' },
+      { q: 'What size are the charts?', a: '11"x17", laminated.' },
+      { q: 'How do I pay?', a: 'By bank transfer, arranged with PRSamuels Designz after you place your order. There is no online payment on this site.' },
+    ],
+  },
+
+  /* The switch that stops new orders for a while, with a message for customers. */
+  orders: { paused: false, message: '' },
+
   policies: { returns: todo('returns policy') },
 
   catalogue: {
@@ -65,8 +91,9 @@ export const config = {
     charts: todo('the real chart list and preview images'),
   },
 
-  /* Optional. Leave empty for demo mode. Use only the public anon key,
-     never the service key. */
+  /* Leave empty for demo mode. To connect, see supabase/README.md.
+     Use only the public key (named anon or publishable), never the
+     service_role or secret key. */
   supabase: { url: '', anonKey: '' },
 };
 

@@ -22,11 +22,14 @@
 <link rel="stylesheet" href="assets/css/components.css">
 <link rel="stylesheet" href="assets/css/cards.css">
 <link rel="stylesheet" href="assets/css/hero.css">
+<link rel="stylesheet" href="assets/css/home.css">
 <link rel="stylesheet" href="assets/css/motion.css">
 <script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 <link rel="modulepreload" href="site.config.js">
 <link rel="modulepreload" href="data/products.js">
+<link rel="modulepreload" href="assets/js/core/backend.js">
+<link rel="modulepreload" href="assets/js/core/pictures.js">
 <link rel="modulepreload" href="assets/js/core/catalog.js">
 <link rel="modulepreload" href="assets/js/core/cart.js">
 <link rel="modulepreload" href="assets/js/core/format.js">
@@ -112,6 +115,20 @@
     <div class="ring" role="progressbar" aria-label="Loading the 3D charts" aria-valuemin="0" aria-valuemax="100" hidden><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle class="ring-fill" cx="18" cy="18" r="15" pathLength="1"/></svg></div>
   </div>
 </section>
+
+<section class="home-part mid" aria-labelledby="by-grade"><div class="wrap"><h2 id="by-grade">Shop by grade</h2></div><ul class="grade-row"></ul></section>
+<section class="home-part featured home-silk" aria-labelledby="featured" hidden>
+  <div class="wrap part-head"><h2 id="featured">Featured charts</h2><div><button class="round glass" type="button" data-prev aria-label="Previous charts"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#left"/></svg></button><button class="round glass" type="button" data-next aria-label="More charts"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#right"/></svg></button></div></div>
+  <ul class="rail" aria-label="Featured charts"></ul>
+</section>
+<section class="home-part bundles" id="bundles" aria-labelledby="bundles-title" hidden><div class="wrap"><h2 id="bundles-title">Bundles for one wall</h2><ul></ul></div></section>
+<section class="home-part how" aria-labelledby="how"><div class="wrap"><h2 id="how">How ordering works</h2><ol>
+  <li data-reveal><b>1</b>Choose your charts.</li><li data-reveal><b>2</b>Place your order.</li><li data-reveal><b>3</b>Pay by bank transfer, arranged with PRSamuels Designz.</li><li data-reveal><b>4</b>Receive your charts within <span data-text="window">2-5 business days after payment is received</span>.</li>
+</ol></div></section>
+<section class="home-part home-silk" aria-label="Custom and school orders"><div class="wrap offers">
+  <div class="glass" data-reveal><h2>A chart made for your topic</h2><p>Charts are created based on the specified topics. Personalization options are available.</p><a class="btn" href="custom.html">Request a custom chart</a></div>
+  <div class="glass" data-reveal><h2>Ordering for a school</h2><p>Charts for one classroom or the whole school.</p><a class="btn clear" href="schools.html">Start a school order</a></div>
+</div></section>
 </main>
 
 <footer class="site-footer">
@@ -131,7 +148,7 @@
       <li><a href="https://www.tiktok.com/@paristheteacher" data-link="tiktok" rel="noopener">TikTok: paristheteacher</a></li>
       <li><a href="about.html">About</a></li>
     </ul></div>
-    <div><h2>Delivery</h2><ul><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
+    <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">Track an order</a></li>'><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>

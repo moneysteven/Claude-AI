@@ -21,8 +21,8 @@ const here_ = (on) => (on ? ' aria-current="page"' : '');
 const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
-const CSS = { index: ['hero'], shop: ['shop'], product: ['product'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
+const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms'], order: ['forms'], custom: ['forms'], schools: ['forms'], cart: ['forms'] };
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
 const store = JSON.stringify({
@@ -83,7 +83,7 @@ const footer = (page) => `
       <li><a href="https://www.tiktok.com/@${tiktok}" data-link="tiktok" rel="noopener">TikTok: ${tiktok}</a></li>
       <li><a href="about.html">About</a></li>
     </ul></div>
-    <div><h2>Delivery</h2><ul>${config.delivery.methods.map((m) => `<li>${m.name}</li>`).join('')}<li><a href="order.html">Track an order</a></li></ul></div>
+    <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">Track an order</a></li>'>${config.delivery.methods.map((m) => `<li>${m.name}</li>`).join('')}<li><a href="order.html">Track an order</a></li></ul></div>
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
@@ -91,6 +91,7 @@ const footer = (page) => `
   ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${page === id || (id === 'shop' && page === 'product') ? '<i class="tab-mark"></i>' : ''}${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
 </nav>`;
 
+const faq = config.content.faq.map((f, i) => `<details${i ? '' : ' open'}><summary>${attr(f.q)}</summary><p>${attr(f.a)}</p></details>`).join('');
 function render(file) {
   const raw = text(`pages/${file}`);
   const [, front, body] = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
@@ -123,7 +124,7 @@ ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
 <body data-page="${page}">
 ${header(page)}
 <main id="main" tabindex="-1">
-${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ phone, email, tiktok, tel, tagline })[k]).trim()}
+${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ faq, about: config.content.about.text, aboutTitle: config.content.about.title, phone, email, tiktok, tel, tagline })[k]).trim()}
 </main>
 ${footer(page)}
 </body>
@@ -133,4 +134,7 @@ ${footer(page)}
   return file;
 }
 const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.html')).map(render);
+writeFileSync(new URL('owner/index.html', site), text('owner.html')
+  .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n'))
+  .replace('{{crown}}', `<a class="wordmark script" href="index.html" aria-label="${name}, website">${crownSvg}<span>${name}</span></a>`));
 console.log(`Built ${done.length} pages: ${done.join(', ')}`);

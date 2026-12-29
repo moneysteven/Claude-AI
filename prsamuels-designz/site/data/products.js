@@ -3,7 +3,12 @@
    Every entry marked  sample: true  is demo content, NOT a real
    PRSamuels Designz product. The dashboard can remove them all at once.
 
-   price: null            uses the standard price in site.config.js
+   These are the starting charts. The dashboard (owner/) adds, edits and
+   removes charts without touching this file.
+
+   price: null            uses the standard price
+   grades                 one or more grade ids
+   status                 available, made (made to order), soldout or hidden
    personalizable: true   shows the personalization request field
    wide: true             landscape artwork (subject labels)
    previews               low-resolution, watermarked images only:
@@ -12,7 +17,7 @@
    ============================================================ */
 
 /* Raise this number each time a new catalogue file is uploaded. */
-export const version = 1;
+export const version = 2;
 
 export const grades = [
   { id: 'k', name: 'Kindergarten', note: 'K1-K3', hidden: false },
@@ -40,11 +45,12 @@ export const subjects = grades.flatMap((g) =>
     id: `${g.id}-${slug(name)}`, grade: g.id, slug: slug(name), name, hidden: false, sample: true,
   })));
 
+const FEATURED = new Set(['k-shapes', 'k-numbers-10', 'g2-plant', 'g3-fractions', 'g3-compass', 'g4-water', 'g5-solar']);
 const make = (id, title, grade, subject, description, extra = {}) => ({
-  id, title, grade, subject: grade ? `${grade}-${subject}` : null, type: 'chart',
+  id, title, grades: grade ? [grade] : [], subject, type: 'chart',
   size: null, finish: null, price: null, wide: false, description,
   previews: { front: `assets/previews/${id}.webp`, small: `assets/previews/${id}-s.webp`, wall: `assets/previews/${id}-wall.webp` },
-  personalizable: true, active: true, sample: true, added: '2026-12-29', ...extra,
+  personalizable: true, status: 'available', featured: FEATURED.has(id), sample: true, added: '2026-12-29', ...extra,
 });
 const M = 'mathematics', L = 'language-arts', S = 'science', SS = 'social-studies';
 
@@ -113,7 +119,7 @@ export const products = [
 
 /* price: null means the sum of the charts inside. No discount is implied. */
 export const bundles = [
-  { id: 'b-k', name: 'Kindergarten starter wall', products: ['k-alphabet', 'k-numbers-10', 'k-shapes', 'k-colours'], price: null, active: true, sample: true },
-  { id: 'b-fractions', name: 'Fractions set', products: ['g3-fractions', 'g4-equivalent', 'g5-fdp'], price: null, active: true, sample: true },
-  { id: 'b-jamaica', name: 'Jamaica on the wall', products: ['g2-symbols', 'g4-parishes', 'g5-heroes'], price: null, active: true, sample: true },
+  { id: 'b-k', name: 'Kindergarten starter wall', products: ['k-alphabet', 'k-numbers-10', 'k-shapes', 'k-colours'], price: null, published: true, sample: true },
+  { id: 'b-fractions', name: 'Fractions set', products: ['g3-fractions', 'g4-equivalent', 'g5-fdp'], price: null, published: true, sample: true },
+  { id: 'b-jamaica', name: 'Jamaica on the wall', products: ['g2-symbols', 'g4-parishes', 'g5-heroes'], price: null, published: true, sample: true },
 ];

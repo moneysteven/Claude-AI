@@ -59,3 +59,4 @@ html:has(dialog[open]) { overflow: hidden; }
 .faq summary { padding-block: 16px; font: 600 1.0625rem/1.35 var(--font-body); cursor: pointer; }
 .faq details p { padding-bottom: 18px; max-width: 62ch; }
 
+.contact-line { display: block; padding-block: 14px 14px; padding-left: 40px; }

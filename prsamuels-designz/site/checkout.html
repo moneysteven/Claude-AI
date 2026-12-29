@@ -21,11 +21,14 @@
 <link rel="stylesheet" href="assets/css/layout.css">
 <link rel="stylesheet" href="assets/css/components.css">
 <link rel="stylesheet" href="assets/css/cards.css">
+<link rel="stylesheet" href="assets/css/forms.css">
 <link rel="stylesheet" href="assets/css/motion.css">
 <script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 <link rel="modulepreload" href="site.config.js">
 <link rel="modulepreload" href="data/products.js">
+<link rel="modulepreload" href="assets/js/core/backend.js">
+<link rel="modulepreload" href="assets/js/core/pictures.js">
 <link rel="modulepreload" href="assets/js/core/catalog.js">
 <link rel="modulepreload" href="assets/js/core/cart.js">
 <link rel="modulepreload" href="assets/js/core/format.js">
@@ -81,9 +84,9 @@
   </ul>
 </dialog>
 <main id="main" tabindex="-1">
-<div class="wrap">
-  <div class="page-head"><h1>Checkout</h1><p class="lede">No online payment. Bank transfer is arranged with PRSamuels Designz.</p></div>
-  <div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn clear" href="tel:+18764123930" data-link="tel">Call 876-412-3930</a></div>
+<div class="wrap form-page">
+  <div class="page-head"><h1>Checkout</h1><p class="lede"><span data-count></span> No online payment. Bank transfer is arranged with PRSamuels Designz.</p></div>
+  <div data-checkout-form></div>
 </div>
 </main>
 
@@ -104,7 +107,7 @@
       <li><a href="https://www.tiktok.com/@paristheteacher" data-link="tiktok" rel="noopener">TikTok: paristheteacher</a></li>
       <li><a href="about.html">About</a></li>
     </ul></div>
-    <div><h2>Delivery</h2><ul><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
+    <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">Track an order</a></li>'><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>

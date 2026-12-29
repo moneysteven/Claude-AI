@@ -1,7 +1,7 @@
 /* Cart and saved-for-later, kept on the device. A line is one product
    with one personalization request, so two names make two lines. */
 import { read, write, onChange } from './storage.js';
-import { getProduct, priceOf } from './catalog.js';
+import { canOrder, getItem, priceOf } from './catalog.js';
 
 export const MAX_QTY = 99;
 const clamp = (n) => Math.min(MAX_QTY, Math.max(1, Math.round(Number(n)) || 1));
@@ -16,13 +16,14 @@ const put = (list, line) => {
   else list.push(line);
 };
 
-export const cartCount = () => load().lines.reduce((n, l) => n + l.qty, 0);
+export const cartCount = () => join(load().lines).reduce((n, l) => n + l.qty, 0);
 export const onCart = (fn) => onChange('cart', fn);
 
-/* Lines joined with live catalogue data; hidden products drop out. */
+/* Lines joined with live catalogue data. Hidden charts drop out; sold-out ones
+   stay visible but are not counted and cannot be ordered. */
 const join = (lines) => lines.map((l) => {
-  const product = getProduct(l.id);
-  return product && { ...l, product, unit: priceOf(product), total: priceOf(product) * l.qty };
+  const product = getItem(l.id), ok = canOrder(product);
+  return product && { ...l, product, ok, unit: priceOf(product), total: ok ? priceOf(product) * l.qty : 0 };
 }).filter(Boolean);
 export function getCart() {
   const { lines, saved } = load();

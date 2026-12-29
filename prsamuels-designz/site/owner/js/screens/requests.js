@@ -1,0 +1,42 @@
+import { REQUEST_STATUSES } from '../../../assets/js/core/orders.js';
+import { customerPicture, S, update } from '../data.js';
+import { attempt, chips, empty, esc, head, icon, reach, to, toast, when } from '../ui.js';
+
+const filter = { q: '', kind: 'all' };
+const label = (id) => REQUEST_STATUSES.find((s) => s.id === id).label;
+const about = (r) => (r.kind === 'school' ? r.details.school : r.details.topic) || 'Request';
+export const requestRow = (r) => `<li><a class="who" href="${to(`requests/${r.reference}`)}"><span><strong>${esc(about(r))}</strong><small>${r.kind === 'school' ? 'School order' : 'Custom chart'}, ${esc(r.customer.name)}, ${when(r.createdAt)}</small></span></a><span class="tag ${r.status === 'received' ? 'new' : r.status === 'declined' ? 'hidden' : ''}">${r.status === 'received' ? 'New' : label(r.status)}</span></li>`;
+
+export default function requests(kind) {
+  if (kind) filter.kind = kind;
+  return {
+    live: true,
+    html: `${head('Requests')}${S.requests.length ? `<div class="finder"><label class="find">${icon('search')}<input type="search" placeholder="Name, school, topic or phone" aria-label="Search requests" value="${esc(filter.q)}"></label></div>${chips('kind', [['all', 'All', S.requests.length], ['custom', 'Custom charts', S.requests.filter((r) => r.kind === 'custom').length], ['school', 'School orders', S.requests.filter((r) => r.kind === 'school').length]], filter.kind)}<ul class="rows card-glass" data-list></ul><p class="none-found soft" hidden>No requests here.</p>` : empty('No requests yet', 'Custom chart requests and school orders from the website appear here.')}`,
+    mount(root) {
+      const box = root.querySelector('[data-list]'); if (!box) return;
+      const paint = () => { const l = S.requests.filter((r) => (filter.kind === 'all' || r.kind === filter.kind) && `${r.reference} ${r.customer.name} ${r.customer.phone} ${r.customer.phone.replace(/\D/g, '')} ${Object.values(r.details).join(' ')}`.toLowerCase().includes(filter.q.toLowerCase())); box.innerHTML = l.map(requestRow).join(''); box.hidden = !l.length; root.querySelector('.none-found').hidden = !!l.length; };
+      root.querySelector('.find input').addEventListener('input', (e) => { filter.q = e.target.value; paint(); });
+      root.addEventListener('change', (e) => { if (e.target.name === 'kind') { filter.kind = e.target.value; paint(); } });
+      paint();
+    },
+  };
+}
+const LABELS = { topic: 'Topic', school: 'School', grade: 'Grade', grades: 'Grades', subject: 'Subject', quantity: 'How many', personalization: 'Personalization', delivery: 'Delivery', notes: 'Notes' };
+export function request(ref) {
+  const r = S.requests.find((x) => x.reference === ref);
+  if (!r) return { html: head('Request not found', { back: ['requests', 'Requests'] }) };
+  return {
+    live: true,
+    html: `${head(about(r), { back: ['requests', 'Requests'], sub: `${r.kind === 'school' ? 'School order' : 'Custom chart'} ${r.reference}, ${when(r.createdAt)}` })}
+      <section class="card-glass stack"><h2>Status</h2>${chips('status', REQUEST_STATUSES.map((s) => [s.id, s.label]), r.status)}</section>
+      <div class="cols"><section class="card-glass"><h2>What they need</h2><dl class="facts-list">${Object.entries(LABELS).filter(([k]) => r.details[k]).map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(r.details[k])}</dd></div>`).join('')}</dl><div data-picture></div></section>
+      <div class="stack"><section class="card-glass stack"><h2>Customer</h2><p><strong>${esc(r.customer.name)}</strong><br>${esc(r.customer.phone)}${r.customer.email ? `<br>${esc(r.customer.email)}` : ''}</p>${reach(r.customer, `Hello ${r.customer.name.split(' ')[0]}, this is PRSamuels Designz about your request ${r.reference} (${about(r)}).`)}</section>
+        <section class="card-glass"><form class="stack" data-note><div class="field"><label for="note">Private note</label><textarea id="note" rows="4" maxlength="2000">${esc(r.ownerNote)}</textarea><small>Only you can see this.</small></div><button class="btn clear" type="submit">Save note</button></form></section></div></div>`,
+    dirty: () => { const n = document.querySelector('#note'); return !!n && n.value.trim() !== r.ownerNote; },
+    mount(root, again) {
+      root.addEventListener('change', (e) => { if (e.target.name === 'status') attempt(async () => { await update('requests', ref, { status: e.target.value }); again(); toast(`Marked as ${label(e.target.value).toLowerCase()}`); }); });
+      root.querySelector('[data-note]').addEventListener('submit', (e) => { e.preventDefault(); attempt(async () => { await update('requests', ref, { ownerNote: root.querySelector('#note').value.trim() }); again(); toast('Note saved'); }); });
+      if (r.picture) customerPicture(r.picture).then((u) => { if (u) root.querySelector('[data-picture]').innerHTML = `<p class="soft">Their picture</p><a href="${esc(u)}" target="_blank" rel="noopener"><img class="their-pic" src="${esc(u)}" alt="Picture sent by the customer"></a>`; });
+    },
+  };
+}

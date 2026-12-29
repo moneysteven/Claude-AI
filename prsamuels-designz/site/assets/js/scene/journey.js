@@ -5,12 +5,6 @@
 
 export const CHART = { w: .72, h: 1.112, r: .05, depth: .034 };
 
-/* Left to right along the arc. The middle one is the focal point. */
-export const CHARTS = {
-  desk: ['g3-compass', 'g2-plant', 'k-numbers-10', 'k-shapes', 'g3-fractions', 'g5-solar', 'g4-water'],
-  phone: ['g2-plant', 'k-numbers-10', 'k-shapes', 'g3-fractions', 'g5-solar'],
-};
-
 /* When one arrangement turns into the next. */
 export const BEATS = { ring: [.1, .31], hall: [.47, .67], rest: [.74, .92] };
 

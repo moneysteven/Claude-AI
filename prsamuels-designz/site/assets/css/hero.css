@@ -17,7 +17,8 @@
 .band h1 { font-size: clamp(2.5rem, min(5.5vw, 9.4vh), 6rem); font-weight: 300; line-height: 1.04; letter-spacing: -.03em; }
 .band h2 { font-size: clamp(1.75rem, min(3.4vw, 6vh), 3.5rem); font-weight: 300; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
 .line { display: inline-block; }
-.keep, .price-line { display: inline-block; white-space: nowrap; }
+.keep, .price-line { display: inline-block; }
+.price-line { white-space: nowrap; }
 .sub { margin-block: 1.6vh 2.8vh; font-size: 1.1875rem; line-height: 1.5; }
 .band .btn-row { justify-content: center; }
 .b1 { top: calc(var(--bar) + 3.6vh); }

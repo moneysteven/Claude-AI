@@ -7,7 +7,6 @@
    id-wall.webp (angled on a classroom wall). */
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { CHARTS } from '../../site/assets/js/scene/journey.js';
 import { charts } from './charts.mjs';
 import { products } from '../../site/data/products.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -91,7 +90,7 @@ img{width:${w}px;height:${h}px;border-radius:15px;box-shadow:0 0 0 2px rgb(255 2
 // --hero: sharper copies (1000px, still watermarked) of the charts in the 3D classroom
 const hero = process.argv.includes('--hero');
 if (hero) mkdirSync(new URL('../../site/assets/hero/charts/', import.meta.url), { recursive: true });
-const only = hero ? CHARTS.desk : process.argv.slice(2);
+const only = hero ? ['k-shapes', 'k-numbers-10', 'g3-fractions', 'g2-plant', 'g5-solar', 'g3-compass', 'g4-water'] : process.argv.slice(2);
 const jobs = products.map((p, i) => [p.id, i]).filter(([id]) => !only.length || only.includes(id));
 for (const [id] of jobs) if (!charts[id]) throw new Error(`No artwork for ${id}`);
 

@@ -2,7 +2,9 @@
    Three modes:  live (WebGL), still (reduced motion, no WebGL or a very slow
    device: a composed picture with every caption readable), and the moment
    before the 3D arrives, when the opening picture and copy already work. */
-import { getProduct, priceOf } from '../core/catalog.js';
+import { getProducts, pic } from '../core/catalog.js';
+import { esc } from '../core/format.js';
+import { sections } from './home-sections.js';
 import { getSettings } from '../core/settings.js';
 import { money } from '../core/format.js';
 import { T } from '../ui/motion.js';
@@ -16,7 +18,8 @@ function hasWebGL() {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 }
 export default async function home() {
-  $('.price-line').textContent = `${money(getSettings().pricing.chart)} each.`;
+  words();
+  sections();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let live = null, starting = null, broken = !hasWebGL();
 
@@ -33,6 +36,32 @@ export default async function home() {
   // Turning a tablet or resizing past the breakpoint stages the room again.
   tall.addEventListener('change', async () => { await starting; live?.stop(); live = null; mode(); });
   mode();
+}
+
+/* The owner's words, set the way the design needs them. */
+function words() {
+  const { hero } = getSettings().content, list = hero.title.trim().split(/\s+/);
+  let cut = 1;
+  for (let i = 1; i < list.length; i++) if (Math.abs(list.slice(0, i).join(' ').length - hero.title.length / 2) < Math.abs(list.slice(0, cut).join(' ').length - hero.title.length / 2)) cut = i;
+  const [a, b] = document.querySelectorAll('.b1 .line');
+  const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  put(a, list.slice(0, cut).join(' ')); put(b, list.slice(cut).join(' '));
+  put($('.b1 .sub'), hero.line); put($('.b2 h2'), hero.second);
+  $('.b3 h2').innerHTML = hero.third.split(/(?<=,)\s+|\s+(?=and much more)/).map((t) => `<span class="keep">${esc(t)}</span>`).join(' ');
+  $('.price-line').textContent = `${money(getSettings().pricing.chart)} each.`;
+}
+
+/* The owner's featured charts take the arc, the first one in the middle. Sample
+   artwork fills any places left, and the small note says so. */
+const SAMPLES = ['k-shapes', 'k-numbers-10', 'g3-fractions', 'g2-plant', 'g5-solar', 'g3-compass', 'g4-water'];
+function arcOf(phone) {
+  const n = phone ? 5 : 7, ready = getProducts().filter((p) => !p.wide && p.previews.front && p.status !== 'soldout');
+  const real = ready.filter((p) => !p.sample).sort((a, b) => b.featured - a.featured).map((p) => pic(p.previews.front));
+  const fill = SAMPLES.map((id) => (phone ? `assets/previews/${id}.webp` : `assets/hero/charts/${id}.webp`));
+  const all = [...real, ...fill].slice(0, n), out = new Array(n), mid = (n - 1) / 2;
+  all.forEach((src, i) => { out[mid + (i % 2 ? -1 : 1) * Math.ceil(i / 2)] = src; });
+  $('.sample-note').hidden = real.length >= n;
+  return out;
 }
 
 async function start(onSlow) {
@@ -69,11 +98,10 @@ async function start(onSlow) {
     progress(.12);
     const { createGallery } = await import('../scene/gallery.js');
     progress(.3);
-    // Uploaded previews are used as they are; ids missing from the catalogue fall back to the sample file.
-    const previews = (id) => { const p = getProduct(id); return p && !p.sample ? p.previews.front : phone ? `assets/previews/${id}.webp` : `assets/hero/charts/${id}.webp`; };
+    const pictures = arcOf(phone);
     const cores = navigator.hardwareConcurrency || 4;
     world = await createGallery({
-      canvas, phone, previews, space, onSlow, loop: gsap.ticker, fixedTier: forced !== null,
+      canvas, phone, pictures, space, onSlow, loop: gsap.ticker, fixedTier: forced !== null,
       tier: forced !== null ? Number(forced) : cores >= 6 ? 2 : 1,
       onProgress: (n) => progress(.3 + n * .7),
     });

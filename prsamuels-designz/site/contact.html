@@ -25,6 +25,8 @@
 <script type="module" src="assets/js/main.js"></script>
 <link rel="modulepreload" href="site.config.js">
 <link rel="modulepreload" href="data/products.js">
+<link rel="modulepreload" href="assets/js/core/backend.js">
+<link rel="modulepreload" href="assets/js/core/pictures.js">
 <link rel="modulepreload" href="assets/js/core/catalog.js">
 <link rel="modulepreload" href="assets/js/core/cart.js">
 <link rel="modulepreload" href="assets/js/core/format.js">
@@ -88,15 +90,13 @@
       <li><a href="sms:+18764123930" data-link="sms"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#message"/></svg><span><small>Text</small><strong data-text="phone">876-412-3930</strong></span></a></li>
       <li><a href="mailto:samuels_paige@yahoo.com" data-link="mail"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#mail"/></svg><span><small>Email</small><strong data-text="email">samuels_paige@yahoo.com</strong></span></a></li>
       <li><a href="https://www.tiktok.com/@paristheteacher" data-link="tiktok" rel="noopener"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#video"/></svg><span><small>TikTok</small><strong data-text="tiktok">paristheteacher</strong></span></a></li>
+      <li data-optional hidden><a data-link="whatsapp" rel="noopener"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#message"/></svg><span><small>WhatsApp</small><strong data-text="phone">876-412-3930</strong></span></a></li>
+      <li data-optional hidden><span class="contact-line"><small>Hours</small><strong data-text="hours"></strong></span></li>
+      <li data-optional hidden><span class="contact-line"><small>Pick up</small><strong data-text="pickup"></strong></span></li>
     </ul>
     <section class="faq" aria-labelledby="faq">
       <h2 id="faq">Questions</h2>
-      <details open><summary>How long does delivery take?</summary><p>Delivery occurs within 2-5 business days after payment is received.</p></details>
-      <details><summary>How are charts delivered?</summary><p>Charts are delivered via Knutsford, Zip Mail and In-Person pick up. The delivery fee varies depending on the chosen delivery method.</p></details>
-      <details><summary>Can a chart be personalized?</summary><p>Yes. Personalization options are available for charts.</p></details>
-      <details><summary>Can I ask for a topic that is not in the shop?</summary><p>Yes. Charts are created based on the specified topics. <a href="custom.html">Request a custom chart</a>.</p></details>
-      <details><summary>What size are the charts?</summary><p>11"x17", laminated.</p></details>
-      <details><summary>How do I pay?</summary><p>By bank transfer, arranged with PRSamuels Designz after you place your order. There is no online payment on this site.</p></details>
+      <div data-faq><details open><summary>How long does delivery take?</summary><p>Delivery occurs within 2-5 business days after payment is received.</p></details><details><summary>How are charts delivered?</summary><p>Charts are delivered via Knutsford, Zip Mail and In-Person pick up. The delivery fee varies depending on the chosen delivery method.</p></details><details><summary>Can a chart be personalized?</summary><p>Yes. Personalization options are available for charts.</p></details><details><summary>Can I ask for a topic that is not in the shop?</summary><p>Yes. Charts are created based on the specified topics. Use the custom chart page to ask for yours.</p></details><details><summary>What size are the charts?</summary><p>11&quot;x17&quot;, laminated.</p></details><details><summary>How do I pay?</summary><p>By bank transfer, arranged with PRSamuels Designz after you place your order. There is no online payment on this site.</p></details></div>
     </section>
   </div>
   <section class="section stack" id="privacy" aria-labelledby="privacy-title">
@@ -123,7 +123,7 @@
       <li><a href="https://www.tiktok.com/@paristheteacher" data-link="tiktok" rel="noopener">TikTok: paristheteacher</a></li>
       <li><a href="about.html">About</a></li>
     </ul></div>
-    <div><h2>Delivery</h2><ul><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
+    <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">Track an order</a></li>'><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>

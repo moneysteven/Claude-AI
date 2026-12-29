@@ -9,7 +9,6 @@ import { icon } from '../ui/icon.js';
 import { setupSheet } from '../ui/sheet.js';
 
 const $ = (s) => document.querySelector(s);
-const slugOf = (p) => p.subject?.slice(p.grade.length + 1);
 const SORTS = {
   featured: null,
   name: (a, b) => a.title.localeCompare(b.title),
@@ -18,8 +17,8 @@ const SORTS = {
   newest: (a, b) => b.added.localeCompare(a.added),
 };
 const TESTS = {
-  grade: (p, s) => !s.grade.length || s.grade.includes(p.grade),
-  subject: (p, s) => !s.subject.length || s.subject.includes(slugOf(p)),
+  grade: (p, s) => !s.grade.length || p.grades.some((g) => s.grade.includes(g)),
+  subject: (p, s) => !s.subject.length || s.subject.includes(p.subject),
   type: (p, s) => !s.type.length || s.type.includes(p.type),
   personal: (p, s) => !s.personal || p.personalizable,
 };
@@ -84,7 +83,7 @@ export default function shop() {
     form.querySelectorAll('input').forEach((input) => {
       const { name, value } = input;
       input.checked = name === 'personal' ? state.personal : state[name].includes(value);
-      const n = found.filter((p) => passes(p, state, name) && (name === 'personal' ? p.personalizable : name === 'subject' ? slugOf(p) === value : p[name] === value)).length;
+      const n = found.filter((p) => passes(p, state, name) && (name === 'personal' ? p.personalizable : name === 'grade' ? p.grades.includes(value) : p[name] === value)).length;
       const label = input.closest('label');
       label.querySelector('small').textContent = n;
       label.classList.toggle('none', !n);
@@ -114,7 +113,7 @@ export default function shop() {
     $('[data-total]').textContent = total;
     $('[data-show]').textContent = results.length ? `Show ${total}` : 'No items match';
     $('.empty').hidden = results.length > 0;
-    $('.empty h2').textContent = state.q && !found.length ? `No charts match "${state.q}"` : 'No charts match these filters';
+    $('.empty h2').textContent = !getProducts().length ? 'New charts are being added' : state.q && !found.length ? `No charts match "${state.q}"` : 'No charts match these filters';
     $('.empty [data-clear]').hidden = !(state.grade.length || state.subject.length || state.type.length || state.personal);
     $('.empty .btn').href = state.q ? `custom.html?topic=${encodeURIComponent(state.q)}` : 'custom.html';
     const items = results.map((p, i) => {

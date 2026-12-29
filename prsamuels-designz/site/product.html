@@ -27,6 +27,8 @@
 <script type="module" src="assets/js/main.js"></script>
 <link rel="modulepreload" href="site.config.js">
 <link rel="modulepreload" href="data/products.js">
+<link rel="modulepreload" href="assets/js/core/backend.js">
+<link rel="modulepreload" href="assets/js/core/pictures.js">
 <link rel="modulepreload" href="assets/js/core/catalog.js">
 <link rel="modulepreload" href="assets/js/core/cart.js">
 <link rel="modulepreload" href="assets/js/core/format.js">
@@ -90,7 +92,7 @@
     (function (box) {
       var id = new URLSearchParams(location.search).get('id'), open = null;
       try { open = JSON.parse(sessionStorage.getItem('prs:open')); } catch (e) { /* first visit */ }
-      if (open && open.id === id && /^(assets\/|data:image\/)/.test(open.src)) { box.querySelector('img').src = open.src; box.querySelector('h1').textContent = open.title; }
+      if (open && open.id === id && /^(assets\/|https:\/\/)/.test(open.src)) { box.querySelector('img').src = open.src; box.querySelector('h1').textContent = open.title; }
     })(document.currentScript.parentNode);
   </script>
 </div>
@@ -113,7 +115,7 @@
       <li><a href="https://www.tiktok.com/@paristheteacher" data-link="tiktok" rel="noopener">TikTok: paristheteacher</a></li>
       <li><a href="about.html">About</a></li>
     </ul></div>
-    <div><h2>Delivery</h2><ul><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
+    <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">Track an order</a></li>'><li>Knutsford</li><li>Zip Mail</li><li>In-Person pick up</li><li><a href="order.html">Track an order</a></li></ul></div>
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>

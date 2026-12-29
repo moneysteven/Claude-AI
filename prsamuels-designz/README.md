@@ -3,30 +3,43 @@
 Static store for physical, laminated classroom charts. Plain HTML, CSS and
 ES modules. No online payment and no digital files for sale.
 
-**Status:** the live 3D classroom hero, header, search, Browse menu,
-shop with filters, simple product page, cart, sample artwork and the demo data layer work. The 3D product view,
-checkout, tracking, the wall builder, request forms and the owner dashboard are
-still to be built.
+**Works now:** the 3D hero, home page, shop, product page, cart, checkout, order
+tracking, custom and school requests, and the owner dashboard. Still to build: the
+classroom wall page, and the files search engines use.
 
-## The 3D classroom
+## How it is connected
 
-- `site/assets/js/scene/journey.js`: which charts hang (5 on desktop, 3 on
-  phones), the camera path, positions and timing.
-- `site/assets/js/scene/classroom.js`: wall, floor, daylight, satin charts, quality steps.
-- `node tools/art/render.mjs --hero` redraws the sharper copies used in the hero.
-- `site/assets/js/ui/motion.js` and `css/tokens.css`: the one set of curves and
-  timings that every animation uses.
-- `site/assets/js/pages/home.js`: captions, scroll and fallbacks.
-- Test a fixed quality with `index.html?scene=2` (full), `1`, `0` (lightest) or
-  `still`. Without it, quality adjusts to the visitor's device.
-- `npm install`, then `npm run vendor` rebuilds the Three.js and GSAP bundles and
-  `npm run art` redraws the sample charts. Neither is needed to host the site.
-- `tools/later/` holds earlier home page sections, not part of the site.
+The website and the dashboard share one set of data.
+
+- **Demo mode** (now): everything is kept in the visitor's own browser. Changes in the
+  dashboard show on the website in that browser only, and real orders do not arrive.
+- **Connected:** follow `supabase/README.md` once. Everything then lives in Supabase.
+
+`site/data/products.js` and `site/site.config.js` are only the starting values. The
+dashboard's changes win over them.
+
+- `site/owner/`: the dashboard. Open it at `/owner/`.
+- `site/assets/js/core/`: the shared data code. `backend.js` picks demo or Supabase.
+- `supabase/setup.sql`: tables, security rules, and the functions that take orders.
+- `site/assets/css/owner.css`: dashboard layout. Its glass, colours, buttons and
+  fields come from the shop's own stylesheets.
+
+Photos are shrunk and watermarked in the owner's browser. The original is never uploaded.
+
+## The 3D hero
+
+- `site/assets/js/scene/journey.js`: positions, camera path and timing.
+- `site/assets/js/scene/gallery.js`: charts, light, pearls and rings. `silk.js`: the silk.
+- The owner's featured charts hang here, first one in the middle. Samples fill the rest.
+- Test a fixed quality with `index.html?scene=2` (full), `1`, `0` or `still`.
+- `npm install`, then `npm run vendor` rebuilds the library bundles and `npm run art`
+  redraws the sample charts. Neither is needed to host the site.
 
 ## The look
 
 One quiet palette, set in `site/assets/css/tokens.css`: ivory, linen, stone, oat,
-taupe and charcoal, with sage as the only accent. Fraunces for headings, Hanken
+taupe and charcoal, with champagne and sage as accents, on
+one liquid glass material (`glass.css`). Fraunces for headings, Hanken
 Grotesk for everything else, Caveat for the logo only. `tools/art/render.mjs`
 holds the one style shared by all sample charts. Uploaded charts keep their own
 colours.
@@ -34,8 +47,9 @@ colours.
 ## Folders
 
 - `site/` is the website. Its contents are what gets uploaded to Hostinger.
-- `site/site.config.js` holds every setting, and each `[Owner to fill in]` item.
-- `site/data/products.js` holds grades, subjects, products and bundles.
+- `site/site.config.js` holds the starting settings and the two Supabase values.
+- `site/data/products.js` holds the starting grades, subjects, charts and bundles.
+- `supabase/` is the database setup. Never upload it with the site.
 - `tools/` is for building only. Never upload it.
 
 ## Look at it on a computer

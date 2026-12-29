@@ -118,3 +118,7 @@
 
 /* A tapped chart grows into its product page */
 .preview.growing { view-transition-name: chart-hero; }
+.sample + .sample { margin-left: 5px; }
+.sample.soldout { border-color: var(--ink); color: var(--ink); }
+.btn.add[disabled] { padding-inline: 18px; }
+.gone, .pause { color: var(--alert); font-weight: 600; }

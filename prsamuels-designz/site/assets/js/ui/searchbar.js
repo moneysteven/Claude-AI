@@ -1,7 +1,7 @@
 /* Search box with suggestions (ARIA combobox). Without JavaScript the
    form still submits to shop.html?q=... */
 import { searchPlaces, searchProducts, normalise } from '../core/search.js';
-import { placeOf, priceOf } from '../core/catalog.js';
+import { pic, placeOf, priceOf } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
 import { icon } from './icon.js';
 
@@ -46,7 +46,7 @@ export function initSearch() {
       ? `<div role="group" aria-label="${title}"><div class="suggest-title" aria-hidden="true">${title}</div>${rows.join('')}</div>` : '');
     box.innerHTML = group('Grades and subjects', places.map((p) => row(p.href, `${icon('wall')}<span>${mark(p.label, typed)}</span>`)))
       + group('Charts', charts.map((p) => row(`product.html?id=${encodeURIComponent(p.id)}`,
-        `<img src="${esc(p.previews.small)}" alt="" width="259" height="400" draggable="false"><span>${mark(p.title, typed)}<small>${esc(placeOf(p))}${p.sample ? ' (Sample)' : ''}</small></span><data value="${priceOf(p)}">${money(priceOf(p))}</data>`)))
+        `<img src="${esc(pic(p.previews.small))}" alt="" width="259" height="400" draggable="false"><span>${mark(p.title, typed)}<small>${esc(placeOf(p))}${p.sample ? ' (Sample)' : ''}</small></span><data value="${priceOf(p)}">${money(priceOf(p))}</data>`)))
       + (found.length > charts.length ? row(`shop.html?q=${encodeURIComponent(typed)}`, `${icon('search')}<span>See all ${found.length} results</span>`) : '')
       || `<div role="group" aria-label="No matches"><p class="suggest-empty">No charts match "${esc(typed)}".</p>${row('custom.html', `${icon('message')}<span>Request a custom chart</span>`)}</div>`;
     options().forEach((o, i) => { o.id = `suggest-${i}`; });

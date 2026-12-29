@@ -1,7 +1,8 @@
 /* Product card, preview image, quick view and the add-to-cart button.
    One click listener on the page handles every card. */
-import { finishOf, getProduct, placeOf, priceOf, sizeOf } from '../core/catalog.js';
+import { canOrder, finishOf, getItem, getProduct, pic, placeOf, priceOf, sizeOf, STATUS } from '../core/catalog.js';
 import { addToCart, MAX_QTY } from '../core/cart.js';
+import { getSettings } from '../core/settings.js';
 import { esc, money, plural } from '../core/format.js';
 import { flyToCart } from './fly.js';
 import { icon } from './icon.js';
@@ -16,11 +17,13 @@ export function preview(p, kind = 'wall', { eager = false } = {}) {
   let [w, h] = DIM[kind];
   if (p.wide && kind !== 'wall') [w, h] = [h, w];
   const alt = `Preview of ${p.title}${kind === 'wall' ? ', hung on a classroom wall' : ''}`;
-  return `<span class="preview ${kind}${p.wide ? ' wide' : ''}"><img src="${esc(p.previews[kind])}" alt="${esc(alt)}" width="${w}" height="${h}" draggable="false" decoding="async"${eager ? '' : ' loading="lazy"'}></span>`;
+  return `<span class="preview ${kind}${p.wide ? ' wide' : ''}"><img src="${esc(pic(p.previews[kind]))}" alt="${esc(alt)}" width="${w}" height="${h}" draggable="false" decoding="async"${eager ? '' : ' loading="lazy"'}></span>`;
 }
 
-export const addButton = (p, label = 'Add to cart') =>
-  `<button class="btn add" type="button" data-add="${esc(p.id)}"><span>${icon('plus')}${label}<span class="sr-only">: ${esc(p.title)}</span></span><span class="done" aria-hidden="true">${icon('check')}Added</span></button>`;
+export const statusTag = (p) => (p.status === 'soldout' || p.status === 'made' ? `<span class="sample ${p.status}">${STATUS[p.status]}</span>` : '');
+
+export const addButton = (p, label = 'Add to cart') => (!canOrder(p) ? '<button class="btn add" type="button" disabled>Sold out</button>' :
+  `<button class="btn add" type="button" data-add="${esc(p.id)}"><span>${icon('plus')}${label}<span class="sr-only">: ${esc(p.title)}</span></span><span class="done" aria-hidden="true">${icon('check')}Added</span></button>`);
 
 export const card = (p, opts) => `
   <article class="card" data-id="${esc(p.id)}">
@@ -28,7 +31,7 @@ export const card = (p, opts) => `
       <button class="quick" type="button" data-quick="${esc(p.id)}">${icon('eye')}<span>Quick view<span class="sr-only">: ${esc(p.title)}</span></span></button>
     </div>
     <h3><a href="${productUrl(p)}">${esc(p.title)}</a></h3>
-    <p class="card-place">${sampleTag(p)} ${esc(placeOf(p))}</p>
+    <p class="card-place">${sampleTag(p)}${statusTag(p)} ${esc(placeOf(p))}</p>
     <div class="card-buy"><data value="${priceOf(p)}">${money(priceOf(p))}</data>${addButton(p)}</div>
   </article>`;
 
@@ -69,13 +72,13 @@ function quickView(p) {
   dialog.querySelector('.quick-body').innerHTML = `
     <div class="quick-media">${preview(p, 'front', { eager: true })}</div>
     <div class="quick-info">
-      <p>${sampleTag(p)} ${esc(placeOf(p))}</p>
+      <p>${sampleTag(p)}${statusTag(p)} ${esc(placeOf(p))}</p>
       <p class="price"><data value="${priceOf(p)}">${money(priceOf(p))}</data></p>
       <p>${esc(p.description)}</p>
       <ul class="facts">
         <li>${icon('check')}${esc(sizeOf(p))}, ${esc(finishOf(p).toLowerCase())}</li>
         ${p.personalizable ? `<li>${icon('check')}Personalization available</li>` : ''}
-        <li>${icon('check')}Delivery within 2-5 business days after payment is received</li>
+        <li>${icon('check')}Delivery within ${esc(getSettings().delivery.window)}</li>
       </ul>
       <div class="quick-buy">${stepper()}${addButton(p)}</div>
       <a class="more" href="${productUrl(p)}">See full details</a>
@@ -105,9 +108,9 @@ export function initCards() {
     const quick = e.target.closest('[data-quick]');
     const step = e.target.closest('[data-step]');
     if (add) {
-      const p = getProduct(add.dataset.add);
-      if (!p) return;
-      const scope = add.closest('.card, .quick-body, [data-product]');
+      const p = getItem(add.dataset.add);
+      if (!canOrder(p)) return;
+      const scope = add.closest('.card, .quick-body, .bundle, [data-product]');
       const field = scope?.querySelector('.stepper input');
       const qty = field ? Number(field.value) || 1 : 1;
       flyToCart(scope?.querySelector('.preview img'));

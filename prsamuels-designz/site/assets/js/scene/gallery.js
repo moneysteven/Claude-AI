@@ -3,7 +3,7 @@
    draw. The tier only sets sharpness. */
 import * as T from '../../vendor/three.js';
 import { createSilk } from './silk.js';
-import { BEATS, CAMERA, CHART, CHARTS, POSES, clamp, ease, track } from './journey.js';
+import { BEATS, CAMERA, CHART, POSES, clamp, ease, track } from './journey.js';
 
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -68,8 +68,8 @@ function studio(renderer) {
 }
 
 /* space(): room taken by the words, measured from the page. */
-export async function createGallery({ canvas, phone, tier, previews, space, onProgress = () => {}, onSlow = () => {}, fixedTier = false, loop, backdrop = false }) {
-  const mode = phone ? 'phone' : 'desk', ids = CHARTS[mode], middle = (ids.length - 1) / 2, pose = POSES[mode];
+export async function createGallery({ canvas, phone, tier, pictures, space, onProgress = () => {}, onSlow = () => {}, fixedTier = false, loop, backdrop = false }) {
+  const mode = phone ? 'phone' : 'desk', ids = pictures, middle = (ids.length - 1) / 2, pose = POSES[mode];
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace; // no film look: charts keep their true colours
   renderer.autoClear = false;
@@ -79,7 +79,10 @@ export async function createGallery({ canvas, phone, tier, previews, space, onPr
 
   const loader = new T.TextureLoader();
   let loaded = 0;
-  const maps = await Promise.all(ids.map((id) => loader.loadAsync(previews(id)).then((t) => {
+  const maps = await Promise.all(ids.map((src) => loader.loadAsync(src).then((t) => {
+    // A photo of another shape fills the board without being stretched.
+    const fit = t.image.width / t.image.height / (CHART.w / CHART.h);
+    if (fit > 1) { t.repeat.x = 1 / fit; t.offset.x = (1 - 1 / fit) / 2; } else { t.repeat.y = fit; t.offset.y = (1 - fit) / 2; }
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     onProgress(++loaded / ids.length);
