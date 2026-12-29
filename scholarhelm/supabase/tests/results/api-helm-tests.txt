@@ -1,0 +1,37 @@
+ok - demo logins sign in
+ok - helm › no token: refused
+ok - helm › parent: a child summary with where it came from
+ok - helm › parent: every percentage is in the rows the parent can read
+ok - helm › demo mode (no AI provider key needed)
+ok - helm › parent: the key number first, from Attendance
+ok - helm › RLS: the parent's own session cannot read another child (the database refuses)
+ok - helm › RLS: asking about another child by name is refused
+ok - helm › RLS: another child's id in the request is ignored (only the parent's own children)
+ok - helm › RLS: another school is refused
+ok - helm › a parent cannot ask as a school admin
+ok - helm › draft before send: a message draft comes back for the parent to check
+ok - helm › draft before send: nothing was sent
+ok - helm › teacher: absences from their own classes only
+ok - helm › teacher: below 55% in Maths, from Marks
+ok - helm › teacher: a pupil outside their classes is refused
+ok - helm › teacher: a report card comment draft (saved only by the teacher)
+ok - helm › student 13+: what is due
+ok - helm › student: tutor mode guides step by step
+ok - helm › under 13: hidden and refused
+ok - helm › no date of birth: treated as under 13 (fails safe)
+ok - admin signs in with the authenticator code
+ok - helm › admin: school-wide attendance today
+ok - helm › admin: early warning list
+ok - admin switches @Helm off for parents
+ok - helm › admin off switch per role: parents off, teachers still on
+ok - admin switches @Helm off for the school
+ok - helm › admin off switch per school
+ok - helm › only the school admin can change the switches
+ok - admin sets the daily limit
+ok - helm › rate limit: the admin-set daily limit, then 429
+ok - helm › the daily limit must be from 1 to 200
+ok - helm › question log: the admin reads the school's questions
+ok - helm › question log: a parent cannot read it
+ok - helm › question log: a parent reads only their own rows
+
+# api-helm: 35 passed, 0 failed

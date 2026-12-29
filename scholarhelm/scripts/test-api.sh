@@ -59,4 +59,10 @@ eighth="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" DB_URL="${DB_URL:-}" \
   node scripts/api-ck7-delete-account-test.mjs | tee supabase/tests/results/api-ck7-delete-account-tests.txt
 ninth="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ] && [ "$seventh" = 0 ] && [ "$eighth" = 0 ] && [ "$ninth" = 0 ]
+# @Helm (29 December 2026): the school assistant (Edge Function helm) with the demo logins:
+# RLS isolation, draft before send, the daily limit, the admin off switch, under 13. Needs psql
+# and the Edge Functions served (HELM_URL can point at a separately served copy).
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" DB_URL="${DB_URL:-}" HELM_URL="${HELM_URL:-}" \
+  node scripts/api-helm-test.mjs | tee supabase/tests/results/api-helm-tests.txt
+tenth="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ] && [ "$seventh" = 0 ] && [ "$eighth" = 0 ] && [ "$ninth" = 0 ] && [ "$tenth" = 0 ]
