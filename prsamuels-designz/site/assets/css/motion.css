@@ -30,7 +30,8 @@
 @keyframes drop-in { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes loader-out { to { opacity: 0; visibility: hidden; } }
-@keyframes bump { from { opacity: 0; } }
+@keyframes bump { 0% { transform: scale(.5); } 45% { transform: scale(1.22); } 100% { transform: none; } }
+@keyframes line-up { from { opacity: 0; transform: translateY(34px); } }
 @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 @keyframes fade-in { from { opacity: 0; } }
 

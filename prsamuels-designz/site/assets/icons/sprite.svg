@@ -19,4 +19,5 @@
 <symbol id="filter" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></symbol>
 <symbol id="right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 <symbol id="chevron" viewBox="0 0 24 24"><path d="m9.500 6 6 6-6 6"/></symbol>
+<symbol id="turn" viewBox="0 0 24 24"><path d="M4 12c0-2.200 3.600-4 8-4s8 1.800 8 4-3.600 4-8 4"/><path d="m14.500 13-3 3 3 3"/></symbol>
 </svg>

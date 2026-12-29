@@ -9,9 +9,7 @@ const bundle = (name, contents, banner) => build({
 });
 await Promise.all([
   bundle('three', `
-    export { BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, Euler, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Scene, TextureLoader, Vector3, WebGLRenderer } from 'three';
-    export { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-    export { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';`, 'three.js r188, MIT License, https://threejs.org'),
+    export { BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry, TextureLoader, TorusGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer } from 'three';`, 'three.js r188, MIT License, https://threejs.org'),
   bundle('motion', `
     import { gsap } from 'gsap'; import { ScrollTrigger } from 'gsap/ScrollTrigger'; import Lenis from 'lenis';
     gsap.registerPlugin(ScrollTrigger); export { gsap, ScrollTrigger, Lenis };`, 'GSAP 3.15 (standard no charge license, https://gsap.com/standard-license) and Lenis 1.3 (MIT License)'),

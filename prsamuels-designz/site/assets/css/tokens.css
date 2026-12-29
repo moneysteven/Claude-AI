@@ -12,7 +12,9 @@
   --ink-soft: #463F38;
   --muted: #72665A;        /* taupe #7A6E62, a shade deeper so small text passes 4.5:1 */
   --muted-deep: #655A4F;   /* the same taupe on linen and stone */
-  --sage: #8A9A84;         /* the one accent, used sparingly */
+  --sage: #8A9A84;         /* quiet accent */
+  --gold: #C8B08A;         /* champagne: fine details only */
+  --gold-deep: #7D6238;    /* the same, dark enough for small text */
   --field-line: #8C8073;   /* 3:1 for form outlines */
   --alert: #94402F;        /* form errors only */
 
@@ -28,21 +30,23 @@
 
   --gutter: clamp(18px, 4vw, 56px);
   --page: 1320px;
-  --r-sm: 3px;
-  --r: 4px;
-  --r-lg: 6px;
-  --lift: 0 18px 40px -24px rgb(47 42 37 / .28);
+  --r-sm: 14px;
+  --r: 18px;
+  --r-lg: 28px;
+  --pill: 999px;
+  --lift: 0 2px 6px rgb(84 66 44 / .06), 0 26px 60px -28px rgb(84 66 44 / .4);
 
   /* The one motion system. ui/motion.js reads the same curves for scripts. */
   --ease-out: cubic-bezier(.22, .8, .3, 1);
   --ease-soft: cubic-bezier(.45, 0, .2, 1);
+  --ease-spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017, 1.067, 1.089 24.3%, 1.094 26.6%, 1.077 31%, 1.012 41.7%, .993 48.6%, .991 54.7%, 1.001 77.6%, 1);
   --t-press: 120ms;
   --t-ui: 260ms;
   --t-move: 480ms;
   --t-panel: 560ms;
   --t-reveal: 900ms;
 
-  --bar: 64px;
+  --bar: 92px;
   --tabbar: 0px;
 }
-@media (max-width: 767px) { :root { --bar: 56px; --tabbar: calc(60px + env(safe-area-inset-bottom)); } }
+@media (max-width: 767px) { :root { --bar: 76px; --tabbar: calc(82px + env(safe-area-inset-bottom)); } }

@@ -16,6 +16,7 @@
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/tokens.css">
 <link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/glass.css">
 <link rel="stylesheet" href="assets/css/layout.css">
 <link rel="stylesheet" href="assets/css/components.css">
 <link rel="stylesheet" href="assets/css/cards.css">
@@ -36,6 +37,7 @@
 <link rel="modulepreload" href="assets/js/ui/fly.js">
 <link rel="modulepreload" href="assets/js/ui/sheet.js">
 <link rel="modulepreload" href="assets/js/ui/icon.js">
+<link rel="modulepreload" href="assets/js/ui/glass.js">
 <link rel="modulepreload" href="assets/js/ui/header.js">
 <link rel="modulepreload" href="assets/js/ui/motion.js">
 <link rel="modulepreload" href="assets/js/ui/searchbar.js">
@@ -47,22 +49,23 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="loader" aria-hidden="true"><svg class="crown" viewBox="0 0 48 44" aria-hidden="true"><path pathLength="1" d="M6.500 33.500C6 26 4.500 18 3 11.500c4 5 8 8.700 12 11.500 3.500-5.500 6.500-12 9-19 2.600 7 5.700 13.300 9.500 18.700 4-3 7.700-6.900 11.500-12.200-1.700 7.500-2.600 15-3 22.700-12-2-24-2-35.500.3Z"/><path pathLength="1" d="M7.500 39.500c11.500-2 22.500-2 34-.4"/></svg><span class="script">PRSamuels Designz</span></div>
 <header class="site-header"><div class="bar">
-  <a class="wordmark script" href="index.html" aria-label="PRSamuels Designz, home"><svg class="crown" viewBox="0 0 48 44" aria-hidden="true"><path pathLength="1" d="M6.500 33.500C6 26 4.500 18 3 11.500c4 5 8 8.700 12 11.500 3.500-5.500 6.500-12 9-19 2.600 7 5.700 13.300 9.500 18.700 4-3 7.700-6.900 11.500-12.200-1.700 7.500-2.600 15-3 22.700-12-2-24-2-35.500.3Z"/><path pathLength="1" d="M7.500 39.500c11.500-2 22.500-2 34-.4"/></svg><span>PRSamuels Designz</span></a>
+  <a class="wordmark script glass" data-lens href="index.html" aria-label="PRSamuels Designz, home"><svg class="crown" viewBox="0 0 48 44" aria-hidden="true"><path pathLength="1" d="M6.500 33.500C6 26 4.500 18 3 11.500c4 5 8 8.700 12 11.500 3.500-5.500 6.500-12 9-19 2.600 7 5.700 13.300 9.500 18.700 4-3 7.700-6.900 11.500-12.200-1.700 7.500-2.600 15-3 22.700-12-2-24-2-35.500.3Z"/><path pathLength="1" d="M7.500 39.500c11.500-2 22.500-2 34-.4"/></svg><span>PRSamuels Designz</span></a>
+  <nav class="menu glass" data-lens aria-label="Main menu"><i class="menu-glow" aria-hidden="true"></i><a href="index.html">Home</a><a href="shop.html">Shop</a><a href="wall.html" aria-current="page">Wall</a><a href="custom.html">Custom</a></nav>
   <form class="search" action="shop.html" role="search">
-    <div class="search-box">
+    <div class="search-box glass">
       <button class="search-go" aria-label="Search"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg></button>
       <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts, subjects, grades" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
       <button class="search-clear" type="button" aria-label="Clear search" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button>
+      <button class="search-shut" type="button" aria-label="Close search"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button>
     </div>
     <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
     <span class="sr-only" role="status"></span>
   </form>
-  <nav class="bar-links" aria-label="Main menu">
-    <button class="bar-link search-open" type="button" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg></button>
-    <button class="bar-link" type="button" data-open-browse aria-label="Browse" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#menu"/></svg><span>Browse</span></button>
-    <a class="bar-link orders" href="order.html" aria-label="Orders"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#orders"/></svg><span>Orders</span></a>
-    <a class="bar-link cart" href="cart.html" data-cart-link aria-label="Cart"><span class="cart-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#cart"/></svg><span class="count" hidden></span></span><span>Cart</span></a>
-  </nav>
+  <div class="bar-links">
+    <button class="round glass search-open" data-lens type="button" aria-label="Search" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg></button>
+    <a class="round glass cart" data-lens href="cart.html" data-cart-link aria-label="Cart"><span class="cart-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#cart"/></svg><span class="count" hidden></span></span></a>
+    <button class="round glass" data-lens type="button" data-open-browse aria-label="Browse and more" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#menu"/></svg></button>
+  </div>
 </div></header>
 <dialog class="panel browse" id="browse" data-side="left" aria-labelledby="browse-title">
   <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#close"/></svg></button></div>
@@ -79,7 +82,7 @@
 <main id="main" tabindex="-1">
 <div class="wrap">
   <div class="page-head"><h1>My classroom wall</h1><p class="lede">See your charts together before you order.</p></div>
-  <div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn outline" href="tel:+18764123930" data-link="tel">Call 876-412-3930</a></div>
+  <div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn clear" href="tel:+18764123930" data-link="tel">Call 876-412-3930</a></div>
 </div>
 </main>
 
@@ -104,7 +107,7 @@
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
-<nav class="tabbar" aria-label="Main">
+<nav class="tabbar glass" aria-label="Main">
   <a href="index.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#home"/></svg><span>Home</span></a>
   <a href="shop.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#shop"/></svg><span>Shop</span></a>
   <a href="wall.html" aria-current="page"><i class="tab-mark"></i><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#wall"/></svg><span>Wall</span></a>

@@ -7,7 +7,7 @@
    id-wall.webp (angled on a classroom wall). */
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { HANG } from '../../site/assets/js/scene/journey.js';
+import { CHARTS } from '../../site/assets/js/scene/journey.js';
 import { charts } from './charts.mjs';
 import { products } from '../../site/data/products.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -22,8 +22,8 @@ const hsl = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
   return [d ? (60 * (hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
 };
-const TONES = [[345, 361, '#C49A82'], [0, 22, '#C49A82'], [22, 36, '#B9937A'], [36, 66, '#C8A96A'], [66, 168, '#8A9A84'], [168, 292, '#8FA3B0'], [292, 345, '#C7A79C']];
-const own = new Set(['#8A9A84', '#C49A82', '#8FA3B0', '#C8A96A', '#2F2A25']);
+const TONES = [[345, 361, '#CB8F70'], [0, 22, '#CB8F70'], [22, 36, '#BC8A69'], [36, 66, '#D2A853'], [66, 168, '#7E9B78'], [168, 292, '#7C9FB6'], [292, 345, '#CFA092']];
+const own = new Set(['#7E9B78', '#CB8F70', '#7C9FB6', '#D2A853', '#2F2A25']);
 const quieten = (body, keep) => body.replace(/#[0-9A-Fa-f]{6}\b/g, (hex) => {
   hex = hex.toUpperCase();
   const [h, s, l] = hsl(hex);
@@ -85,13 +85,13 @@ ul{list-style:none;font-size:19px;line-height:1.5}
 function wall(png, wide) {
   const w = wide ? 470 : 344, h = wide ? 304 : 532;
   return `<!doctype html><style>*{margin:0}body{width:600px;height:660px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(90% 80% at 24% 18%,#EDE7DD,transparent),#E6DFD4}
-img{width:${w}px;height:${h}px;border-radius:3px;box-shadow:0 0 0 2px rgb(255 255 255/.5),3px 5px 8px rgb(74 59 43/.2),16px 26px 44px rgb(74 59 43/.2)}</style><img src="${png}">`;
+img{width:${w}px;height:${h}px;border-radius:15px;box-shadow:0 0 0 2px rgb(255 255 255/.6),3px 5px 8px rgb(74 59 43/.2),16px 26px 44px rgb(74 59 43/.2)}</style><img src="${png}">`;
 }
 
 // --hero: sharper copies (1000px, still watermarked) of the charts in the 3D classroom
 const hero = process.argv.includes('--hero');
 if (hero) mkdirSync(new URL('../../site/assets/hero/charts/', import.meta.url), { recursive: true });
-const only = hero ? HANG.desk.map(([id]) => id) : process.argv.slice(2);
+const only = hero ? CHARTS.desk : process.argv.slice(2);
 const jobs = products.map((p, i) => [p.id, i]).filter(([id]) => !only.length || only.includes(id));
 for (const [id] of jobs) if (!charts[id]) throw new Error(`No artwork for ${id}`);
 

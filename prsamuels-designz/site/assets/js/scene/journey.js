@@ -1,45 +1,81 @@
-/* The camera path and where every chart is at each moment.
-   p is scroll progress, 0 to 1. Units are metres in the classroom:
-   the chart wall is the plane z = 0, the floor is y = 0. */
+/* Where everything is at each moment of the hero. p is scroll progress, 0 to 1.
+   Charts are placed in the frame, not in a room, so every composition fits every
+   screen: x and y run from the centre in frame heights, h is the chart's height
+   as a share of the frame, d is how far away it is, then turn, tip and roll. */
 
-export const CHART = { w: .72, h: 1.112 };
+export const CHART = { w: .72, h: 1.112, r: .05, depth: .034 };
 
-/* How the charts hang: one large chart is the focal point, small ones keep it
-   company. id, x, y, size. Phones show three, larger. */
-const PAIR = .68, FOCAL = 1.55, STEP = 1.115, HALF = .484;
-export const HANG = {
-  desk: [
-    ['k-shapes', 0, 2.3, FOCAL], ['k-numbers-10', -STEP, 2.3 + HALF, PAIR], ['g2-plant', STEP, 2.3 + HALF, PAIR],
-    ['g3-fractions', -STEP, 2.3 - HALF, PAIR], ['g5-solar', STEP, 2.3 - HALF, PAIR],
-  ],
-  phone: [['k-shapes', -.4, 3.35, FOCAL], ['g2-plant', .715, 3.35 + HALF, PAIR], ['g3-fractions', .715, 3.35 - HALF, PAIR]],
+/* Left to right along the arc. The middle one is the focal point. */
+export const CHARTS = {
+  desk: ['g3-compass', 'g2-plant', 'k-numbers-10', 'k-shapes', 'g3-fractions', 'g5-solar', 'g4-water'],
+  phone: ['g2-plant', 'k-numbers-10', 'k-shapes', 'g3-fractions', 'g5-solar'],
 };
 
-/* Camera keys: time, position, look-at point. */
-export const CAMERA = {
-  desk: [
-    [0, [-.72, 2.2, 6.7], [-.98, 2.2, 0]],
-    [.14, [-.86, 2.2, 6.45], [-.95, 2.22, 0]],
-    [.28, [-.95, 2.24, 5.55], [-.7, 2.26, 0]],
-    [.4, [-.5, 2.24, 5.8], [-.5, 2.26, 0]],
-    [.56, [-.2, 2.22, 6.1], [-.3, 2.24, 0]],
-    [.72, [.05, 2.2, 6.9], [0, 2.3, 0]],
-    [.82, [.04, 2.15, 6.9], [0, 2.22, 0]],
-    [.93, [0, 1.95, 7.25], [0, 1.74, 0]],
-    [1, [0, 1.95, 7.15], [0, 1.74, 0]],
-  ],
-  phone: [
-    [0, [.14, 2.6, 9.5], [0, 2.42, 0]],
-    [.14, [.08, 2.6, 9.3], [0, 2.45, 0]],
-    [.28, [-.25, 2.7, 8.8], [0, 2.62, 0]],
-    [.4, [-.1, 2.7, 8.9], [0, 2.62, 0]],
-    [.56, [.05, 2.7, 9.0], [0, 2.6, 0]],
-    [.72, [.05, 2.6, 9.4], [0, 2.6, 0]],
-    [.82, [.03, 2.6, 9.4], [0, 2.6, 0]],
-    [.93, [0, 2.6, 9.3], [0, 2.62, 0]],
-    [1, [0, 2.6, 9.2], [0, 2.62, 0]],
-  ],
+/* When one arrangement turns into the next. */
+export const BEATS = { ring: [.1, .31], hall: [.47, .67], rest: [.74, .92] };
+
+/* Each arrangement returns { x, y, h, d, turn, tip, roll, show } for a chart.
+   s is its place on the arc: 0 in the middle, negative to the left.
+   room: free space left by the words, top and bottom, as shares of the frame. */
+export const POSES = {
+  desk: {
+    arc(s, room) {
+      const a = Math.abs(s), tall = Math.min(.56, 1 - room.arc - .125), mid = .5 - room.arc - .03 - tall / 2;
+      return [
+        { x: 0, y: mid, h: tall, d: 6 },
+        { x: .37, y: mid - .012, h: tall * .72, d: 7.6, turn: -.42 },
+        { x: .56, y: mid + .13, h: tall * .56, d: 9.2, turn: -.6, roll: .03 },
+        { x: .675, y: mid + .39, h: tall * .43, d: 11, turn: -.74, roll: .06 },
+      ][a];
+    },
+    ring(s, room) { return carousel(s, { y: .5 - room.ring - .06 - .3, h: .55, step: .39, reach: .76, d: 5.6 }); },
+    hall(s) {
+      const a = Math.abs(s);
+      if (!a) return { x: 0, y: .05, h: .2, d: 17, show: 0 };
+      return [0, { x: .37, y: -.3, h: .24, d: 11, turn: -.3 }, { x: .45, y: .2, h: .34, d: 8, turn: -.5 }, { x: .6, y: -.13, h: .45, d: 5.6, turn: -.6 }][a];
+    },
+    rest(s, room) {
+      const a = Math.abs(s), top = .11, tall = Math.min(.42, room.rest - top - .06);
+      return { x: Math.sign(s) * (.272 * a - .017 * a * a), y: .5 - top - tall / 2 - .03 + a * a * .009, h: tall * (1 - a * .09), d: 6.6 + a * 1.1, turn: -.2 * a };
+    },
+  },
+  phone: {
+    arc(s, room) {
+      const a = Math.abs(s), top = room.arc + .035, tall = Math.min(.375, 1 - room.foot - top - .085), mid = .5 - top - tall / 2;
+      return [
+        { x: 0, y: mid - .012, h: tall, d: 6 },
+        { x: .133, y: mid - .02, h: tall * .7, d: 7.8, turn: -.5 },
+        { x: .165, y: mid + .15, h: tall * .42, d: 10, turn: -.6, roll: .05 },
+      ][a];
+    },
+    ring(s, room) { return carousel(s, { y: .5 - room.ring - .06 - .22, h: .42, step: .15, reach: .17, d: 5.6 }); },
+    hall(s) {
+      const a = Math.abs(s);
+      if (!a) return { x: 0, y: .05, h: .1, d: 17, show: 0 };
+      return [0, { x: .112, y: .285, h: .235, d: 7, turn: -.34 }, { x: .112, y: -.23, h: .235, d: 7, turn: -.34 }][a];
+    },
+    rest(s, room) {
+      const a = Math.abs(s), top = .115, tall = Math.min(.36, room.rest - top - .05);
+      return [
+        { x: 0, y: .5 - top - tall / 2, h: tall, d: 6 },
+        { x: .13, y: .5 - top - tall / 2, h: tall * .7, d: 7.6, turn: -.46 },
+        { x: .172, y: .5 - top - tall / 2 + .02, h: tall * .46, d: 9.6, turn: -.62 },
+      ][a];
+    },
+  },
 };
+
+/* Charts pass by one after another on a curve that bends away at both sides. */
+function carousel(s, { y, h, step, reach, d }) {
+  const a = Math.abs(s), far = 1 - 1 / (1 + a * .42);
+  return { x: Math.sign(s) * reach * (1 - Math.exp(-a * step / reach * 1.25)), y: y + far * .03, h: h * (1 - far * .75), d: d + a * 1.5, turn: -Math.min(1, a * .42), show: 1 - ease((a - 2.6) / 1) };
+}
+
+/* The camera glides through the pearls and rings: time, position, look-at. */
+export const CAMERA = [
+  [0, [0, 0, 0], [0, 0, -10]], [.2, [.25, .1, -1.1], [.1, 0, -11]], [.42, [.7, .25, -3.2], [.2, .1, -13]],
+  [.62, [.2, .1, -5.4], [-.1, 0, -15]], [.82, [-.3, -.1, -6.8], [0, 0, -17]], [1, [0, 0, -7.4], [0, 0, -17.4]],
+];
 
 /* Turns keys into one continuous curve, prepared once so that reading it
    makes no garbage. A natural cubic spline: speed AND acceleration
@@ -69,19 +105,6 @@ export function track(keys, read) {
     return out;
   };
 }
-
-/* The lift-off: three charts ease forward into a clear diagonal, each with its
-   own space. id: across, up (both -1 to 1 in the frame), distance, turn, tip. */
-export const FLOAT = {
-  desk: { 'k-numbers-10': [-.10, -.16, 4.7, .13, .02], 'k-shapes': [.36, .0, 5.25, -.05, .01], 'g2-plant': [.80, .16, 4.7, -.16, -.02] },
-  phone: { 'g2-plant': [-.58, .58, 7.9, .14, .02], 'k-shapes': [.39, .31, 8.5, -.07, .01], 'g3-fractions': [-.58, .02, 7.9, .14, -.02] },
-};
-
-/* The calm line-up: one even row. */
-export const ROW = {
-  desk: { order: ['k-numbers-10', 'k-shapes', 'g2-plant', 'g3-fractions', 'g5-solar'], y: 1.92, z: .3, gap: .3, size: 1 },
-  phone: { order: ['k-shapes', 'g2-plant', 'g3-fractions'], y: 3.12, z: .3, gap: .13, size: .78 },
-};
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const ease = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };

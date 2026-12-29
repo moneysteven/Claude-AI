@@ -19,9 +19,10 @@ const crownSvg = `<svg class="crown" viewBox="0 0 48 44" aria-hidden="true">${cr
 const here_ = (on) => (on ? ' aria-current="page"' : '');
 
 const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
+const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
 const CSS = { index: ['hero'], shop: ['shop'], product: ['product'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
 const store = JSON.stringify({
@@ -33,22 +34,23 @@ const header = (page) => `
 <a class="skip" href="#main">Skip to content</a>
 <div class="loader" aria-hidden="true">${crownSvg}<span class="script">${name}</span></div>
 <header class="site-header"><div class="bar">
-  <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
+  <a class="wordmark script glass" data-lens href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
+  <nav class="menu glass" data-lens aria-label="Main menu"><i class="menu-glow" aria-hidden="true"></i>${MENU.map(([id, label]) => `<a href="${id}.html"${here_(page === id)}>${label}</a>`).join('')}</nav>
   <form class="search" action="shop.html" role="search">
-    <div class="search-box">
+    <div class="search-box glass">
       <button class="search-go" aria-label="Search">${icon('search')}</button>
       <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts, subjects, grades" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
       <button class="search-clear" type="button" aria-label="Clear search" hidden>${icon('close')}</button>
+      <button class="search-shut" type="button" aria-label="Close search">${icon('close')}</button>
     </div>
     <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
     <span class="sr-only" role="status"></span>
   </form>
-  <nav class="bar-links" aria-label="Main menu">
-    <button class="bar-link search-open" type="button" aria-label="Search" aria-expanded="false">${icon('search')}</button>
-    <button class="bar-link" type="button" data-open-browse aria-label="Browse" aria-haspopup="dialog" hidden>${icon('menu')}<span>Browse</span></button>
-    <a class="bar-link orders" href="order.html" aria-label="Orders"${here_(page === 'order')}>${icon('orders')}<span>Orders</span></a>
-    <a class="bar-link cart" href="cart.html" data-cart-link aria-label="Cart"${here_(page === 'cart')}>${cartIcon}<span>Cart</span></a>
-  </nav>
+  <div class="bar-links">
+    <button class="round glass search-open" data-lens type="button" aria-label="Search" aria-expanded="false">${icon('search')}</button>
+    <a class="round glass cart" data-lens href="cart.html" data-cart-link aria-label="Cart"${here_(page === 'cart')}>${cartIcon}</a>
+    <button class="round glass" data-lens type="button" data-open-browse aria-label="Browse and more" aria-haspopup="dialog" hidden>${icon('menu')}</button>
+  </div>
 </div></header>
 <dialog class="panel browse" id="browse" data-side="left" aria-labelledby="browse-title">
   <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div>
@@ -85,7 +87,7 @@ const footer = (page) => `
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
-<nav class="tabbar" aria-label="Main">
+<nav class="tabbar glass" aria-label="Main">
   ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${page === id || (id === 'shop' && page === 'product') ? '<i class="tab-mark"></i>' : ''}${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
 </nav>`;
 
@@ -111,7 +113,7 @@ ${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page =
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-${['tokens', 'base', 'layout', 'components', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
+${['tokens', 'base', 'glass', 'layout', 'components', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
 ${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}

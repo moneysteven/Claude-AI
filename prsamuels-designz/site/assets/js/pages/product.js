@@ -12,7 +12,7 @@ export default function product() {
   if (!p) {
     title.textContent = 'Chart not found';
     root.classList.add('missing');
-    root.querySelector('.product-info').insertAdjacentHTML('beforeend', '<p>This chart is not in the shop.</p><div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn outline" href="custom.html">Request a custom chart</a></div>');
+    root.querySelector('.product-info').insertAdjacentHTML('beforeend', '<p>This chart is not in the shop.</p><div class="btn-row"><a class="btn" href="shop.html">Shop charts</a><a class="btn clear" href="custom.html">Request a custom chart</a></div>');
     return;
   }
   document.title = `${p.title} | PRSamuels Designz`;

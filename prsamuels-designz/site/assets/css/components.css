@@ -1,21 +1,19 @@
-/* Buttons: solid charcoal for the main action, a quiet outline for the second */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 10px 28px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--ink); color: var(--paper); font: 500 1rem/1.2 var(--font-body); text-align: center; text-decoration: none; transition: background-color var(--t-ui), color var(--t-ui), opacity var(--t-ui); }
-.btn:hover { background: var(--ink-soft); }
-.btn.outline { background: transparent; color: var(--ink); }
-.btn.outline:hover { background: rgb(47 42 37 / .07); }
-.btn:active, .bar-link:active, .icon-btn:active, .quick:active, .strip:active, .stepper button:active { opacity: .72; transition-duration: var(--t-press); }
+/* Buttons: smoky glass for the main action, clear glass for the second */
+.btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 12px 30px; border: 0; border-radius: var(--pill); background: var(--smoke-fill); box-shadow: var(--smoke-rim), var(--glass-drop); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--paper); font: 500 1rem/1.2 var(--font-body); text-align: center; text-decoration: none; }
+.btn.clear { background: var(--glass-fill); box-shadow: var(--glass-rim), var(--glass-drop); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--ink); }
+.btn[disabled] { opacity: .5; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* The flyer's rounded card with a thin dark outline */
-.note-card { padding: clamp(20px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); }
+.note-card { padding: clamp(22px, 3vw, 36px); border: 1px solid rgb(200 176 138 / .35); border-radius: var(--r-lg); background: var(--paper); }
 
 /* "Sample" tag */
-.sample { display: inline-block; padding: 3px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--muted); font-size: .8125rem; font-weight: 600; line-height: 1.2; }
+.sample { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-radius: var(--pill); background: rgb(255 253 249 / .7); color: var(--muted); font-size: .8125rem; font-weight: 600; line-height: 1.2; }
 
 /* Form fields */
 .field { display: grid; gap: 6px; }
 .field label { font-weight: 600; }
-.field input, .field select, .field textarea { min-height: 50px; padding: 10px 14px; border: 1px solid var(--field-line); border-radius: var(--r); background: var(--paper); }
+.field input, .field select, .field textarea { min-height: 50px; padding: 10px 20px; border: 1px solid var(--field-line); border-radius: 26px; background: rgb(255 253 249 / .8); }
 .field [aria-invalid='true'] { border-color: var(--alert); animation: shake 380ms var(--ease-out); }
 .field .error { color: var(--alert); font-weight: 600; }
 
@@ -28,7 +26,7 @@
 @starting-style { .panel[open]::backdrop { opacity: 0; } }
 .panel-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 20px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .panel-head h2 { font-size: 1.5rem; }
-.icon-btn { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: var(--r); background: none; }
+.icon-btn { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; }
 .icon-btn:hover { background: var(--linen); }
 html:has(dialog[open]) { overflow: hidden; }
 

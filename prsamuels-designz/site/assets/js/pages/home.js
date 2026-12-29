@@ -1,4 +1,4 @@
-/* The hero journey: scroll drives the 3D classroom and the caption bands.
+/* The hero journey: scroll drives the 3D charts and the caption bands.
    Three modes:  live (WebGL), still (reduced motion, no WebGL or a very slow
    device: a composed picture with every caption readable), and the moment
    before the 3D arrives, when the opening picture and copy already work. */
@@ -25,7 +25,7 @@ export default async function home() {
     html.classList.toggle('journey-still', still);
     if (still) { live?.stop(); live = null; return; }
     if (live || starting) return;
-    starting = start(() => { broken = true; mode(); }).catch((err) => { console.info('3D classroom unavailable, showing the picture instead.', err.message); broken = true; return null; });
+    starting = start(() => { broken = true; mode(); }).catch((err) => { console.info('3D hero unavailable, showing the picture instead.', err.message); broken = true; return null; });
     live = await starting; starting = null;
     if (!live || calm.matches || broken) { live?.stop(); live = null; mode(); }
   };
@@ -67,18 +67,22 @@ async function start(onSlow) {
 
   try {
     progress(.12);
-    const { createClassroom } = await import('../scene/classroom.js');
+    const { createGallery } = await import('../scene/gallery.js');
     progress(.3);
     // Uploaded previews are used as they are; ids missing from the catalogue fall back to the sample file.
     const previews = (id) => { const p = getProduct(id); return p && !p.sample ? p.previews.front : phone ? `assets/previews/${id}.webp` : `assets/hero/charts/${id}.webp`; };
     const cores = navigator.hardwareConcurrency || 4;
-    world = await createClassroom({
-      canvas, phone, previews, onSlow, loop: gsap.ticker, fixedTier: forced !== null,
+    world = await createGallery({
+      canvas, phone, previews, space, onSlow, loop: gsap.ticker, fixedTier: forced !== null,
       tier: forced !== null ? Number(forced) : cores >= 6 ? 2 : 1,
       onProgress: (n) => progress(.3 + n * .7),
     });
   } catch (err) { stop(); throw err; }
 
+  const turn = $('.turn-band button'), spin = () => world?.turn();
+  turn.addEventListener('click', spin); undo.push(() => turn.removeEventListener('click', spin));
+  document.fonts.ready.then(() => world?.refit());
+  if (wanted < .08) world.enter();
   world.onFrame = (p) => { if (Math.abs(p - shown) > 1e-4) { shown = p; bands(p); } };
   world.setProgress(wanted, true); bands(wanted);
   world.start();
@@ -92,6 +96,13 @@ async function start(onSlow) {
     undo.push(() => removeEventListener('pointermove', lean));
   }
   return { stop, world };
+}
+
+/* Room left for the charts, as shares of the frame, so they never sit on words. */
+function space() {
+  const H = $('.stage').clientHeight, part = (s) => { const el = $(s); return [el.offsetTop / H, el.offsetHeight / H]; };
+  const [a, ah] = part('.b1'), [b, bh] = part('.b2'), [d] = part('.b4');
+  return { arc: a + ah, ring: b + bh, rest: d, foot: (innerWidth < 768 ? 82 : 0) / H };
 }
 
 /* Captions fade, with a small rise in and a small drift out. Each one is a

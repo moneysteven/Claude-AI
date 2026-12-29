@@ -1,6 +1,7 @@
 /* Runs on every shop page, then loads the module named in <body data-page>. */
 import { loadCatalog } from './core/catalog.js';
 import { getSettings, known } from './core/settings.js';
+import { initGlass } from './ui/glass.js';
 import { initHeader } from './ui/header.js';
 import { initSearch } from './ui/searchbar.js';
 import { initLoader, reveal } from './ui/motion.js';
@@ -36,6 +37,7 @@ document.querySelector('.skip').addEventListener('click', (e) => {
 });
 
 initLoader();
+initGlass();
 fillContact();
 await loadCatalog();
 initHeader();

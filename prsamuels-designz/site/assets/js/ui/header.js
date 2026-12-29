@@ -7,13 +7,36 @@ import { initCartPanel } from './cart.js';
 import { setupSheet } from './sheet.js';
 import { landed } from './fly.js';
 
-/* Phones: the search field opens over the bar. */
+/* The round search button opens into the full field, on every screen. */
 function searchToggle() {
-  const bar = document.querySelector('.bar'), open = bar.querySelector('.search-open'), input = bar.querySelector('.search input');
+  const bar = document.querySelector('.bar'), open = bar.querySelector('.search-open'), form = bar.querySelector('.search'), input = form.querySelector('input');
   const set = (on) => { bar.classList.toggle('searching', on); open.setAttribute('aria-expanded', String(on)); };
+  const shut = () => { set(false); open.focus(); };
   open.addEventListener('click', () => { set(true); input.focus(); });
-  bar.addEventListener('focusout', (e) => { if (!bar.querySelector('.search').contains(e.relatedTarget)) set(false); });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !input.value) { set(false); open.focus(); } });
+  bar.addEventListener('focusout', (e) => { if (bar.classList.contains('searching') && !form.contains(e.relatedTarget)) set(false); });
+  form.querySelector('.search-shut').addEventListener('click', shut);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && form.querySelector('.suggest').hidden && !e.defaultPrevented) shut(); });
+}
+
+/* A glass highlight rests on this page and glides to whatever is pointed at. */
+function menuGlow() {
+  const menu = document.querySelector('.menu'), glow = menu.querySelector('.menu-glow'), here = menu.querySelector('[aria-current]');
+  const go = (a) => {
+    glow.classList.toggle('on', !!a);
+    if (!a) return;
+    if (!glow.style.width) { glow.style.transition = 'opacity 200ms'; requestAnimationFrame(() => requestAnimationFrame(() => { glow.style.transition = ''; })); }
+    glow.style.width = `${a.offsetWidth}px`; glow.style.transform = `translateX(${a.offsetLeft}px)`;
+  };
+  menu.addEventListener('pointerover', (e) => { const a = e.target.closest('a'); if (a) go(a); });
+  menu.addEventListener('focusin', (e) => go(e.target.closest('a')));
+  menu.addEventListener('pointerleave', () => go(here)); menu.addEventListener('focusout', () => go(here));
+  new ResizeObserver(() => { glow.style.width = ''; go(here); }).observe(menu);
+}
+
+/* The capsules draw in a little once the page has moved. */
+function shrink() {
+  const head = document.querySelector('.site-header'), set = () => head.classList.toggle('small', scrollY > 60);
+  addEventListener('scroll', set, { passive: true }); set();
 }
 
 function browsePanel() {
@@ -54,4 +77,4 @@ function cartBadge() {
   onCart(() => landed().then(paint)); // the count changes when the chart lands
 }
 
-export function initHeader() { searchToggle(); browsePanel(); cartBadge(); initCartPanel(); }
+export function initHeader() { searchToggle(); menuGlow(); shrink(); browsePanel(); cartBadge(); initCartPanel(); }
