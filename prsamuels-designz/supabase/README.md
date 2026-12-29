@@ -3,21 +3,22 @@
 About 15 minutes, once. Supabase's free plan is enough to start.
 
 1. **Create a project.** Sign up at https://supabase.com, choose *New project*, and keep
-   the database password somewhere safe. The website never needs it.
+   the database password somewhere safe. The website never needs it. Leave the *Data API*
+   on. *Automatically expose new tables* can stay off: `setup.sql` opens only what is needed.
 2. **Set up the database.** Open *SQL Editor*, start a new query, paste in all of
    `setup.sql` and press *Run*. It is safe to run again.
    Optional: do the same with `sample-charts.sql` to start with the sample charts.
-3. **Close public sign-up.** In *Authentication*, find the sign-in settings and turn off
-   *Allow new users to sign up*. (Even if this is left on, other accounts see nothing.)
-4. **Create the owner's login.** In *Authentication > Users*, choose *Add user*, enter the
-   owner's email and a strong password, and confirm the user automatically.
+3. **Close public sign-up.** In *Authentication > Sign In / Providers*, turn off *Allow new
+   users to sign up* and save. (Even if this is left on, other accounts see nothing.)
+4. **Create the owner's login.** In *Authentication > Users*, choose *Add user*, then
+   *Create new user*. Enter the owner's email and a strong password, and tick *Auto Confirm User*.
 5. **Make that login the owner.** Back in *SQL Editor*, run this with the owner's email:
 
    ```sql
    insert into public.owners select id from auth.users where email = 'OWNER-EMAIL-HERE';
    ```
 
-6. **Copy two values.** In the project's API settings, copy the *Project URL* and the
+6. **Copy two values.** In *Project Settings > API Keys* (or the *Connect* button), copy the *Project URL* and the
    *publishable* key (older projects call it *anon*). Put them in `site/site.config.js`:
 
    ```js
