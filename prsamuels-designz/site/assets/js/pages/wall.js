@@ -1,11 +1,11 @@
 /* My classroom wall. Drag a chart, or select it and use the buttons or arrow
    keys. Only a text list can be copied: there is no picture export. */
-import { canOrder, getBundles, getGrades, getProduct, getProducts, pic, placeOf, priceOf, subjectName } from '../core/catalog.js';
+import { canOrder, getBundles, getGrades, getProduct, getProducts, inStock, pic, placeOf, priceOf, subjectName } from '../core/catalog.js';
 import { addToCart, getCart } from '../core/cart.js';
 import { searchProducts } from '../core/search.js';
 import { esc, money, plural } from '../core/format.js';
 import { addGroup, hang, loadWall, onWall, saveWall, tidy, wallTotal } from '../core/wall.js';
-import { sampleTag } from '../ui/card.js';
+import { sampleTag, whyNot } from '../ui/card.js';
 import { flyToCart } from '../ui/fly.js';
 import { icon } from '../ui/icon.js';
 import { calm, curve } from '../ui/motion.js';
@@ -76,7 +76,7 @@ export default function wallPage() {
       if (document.activeElement !== input) input.value = g.title;
       input.setAttribute('aria-label', `Header, ${plural(g.items.length, 'chart')} below`); input.size = Math.max(5, (g.title || input.placeholder).length);
       el.classList.toggle('bare', !g.items.length); el.classList.toggle('picked', picked === `g:${g.id}`);
-      ul.replaceChildren(...g.items.map((id) => { const li = pin(id), out = !canOrder(getProduct(id)); li.classList.toggle('out', out); li.classList.toggle('picked', picked === id); li.firstElementChild.setAttribute('aria-pressed', String(picked === id)); return li; }));
+      ul.replaceChildren(...g.items.map((id) => { const li = pin(id), out = !inStock(getProduct(id)); li.classList.toggle('out', out); li.classList.toggle('picked', picked === id); li.firstElementChild.setAttribute('aria-pressed', String(picked === id)); return li; }));
       return el;
     }));
     const empty = !wall.groups.length;
@@ -126,7 +126,8 @@ export default function wallPage() {
     const ids = onWall(wall), cols = wall.groups.reduce((n, g) => n + Math.ceil(g.items.length / wall.rows), 0);
     // 11-inch charts with a 2-inch gap; wide labels take 17.
     const inches = wall.groups.reduce((n, g) => { for (let i = 0; i < g.items.length; i += wall.rows) n += g.items.slice(i, i + wall.rows).some((id) => getProduct(id).wide) ? 19 : 13; return n; }, 0) - 2;
-    $('[data-count]').textContent = plural(ids.length, 'chart');
+    const shown = ids.filter((id) => getProduct(id).sample).length;
+    $('[data-count]').textContent = plural(ids.length, 'chart') + (shown ? `, ${shown === ids.length ? (shown > 1 ? 'all samples' : 'a sample') : `${shown} not for sale`}` : '');
     $('[data-total]').textContent = money(wallTotal(wall));
     $('[data-span]').textContent = cols ? `fits a wall about ${Math.max(1, Math.round(inches / 12))} ${Math.round(inches / 12) <= 1 ? 'foot' : 'feet'} wide` : '';
     $('[data-buy]').disabled = !ids.some((id) => canOrder(getProduct(id)));
@@ -147,7 +148,7 @@ export default function wallPage() {
     if (!g && !p) { picked = null; tools.innerHTML = ''; tools.hidden = true; $('.wall-sum').hidden = false; return; }
     tools.hidden = false; $('.wall-sum').hidden = true;
     const at = g ? wall.groups.indexOf(g) : 0, home = p && groupOf(p.id);
-    tools.innerHTML = `<div class="chosen"><strong>${esc(g ? g.title || 'New header' : p.title)}</strong>${p ? `<span>${sampleTag(p)} ${canOrder(p) ? money(priceOf(p)) : 'Sold out, not in the total'}</span>` : ''}</div><div class="acts">
+    tools.innerHTML = `<div class="chosen"><strong>${esc(g ? g.title || 'New header' : p.title)}</strong>${p ? `<span>${sampleTag(p)} ${canOrder(p) ? money(priceOf(p)) : `${whyNot(p)}, so not in the total`}</span>` : ''}</div><div class="acts">
       <button class="round glass" type="button" data-act="left" aria-label="Move left"${g && !at ? ' disabled' : ''}>${icon('left')}</button><button class="round glass" type="button" data-act="right" aria-label="Move right"${g && at === wall.groups.length - 1 ? ' disabled' : ''}>${icon('right')}</button>
       ${p && wall.groups.length > 1 ? `<label class="under"><span class="sr-only">Hang it under</span><select data-act-under>${wall.groups.map((x) => `<option value="${x.id}"${x === home ? ' selected' : ''}>${esc(x.title || 'New header')}</option>`).join('')}</select></label>` : ''}
       ${p ? `<a class="btn clear" href="product.html?id=${encodeURIComponent(p.id)}">Details</a>` : ''}<button class="btn clear" type="button" data-act="off">${g ? 'Remove header' : `<span class="off-phone">Take down</span><span class="on-phone">${icon('trash')}<span class="sr-only">Take down</span></span>`}</button><button class="round glass" type="button" data-act="done" aria-label="Done">${icon('check')}</button></div>`;
@@ -286,7 +287,7 @@ export default function wallPage() {
   /* ---------- The shelf of charts below ---------- */
   const look = { q: '', grade: '' };
   function stock() {
-    const list = (look.q ? searchProducts(look.q) : getProducts()).filter((p) => canOrder(p) && (!look.grade || (look.grade === 'other' ? !p.grades.length : p.grades.includes(look.grade))));
+    const list = (look.q ? searchProducts(look.q) : getProducts()).filter((p) => inStock(p) && (!look.grade || (look.grade === 'other' ? !p.grades.length : p.grades.includes(look.grade))));
     const some = phone.matches && !look.all ? list.slice(0, 8) : list;
     $('[data-more-charts]').hidden = some.length === list.length;
     shelf.innerHTML = some.map((p) => `<li><button type="button" data-hang="${esc(p.id)}" aria-pressed="false"><span class="preview small${p.wide ? ' wide' : ''}"><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy" draggable="false"></span><strong>${esc(p.title)}</strong><small>${sampleTag(p)} ${esc(subjectName(p) || placeOf(p))}</small><i>${icon('plus')}${icon('check')}</i></button></li>`).join('');
@@ -312,7 +313,7 @@ export default function wallPage() {
 
   /* ---------- Starting points and the buttons ---------- */
   const mine = getCart().lines.flatMap((l) => (l.product.bundle ? getBundles().find((b) => `bundle:${b.id}` === l.id)?.products || [] : [l.id]));
-  const starts = [...(mine.length ? [['cart', 'Use the charts in my cart']] : []), ...getGrades().filter((g) => getProducts().some((p) => p.grades.includes(g.id) && canOrder(p))).map((g) => [g.id, g.name])];
+  const starts = [...(mine.length ? [['cart', 'Use the charts in my cart']] : []), ...getGrades().filter((g) => getProducts().some((p) => p.grades.includes(g.id) && inStock(p))).map((g) => [g.id, g.name])];
   $('.wall-start div').innerHTML = starts.map(([id, name]) => `<button class="strip${id === 'cart' ? ' lead' : ''}" type="button" data-start="${esc(id)}">${esc(name)}</button>`).join('');
   document.querySelector('.wall-page').addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;

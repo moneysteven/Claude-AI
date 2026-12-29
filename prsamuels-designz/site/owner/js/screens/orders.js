@@ -1,8 +1,8 @@
 import { ORDER_STATUSES, statusLabel, totalOf } from '../../../assets/js/core/orders.js';
 import { money, plural } from '../../../assets/js/core/format.js';
 import { amount, getSettings } from '../../../assets/js/core/settings.js';
-import { S, update } from '../data.js';
-import { ask, attempt, chips, code, empty, esc, head, icon, reach, tag, to, toast, when } from '../ui.js';
+import { eraseDetails, findOne, loadEvery, older, removeRecord, S, update } from '../data.js';
+import { ask, attempt, chips, code, empty, esc, go, head, icon, personal, reach, tag, to, toast, when } from '../ui.js';
 
 const filter = { q: '', show: 'open' };
 const isOpen = (o) => !['completed', 'cancelled'].includes(o.status);
@@ -30,15 +30,19 @@ export default function orders(show) {
   return {
     live: true,
     html: `${head('Orders', { action: S.orders.length ? `<button class="btn clear" type="button" data-csv>${icon('download')}Export CSV</button>` : '' })}
-      ${S.orders.length ? `<div class="finder"><label class="find">${icon('search')}<input type="search" placeholder="Name, phone, reference or chart" aria-label="Search orders" value="${esc(filter.q)}"></label></div><div class="scroller" data-tabs></div><ul class="rows card-glass" data-list></ul><p class="none-found soft" hidden>No orders here.</p>` : empty('No orders yet', 'When someone orders on the website, it appears here straight away.')}`,
+      ${S.orders.length ? `<div class="finder"><label class="find">${icon('search')}<input type="search" placeholder="Name, phone, reference or chart" aria-label="Search orders" value="${esc(filter.q)}"></label></div><div class="scroller" data-tabs></div><ul class="rows card-glass" data-list></ul><p class="none-found soft" hidden>No orders here.</p><p class="foot-act"><button class="btn clear" type="button" data-older hidden>Show older orders</button></p>` : empty('No orders yet', 'When someone orders on the website, it appears here straight away.')}`,
     mount(root) {
       const box = root.querySelector('[data-list]'); if (!box) return;
       const paint = () => { const l = S.orders.filter(matches); box.innerHTML = l.map(orderRow).join(''); box.hidden = !l.length; root.querySelector('.none-found').hidden = !!l.length; };
       const n = (f) => S.orders.filter(f).length;
-      root.querySelector('[data-tabs]').innerHTML = chips('show', [['open', 'Open', n(isOpen)], ...ORDER_STATUSES.map((s) => [s.id, s.short, n((o) => o.status === s.id)]), ['all', 'All']], filter.show);
+      // Finished ones come a page at a time, so they get a number only once all are here.
+      const tabs = () => { root.querySelector('[data-tabs]').innerHTML = chips('show', [['open', 'Open', n(isOpen)], ...ORDER_STATUSES.map((s) => [s.id, s.short, S.more.orders && !isOpen({ status: s.id }) ? 0 : n((o) => o.status === s.id)]), ['all', 'All']], filter.show); };
+      const more = root.querySelector('[data-older]'), showMore = () => { more.hidden = !S.more.orders; };
+      tabs(); showMore();
+      more.addEventListener('click', () => attempt(async () => { more.disabled = true; try { await older('orders'); } finally { more.disabled = false; } if (filter.show === 'open') filter.show = 'all'; tabs(); paint(); showMore(); }));
       root.querySelector('[data-tabs]').addEventListener('change', (e) => { filter.show = e.target.value; paint(); });
       root.querySelector('.find input').addEventListener('input', (e) => { filter.q = e.target.value; paint(); });
-      root.querySelector('[data-csv]').addEventListener('click', () => { const l = S.orders.filter(matches); if (l.length) { csv(l); toast(`${plural(l.length, 'order')} exported`); } else toast('No orders to export here'); });
+      root.querySelector('[data-csv]').addEventListener('click', () => attempt(async () => { if (filter.show !== 'open') await loadEvery('orders'); const l = S.orders.filter(matches); if (l.length) { csv(l); toast(`${plural(l.length, 'order')} exported`); } else toast('No orders to export here'); paint(); tabs(); showMore(); }));
       paint();
     },
   };
@@ -47,7 +51,7 @@ export default function orders(show) {
 const NEXT = { received: ['confirmed', 'Confirm order'], confirmed: ['paid', 'Mark payment received'], paid: ['preparing', 'Start preparing'], preparing: ['sent', ''], sent: ['completed', 'Mark completed'] };
 export function order(ref) {
   const o = S.orders.find((x) => x.reference === ref);
-  if (!o) return { html: head('Order not found', { back: ['orders', 'Orders'] }) };
+  if (!o) return { html: head('Order not found', { back: ['orders', 'Orders'] }), mount: (_, again) => findOne('orders', ref).then((ok) => ok && again(), () => {}) };
   const [to_, label] = NEXT[o.status] || [], total = totalOf(o), marked = o.items.some((i) => i.personalization), nextLabel = label || (o.delivery.method === 'pickup' ? 'Mark ready for pickup' : 'Mark as sent');
   const each = amount(getSettings().pricing.personalization), guess = each === null ? '' : each * o.items.filter((i) => i.personalization).reduce((n, i) => n + i.qty, 0);
   const hello = `Hello ${o.customer.name.split(' ')[0]}, this is PRSamuels Designz about your order ${o.reference}. ${o.status === 'received' ? '' : `Status: ${statusLabel(o.status, o.delivery)}. `}${total === null || o.paidAt ? '' : `Total: ${money(total)}.`}`.trim();
@@ -56,7 +60,7 @@ export function order(ref) {
     html: `${head(o.reference, { back: ['orders', 'Orders'], sub: `${when(o.createdAt)}`, isCode: true })}
       <section class="card-glass now"><div><small>Status</small><strong>${esc(statusLabel(o.status, o.delivery))}</strong></div>${to_ ? `<button class="btn" type="button" data-next>${esc(nextLabel)}</button>` : ''}
         <label class="field"><span class="soft">Or move it to</span><select data-status>${ORDER_STATUSES.map((s) => `<option value="${s.id}"${s.id === o.status ? ' selected' : ''}>${esc(statusLabel(s.id, o.delivery))}</option>`).join('')}</select></label></section>
-      ${total === null && isOpen(o) ? '<p class="notice">Add the delivery fee so the customer can see the full total and your bank details.</p>' : ''}
+      ${total === null && isOpen(o) ? '<p class="notice">Add the delivery fee, then confirm the order. The customer sees your bank details only after both.</p>' : o.status === 'received' ? '<p class="notice">The customer sees your bank details once you confirm this order.</p>' : ''}
       <div class="cols"><div class="stack"><section class="card-glass"><h2>Charts</h2><ul class="review">${o.items.map((i) => `<li><span><strong>${esc(i.title)}</strong><small>${i.qty} x ${money(i.unit)}${i.inside ? `<br>${esc(i.inside.join(', '))}` : ''}${i.personalization ? `<br><b>Personalization: ${esc(i.personalization)}</b>` : ''}</small></span><data>${money(i.qty * i.unit)}</data></li>`).join('')}</ul>
           <form class="money" novalidate><div class="line"><span>Subtotal</span><b>${money(o.subtotal)}</b></div>
           ${marked || o.extra ? `<label class="line"><span>Personalization</span><span class="jmd">JMD $<input name="extra" type="number" min="0" max="1000000" inputmode="numeric" value="${o.extra ?? guess}"></span></label>` : ''}
@@ -66,9 +70,11 @@ export function order(ref) {
       <div class="stack"><section class="card-glass stack"><h2>Customer</h2><p><strong>${esc(o.customer.name)}</strong><br>${esc(o.customer.phone)}${o.customer.email ? `<br>${esc(o.customer.email)}` : ''}</p>${reach(o.customer, hello)}</section>
         <section class="card-glass stack"><h2>${esc(o.delivery.name)}</h2>${[o.delivery.address, o.delivery.parish].filter(Boolean).length ? `<p>${esc([o.delivery.address, o.delivery.parish].filter(Boolean).join(', '))}</p>` : '<p class="soft">Customer collects in person.</p>'}${o.delivery.note ? `<p><small class="soft">Customer note</small><br>${esc(o.delivery.note)}</p>` : ''}</section>
         <section class="card-glass"><form class="stack" data-note><div class="field"><label for="note">Private note</label><textarea id="note" rows="3" maxlength="2000">${esc(o.ownerNote)}</textarea><small>Only you can see this.</small></div><button class="btn clear" type="submit">Save note</button></form></section>
-        <section class="card-glass"><h2>History</h2><ul class="past">${o.history.toReversed().map((h) => `<li><span>${esc(statusLabel(h.status, o.delivery))}</span><small>${when(h.at)}</small></li>`).join('')}</ul></section></div></div>`,
+        <section class="card-glass"><h2>History</h2><ul class="past">${o.history.toReversed().map((h) => `<li><span>${esc(statusLabel(h.status, o.delivery))}</span><small>${when(h.at)}</small></li>`).join('')}</ul></section>${personal(o, 'order')}</div></div>`,
     dirty: () => { const n = document.querySelector('#note'); return !!n && n.value.trim() !== o.ownerNote; },
     mount(root, again) {
+      root.querySelector('[data-erase]')?.addEventListener('click', async () => { if (await ask('Remove personal details?', 'The name, phone, email, address, personalization and notes are removed for good. The charts and amounts stay. This cannot be undone, and the customer can no longer track this order.', 'Remove details')) attempt(async () => { await eraseDetails('orders', ref); again(); toast('Personal details removed'); }); });
+      root.querySelector('[data-destroy]').addEventListener('click', async () => { if (await ask(`Delete order ${ref}?`, 'The whole order is removed for good, including the amounts. This cannot be undone.', 'Delete order')) attempt(async () => { await removeRecord('orders', ref); go('orders'); toast('Order deleted'); }); });
       const was = { status: o.status, paidAt: o.paidAt, history: o.history };
       const move = (status) => attempt(async () => {
         if (status === 'cancelled' && !await ask('Cancel this order?', 'The customer will see it as cancelled on the tracking page.', 'Cancel order')) { again(); return; }

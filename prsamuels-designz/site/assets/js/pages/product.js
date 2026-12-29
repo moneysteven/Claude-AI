@@ -1,10 +1,11 @@
 /* Product page. The picture is already in the HTML (see tools/pages/product.html)
    so that a tapped chart can grow straight into it. */
-import { canOrder, finishOf, getProduct, getProducts, pic, placeOf, priceOf, sizeOf, typeName } from '../core/catalog.js';
+import { canOrder, finishOf, getProduct, getProducts, inStock, pic, placeOf, priceOf, sizeOf, typeName } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
 import { amount, getSettings } from '../core/settings.js';
 import { addButton, card, sampleTag, statusTag, stepper } from '../ui/card.js';
 import { icon } from '../ui/icon.js';
+import { setupSheet } from '../ui/sheet.js';
 
 /* For search engines: the real chart, its price and its own address. Samples and
    charts that are not in the shop ask to be left out. */
@@ -48,16 +49,28 @@ export default function product() {
       <li>${icon('check')}Delivery within ${esc(getSettings().delivery.window)}</li>
       <li>${icon('check')}Delivered via ${esc(new Intl.ListFormat('en').format(getSettings().delivery.methods.filter((m) => !m.hidden).map((m) => m.name)))}</li>
     </ul>
-    ${p.personalizable ? `<div class="field"><label for="note">Personalization request (optional)</label><input id="note" name="personalization" maxlength="200" autocomplete="off" aria-describedby="note-price"><small id="note-price">${extra !== null ? (extra ? `${money(extra)} extra for each chart` : 'No extra charge') : 'Price confirmed by PRSamuels Designz'}</small></div>` : ''}
-    <div class="quick-buy">${stepper()}${addButton(p)}</div>
-    ${canOrder(p) ? `<a class="btn clear" href="wall.html?add=${encodeURIComponent(p.id)}">See on my wall</a>` : ''}`);
+    ${p.personalizable && canOrder(p) ? `<div class="field"><label for="note">Personalization request (optional)</label><input id="note" name="personalization" maxlength="200" autocomplete="off" aria-describedby="note-price"><small id="note-price">${extra !== null ? (extra ? `${money(extra)} extra for each chart` : 'No extra charge') : 'Price confirmed by PRSamuels Designz'}</small></div>` : ''}
+    <div class="quick-buy">${canOrder(p) ? stepper() : ''}${addButton(p)}</div>
+    ${inStock(p) ? `<a class="btn clear" href="wall.html?add=${encodeURIComponent(p.id)}">See on my wall</a>` : ''}`);
+  // The larger front preview, on request.
+  let front = p.previews.front;
+  const closer = root.querySelector('[data-closer]');
+  closer.hidden = !front;
+  closer.addEventListener('click', () => {
+    let d = document.querySelector('#closer');
+    if (!d) {
+      document.body.insertAdjacentHTML('beforeend', `<dialog class="panel sheet modal" id="closer" aria-labelledby="closer-t"><div class="panel-head"><h2 id="closer-t">${esc(p.title)}</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div><div class="closer-body"><span class="preview front${p.wide ? ' wide' : ''}"><img alt="Front of ${esc(p.title)}" draggable="false"></span></div></dialog>`);
+      d = setupSheet(document.querySelector('#closer'));
+    }
+    d.querySelector('.closer-body img').src = pic(front); d.showModal();
+  });
   // More photos of the same chart, when the owner has added them.
   if (p.photos?.length > 1) {
     root.querySelector('.product-media').insertAdjacentHTML('beforeend', `<div class="thumbs">${p.photos.map((f, i) => `<button type="button" data-photo="${i}" aria-label="Photo ${i + 1} of ${p.photos.length}"${i ? '' : ' aria-current="true"'}><img src="${esc(pic(f.small))}" alt="" draggable="false"></button>`).join('')}</div>`);
     root.querySelector('.thumbs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-photo]');
       if (!b) return;
-      img.src = pic(p.photos[b.dataset.photo].wall);
+      img.src = pic(p.photos[b.dataset.photo].wall); front = p.photos[b.dataset.photo].front;
       root.querySelectorAll('.thumbs button').forEach((x) => (x === b ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current')));
     });
   }

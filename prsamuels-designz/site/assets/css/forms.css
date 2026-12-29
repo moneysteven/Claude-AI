@@ -62,3 +62,11 @@ section h2:focus { outline: none; }
 .pick { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 24px; border-radius: 32px; font-weight: 500 !important; cursor: pointer; overflow-wrap: anywhere; }
 .pick:has(+ :focus-visible) { outline: var(--ring); outline-offset: 2px; }
 [data-order]:not(:empty) { padding-block: 28px; scroll-margin-top: 100px; }
+
+/* Agreeing to the terms, and remembering details */
+.agree { display: grid; gap: 14px; padding-top: 6px; }
+.tick-line { display: flex; align-items: flex-start; gap: 14px; min-height: 44px; padding-block: 8px; font-weight: 400 !important; cursor: pointer; }
+.tick-line input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+.tick-line a { color: inherit; }
+.remembered { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted-deep); font-size: var(--text-sm); }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

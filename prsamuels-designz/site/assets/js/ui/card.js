@@ -22,7 +22,9 @@ export function preview(p, kind = 'wall', { eager = false } = {}) {
 
 export const statusTag = (p) => (p.status === 'soldout' || p.status === 'made' ? `<span class="sample ${p.status}">${icon(p.status === 'soldout' ? 'ban' : 'clock')}${STATUS[p.status]}</span>` : '');
 
-export const addButton = (p, label = 'Add to cart') => (!canOrder(p) ? '<button class="btn add" type="button" disabled>Sold out</button>' :
+/* Why something can't be ordered, in words. */
+export const whyNot = (p) => (p.status === 'soldout' ? 'Sold out' : p.sample ? 'Sample, not for sale' : 'Not available');
+export const addButton = (p, label = 'Add to cart') => (!canOrder(p) ? `<button class="btn add${p.sample ? ' not-sale' : ''}" type="button" disabled>${whyNot(p)}</button>` :
   `<button class="btn add" type="button" data-add="${esc(p.id)}"><span>${icon('plus')}${label}<span class="sr-only">: ${esc(p.title)}</span></span><span class="done" aria-hidden="true">${icon('check')}Added</span></button>`);
 
 export const card = (p, opts) => `
@@ -80,7 +82,7 @@ function quickView(p) {
         ${p.personalizable ? `<li>${icon('check')}Personalization available</li>` : ''}
         <li>${icon('check')}Delivery within ${esc(getSettings().delivery.window)}</li>
       </ul>
-      <div class="quick-buy">${stepper()}${addButton(p)}</div>
+      <div class="quick-buy">${canOrder(p) ? stepper() : ''}${addButton(p)}</div>
       <a class="more" href="${productUrl(p)}">See full details</a>
     </div>`;
   dialog.showModal();

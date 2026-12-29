@@ -155,3 +155,7 @@ main { overflow-wrap: anywhere; } .top p, .btn, .tag, .strip { overflow-wrap: no
 
 /* Settings */
 .changed h2 { display: flex; align-items: center; gap: 12px; outline: none; } .changed .btn { justify-self: start; }
+
+/* Getting back in, and the smaller links on the door */
+.door .more-link { justify-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.door a { color: inherit; } .door .notice { font-size: 1rem; }

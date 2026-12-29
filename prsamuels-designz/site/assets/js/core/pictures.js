@@ -17,6 +17,7 @@ export async function keepPicture(name, blob) {
   urls.set(`idb:${name}`, URL.createObjectURL(blob));
   return `idb:${name}`;
 }
+export const dropPicture = (src) => run('readwrite', (s) => s.delete(src.slice(4))).catch(() => {});
 /* Get the named pictures ready to show. */
 export async function readyPictures(list) {
   const want = [...new Set(list)].filter((s) => s?.startsWith('idb:') && !urls.has(s));

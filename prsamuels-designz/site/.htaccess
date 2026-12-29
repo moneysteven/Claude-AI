@@ -1,3 +1,4 @@
+# Written by tools/build.mjs. Change tools/htaccess.txt or the list in build.mjs, not this file.
 Options -Indexes
 ErrorDocument 404 /404.html
 <IfModule mod_expires.c>
@@ -9,5 +10,10 @@ ErrorDocument 404 /404.html
   <FilesMatch "\.(html|js|css)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  Header set X-Content-Type-Options "nosniff"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-jzL/1/GTulrXmexS7t+xwD6/mcoLbttEH/AZRIOv8OY=' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://ayfkvwxojdocvmohtrfo.supabase.co; connect-src 'self' https://ayfkvwxojdocvmohtrfo.supabase.co wss://ayfkvwxojdocvmohtrfo.supabase.co; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>

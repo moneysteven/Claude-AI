@@ -3,7 +3,7 @@ import { finishOf, placeOf, sizeOf } from '../core/catalog.js';
 import { getCart, onCart, removeLine, setQty } from '../core/cart.js';
 import { esc, money } from '../core/format.js';
 import { paused } from '../core/settings.js';
-import { preview, productUrl, sampleTag, stepper } from './card.js';
+import { preview, productUrl, sampleTag, stepper, whyNot } from './card.js';
 import { flip } from './flip.js';
 import { icon } from './icon.js';
 import { setupSheet } from './sheet.js';
@@ -14,7 +14,7 @@ const row = (l) => `
     <a href="${l.product.bundle ? 'index.html#bundles' : productUrl(l.product)}">${esc(l.product.title)}</a>
     <p>${sampleTag(l.product)} ${esc(placeOf(l.product))}</p>
     <p>${l.product.inside ? esc(l.product.inside.join(', ')) : `${esc(sizeOf(l.product))}, ${esc(finishOf(l.product).toLowerCase())}`}</p>
-    ${l.ok ? '' : '<p class="gone">Sold out. Please remove it to continue.</p>'}
+    ${l.ok ? '' : `<p class="gone">${whyNot(l.product)}. Please remove it to continue.</p>`}
     ${l.personalization ? `<p>Personalization: ${esc(l.personalization)}</p>` : ''}
     <div class="line-buy">${stepper(l.qty)}<data value="${l.total}">${money(l.total)}</data></div>
   </div>

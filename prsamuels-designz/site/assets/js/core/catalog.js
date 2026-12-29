@@ -24,6 +24,8 @@ export async function loadCatalog() {
 }
 /* Fetch the newest prices again, for example after one changed mid-checkout. */
 export function reloadCatalog() { data = null; return loadCatalog(); }
+/* True when the owner has changed something since this page loaded. */
+export async function hasNews() { const was = JSON.stringify(read('site-copy')); return JSON.stringify(await rpc('site_data')) !== was; }
 export function useSite({ settings, ...rest }) { data = rest; useSettings(settings); }
 export const allData = () => data;
 export function saveCatalog(next) { data = next; return write('catalog', next); }
@@ -41,15 +43,17 @@ export function getProducts() {
 }
 export const getProduct = (id) => getProducts().find((p) => p.id === id) || null;
 export const getFeatured = () => getProducts().filter((p) => p.featured);
-export const canOrder = (p) => !!p && p.status !== 'soldout' && p.status !== 'hidden';
+/* On sale, or only on show? Samples can be looked at but never ordered. */
+export const inStock = (p) => !!p && p.status !== 'soldout' && p.status !== 'hidden';
+export const canOrder = (p) => inStock(p) && !p.sample;
 export const STATUS = { available: 'Available', made: 'Made to order', soldout: 'Sold out', hidden: 'Hidden' };
 
 export const priceOf = (p) => p.price ?? Number(getSettings().pricing.chart);
 export const sizeOf = (p) => p.size || getSettings().chartDefaults.size;
 export const finishOf = (p) => p.finish || getSettings().chartDefaults.finish;
 
-/* Bundles show only while every chart inside can be ordered. */
-export const getBundles = () => data.bundles.filter((b) => b.published && b.products.length && b.products.every((id) => canOrder(getProduct(id))));
+/* Bundles show only while every chart inside is in stock. */
+export const getBundles = () => data.bundles.filter((b) => b.published && b.products.length && b.products.every((id) => inStock(getProduct(id))));
 export const bundlePrice = (b) => b.price ?? b.products.reduce((sum, id) => sum + priceOf(getProduct(id)), 0);
 /* What a cart line points at: a chart, or a bundle dressed as one. */
 export function getItem(id) {
@@ -57,7 +61,7 @@ export function getItem(id) {
   const b = getBundles().find((x) => x.id === id.slice(7));
   if (!b) return null;
   const inside = b.products.map(getProduct);
-  return { id, bundle: true, title: b.name, grades: [], type: 'bundle', status: 'available', sample: b.sample, wide: inside[0].wide, previews: inside[0].previews, price: bundlePrice(b), inside: inside.map((p) => p.title) };
+  return { id, bundle: true, title: b.name, grades: [], type: 'bundle', status: 'available', sample: b.sample || inside.some((p) => p.sample), wide: inside[0].wide, previews: inside[0].previews, price: bundlePrice(b), inside: inside.map((p) => p.title) };
 }
 
 export const gradeName = (p) => p.grades.map((id) => data.grades.find((g) => g.id === id)?.name).filter(Boolean).join(', ');

@@ -1,0 +1,14 @@
+# Written by tools/build.mjs. Change tools/htaccess.txt or the list in build.mjs, not this file.
+Options -Indexes
+ErrorDocument 404 /404.html
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType image/webp "access plus 30 days"
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+{{headers}}
+</IfModule>

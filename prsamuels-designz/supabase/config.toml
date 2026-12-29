@@ -1,0 +1,6 @@
+# Used only if you deploy the functions with the Supabase command line.
+# Both check their callers themselves, so Supabase's own JWT check stays off.
+[functions.notify-owner]
+verify_jwt = false
+[functions.human-check]
+verify_jwt = false

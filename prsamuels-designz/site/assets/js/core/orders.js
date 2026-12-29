@@ -1,7 +1,8 @@
 /* Orders and requests, from the customer's side: place one, or look one up.
-   With Supabase the database works out every price itself (supabase/setup.sql).
+   With Supabase the database works out every price itself (supabase/).
    Demo mode follows the same rules here, in this browser. */
-import { connected, rpc, sendPrivate } from './backend.js';
+import { connected, demo, rpc, sendPrivate } from './backend.js';
+import { goodPhone, phoneKey } from './format.js';
 import { canOrder, getItem, priceOf, reloadCatalog } from './catalog.js';
 import { keepPicture } from './pictures.js';
 import { amount, getSettings, known, paused } from './settings.js';
@@ -35,10 +36,9 @@ export const totalOf = (o) => (o.delivery.fee === null || o.extra === null ? nul
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 function reference(taken) {
   let ref;
-  do { ref = 'PRS-' + Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => ALPHABET[n % ALPHABET.length]).join(''); } while (taken.has(ref));
+  do { ref = 'PRS-' + Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => ALPHABET[n % ALPHABET.length]).join(''); } while (taken.has(ref));
   return ref;
 }
-export const phoneKey = (s = '') => s.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 const refKey = (s) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^PRS/, '');
 
 function insert(list, record) {
@@ -49,19 +49,31 @@ function insert(list, record) {
   return saved;
 }
 
-/* What the customer may see: never the private note. The bank details come
-   along only once there is a full total to pay. */
+/* What the customer may see: never the private note. Bank details come along only
+   once the owner has confirmed the order, the total is known and it is unpaid. */
 function visible(order) {
-  const { ownerNote, ...o } = order, bank = { ...getSettings().bank, ...read('bank', {}) };
-  return { ...o, total: totalOf(o), bank: totalOf(o) !== null && known(bank.accountNumber) && o.status !== 'cancelled' ? bank : null };
+  const { ownerNote, accepted, requestKey, ...o } = order, bank = { ...getSettings().bank, ...read('bank', {}) };
+  return { ...o, total: totalOf(o), bank: totalOf(o) !== null && !o.paidAt && ['confirmed', 'preparing', 'sent', 'completed'].includes(o.status) && known(bank.accountNumber) ? bank : null };
+}
+/* Demo mode's copy of the checks the database makes on every order and request. */
+function checkSender({ agreed, trap }, phone) {
+  if (!demo) throw new Error('Ordering is not available just now. Please call PRSamuels Designz.');
+  if (trap) throw new Error('This could not be sent. Please call PRSamuels Designz.');
+  if (paused()) throw new Error(paused());
+  if (!agreed?.adult) throw new Error('Please confirm that you are 18 or older and agree to the terms.');
+  if (!goodPhone(phone)) throw new Error('Please enter the full phone number with area code, for example 876-555-0142.');
+  return { ...agreed, at: new Date().toISOString() };
 }
 
 /* items: [{ id, qty, personalization }]. seen: the subtotal on the customer's
-   screen, so nobody orders at a price they have not seen. */
-export async function placeOrder({ customer, delivery, items, seen }) {
-  if (connected) return rpc('place_order', { customer, delivery, items, seen });
+   screen, so nobody orders at a price they have not seen. sign: see signed() in
+   ui/form.js. */
+export async function placeOrder({ customer, delivery, items, seen }, sign) {
+  if (connected) return rpc('place_order', { customer, delivery, items, seen, request_key: sign.key, agreed: sign.agreed, trap: sign.trap, pass: sign.pass });
   await reloadCatalog(); // the prices stored now, not the ones this page opened with
-  if (paused()) throw new Error(paused());
+  const twice = read('orders', []).find((o) => o.requestKey === sign.key);
+  if (twice) return visible(twice);
+  const accepted = checkSender(sign, customer.phone);
   if (!items.length) throw new Error('Your cart is empty.');
   const settings = getSettings(), method = settings.delivery.methods.find((m) => m.id === delivery.method && !m.hidden);
   if (!method) throw new Error('Choose a delivery method.');
@@ -75,7 +87,7 @@ export async function placeOrder({ customer, delivery, items, seen }) {
     return { id, title: p.title, qty, unit, personalization: personalization || '', ...(p.inside ? { inside: p.inside } : {}) };
   });
   if (seen !== subtotal) throw Object.assign(new Error('A price has changed since you opened this page. Please check the new total.'), { hint: 'price' });
-  return visible(insert('orders', { customer, delivery: { ...delivery, name: method.name, fee: amount(method.fee) }, items: lines, subtotal, extra, paidAt: null }));
+  return visible(insert('orders', { customer, delivery: { ...delivery, name: method.name, fee: amount(method.fee) }, items: lines, subtotal, extra, paidAt: null, accepted, requestKey: sign.key }));
 }
 
 export async function trackOrder(ref, contact) {
@@ -86,10 +98,18 @@ export async function trackOrder(ref, contact) {
   return ok ? visible(o) : null;
 }
 
-/* kind: 'custom' or 'school'. picture: an optional reference photo. */
-export async function placeRequest(kind, { customer, details, picture }) {
-  let file = null;
-  if (picture) { const name = `${crypto.randomUUID()}.jpg`; file = connected ? await sendPrivate(name, picture) : await keepPicture(name, picture); }
-  if (connected) return rpc('place_request', { kind, customer, details, picture: file });
-  return insert('requests', { kind, customer, details, picture: file });
+/* kind: 'custom' or 'school'. picture: an optional reference photo. The request is
+   saved first; the answer then allows that one picture. `lost` is true when the
+   request arrived but its picture did not. */
+export async function placeRequest(kind, { customer, details, picture }, sign) {
+  if (connected) {
+    const r = await rpc('place_request', { kind, customer, details, wants_picture: !!picture, request_key: sign.key, agreed: sign.agreed, trap: sign.trap, pass: sign.pass });
+    let lost = !!picture;
+    if (picture && r.upload) lost = await sendPrivate(r.upload, picture).then(() => false, () => true);
+    return { reference: r.reference, lost };
+  }
+  const twice = read('requests', []).find((r) => r.requestKey === sign.key);
+  if (twice) return { reference: twice.reference, lost: false };
+  const accepted = checkSender(sign, customer.phone), file = picture ? await keepPicture(`${crypto.randomUUID()}.jpg`, picture) : null;
+  return { reference: insert('requests', { kind, customer, details, picture: file, accepted, requestKey: sign.key }).reference, lost: false };
 }

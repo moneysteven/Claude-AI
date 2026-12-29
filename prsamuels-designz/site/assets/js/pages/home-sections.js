@@ -1,6 +1,6 @@
 /* The home page below the hero: grades, featured charts, bundles. A section with
    nothing to show stays hidden. */
-import { bundlePrice, getBundles, getFeatured, getGrades, getProduct, getProducts, getTypes, pic } from '../core/catalog.js';
+import { bundlePrice, getBundles, getFeatured, getGrades, getItem, getProduct, getProducts, getTypes, pic } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
 import { addButton, card, sampleTag } from '../ui/card.js';
 import { calm } from '../ui/motion.js';
@@ -16,7 +16,8 @@ function grades() {
     ...getTypes().filter((t) => t.id !== 'chart' && all.some((p) => p.type === t.id)).map((t) => ({ name: t.name, big: t.name[0], href: `shop.html?type=${t.id}`, p: cover((p) => p.type === t.id) })),
   ];
   const row = $('.grade-row'), mid = (tiles.length - 1) / 2;
-  row.innerHTML = tiles.map((t, i) => { const o = (i - mid) / (mid || 1); return `<li style="--o:${o.toFixed(3)};--q:${(o * o).toFixed(3)}" data-reveal><a class="glass" href="${esc(t.href)}"><b aria-hidden="true">${esc(t.big)}</b><span>${esc(t.name)}</span>${t.p ? `<img class="${t.p.wide ? 'wide' : ''}" src="${esc(pic(t.p.previews.small))}" alt="" loading="lazy" draggable="false" width="259" height="400">` : ''}</a></li>`; }).join('');
+  row.innerHTML = tiles.map((t, i) => { const o = (i - mid) / (mid || 1); return `<li data-o="${o.toFixed(3)}" data-reveal><a class="glass" href="${esc(t.href)}"><b aria-hidden="true">${esc(t.big)}</b><span>${esc(t.name)}</span>${t.p ? `<img class="${t.p.wide ? 'wide' : ''}" src="${esc(pic(t.p.previews.small))}" alt="" loading="lazy" draggable="false" width="259" height="400">` : ''}</a></li>`; }).join('');
+  row.querySelectorAll('[data-o]').forEach((li) => { const o = Number(li.dataset.o); li.style.setProperty('--o', o); li.style.setProperty('--q', (o * o).toFixed(3)); });
 }
 
 /* A real scroller, so it works with a finger, a wheel or the keyboard. The tilt
@@ -55,8 +56,9 @@ function bundles() {
   box.hidden = false;
   box.querySelector('ul').innerHTML = list.map((b) => {
     const inside = b.products.map(getProduct), show = inside.slice(0, 5), m = (show.length - 1) / 2;
-    return `<li class="bundle glass" data-reveal><div class="fan" aria-hidden="true">${show.map((p, i) => `<span class="preview small" style="--f:${i - m}"><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy" draggable="false" width="259" height="400"></span>`).join('')}</div>
+    return `<li class="bundle glass" data-reveal><div class="fan" aria-hidden="true">${show.map((p, i) => `<span class="preview small" data-f="${i - m}"><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy" draggable="false" width="259" height="400"></span>`).join('')}</div>
       <h3>${esc(b.name)}</h3><p class="card-place">${sampleTag(b)} ${esc(inside.map((p) => p.title).join(', '))}</p>
-      <div class="card-buy"><data value="${bundlePrice(b)}">${money(bundlePrice(b))}</data>${addButton({ id: `bundle:${b.id}`, title: b.name, status: 'available' })}</div></li>`;
+      <div class="card-buy"><data value="${bundlePrice(b)}">${money(bundlePrice(b))}</data>${addButton(getItem(`bundle:${b.id}`))}</div></li>`;
   }).join('');
+  box.querySelectorAll('[data-f]').forEach((el) => el.style.setProperty('--f', el.dataset.f));
 }

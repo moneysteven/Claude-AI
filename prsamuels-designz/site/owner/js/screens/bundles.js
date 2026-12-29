@@ -1,4 +1,4 @@
-import { canOrder, pic, placeOf, priceOf } from '../../../assets/js/core/catalog.js';
+import { inStock, pic, placeOf, priceOf } from '../../../assets/js/core/catalog.js';
 import { money } from '../../../assets/js/core/format.js';
 import { busy, check, clearAsYouType, field, values } from '../../../assets/js/ui/form.js';
 import { commit, list } from '../data.js';
@@ -6,7 +6,7 @@ import { ask, attempt, empty, esc, go, grip, head, icon, reorder, slug, sortable
 
 const find = (id) => list('products').find((p) => p.id === id);
 const sum = (ids) => ids.reduce((n, id) => n + (find(id) ? priceOf(find(id)) : 0), 0);
-const held = (b) => b.published && !b.products.every((id) => canOrder(find(id)));
+const held = (b) => b.published && !b.products.every((id) => inStock(find(id)));
 
 export default function bundles() {
   const all = list('bundles');
@@ -32,7 +32,7 @@ export function bundle(id) {
       clearAsYouType(form);
       const paint = () => {
         const q = find_.value.toLowerCase(), all = list('products').filter((p) => `${p.title} ${placeOf(p)}`.toLowerCase().includes(q)).sort((x, y) => picked.includes(y.id) - picked.includes(x.id));
-        box.innerHTML = all.map((p) => `<li><label><input type="checkbox" value="${esc(p.id)}"${picked.includes(p.id) ? ' checked' : ''}><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy"><span><strong>${esc(p.title)}</strong><small>${esc(placeOf(p))}${canOrder(p) ? '' : `. ${p.status === 'hidden' ? 'Hidden' : 'Sold out'}`}</small></span><i class="tick">${icon('check')}</i></label></li>`).join('');
+        box.innerHTML = all.map((p) => `<li><label><input type="checkbox" value="${esc(p.id)}"${picked.includes(p.id) ? ' checked' : ''}><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy"><span><strong>${esc(p.title)}</strong><small>${esc(placeOf(p))}${inStock(p) ? '' : `. ${p.status === 'hidden' ? 'Hidden' : 'Sold out'}`}</small></span><i class="tick">${icon('check')}</i></label></li>`).join('');
       };
       const note = () => { root.querySelector('[data-count]').textContent = `${picked.length} chosen`; root.querySelector('#h-price').textContent = `Bought one by one, these cost ${money(sum(picked))}. Leave empty to charge that.`; };
       paint(); note();
@@ -44,7 +44,7 @@ export function bundle(id) {
         e.preventDefault(); if (!check(form)) return;
         busy(form.querySelector('[type=submit]'), form.querySelector('[data-problem]'), async () => {
           if (picked.length < 2) throw new Error('Choose at least two charts.');
-          const v = values(form), n = { ...b, id: b.id || `${slug(v.name)}-${uid()}`, name: v.name, products: picked, price: v.price === '' ? null : Number(v.price), published: form.elements.published.checked };
+          const v = values(form), n = { ...b, id: b.id || `${slug(v.name)}-${uid()}`, name: v.name, products: picked, price: v.price === '' ? null : Number(v.price), published: form.elements.published.checked, sample: b.sample && picked.some((x) => find(x).sample) };
           await commit('bundles', old ? list('bundles').map((x) => (x.id === n.id ? n : x)) : [...list('bundles'), n]);
           changed = false; go('bundles'); toast(n.published ? `${n.name} is on the website` : 'Saved as a draft');
         }).catch(() => {});

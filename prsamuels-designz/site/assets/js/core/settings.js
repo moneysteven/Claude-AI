@@ -1,5 +1,5 @@
 /* Settings and website words: site.config.js, with the owner's changes on top. */
-import { config, isFilled, missingItems } from '../../../site.config.js';
+import { config, isFilled } from '../../../site.config.js';
 import { connected } from './backend.js';
 import { read, write } from './storage.js';
 
@@ -17,7 +17,6 @@ export const changedSettings = () => (connected ? stored || {} : read('settings'
 export const getSettings = () => merge(config, changedSettings());
 /* Demo mode only. The dashboard writes to Supabase itself. */
 export const saveSettings = (changes) => write('settings', merge(read('settings', {}), changes));
-export const getMissing = () => missingItems(getSettings());
 
 /* The value when the owner has provided it, otherwise null. */
 export const known = (v) => (isFilled(v) ? v : null);

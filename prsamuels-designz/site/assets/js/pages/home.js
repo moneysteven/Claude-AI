@@ -19,9 +19,10 @@ function hasWebGL() {
 }
 export default async function home() {
   words();
+  stills();
   sections();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let live = null, starting = null, broken = !hasWebGL();
+  let live = null, starting = null, broken = !hasWebGL() || !arcOf(tall.matches).length;
 
   const mode = async () => {
     const still = calm.matches || broken || forced === 'still';
@@ -52,16 +53,27 @@ function words() {
 }
 
 /* The owner's featured charts take the arc, the first one in the middle. Sample
-   artwork fills any places left, and the small note says so. */
+   artwork fills the places left only while the shop still has sample charts, and
+   the small note says so. An odd number keeps one chart in the middle. */
 const SAMPLES = ['k-shapes', 'k-numbers-10', 'g3-fractions', 'g2-plant', 'g5-solar', 'g3-compass', 'g4-water'];
 function arcOf(phone) {
   const n = innerWidth < 768 ? 3 : phone ? 5 : 7, ready = getProducts().filter((p) => !p.wide && p.previews.front && p.status !== 'soldout');
   const real = ready.filter((p) => !p.sample).sort((a, b) => b.featured - a.featured).map((p) => pic(p.previews.front));
   const fill = SAMPLES.map((id) => (phone ? `assets/previews/${id}.webp` : `assets/hero/charts/${id}.webp`));
-  const all = [...real, ...fill].slice(0, n), out = new Array(n), mid = (n - 1) / 2;
+  const samples = getProducts().some((p) => p.sample), pool = samples ? [...real, ...fill] : real, size = Math.min(n, pool.length - (pool.length % 2 ? 0 : 1));
+  const all = pool.slice(0, Math.max(0, size)), out = new Array(all.length), mid = (all.length - 1) / 2;
   all.forEach((src, i) => { out[mid + (i % 2 ? -1 : 1) * Math.ceil(i / 2)] = src; });
-  $('.sample-note').hidden = real.length >= n;
+  $('.sample-note').hidden = !samples || real.length >= n;
   return out;
+}
+/* The picture shown before the 3D arrives, and instead of it where it can't run.
+   Sample artwork only while there are samples, otherwise the owner's own charts. */
+function stills() {
+  const stage = $('.stage'), sample = $('[data-sample-stills]');
+  if (getProducts().some((p) => p.sample)) stage.prepend(sample.content);
+  else stage.insertAdjacentHTML('afterbegin', `<div class="own-stills" aria-hidden="true">${arcOf(true).slice(0, 5).map((src) => `<img src="${esc(src)}" alt="" draggable="false">`).join('')}</div>`);
+  html.classList.toggle('no-charts', !arcOf(true).length);
+  sample.remove();
 }
 
 async function start(onSlow) {

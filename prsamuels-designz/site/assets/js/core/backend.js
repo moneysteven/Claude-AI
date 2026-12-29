@@ -1,11 +1,12 @@
 /* Where the shop's data lives. With Supabase keys in site.config.js everything
-   goes there; without them the site runs in demo mode, in this browser only.
+   goes there; with `demo: true` instead, everything stays in this browser, for testing.
    The public pages need just this small fetch helper. The dashboard uses the
    full Supabase library, for signing in, uploads and live updates. */
 import { config } from '../../../site.config.js';
 
 const { url, anonKey } = config.supabase;
 export const connected = !!(url && anonKey);
+export const demo = !connected && config.demo === true;
 const base = url.replace(/\/+$/, '');
 const headers = () => ({ apikey: anonKey, ...(anonKey.startsWith('eyJ') ? { Authorization: `Bearer ${anonKey}` } : {}) });
 
@@ -23,6 +24,13 @@ export async function rpc(fn, args = {}) {
 /* Customers may add a reference picture, but nobody except the owner can open it. */
 export async function sendPrivate(path, blob) {
   const res = await fetch(`${base}/storage/v1/object/references/${path}`, { method: 'POST', headers: { ...headers(), 'Content-Type': blob.type }, body: blob });
-  if (!res.ok) throw new Error('The picture could not be sent. Try a smaller one, or send the request without it.');
-  return path;
+  if (!res.ok) throw new Error('The picture could not be sent.');
+}
+/* Trades a finished "I am human" check for a pass the database accepts once. */
+export async function humanPass(token) {
+  const sorry = new Error('The "I am human" check did not work. Please try it again.');
+  const res = await fetch(`${base}/functions/v1/human-check`, { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => { throw sorry; });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.pass) throw sorry;
+  return body.pass;
 }

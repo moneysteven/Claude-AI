@@ -4,23 +4,25 @@ import { initGlass } from '../../assets/js/ui/glass.js';
 import { busy, check, field, values } from '../../assets/js/ui/form.js';
 import { calm, curve } from '../../assets/js/ui/motion.js';
 import { setupSheet } from '../../assets/js/ui/sheet.js';
-import { connected, live, loadAll, S, signIn, signOut, start } from './data.js';
+import { getSettings } from '../../assets/js/core/settings.js';
+import { read } from '../../assets/js/core/storage.js';
+import { arrival, askReset, connected, demo, live, loadAll, S, setPassword, signIn, signOut, start, tidy } from './data.js';
 import { ask, go, icon, latest, to, toast } from './ui.js';
-import home, { connect } from './screens/home.js';
+import home from './screens/home.js';
 import charts, { chart } from './screens/charts.js';
 import grades from './screens/grades.js';
 import bundles, { bundle } from './screens/bundles.js';
 import orders, { order } from './screens/orders.js';
 import requests, { request } from './screens/requests.js';
 import website from './screens/website.js';
-import settings from './screens/settings.js';
+import settings, { newPassword } from './screens/settings.js';
 
 if (location.pathname.endsWith('/index.html')) history.replaceState(null, '', location.pathname.replace(/index\.html$/, '') + location.hash);
 const $ = (s) => document.querySelector(s);
 const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'orders'], ['requests', 'Requests', 'message'], ['charts', 'Charts', 'shop'], ['grades', 'Grades', 'layers'], ['bundles', 'Bundles', 'wall'], ['website', 'Website', 'globe'], ['settings', 'Settings', 'gear']];
 const waiting = (id) => (id === 'orders' || id === 'requests' ? S[id].filter((r) => r.status === 'received').length : 0);
 
-const ROUTES = { home: () => home(), connect: () => connect(), charts: (id) => (id ? chart(id) : charts()), grades: () => grades(), bundles: (id) => (id ? bundle(id) : bundles()), orders: (id, x) => (id && id !== 'show' ? order(id) : orders(x)), requests: (id, x) => (id && id !== 'show' ? request(id) : requests(x)), website: (tab) => website(tab), settings: () => settings() };
+const ROUTES = { home: () => home(), charts: (id) => (id ? chart(id) : charts()), grades: () => grades(), bundles: (id) => (id ? bundle(id) : bundles()), orders: (id, x) => (id && id !== 'show' ? order(id) : orders(x)), requests: (id, x) => (id && id !== 'show' ? request(id) : requests(x)), website: (tab) => website(tab), settings: () => settings() };
 let screen = null, at = null, holding = false;
 const route = () => (location.hash.replace(/^#\/?/, '') || 'home').split('/').map(decodeURIComponent);
 
@@ -62,14 +64,14 @@ function glide() {
 function shell() {
   const link = ([id, label, ic]) => `<a href="${to(id)}" data-nav="${id}">${icon(ic)}<span>${label}</span><b data-badge="${id}" hidden></b></a>`;
   const crown = $('.wordmark').outerHTML, extra = `<a href="index.html" target="_blank" rel="noopener">${icon('eye')}<span>View website</span></a><button type="button" data-out>${icon('out')}<span>${connected ? 'Sign out' : 'Close dashboard'}</span></button>`;
-  const demo = connected ? '' : `<a class="demo" href="${to('connect')}"><strong>Demo mode</strong><span>Saved in this browser only</span></a>`;
+  const label = connected ? '' : '<p class="demo"><strong>Demo mode</strong><span>Saved in this browser only</span></p>';
   document.body.innerHTML = `<div class="silk" aria-hidden="true"></div><a class="skip" href="owner/#main">Skip to content</a>
-    <aside class="side glass">${crown}<nav aria-label="Dashboard"><i class="glow" aria-hidden="true"></i>${NAV.map(link).join('')}</nav>${demo}<div class="side-foot">${extra}</div></aside>
+    <aside class="side glass">${crown}<nav aria-label="Dashboard"><i class="glow" aria-hidden="true"></i>${NAV.map(link).join('')}</nav>${label}<div class="side-foot">${extra}</div></aside>
     <header class="phone-top">${crown}<a class="round glass" href="index.html" target="_blank" rel="noopener" aria-label="View website">${icon('eye')}</a></header>
     <main id="main">${''}</main><div id="toast" role="status" aria-live="polite"></div>
     <nav class="owner-tabs glass" aria-label="Dashboard"><i class="glow" aria-hidden="true"></i>${[NAV[0], NAV[1], NAV[3], NAV[2]].map(link).join('')}<button type="button" data-more-open aria-haspopup="dialog">${icon('menu')}<span>More</span></button></nav>
-    <dialog class="panel sheet modal" id="more" aria-labelledby="more-t"><div class="panel-head"><h2 id="more-t">More</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div><div class="more-list"><button type="button" data-undo-last hidden>${icon('rotate')}<span>Undo last change</span></button>${NAV.slice(4).map(link).join('')}${extra}${demo}</div></dialog>`;
-  if (!connected) $('.phone-top').insertAdjacentHTML('beforeend', `<a class="demo" href="${to('connect')}"><strong>Demo mode</strong></a>`);
+    <dialog class="panel sheet modal" id="more" aria-labelledby="more-t"><div class="panel-head"><h2 id="more-t">More</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div><div class="more-list"><button type="button" data-undo-last hidden>${icon('rotate')}<span>Undo last change</span></button>${NAV.slice(4).map(link).join('')}${extra}${label}</div></dialog>`;
+  if (!connected) $('.phone-top').insertAdjacentHTML('beforeend', '<p class="demo"><strong>Demo mode</strong></p>');
   const more = setupSheet($('#more'));
   document.addEventListener('click', (e) => {
     if (e.target.closest('.skip')) { e.preventDefault(); $('h1').focus(); }
@@ -88,24 +90,55 @@ function shell() {
   live(({ orders: o, requests: r }) => {
     badges();
     const n = [...o, ...r];
+    if (n.length) notify(o, r);
     if (n.length) toast(n.length > 1 ? `${n.length} new arrivals` : o.length ? `New order from ${o[0].customer.name}` : `New request from ${r[0].customer.name}`, { link: n.length > 1 ? 'home' : `${o.length ? 'orders' : 'requests'}/${n[0].reference}` });
     // Refresh what is on screen, unless something is being typed there.
     const typing = document.activeElement?.matches('input, textarea, select') && $('#main').contains(document.activeElement);
     if ((screen?.live || route()[0] === 'home') && !typing && !screen.dirty?.() && !$('dialog[open]') && n.length) draw(true);
   });
+  tidy().then((n) => { if (n) toast(`Personal details removed from ${n} old ${n === 1 ? 'record' : 'records'}`); }, (err) => console.warn(err.message));
+}
+/* An optional pop-up from the browser, for when the dashboard is open in another tab. */
+function notify(o, r) {
+  if (!read('notify') || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+  const one = o[0] || r[0], n = o.length + r.length;
+  try {
+    const pop = new Notification(n > 1 ? `${n} new orders and requests` : o.length ? 'New order' : 'New request', { body: n > 1 ? 'Open your dashboard to see them.' : `${one.reference}. Open your dashboard to see it.`, icon: new URL('assets/icons/favicon.svg', document.baseURI).href, tag: 'prs-inbox' });
+    pop.onclick = () => { focus(); go(n > 1 ? 'home' : `${o.length ? 'orders' : 'requests'}/${one.reference}`); pop.close(); };
+  } catch { /* some phones allow these only from installed apps */ }
 }
 async function open() {
-  try { await loadAll(); } catch (err) { console.warn(err); $('.door').innerHTML = `<h1>The shop could not be loaded</h1><p>Check your connection, then try again.</p><button class="btn" type="button" onclick="location.reload()">Try again</button>`; return; }
+  try { await loadAll(); } catch (err) { console.warn(err); $('.door').innerHTML = `<h1>The shop could not be loaded</h1><p>Check your connection, then try again.</p><button class="btn" type="button">Try again</button>`; $('.door button').addEventListener('click', () => location.reload()); return; }
   shell();
 }
 
-initGlass();
-if (await start().catch(() => false)) await open();
-else {
-  $('.door').innerHTML = connected
-    ? `<h1>Welcome back</h1><form class="stack" novalidate>${field('email', 'Email', { type: 'email', attrs: 'autocomplete="username"' })}${field('password', 'Password', { type: 'password', attrs: 'autocomplete="current-password"' })}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Sign in</button></form>`
-    : `<h1>Your dashboard</h1><p class="notice"><strong>Demo mode.</strong> Changes are saved in this browser only, and there is no password yet. Connect Supabase to go live.</p><form><p class="error" data-problem role="alert"></p><button class="btn" type="submit">Open dashboard</button></form>`;
+/* ---------- The door: sign in, or get back in ---------- */
+const door = (html, onSubmit) => {
+  $('.door').innerHTML = html;
   const form = $('.door form');
-  form.addEventListener('submit', (e) => { e.preventDefault(); if (connected && !check(form)) return; const v = values(form); busy(form.querySelector('button'), form.querySelector("[data-problem]"), async () => { await signIn(v.email, form.elements.password?.value); await open(); }).catch(() => {}); });
+  form?.addEventListener('submit', (e) => { e.preventDefault(); if (check(form)) busy(form.querySelector('[type=submit]'), form.querySelector('[data-problem]'), () => onSubmit(form)).catch(() => {}); });
+  return form;
+};
+const out = '<p class="error" data-problem role="alert"></p>';
+function enter(note = '') {
+  if (demo) { door(`<h1>Your dashboard</h1><p class="notice"><strong>Demo mode.</strong> Changes are saved in this browser only.</p><form>${out}<button class="btn" type="submit">Open dashboard</button></form>`, async () => { await signIn(); await open(); }); return; }
+  if (!connected) { $('.door').innerHTML = `<h1>Not connected</h1><p>The dashboard cannot reach the shop's database. ${helper()}</p>`; return; }
+  door(`<h1>Welcome back</h1>${note}<form class="stack" novalidate>${field('email', 'Email', { type: 'email', attrs: 'autocomplete="username"' })}${field('password', 'Password', { type: 'password', attrs: 'autocomplete="current-password"' })}${out}<button class="btn" type="submit">Sign in</button><button class="more-link" type="button" data-forgot>Forgot password?</button></form>`,
+    async (form) => { await signIn(values(form).email, form.elements.password.value); await open(); })
+    .querySelector('[data-forgot]').addEventListener('click', forgot);
 }
+const helper = () => { const { name, link } = getSettings().help; return `Please contact <a href="${esc(link)}" rel="noopener">${esc(name)}</a> for help.`; };
+function forgot() {
+  const back = '<button class="more-link" type="button" data-back>Back to sign in</button>';
+  if (!getSettings().help.resetEmail) $('.door').innerHTML = `<h1>Forgot password</h1><p>Password emails are not set up yet, so it cannot be reset from here. ${helper()}</p>${back}`;
+  else door(`<h1>Forgot password</h1><p>We will email you a link to choose a new one.</p><form class="stack" novalidate>${field('email', 'Email', { type: 'email', attrs: 'autocomplete="username"' })}${out}<button class="btn" type="submit">Send the link</button>${back}</form>`,
+    async (form) => { await askReset(values(form).email); $('.door').innerHTML = '<h1 tabindex="-1">Check your email</h1><p>If that is the dashboard\'s email address, a link is on its way. It works once, for a short time. Look in your spam folder too.</p>'; $('.door h1').focus(); });
+  $('.door [data-back]')?.addEventListener('click', () => enter());
+}
+
+initGlass();
+const inside = await start().catch(() => false);
+if (arrival === 'reset' && inside) newPassword(door, async (next) => { await setPassword(next); history.replaceState(null, '', location.pathname); await open(); toast('Your new password is saved'); });
+else if (inside) await open();
+else enter(arrival ? '<p class="notice">That link has run out or was already used. Ask for a new one below.</p>' : '');
 export { esc, go };

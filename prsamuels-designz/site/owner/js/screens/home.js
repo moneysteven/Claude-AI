@@ -1,7 +1,7 @@
 import { getGrades, priceOf } from '../../../assets/js/core/catalog.js';
 import { amount, getSettings, known, paused } from '../../../assets/js/core/settings.js';
 import { money } from '../../../assets/js/core/format.js';
-import { bankNow, commit, connected, list, S } from '../data.js';
+import { bankNow, commit, list, S } from '../data.js';
 import { ask, attempt, esc, head, icon, to, toast } from '../ui.js';
 import { orderRow } from './orders.js';
 import { requestRow } from './requests.js';
@@ -21,16 +21,27 @@ export function setup() {
     ['Say if your number is on WhatsApp', typeof s.contact.whatsapp === 'boolean', 'website/contact'],
     ['Write your story for the About page', !!known(s.brand.story), 'website/about'],
     ['Remove the sample charts', !list('products').some((p) => p.sample), 'charts'],
-    ...(connected ? [] : [['Connect Supabase, so real orders reach you', false, 'connect']]),
+    ['Add your business hours', !!known(s.contact.hours), 'website/contact'],
+    ['Turn on order emails', s.alerts.email === true, 'settings'],
+    ['Add your legal name', !!known(s.legal.legalName), 'website/legal'],
+    ['Add your business address', !!known(s.legal.address), 'website/legal'],
+    ['Say if your business name is registered', typeof s.legal.registered === 'boolean', 'website/legal'],
+    ['Set the date your policies start', !!known(s.legal.effective), 'website/legal'],
+    ['Write your cancellation rules', !!known(s.legal.cancellation), 'website/legal'],
+    ['Write your return and refund rules', !!known(s.legal.refunds), 'website/legal'],
+    ['Say how long you hold unpaid orders', amount(s.legal.unpaidDays) > 0, 'website/legal'],
+    ['Say how long you keep old orders', amount(s.legal.keepMonths) > 0, 'website/legal'],
+    ['Say if prices include GCT', !!known(s.legal.gct), 'website/legal'],
+    ['Name your website host', !!known(s.legal.host), 'website/legal'],
   ];
 }
 
 /* Used here and on the Charts screen. */
 export async function removeSamples() {
-  const n = list('products').filter((p) => p.sample).length;
-  if (!await ask('Remove all sample charts?', `This takes ${n} sample charts and the sample bundles off your website. Your own charts stay.`, 'Remove samples')) return false;
+  const gone = new Set(list('products').filter((p) => p.sample).map((p) => p.id)), n = gone.size, mine = list('bundles').filter((b) => !b.sample), mixed = mine.some((b) => b.products.some((id) => gone.has(id)));
+  if (!await ask('Remove all sample charts?', `This takes ${n} sample charts and the sample bundles off your website. Your own charts stay.${mixed ? ' Sample charts also come out of your own bundles, and a bundle left with fewer than two charts is unpublished.' : ''}`, 'Remove samples')) return false;
   return !!await attempt(async () => {
-    const bundles = await commit('bundles', list('bundles').filter((b) => !b.sample)), products = await commit('products', list('products').filter((p) => !p.sample));
+    const bundles = await commit('bundles', mine.map((b) => { const products = b.products.filter((id) => !gone.has(id)); return products.length === b.products.length ? b : { ...b, products, published: b.published && products.length > 1 }; })), products = await commit('products', list('products').filter((p) => !p.sample));
     toast('Sample charts removed', { undo: async () => { await commit('products', products); await commit('bundles', bundles); dispatchEvent(new Event('hashchange')); } });
     return true;
   });
@@ -47,9 +58,7 @@ export default function home() {
       ${stop ? `<p class="notice pausing">New orders are paused. Customers see: "${esc(stop)}" <a href="${to('website/orders')}">Change</a></p>` : ''}
       <ul class="tiles">${tiles.map(([t, n, h]) => `<li><a class="card-glass" href="${to(h)}"><strong>${n}</strong><span>${t}</span></a></li>`).join('')}</ul>
       <div class="cols"><section class="card-glass"><h2>${next.length ? 'Next for you' : quiet ? 'No orders yet' : 'All caught up'}</h2>${next.length ? `<ul class="rows">${next.map(([r, row]) => row(r)).join('')}</ul>` : `<p class="soft">${quiet ? 'Orders and requests from the website will appear here.' : 'Nothing is waiting for you right now.'}</p>`}</section>
-      ${done < steps.length ? `<section class="card-glass"><h2>Get your shop ready</h2><p class="soft">${done} of ${steps.length} done</p><div class="meter" aria-hidden="true"><i style="transform:scaleX(${done / steps.length})"></i></div><ul class="todo">${steps.map(([t, ok, h]) => `<li class="${ok ? 'ok' : ''}"><a href="${to(h)}"><i>${ok ? icon('check') : ''}</i><span>${esc(t)}${ok ? '<span class="sr-only">, done</span>' : ''}</span></a></li>`).join('')}</ul></section>` : `<section class="card-glass"><h2>Your shop</h2><p class="soft">${list('products').filter((p) => p.status !== 'hidden').length} charts on show in ${getGrades().length} grades. Standard price ${money(priceOf({}))}.</p></section>`}</div>`,
+      ${done < steps.length ? `<section class="card-glass"><h2>Get your shop ready</h2><p class="soft">${done} of ${steps.length} done</p><div class="meter" aria-hidden="true"><i data-done="${done / steps.length}"></i></div><ul class="todo">${steps.toSorted((a, b) => a[1] - b[1]).map(([t, ok, h]) => `<li class="${ok ? 'ok' : ''}"><a href="${to(h)}"><i>${ok ? icon('check') : ''}</i><span>${esc(t)}${ok ? '<span class="sr-only">, done</span>' : ''}</span></a></li>`).join('')}</ul></section>` : `<section class="card-glass"><h2>Your shop</h2><p class="soft">${list('products').filter((p) => p.status !== 'hidden').length} charts on show in ${getGrades().length} grades. Standard price ${money(priceOf({}))}.</p></section>`}</div>`,
+    mount(root) { const m = root.querySelector('[data-done]'); if (m) m.style.transform = `scaleX(${m.dataset.done})`; },
   };
-}
-export function connect() {
-  return { html: `${head('Connect Supabase', { back: ['home', 'Home'] })}<section class="card-glass stack"><p>Right now the dashboard is in <strong>demo mode</strong>. Everything you change is saved in this browser only, and orders placed on other phones or computers do not reach you.</p><p>Supabase is the free service that stores your shop online. Connecting it takes about 15 minutes, once. The steps are in the file <strong>supabase/README.md</strong> that comes with your website.</p><ol class="plain"><li>Create a free Supabase project.</li><li>Paste in the setup file, supabase/setup.sql.</li><li>Create your own login.</li><li>Copy two values into site.config.js.</li></ol></section>` };
 }

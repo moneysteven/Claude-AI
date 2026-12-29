@@ -66,3 +66,27 @@ html:has(dialog[open]) { overflow: hidden; }
 .faq details p { padding-bottom: 18px; max-width: 62ch; }
 
 .contact-line { display: block; padding-block: 14px 14px; padding-left: 40px; }
+
+/* Plain lists in running text, and text that keeps the owner's line breaks */
+.dots { display: grid; gap: 8px; padding-left: 1.2em; list-style: disc; } .dots li::marker { color: var(--gold); }
+.keep-lines { white-space: pre-line; }
+.quiet-note { color: var(--muted); font-size: var(--text-sm); }
+.btn.not-sale { white-space: nowrap; }
+.footer-base nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.footer-base .independent { flex-basis: 100%; order: 3; padding-block: 4px 10px; font-size: var(--text-sm); }
+
+/* A closer look at the chart */
+.closer { width: max-content; margin: 16px auto 0; display: flex; } .closer[hidden] { display: none; }
+.closer-body { padding: 0 24px 24px; } .closer-body .preview { display: block; width: fit-content; margin-inline: auto; }
+.closer-body img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(76svh, 800px); }
+
+/* The printed order record */
+.print-sheet { display: none; }
+@media print {
+  body > :not(.print-sheet) { display: none !important; }
+  html, body { padding: 0; background: #fff !important; } body::before, body::after { display: none !important; }
+  .print-sheet { display: block; color: #000; font: 11pt/1.45 var(--font-body, sans-serif); }
+  .print-sheet h1 { font-size: 20pt; } .print-sheet h2 { margin: 4pt 0 12pt; font-size: 14pt; }
+  .print-sheet table { width: 100%; margin-bottom: 14pt; border-collapse: collapse; } .print-sheet :is(th, td) { padding: 4pt 8pt 4pt 0; border-bottom: .5pt solid #999; text-align: left; vertical-align: top; } .print-sheet table:not(.items) th { width: 32%; font-weight: 500; }
+  .print-sheet p { margin-top: 6pt; overflow-wrap: anywhere; }
+}

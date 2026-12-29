@@ -1,6 +1,7 @@
 /* Stamps the shared header, footer and <head> around tools/pages/*.html
    and writes plain HTML into site/. Run:  node tools/build.mjs
    No dependencies. Edit pages here, not in site/. */
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { config, isFilled } from '../site/site.config.js';
 import { products, types } from '../site/data/products.js';
@@ -12,6 +13,7 @@ const crown = text('crown.svgpart').trim();
 const { name, tagline } = config.brand;
 const { phone, email, tiktok } = config.contact;
 const tel = '+1' + phone.replace(/\D/g, '');
+const independent = 'PRSamuels Designz is an independent business. It is not affiliated with or endorsed by the Ministry of Education.';
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 /* The web address, once known. Links for search engines need it in full. */
@@ -30,8 +32,9 @@ const here_ = (on) => (on ? ' aria-current="page"' : '');
 const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['schools', 'School orders']];
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
-const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms'], order: ['forms'], custom: ['forms'], schools: ['forms'], cart: ['forms'], wall: ['wall'] };
+const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms'], order: ['forms'], custom: ['forms'], schools: ['forms'], cart: ['forms'], wall: ['wall'], privacy: ['legal'], terms: ['legal'], 'delivery-returns': ['legal'], copyright: ['legal'] };
 const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar'].map((m) => `assets/js/${m}.js`)];
+const PREFETCH = '{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}';
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
 const store = JSON.stringify({
@@ -89,12 +92,12 @@ const footer = (page) => `
     <div><h2>Contact</h2><ul>
       <li><a href="tel:${tel}" data-link="tel" data-text="phone">${phone}</a></li>
       <li><a href="mailto:${email}" data-link="mail" data-text="email">${email}</a></li>
-      <li><a href="https://www.tiktok.com/@${tiktok}" data-link="tiktok" rel="noopener">TikTok: ${tiktok}</a></li>
+      <li><a href="https://www.tiktok.com/@${tiktok}" data-link="tiktok" data-text="tiktok-label" rel="noopener">TikTok: ${tiktok}</a></li>
       <li><a href="about.html">About</a></li>
     </ul></div>
     <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">Track an order</a></li>'>${config.delivery.methods.map((m) => `<li>${m.name}</li>`).join('')}<li><a href="order.html">Track an order</a></li></ul></div>
   </div></div>
-  <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
+  <div class="footer-base"><div class="wrap"><nav aria-label="Policies"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="delivery-returns.html">Delivery and returns</a><a href="copyright.html">Copyright</a></nav><p class="independent">${independent}</p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
 <nav class="tabbar glass" aria-label="Main">
   ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${page === id || (id === 'shop' && page === 'product') ? '<i class="tab-mark"></i>' : ''}${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
@@ -111,7 +114,7 @@ function render(file) {
 <html lang="en-JM">
 <head>
 <meta charset="utf-8">
-${page === '404' ? '<base href="/">\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${page === '404' ? `<base href="${base || '/'}">\n` : ''}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${attr(title)}</title>
 <meta name="description" content="${attr(meta.description)}">
 ${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page === 'index' ? '<meta name="live-hero" content="1">\n' : ''}<meta name="theme-color" content="#F7F4EE">
@@ -138,13 +141,13 @@ ${['tokens', 'base', 'glass', 'layout', 'components', 'cards', ...(CSS[page] || 
 ${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
-<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<script type="speculationrules">${PREFETCH}</script>
 <script type="application/ld+json">${store}</script>
 </head>
 <body data-page="${page}">
 ${header(page)}
 <main id="main" tabindex="-1">
-${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ faq, about: config.content.about.text, aboutTitle: config.content.about.title, phone, email, tiktok, tel, tagline })[k]).trim()}
+${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ faq, independent, window: config.delivery.window, makes: config.content.about.list.map((t) => `<li>${attr(t)}</li>`).join(''), about: config.content.about.text, aboutTitle: config.content.about.title, phone, email, tiktok, tel, tagline })[k]).trim()}
 </main>
 ${footer(page)}
 </body>
@@ -159,10 +162,29 @@ writeFileSync(new URL('owner/index.html', site), text('owner.html')
   .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
   .replace('{{crown}}', `<a class="wordmark script" href="index.html" aria-label="${name}, website">${crownSvg}<span>${name}</span></a>`));
 
-/* Search engines. Sample charts are never listed. */
-const pages = [...done.filter((d) => d.listed).map((d) => address(d.page)), ...products.filter((p) => !p.sample && p.status !== 'hidden').map((p) => `${base}product.html?id=${encodeURIComponent(p.id)}`)];
+/* Search engines. The owner's charts come from the live shop. Samples are never listed. */
+let shown = products;
+if (base && config.supabase.url) {
+  try { shown = (await (await fetch(`${config.supabase.url}/rest/v1/rpc/site_data`, { method: 'POST', headers: { apikey: config.supabase.anonKey, 'Content-Type': 'application/json' }, body: '{}' })).json()).products; } catch { console.log('The live shop could not be read, so the sitemap lists pages only.'); shown = []; }
+}
+const pages = [...done.filter((d) => d.listed).map((d) => address(d.page)), ...shown.filter((p) => !p.sample && p.status !== 'hidden').map((p) => `${base}product.html?id=${encodeURIComponent(p.id)}`)];
 writeFileSync(new URL('robots.txt', site), `User-agent: *\nAllow: /\n${base ? `\nSitemap: ${base}sitemap.xml\n` : ''}`);
 if (base) writeFileSync(new URL('sitemap.xml', site), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((u) => `  <url><loc>${attr(u)}</loc></url>`).join('\n')}\n</urlset>\n`);
 else rmSync(new URL('sitemap.xml', site), { force: true });
+/* Security headers, from one list: .htaccess for Apache and LiteSpeed hosts such as
+   Hostinger, _headers for hosts such as Netlify and Cloudflare Pages. */
+const db = new URL(config.supabase.url).host, human = 'https://challenges.cloudflare.com'; // the optional Turnstile check
+const hash = createHash('sha256').update(PREFETCH).digest('base64');
+const policy = [
+  "default-src 'self'", `script-src 'self' 'sha256-${hash}' ${human}`, "style-src 'self'", "font-src 'self'", `img-src 'self' data: blob: https://${db}`,
+  `connect-src 'self' https://${db} wss://${db}`, `frame-src ${human}`, "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+].join('; ');
+const HEADERS = {
+  'Content-Security-Policy': policy, 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Strict-Transport-Security': 'max-age=31536000',
+};
+writeFileSync(new URL('.htaccess', site), text('htaccess.txt').replace('{{headers}}', Object.entries(HEADERS).map(([k, v]) => `  Header always set ${k} "${v}"`).join('\n')));
+writeFileSync(new URL('_headers', site), `/*\n${Object.entries(HEADERS).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n  Cache-Control: no-cache\n\n/assets/fonts/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n`);
+
 console.log(`Built ${done.length} pages: ${done.map((d) => d.file).join(', ')}`);
 if (!base) console.log('No sitemap yet: fill in brand.webAddress in site/site.config.js, then build again.');

@@ -1,6 +1,6 @@
 /* The customer's classroom wall, kept on this device: header strips, each with
    its charts in order. New charts land under their own subject. */
-import { canOrder, getProduct, priceOf, subjectName, typeName } from './catalog.js';
+import { canOrder, getProduct, inStock, priceOf, subjectName, typeName } from './catalog.js';
 import { read, write } from './storage.js';
 
 const clean = (w) => ({
@@ -17,7 +17,7 @@ export const addGroup = (w, title = '', auto = '') => { const g = { id: newId(),
 /* Each chart hangs once. Returns false when it is already up, or sold out. */
 export function hang(w, id) {
   const p = getProduct(id);
-  if (!canOrder(p) || onWall(w).includes(id)) return false;
+  if (!inStock(p) || onWall(w).includes(id)) return false;
   const key = p.subject || p.type, title = subjectName(p) || `${typeName(p)}s`;
   (w.groups.find((g) => g.auto === key) || addGroup(w, title, key)).items.push(id);
   return true;

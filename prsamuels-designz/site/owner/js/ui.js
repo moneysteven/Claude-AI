@@ -1,5 +1,5 @@
 /* Dashboard pieces: messages, confirm box, switches, drag to reorder. */
-import { code, esc } from '../../assets/js/core/format.js';
+import { code, dial, esc } from '../../assets/js/core/format.js';
 import { icon } from '../../assets/js/ui/icon.js';
 import { calm, curve } from '../../assets/js/ui/motion.js';
 
@@ -50,9 +50,9 @@ export const when = (d) => {
   if (same(t, new Date(now - 864e5))) return `Yesterday, ${clock}`;
   return `${t.toLocaleDateString('en-JM', { day: 'numeric', month: 'short', ...(t.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })}, ${clock}`;
 };
-export const phoneLink = (p) => { const d = p.replace(/\D/g, ''); return d.length === 10 ? `+1${d}` : `+${d}`; };
 export const reach = (c, text) => {
-  const tel = phoneLink(c.phone), q = encodeURIComponent(text);
+  if (!c.phone) return '';
+  const tel = dial(c.phone), q = encodeURIComponent(text);
   return `<div class="reach"><a class="btn clear" href="tel:${tel}">${icon('phone')}Call</a><a class="btn clear" href="sms:${tel}?&body=${q}">${icon('message')}Text</a>${c.email ? `<a class="btn clear" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('PRSamuels Designz')}&body=${q}">${icon('mail')}Email</a>` : ''}</div>`;
 };
 export const grip = (label) => `<button class="grip" type="button" data-grip aria-label="Move ${esc(label)}. Use the up and down arrow keys.">${icon('grip')}</button>`;
@@ -110,3 +110,6 @@ export function reorder(all, ids) {
   const shown = new Set(ids), queue = ids.map((id) => all.find((r) => r.id === id));
   return all.map((r) => (shown.has(r.id) ? queue.shift() : r));
 }
+
+/* Remove a customer's personal details, or the whole record. Neither can be undone. */
+export const personal = (r, what) => `<section class="card-glass stack"><h2>Customer's information</h2><p class="soft">${r.erasedAt ? `Personal details were removed ${when(r.erasedAt)}.` : `Use this when a customer asks you to remove their details, or when you no longer need them.${r.accepted ? ` They agreed to your terms ${when(r.accepted.at)}.` : ''}`}</p><div class="reach">${r.erasedAt ? '' : '<button class="btn clear" type="button" data-erase>Remove details</button>'}<button class="btn clear" type="button" data-destroy>${icon('trash')}Delete ${what}</button></div></section>`;
