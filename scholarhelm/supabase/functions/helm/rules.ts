@@ -143,6 +143,8 @@ function longDay(iso: string): string {
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 const hhmm = (t: string | null | undefined) => (t ?? '').slice(0, 5);
+/** "; and 4 more (see the screen)" when a list was cut short, so no count is left unexplained. */
+const more = (total: number, shown: number) => (total > shown ? `; and ${total - shown} more on the screen` : '');
 const listWords = (xs: string[]) => xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
 /** Every percentage in an answer must be a number that is in the fetched rows (never invented). */
@@ -361,7 +363,7 @@ export function teacherAnswer(intent: Intent, f: TeacherFacts, question: string,
     const n = Number(/(\d+)\s*\+?\s*(?:or more\s*)?days?/i.exec(question)?.[1] ?? 3);
     const who = f.students.filter((s) => s.absent_days >= n).sort((a, b) => b.absent_days - a.absent_days);
     if (!who.length) return { answer: `No pupil in your classes has missed ${n} or more days this term.`, key: { text: '0 pupils', band: 'good' }, sources: [SRC.register(term)] };
-    return { answer: `${plural(who.length, 'pupil')} missed ${n} or more days this term: ${who.slice(0, 10).map((s) => `${s.name} (${s.class}), ${plural(s.absent_days, 'day')}`).join('; ')}.`,
+    return { answer: `${plural(who.length, 'pupil')} missed ${n} or more days this term: ${who.slice(0, 10).map((s) => `${s.name} (${s.class}), ${plural(s.absent_days, 'day')}`).join('; ')}${more(who.length, 10)}.`,
       key: { text: plural(who.length, 'pupil'), band: 'support' }, sources: [SRC.register(term)] };
   }
   if (intent === 'below') {
@@ -374,7 +376,7 @@ export function teacherAnswer(intent: Intent, f: TeacherFacts, question: string,
     const what = subject ? ` in ${subject}` : '';
     if (!rows.length) return { answer: `No pupil in your classes is below ${limit}%${what} this term.`, key: { text: '0 pupils', band: 'good' }, sources: [SRC.marks(term)] };
     const pupils = new Set(rows.map((r) => r.s.name)).size;
-    return { answer: `${plural(pupils, 'pupil')} below ${limit}%${what}: ${rows.slice(0, 12).map((r) => `${r.s.name} (${r.s.class}) ${subject ? '' : `${r.x.subject} `}${pct(r.x.average)}`).join('; ')}.`,
+    return { answer: `${plural(pupils, 'pupil')} below ${limit}%${what}: ${rows.slice(0, 12).map((r) => `${r.s.name} (${r.s.class}) ${subject ? '' : `${r.x.subject} `}${pct(r.x.average)}`).join('; ')}${more(rows.length, 12)}.`,
       key: { text: plural(pupils, 'pupil'), band: 'support' }, sources: [SRC.marks(term)] };
   }
   if (intent === 'report_comment' || intent === 'parent_note') {

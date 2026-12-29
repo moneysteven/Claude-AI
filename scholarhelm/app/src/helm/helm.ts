@@ -2,7 +2,7 @@
 // floating button, the sheet and the tests. The answers come from the `helm` Edge Function,
 // which reads only with the person's own sign-in (docs/API.md, "@Helm").
 import { supabase, supabaseAnon, supabaseBase } from '../lib/supabase';
-import { registrationColour, gradeColour, type GradeColour, type SchoolCutoffs } from '../lib/gradeColour';
+import { BAND_WORD, registrationColour, gradeColour, type GradeColour, type SchoolCutoffs } from '../lib/gradeColour';
 import type { StringKey } from '../lib/i18n';
 import type { Role } from '../lib/types';
 
@@ -54,7 +54,8 @@ export function withoutMention(text: string): string {
 export function keyColour(key: HelmKey | undefined, cutoffs: SchoolCutoffs): GradeColour | null {
   if (!key) return null;
   if (typeof key.percent === 'number') return gradeColour(key.percent, key.kind ?? 'grade', cutoffs);
-  if (key.band) return registrationColour(key.band === 'good' ? 'present' : key.band === 'watch' ? 'late' : 'absent');
+  // The same solid colours through the shared function, with the Good / Watch / Support word.
+  if (key.band) return { ...registrationColour(key.band === 'good' ? 'present' : key.band === 'watch' ? 'late' : 'absent'), word: BAND_WORD[key.band] };
   return null;
 }
 

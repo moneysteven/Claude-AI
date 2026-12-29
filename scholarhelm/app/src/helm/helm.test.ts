@@ -48,6 +48,7 @@ describe('helm › the key number, coloured by the shared grading function', () 
   it('a band from the server, or nothing', () => {
     expect(keyColour({ text: '2 pupils', band: 'support' }, DEFAULT_CUTOFFS)?.colour).toBe('var(--color-grade-support)');
     expect(keyColour({ text: '1', band: 'watch' }, DEFAULT_CUTOFFS)?.band).toBe('watch');
+    expect(keyColour({ text: '2 pupils', band: 'support' }, DEFAULT_CUTOFFS)?.word).toBe('Support');
     expect(keyColour({ text: '3 items' }, DEFAULT_CUTOFFS)).toBeNull();
     expect(keyColour(undefined, DEFAULT_CUTOFFS)).toBeNull();
   });

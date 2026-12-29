@@ -111,6 +111,7 @@ export default function HelmSheet({ open, role, school, origin, status, onStatus
       }>
       <div className="space-y-4" data-helm-sheet="" data-helm-role={role}>
         {turns.length === 0 && <p className="text-subhead text-ink-600">{t('helm.intro')}</p>}
+        {remaining <= 0 && <p className="sh-helm-note" role="status" data-helm-limit="">{t('helm.err.limit')}</p>}
         {(turns.length === 0 || !busy) && (
           <section aria-labelledby="helm-suggested">
             <h3 id="helm-suggested" className="mb-2 text-caption font-semibold uppercase tracking-wide text-ink-600">{t('helm.suggested')}</h3>
@@ -159,7 +160,7 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
       )}
       <p className="whitespace-pre-line">{answer.answer}</p>
       {answer.steps && answer.steps.length > 0 && (
-        <ol className="list-decimal space-y-1 pl-5" data-helm-steps="">{answer.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+        <ol className="list-decimal space-y-1 pl-5" data-helm-steps="">{answer.steps.map((s) => <li key={s}>{s.replace(/^Step \d+:\s*/, '')}</li>)}</ol>
       )}
       {answer.quiz && answer.quiz.length > 0 && (
         <ol className="space-y-2" data-helm-quiz="">
