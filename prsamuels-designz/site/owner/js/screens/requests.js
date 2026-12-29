@@ -1,11 +1,11 @@
 import { REQUEST_STATUSES } from '../../../assets/js/core/orders.js';
 import { customerPicture, S, update } from '../data.js';
-import { attempt, chips, empty, esc, head, icon, reach, to, toast, when } from '../ui.js';
+import { attempt, chips, code, empty, esc, head, icon, reach, tag, to, toast, when } from '../ui.js';
 
 const filter = { q: '', kind: 'all' };
 const label = (id) => REQUEST_STATUSES.find((s) => s.id === id).label;
 const about = (r) => (r.kind === 'school' ? r.details.school : r.details.topic) || 'Request';
-export const requestRow = (r) => `<li><a class="who" href="${to(`requests/${r.reference}`)}"><span><strong>${esc(about(r))}</strong><small>${r.kind === 'school' ? 'School order' : 'Custom chart'}, ${esc(r.customer.name)}, ${when(r.createdAt)}</small></span></a><span class="tag ${r.status === 'received' ? 'new' : r.status === 'declined' ? 'hidden' : ''}">${r.status === 'received' ? 'New' : label(r.status)}</span></li>`;
+export const requestRow = (r) => `<li><a class="who" href="${to(`requests/${r.reference}`)}"><span><strong>${esc(about(r))}</strong><small>${r.kind === 'school' ? 'School order' : 'Custom chart'}, ${esc(r.customer.name)}, ${when(r.createdAt)}</small></span></a>${tag(r.status, r.status === 'received' ? 'New' : label(r.status))}</li>`;
 
 export default function requests(kind) {
   if (kind) filter.kind = kind;
@@ -27,7 +27,7 @@ export function request(ref) {
   if (!r) return { html: head('Request not found', { back: ['requests', 'Requests'] }) };
   return {
     live: true,
-    html: `${head(about(r), { back: ['requests', 'Requests'], sub: `${r.kind === 'school' ? 'School order' : 'Custom chart'} ${r.reference}, ${when(r.createdAt)}` })}
+    html: `${head(about(r), { back: ['requests', 'Requests'], sub: `${r.kind === 'school' ? 'School order' : 'Custom chart'} ${code(r.reference)}, ${when(r.createdAt)}` })}
       <section class="card-glass stack"><h2>Status</h2>${chips('status', REQUEST_STATUSES.map((s) => [s.id, s.label]), r.status)}</section>
       <div class="cols"><section class="card-glass"><h2>What they need</h2><dl class="facts-list">${Object.entries(LABELS).filter(([k]) => r.details[k]).map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(r.details[k])}</dd></div>`).join('')}</dl><div data-picture></div></section>
       <div class="stack"><section class="card-glass stack"><h2>Customer</h2><p><strong>${esc(r.customer.name)}</strong><br>${esc(r.customer.phone)}${r.customer.email ? `<br>${esc(r.customer.email)}` : ''}</p>${reach(r.customer, `Hello ${r.customer.name.split(' ')[0]}, this is PRSamuels Designz about your request ${r.reference} (${about(r)}).`)}</section>

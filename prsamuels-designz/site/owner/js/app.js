@@ -65,7 +65,7 @@ function shell() {
   const demo = connected ? '' : `<a class="demo" href="${to('connect')}"><strong>Demo mode</strong><span>Saved in this browser only</span></a>`;
   document.body.innerHTML = `<div class="silk" aria-hidden="true"></div><a class="skip" href="owner/#main">Skip to content</a>
     <aside class="side glass">${crown}<nav aria-label="Dashboard"><i class="glow" aria-hidden="true"></i>${NAV.map(link).join('')}</nav>${demo}<div class="side-foot">${extra}</div></aside>
-    <div class="phone-top">${crown}<a class="round glass" href="index.html" target="_blank" rel="noopener" aria-label="View website">${icon('eye')}</a></div>
+    <header class="phone-top">${crown}<a class="round glass" href="index.html" target="_blank" rel="noopener" aria-label="View website">${icon('eye')}</a></header>
     <main id="main">${''}</main><div id="toast" role="status" aria-live="polite"></div>
     <nav class="owner-tabs glass" aria-label="Dashboard"><i class="glow" aria-hidden="true"></i>${[NAV[0], NAV[1], NAV[3], NAV[2]].map(link).join('')}<button type="button" data-more-open aria-haspopup="dialog">${icon('menu')}<span>More</span></button></nav>
     <dialog class="panel sheet modal" id="more" aria-labelledby="more-t"><div class="panel-head"><h2 id="more-t">More</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div><div class="more-list"><button type="button" data-undo-last hidden>${icon('rotate')}<span>Undo last change</span></button>${NAV.slice(4).map(link).join('')}${extra}${demo}</div></dialog>`;

@@ -2,6 +2,8 @@
 @font-face { font-family: 'Hanken Grotesk'; src: url('../fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Caveat'; src: url('../fonts/caveat-latin-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 
+@font-face { font-family: 'Red Hat Mono'; src: url('../fonts/red-hat-mono-ascii-500.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+
 :root {
   /* One quiet palette */
   --paper: #F7F4EE;        /* ivory: page background */
@@ -16,11 +18,15 @@
   --gold: #C8B08A;         /* champagne: fine details only */
   --gold-deep: #7D6238;    /* the same, dark enough for small text */
   --field-line: #8C8073;   /* 3:1 for form outlines */
-  --alert: #94402F;        /* form errors only */
+  /* Status: always beside a word and an icon, never colour alone */
+  --alert: #8F4735;        --alert-soft: #F0DFD6;   /* muted clay: errors, cancelled */
+  --good: #55624C;         --good-soft: #E5E7DA;    /* deep sage: done, paid */
+  --wait: #755723;         --wait-soft: #F0E4CC;    /* ochre: waiting on someone */
 
   --font-script: 'Caveat', 'Segoe Script', cursive; /* the logo only */
   --font-head: 'Fraunces', Georgia, serif;
   --font-body: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-code: 'Red Hat Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; /* slashed zero */
 
   --text-sm: .9375rem;
   --text-lg: 1.125rem;
@@ -28,13 +34,20 @@
   --h2: clamp(1.5rem, 1.3rem + .9vw, 2rem);
   --h3: 1.125rem;
 
-  --gutter: clamp(18px, 4vw, 56px);
+  --gutter: clamp(20px, 4vw, 56px);
   --page: 1320px;
   --r-sm: 14px;
   --r: 18px;
   --r-lg: 28px;
   --pill: 999px;
   --lift: 0 2px 6px rgb(84 66 44 / .06), 0 26px 60px -28px rgb(84 66 44 / .4);
+
+  --ring: 2px solid var(--ink);
+  /* Shadows are always the wall's own brown: rgb(84 66 44 / x). */
+
+  /* Eased fades: use as linear-gradient(to top, var(--fade-paper)) and so on. */
+  --fade-mask: rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.987) 8.1%, rgb(0 0 0 / 0.951) 15.5%, rgb(0 0 0 / 0.896) 22.5%, rgb(0 0 0 / 0.825) 29%, rgb(0 0 0 / 0.741) 35.3%, rgb(0 0 0 / 0.648) 41.2%, rgb(0 0 0 / 0.55) 47.1%, rgb(0 0 0 / 0.45) 52.9%, rgb(0 0 0 / 0.352) 58.8%, rgb(0 0 0 / 0.259) 64.7%, rgb(0 0 0 / 0.175) 71%, rgb(0 0 0 / 0.104) 77.5%, rgb(0 0 0 / 0.049) 84.5%, rgb(0 0 0 / 0.013) 91.9%, rgb(0 0 0 / 0) 100%;
+  --fade-paper: rgb(247 244 238 / 1) 0%, rgb(247 244 238 / 0.987) 8.1%, rgb(247 244 238 / 0.951) 15.5%, rgb(247 244 238 / 0.896) 22.5%, rgb(247 244 238 / 0.825) 29%, rgb(247 244 238 / 0.741) 35.3%, rgb(247 244 238 / 0.648) 41.2%, rgb(247 244 238 / 0.55) 47.1%, rgb(247 244 238 / 0.45) 52.9%, rgb(247 244 238 / 0.352) 58.8%, rgb(247 244 238 / 0.259) 64.7%, rgb(247 244 238 / 0.175) 71%, rgb(247 244 238 / 0.104) 77.5%, rgb(247 244 238 / 0.049) 84.5%, rgb(247 244 238 / 0.013) 91.9%, rgb(247 244 238 / 0) 100%;
 
   /* The one motion system. ui/motion.js reads the same curves for scripts. */
   --ease-out: cubic-bezier(.22, .8, .3, 1);

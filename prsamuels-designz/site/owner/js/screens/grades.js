@@ -1,9 +1,9 @@
 import { commit, list } from '../data.js';
-import { ask, attempt, esc, grip, head, icon, reorder, slug, sortable, toast, uid } from '../ui.js';
+import { ask, attempt, esc, grip, head, icon, reorder, slug, sortable, tag, toast, uid } from '../ui.js';
 
 const used = (g, s) => list('products').filter((p) => p.grades.includes(g) && (!s || p.subject === s)).length;
-const line = (r, n, kind) => `${grip(r.name)}<input type="text" value="${esc(r.name)}" maxlength="80" data-name aria-label="${kind} name"><small class="soft">${n} ${n === 1 ? 'chart' : 'charts'}</small>
-  <button class="icon-btn" type="button" data-eye aria-pressed="${!r.hidden}" aria-label="${esc(r.name)} on the website">${icon('eye')}</button>${n ? '' : `<button class="icon-btn" type="button" data-off aria-label="Delete ${esc(r.name)}">${icon('trash')}</button>`}`;
+const line = (r, n, kind) => `${grip(r.name)}<input type="text" value="${esc(r.name)}" maxlength="80" data-name aria-label="${kind} name">${r.hidden ? tag('hidden', 'Hidden') : ''}<small class="soft">${n} ${n === 1 ? 'chart' : 'charts'}</small>
+  <button class="icon-btn" type="button" data-eye aria-pressed="${!r.hidden}" aria-label="${esc(r.name)} on the website">${icon(r.hidden ? 'unseen' : 'eye')}</button>${n ? '' : `<button class="icon-btn" type="button" data-off aria-label="Delete ${esc(r.name)}">${icon('trash')}</button>`}`;
 
 export default function grades() {
   let open = new Set();

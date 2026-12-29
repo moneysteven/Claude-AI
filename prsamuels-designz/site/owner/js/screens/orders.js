@@ -2,7 +2,7 @@ import { ORDER_STATUSES, statusLabel, totalOf } from '../../../assets/js/core/or
 import { money, plural } from '../../../assets/js/core/format.js';
 import { amount, getSettings } from '../../../assets/js/core/settings.js';
 import { S, update } from '../data.js';
-import { ask, attempt, chips, empty, esc, head, icon, reach, to, toast, when } from '../ui.js';
+import { ask, attempt, chips, code, empty, esc, head, icon, reach, tag, to, toast, when } from '../ui.js';
 
 const filter = { q: '', show: 'open' };
 const isOpen = (o) => !['completed', 'cancelled'].includes(o.status);
@@ -10,7 +10,7 @@ const short = (id) => ORDER_STATUSES.find((s) => s.id === id).short;
 const count = (o) => o.items.reduce((n, i) => n + i.qty, 0);
 const cost = (o) => { const t = totalOf(o); return t === null ? `${money(o.subtotal)} +` : money(t); };
 
-export const orderRow = (o) => `<li><a class="who" href="${to(`orders/${o.reference}`)}"><span><strong>${esc(o.customer.name)}</strong><small>${o.reference}, ${plural(count(o), 'item')}, ${when(o.createdAt)}</small></span></a><span class="cost">${cost(o)}</span><span class="tag ${o.status === 'received' ? 'new' : o.status === 'cancelled' ? 'hidden' : ''}">${short(o.status)}</span></li>`;
+export const orderRow = (o) => `<li><a class="who" href="${to(`orders/${o.reference}`)}"><span><strong>${esc(o.customer.name)}</strong><small>${code(o.reference)}, ${plural(count(o), 'item')}, ${when(o.createdAt)}</small></span></a><span class="cost">${cost(o)}</span>${tag(o.status, o.status === 'received' ? 'Needs your confirmation' : short(o.status))}</li>`;
 
 const matches = (o) => {
   const text = `${o.reference} ${o.customer.name} ${o.customer.phone} ${o.customer.phone.replace(/\D/g, '')} ${o.customer.email} ${o.items.map((i) => i.title).join(' ')}`.toLowerCase();
@@ -48,12 +48,12 @@ const NEXT = { received: ['confirmed', 'Confirm order'], confirmed: ['paid', 'Ma
 export function order(ref) {
   const o = S.orders.find((x) => x.reference === ref);
   if (!o) return { html: head('Order not found', { back: ['orders', 'Orders'] }) };
-  const [to_, label] = NEXT[o.status] || [], total = totalOf(o), marked = o.items.some((i) => i.personalization), nextLabel = label || `Mark ${statusLabel('sent', o.delivery).toLowerCase()}`;
+  const [to_, label] = NEXT[o.status] || [], total = totalOf(o), marked = o.items.some((i) => i.personalization), nextLabel = label || (o.delivery.method === 'pickup' ? 'Mark ready for pickup' : 'Mark as sent');
   const each = amount(getSettings().pricing.personalization), guess = each === null ? '' : each * o.items.filter((i) => i.personalization).reduce((n, i) => n + i.qty, 0);
   const hello = `Hello ${o.customer.name.split(' ')[0]}, this is PRSamuels Designz about your order ${o.reference}. ${o.status === 'received' ? '' : `Status: ${statusLabel(o.status, o.delivery)}. `}${total === null || o.paidAt ? '' : `Total: ${money(total)}.`}`.trim();
   return {
     live: true,
-    html: `${head(o.reference, { back: ['orders', 'Orders'], sub: `${when(o.createdAt)}` })}
+    html: `${head(o.reference, { back: ['orders', 'Orders'], sub: `${when(o.createdAt)}`, isCode: true })}
       <section class="card-glass now"><div><small>Status</small><strong>${esc(statusLabel(o.status, o.delivery))}</strong></div>${to_ ? `<button class="btn" type="button" data-next>${esc(nextLabel)}</button>` : ''}
         <label class="field"><span class="soft">Or move it to</span><select data-status>${ORDER_STATUSES.map((s) => `<option value="${s.id}"${s.id === o.status ? ' selected' : ''}>${esc(statusLabel(s.id, o.delivery))}</option>`).join('')}</select></label></section>
       ${total === null && isOpen(o) ? '<p class="notice">Add the delivery fee so the customer can see the full total and your bank details.</p>' : ''}

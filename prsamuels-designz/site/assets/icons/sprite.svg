@@ -36,4 +36,7 @@
 <symbol id="download" viewBox="0 0 24 24"><path d="M12 4.500v10M7.500 10.500 12 15l4.500-4.500M5 19h14"/></symbol>
 <symbol id="up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
 <symbol id="rotate" viewBox="0 0 24 24"><path d="M18.500 9A7.500 7.500 0 1 0 19.500 12M19 5v4.500h-4.500"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.500 6.500 11 11"/></symbol>
+<symbol id="unseen" viewBox="0 0 24 24"><path d="M4 12s3-5.500 8-5.500S20 12 20 12s-3 5.500-8 5.500S4 12 4 12zM5 5l14 14"/></symbol>
 </svg>

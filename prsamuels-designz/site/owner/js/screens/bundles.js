@@ -2,7 +2,7 @@ import { canOrder, pic, placeOf, priceOf } from '../../../assets/js/core/catalog
 import { money } from '../../../assets/js/core/format.js';
 import { busy, check, clearAsYouType, field, values } from '../../../assets/js/ui/form.js';
 import { commit, list } from '../data.js';
-import { ask, attempt, empty, esc, go, grip, head, icon, reorder, slug, sortable, to, toast, toggle, uid } from '../ui.js';
+import { ask, attempt, empty, esc, go, grip, head, icon, reorder, slug, sortable, tag, to, toast, toggle, uid } from '../ui.js';
 
 const find = (id) => list('products').find((p) => p.id === id);
 const sum = (ids) => ids.reduce((n, id) => n + (find(id) ? priceOf(find(id)) : 0), 0);
@@ -11,7 +11,7 @@ const held = (b) => b.published && !b.products.every((id) => canOrder(find(id)))
 export default function bundles() {
   const all = list('bundles');
   return {
-    html: `${head('Bundles', { sub: all.length ? 'Sets of charts sold together.' : '', action: `<a class="btn" href="${to('bundles/new')}">${icon('plus')}New bundle</a>` })}${all.length ? `<ul class="rows sort card-glass" data-list>${all.map((b) => `<li data-id="${b.id}">${grip(b.name)}<a class="who" href="${to(`bundles/${b.id}`)}"><span class="pile">${b.products.slice(0, 3).map(find).filter(Boolean).map((p) => `<img src="${esc(pic(p.previews.small))}" alt="">`).join('')}</span><span><strong>${esc(b.name)}</strong><small>${b.sample ? 'Sample. ' : ''}${b.products.length} charts${held(b) ? '. Off the website while a chart in it is sold out or hidden' : ''}</small></span></a><span class="cost">${money(b.price ?? sum(b.products))}</span><span class="tag ${b.published ? '' : 'hidden'}">${b.published ? 'Published' : 'Draft'}</span></li>`).join('')}</ul>` : empty('No bundles yet', 'Group charts for one classroom wall and sell them together.', `<a class="btn" href="${to('bundles/new')}">Make a bundle</a>`)}`,
+    html: `${head('Bundles', { sub: all.length ? 'Sets of charts sold together.' : '', action: `<a class="btn" href="${to('bundles/new')}">${icon('plus')}New bundle</a>` })}${all.length ? `<ul class="rows sort card-glass" data-list>${all.map((b) => `<li data-id="${b.id}">${grip(b.name)}<a class="who" href="${to(`bundles/${b.id}`)}"><span class="pile">${b.products.slice(0, 3).map(find).filter(Boolean).map((p) => `<img src="${esc(pic(p.previews.small))}" alt="">`).join('')}</span><span><strong>${esc(b.name)}</strong><small>${b.sample ? 'Sample. ' : ''}${b.products.length} charts${held(b) ? '. Off the website while a chart in it is sold out or hidden' : ''}</small></span></a><span class="cost">${money(b.price ?? sum(b.products))}</span>${tag(b.published ? 'published' : 'hidden', b.published ? 'Published' : 'Draft')}</li>`).join('')}</ul>` : empty('No bundles yet', 'Group charts for one classroom wall and sell them together.', `<a class="btn" href="${to('bundles/new')}">Make a bundle</a>`)}`,
     mount(root) { const box = root.querySelector('[data-list]'); if (box) sortable(box, (ids) => attempt(async () => { await commit('bundles', reorder(list('bundles'), ids)); toast('New order saved'); })); },
   };
 }

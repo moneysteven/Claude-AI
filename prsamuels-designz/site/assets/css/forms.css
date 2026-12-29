@@ -5,9 +5,8 @@ form.note-card > h2:not(:first-child) { margin-top: 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 20px; align-items: start; }
 .field small { color: var(--muted); font-size: var(--text-sm); }
 .field textarea { padding-block: 14px; resize: vertical; }
-.field select { appearance: none; background: rgb(255 253 249 / .8) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F2A25' stroke-width='1.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center / 20px; padding-right: 46px; }
+.field select { background-color: rgb(255 253 249 / .8); }
 .error:empty { display: none; }
-.error { color: var(--alert); font-weight: 600; }
 .steps { display: flex; justify-content: center; gap: clamp(14px, 4vw, 44px); padding-bottom: 22px; color: var(--muted); }
 .steps li { display: flex; align-items: center; gap: 9px; font-weight: 500; }
 .steps span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--linen); font-size: .9375rem; transition: background-color var(--t-move), color var(--t-move); }
@@ -21,9 +20,9 @@ section h2:focus { outline: none; }
 .choice > span { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 16px; min-height: 64px; padding: 12px 24px 12px 58px; border-radius: 32px; background: var(--linen); transition: background-color var(--t-ui), box-shadow var(--t-ui); }
 .choice > span::before { content: ''; position: absolute; left: 22px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--field-line); transition: box-shadow var(--t-ui); }
 .choice small { color: var(--muted-deep); }
-.choice :checked + span { background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink), var(--lift); }
+.choice :checked + span { background: #FFFDF9; box-shadow: inset 0 0 0 1.5px var(--ink), var(--lift); }
 .choice :checked + span::before { box-shadow: inset 0 0 0 6.5px var(--ink); }
-.choice :focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+.choice :focus-visible + span { outline: var(--ring); outline-offset: 2px; }
 .form-foot { justify-content: space-between; }
 .form-foot [type=submit] { margin-left: auto; min-width: 170px; }
 .busy { opacity: .6; }
@@ -38,6 +37,7 @@ section h2:focus { outline: none; }
 .totals .grand dt { color: var(--ink); font-size: inherit; }
 .who { display: grid; gap: 6px; padding-block: 14px; border-top: 1px solid var(--line); }
 .notice { padding: 18px 24px; border-radius: var(--r-lg); background: var(--linen); }
+.notice.bad { display: flex; gap: 12px; background: var(--alert-soft); color: #6E3527; } .notice.bad .icon { color: var(--alert); }
 .timeline li { position: relative; display: flex; gap: 16px; padding-bottom: 22px; color: var(--muted); }
 .timeline li:last-child { padding-bottom: 0; }
 .timeline li:not(:last-child)::before { content: ''; position: absolute; left: 14px; top: 30px; bottom: 0; width: 1.5px; background: var(--line); }
@@ -54,11 +54,11 @@ section h2:focus { outline: none; }
 .bank dd { grid-row: 2; font-weight: 600; overflow-wrap: anywhere; }
 .bank dl .btn { grid-area: 1 / 2 / 3 / 3; min-height: 44px; padding: 8px 18px; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
-.checks legend { padding-bottom: 8px; font-weight: 600; }
+.checks legend { padding: 0 0 8px; font-weight: 600; }
 .checks .chip { position: relative; display: inline-flex; align-items: center; min-height: 46px; padding-inline: 20px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--paper); cursor: pointer; }
 .checks input { position: absolute; opacity: 0; }
 .checks .chip:has(:checked) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.checks .chip:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.checks .chip:has(:focus-visible) { outline: var(--ring); outline-offset: 2px; }
 .pick { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 24px; border-radius: 32px; font-weight: 500 !important; cursor: pointer; overflow-wrap: anywhere; }
-.pick:has(+ :focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pick:has(+ :focus-visible) { outline: var(--ring); outline-offset: 2px; }
 [data-order]:not(:empty) { padding-block: 28px; scroll-margin-top: 100px; }

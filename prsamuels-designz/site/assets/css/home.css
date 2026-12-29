@@ -38,6 +38,6 @@
 .offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px; }
 .offers > div { display: grid; justify-items: start; align-content: start; gap: 14px; padding: clamp(28px, 4vw, 48px); border-radius: 36px; }
 .offers h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); font-weight: 300; }
-[data-page='index'] main { background: linear-gradient(180deg, transparent, var(--paper) 700px); }
+[data-page='index'] main { background: var(--paper); }
 .home-silk { position: relative; isolation: isolate; }
-.home-silk::before { content: ''; position: absolute; z-index: -1; inset: 0; background: url(../hero/start-desk.webp) 50% 40% / cover; opacity: .62; -webkit-mask: linear-gradient(transparent, #000 25% 75%, transparent); mask: linear-gradient(transparent, #000 25% 75%, transparent); }
+.home-silk::before { content: ''; position: absolute; z-index: -1; inset: 0; background: url(../hero/start-desk.webp) 50% 40% / cover; opacity: .62; -webkit-mask: linear-gradient(to top, var(--fade-mask)) top / 100% 25% no-repeat, linear-gradient(#000, #000) center / 100% 50.2% no-repeat, linear-gradient(to bottom, var(--fade-mask)) bottom / 100% 25% no-repeat; mask: linear-gradient(to top, var(--fade-mask)) top / 100% 25% no-repeat, linear-gradient(#000, #000) center / 100% 50.2% no-repeat, linear-gradient(to bottom, var(--fade-mask)) bottom / 100% 25% no-repeat; }

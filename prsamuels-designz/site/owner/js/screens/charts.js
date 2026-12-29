@@ -5,7 +5,7 @@ import { card } from '../../../assets/js/ui/card.js';
 import { busy, check, clearAsYouType, field, flag, values } from '../../../assets/js/ui/form.js';
 import { commit, list, savePreview } from '../data.js';
 import { cropper, makePreviews, readPhoto } from '../photos.js';
-import { ask, attempt, chips, empty, esc, go, grip, head, icon, reorder, slug, sortable, to, toast, toggle, uid } from '../ui.js';
+import { ask, attempt, chips, empty, esc, go, grip, head, icon, reorder, slug, sortable, to, tag, toast, toggle, uid } from '../ui.js';
 import { removeSamples } from './home.js';
 
 const filter = { q: '', grade: '', status: '' };
@@ -14,7 +14,7 @@ const words = (p) => `${p.title} ${placeOf(p)}`.toLowerCase();
 
 export default function charts() {
   const row = (p) => `<li data-id="${esc(p.id)}" class="${p.status === 'hidden' ? 'off' : ''}">${grip(p.title)}<a class="who" href="${to(`charts/${p.id}`)}"><span class="thumb${p.wide ? ' wide' : ''}">${thumb(p)}</span><span><strong>${esc(p.title)}</strong><small>${p.sample ? 'Sample. ' : ''}${esc(placeOf(p))}</small></span></a>
-    <span class="cost">${money(priceOf(p))}</span><span class="tag ${p.status}">${STATUS[p.status]}</span>
+    <span class="cost">${money(priceOf(p))}</span>${tag(p.status, STATUS[p.status])}
     <button class="icon-btn star" type="button" data-star aria-pressed="${p.featured}" aria-label="Show ${esc(p.title)} on the home page">${icon('star')}</button>
     <details class="more-menu"><summary class="icon-btn" aria-label="More for ${esc(p.title)}">${icon('menu')}</summary><div class="glass"><button type="button" data-copy>${icon('copy')}Duplicate</button><button type="button" data-hide>${icon('eye')}${p.status === 'hidden' ? 'Show on website' : 'Hide from website'}</button><button type="button" data-delete>${icon('trash')}Delete</button></div></details></li>`;
   const all = list('products'), samples = all.some((p) => p.sample);

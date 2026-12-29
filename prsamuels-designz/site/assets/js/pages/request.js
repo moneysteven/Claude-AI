@@ -1,7 +1,7 @@
 /* Custom chart requests and school orders: one form each, sent to the owner. */
 import { getGrades, getSubjects } from '../core/catalog.js';
 import { placeRequest } from '../core/orders.js';
-import { esc } from '../core/format.js';
+import { code, esc } from '../core/format.js';
 import { getSettings } from '../core/settings.js';
 import { read, write } from '../core/storage.js';
 import { busy, check, clearAsYouType, contactFields, field, values } from '../ui/form.js';
@@ -40,7 +40,7 @@ export default function request() {
     busy(form.querySelector('[type=submit]'), form.querySelector('[data-problem]'), async () => {
       const r = await placeRequest(kind, { customer: { name, phone, email }, details, picture });
       write('me', { ...me, name, phone, email });
-      form.outerHTML = `<div class="note-card stack" data-sent tabindex="-1"><h2>Request received</h2><p>Your reference is <strong>${esc(r.reference)}</strong>. PRSamuels Designz will contact you on ${esc(phone)} ${kind === 'custom' ? 'about your chart and its price' : 'to talk about your order'}.</p><div class="btn-row"><a class="btn" href="shop.html">Shop charts</a></div></div>`;
+      form.outerHTML = `<div class="note-card stack" data-sent tabindex="-1"><h2>Request received</h2><p>Your reference is ${code(r.reference)}. PRSamuels Designz will contact you on ${esc(phone)} ${kind === 'custom' ? 'about your chart and its price' : 'to talk about your order'}.</p><div class="btn-row"><a class="btn" href="shop.html">Shop charts</a></div></div>`;
       document.querySelector('[data-sent]').focus();
     }).catch(() => {});
   });

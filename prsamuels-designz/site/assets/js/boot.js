@@ -5,6 +5,8 @@
   const calmly = (e) => { const t = e.viewTransition; if (t) [t.ready, t.finished].forEach((p) => p.catch(() => {})); };
   addEventListener('pagereveal', calmly);
   addEventListener('pageswap', calmly);
+  // Slower phones start with plainer glass and a lighter 3D scene.
+  if (matchMedia('(max-width: 767px)').matches && (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency < 4)) h.classList.add('lite');
   try {
     if (!sessionStorage.getItem('prs:seen')) {
       sessionStorage.setItem('prs:seen', '1');

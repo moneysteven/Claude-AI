@@ -1,9 +1,12 @@
 /* Dashboard pieces: messages, confirm box, switches, drag to reorder. */
-import { esc } from '../../assets/js/core/format.js';
+import { code, esc } from '../../assets/js/core/format.js';
 import { icon } from '../../assets/js/ui/icon.js';
 import { calm, curve } from '../../assets/js/ui/motion.js';
 
-export { esc, icon };
+export { code, esc, icon };
+/* Every status is a word with an icon; the colour only backs it up. */
+const LOOK = { received: ['wait', 'clock'], confirmed: ['good', 'check'], paid: ['good', 'check'], preparing: ['', 'clock'], sent: ['', 'out'], completed: ['good', 'check'], cancelled: ['bad', 'ban'], contacted: ['', 'message'], quoted: ['wait', 'clock'], accepted: ['good', 'check'], declined: ['bad', 'ban'], available: ['', 'check'], made: ['wait', 'clock'], soldout: ['bad', 'ban'], published: ['', 'check'], hidden: ['hidden', 'unseen'] };
+export const tag = (id, text) => `<span class="tag ${LOOK[id]?.[0] ?? ''}">${icon(LOOK[id]?.[1] ?? 'dots')}${esc(text)}</span>`;
 export const go = (path) => { location.hash = `#/${path}`; };
 export const to = (path) => `owner/#/${path}`;
 export const uid = () => crypto.randomUUID().slice(0, 8);
@@ -39,7 +42,7 @@ export function ask(title, text, yes = 'Delete') {
 
 export const toggle = (name, label, on, hint = '') => `<label class="switch"><input type="checkbox" name="${name}" role="switch"${on ? ' checked' : ''}><span class="track"></span><span><strong>${esc(label)}</strong>${hint ? `<small>${esc(hint)}</small>` : ''}</span></label>`;
 export const chips = (name, options, chosen, multi = false) => `<div class="checks">${options.map(([v, t, n]) => `<label class="chip"><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${esc(v)}"${(multi ? chosen.includes(v) : chosen === v) ? ' checked' : ''}>${esc(t)}${n ? `<b>${n}</b>` : ''}</label>`).join('')}</div>`;
-export const head = (title, { back, sub = '', action = '' } = {}) => `<header class="top">${back ? `<a class="round glass" href="${to(back[0])}" aria-label="Back to ${esc(back[1])}">${icon('left')}</a>` : ''}<div><h1 tabindex="-1">${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action ? `<div class="top-act">${action}</div>` : ''}</header>`;
+export const head = (title, { back, sub = '', action = '', isCode } = {}) => `<header class="top">${back ? `<a class="round glass" href="${to(back[0])}" aria-label="Back to ${esc(back[1])}">${icon('left')}</a>` : ''}<div><h1 tabindex="-1">${isCode ? code(title) : esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${action ? `<div class="top-act">${action}</div>` : ''}</header>`;
 export const empty = (title, text, action = '') => `<div class="none card-glass"><h2>${esc(title)}</h2><p>${esc(text)}</p>${action}</div>`;
 export const when = (d) => {
   const t = new Date(d), now = new Date(), same = (a, b) => a.toDateString() === b.toDateString(), clock = t.toLocaleTimeString('en-JM', { hour: 'numeric', minute: '2-digit' });

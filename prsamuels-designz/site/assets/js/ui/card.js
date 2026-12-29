@@ -20,7 +20,7 @@ export function preview(p, kind = 'wall', { eager = false } = {}) {
   return `<span class="preview ${kind}${p.wide ? ' wide' : ''}"><img src="${esc(pic(p.previews[kind]))}" alt="${esc(alt)}" width="${w}" height="${h}" draggable="false" decoding="async"${eager ? '' : ' loading="lazy"'}></span>`;
 }
 
-export const statusTag = (p) => (p.status === 'soldout' || p.status === 'made' ? `<span class="sample ${p.status}">${STATUS[p.status]}</span>` : '');
+export const statusTag = (p) => (p.status === 'soldout' || p.status === 'made' ? `<span class="sample ${p.status}">${icon(p.status === 'soldout' ? 'ban' : 'clock')}${STATUS[p.status]}</span>` : '');
 
 export const addButton = (p, label = 'Add to cart') => (!canOrder(p) ? '<button class="btn add" type="button" disabled>Sold out</button>' :
   `<button class="btn add" type="button" data-add="${esc(p.id)}"><span>${icon('plus')}${label}<span class="sr-only">: ${esc(p.title)}</span></span><span class="done" aria-hidden="true">${icon('check')}Added</span></button>`);

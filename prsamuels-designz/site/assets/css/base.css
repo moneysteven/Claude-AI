@@ -1,7 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--paper); -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar) + 24px); }
+html { background: var(--paper); color-scheme: light; accent-color: var(--ink); scrollbar-color: #BDB09F transparent; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar) + 24px); }
 body {
-  margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+  margin: 0; min-height: 100svh; display: flex; flex-direction: column;
   color: var(--ink);
   font: 400 1rem/1.6 var(--font-body);
   padding-bottom: var(--tabbar);
@@ -19,20 +19,30 @@ a { color: var(--ink); text-underline-offset: .18em; text-decoration-thickness: 
 img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:focus-visible { outline: var(--ring); outline-offset: 2px; }
+/* On dark glass the ring turns ivory, so it never disappears */
+.smoke :focus-visible, .wall-note :focus-visible { outline-color: var(--paper); }
+::placeholder { color: var(--muted); opacity: 1; }
+::selection { background: rgb(200 176 138 / .45); }
+/* Browsers tint filled-in fields blue; keep them on the palette */
+:is(input, select, textarea):autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 99px #F6EFE2; }
+select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F2A25' stroke-width='1.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 16px center !important; background-size: 20px !important; padding-right: 44px !important; text-overflow: ellipsis; }
+/* Order references and account numbers: 0 is slashed, so it is never read as O */
+.code { font-family: var(--font-code); font-weight: 500; font-variant-numeric: slashed-zero; letter-spacing: 0; overflow-wrap: anywhere; }
+input.code { text-transform: none; } :is(h1, h2) .code { font-size: .86em; }
 main:focus { outline: none; }
 [hidden] { display: none !important; }
 
 .wrap { width: 100%; max-width: calc(var(--page) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: fixed; z-index: 100; top: 8px; left: 8px; padding: 12px 18px; border-radius: var(--pill); background: var(--ink); color: #fff; font-weight: 600; transform: translateY(-200%); }
+.skip { position: fixed; z-index: 100; top: 8px; left: 8px; padding: 12px 18px; border-radius: var(--pill); background: var(--ink); color: var(--paper); font-weight: 600; transform: translateY(-200%); }
 .skip:focus { transform: none; }
 .script { font-family: var(--font-script); font-weight: 600; line-height: 1.05; }
 .lede { font-size: var(--text-lg); color: var(--muted); max-width: 58ch; }
 .linen, .panel, .site-footer, .after-grid { --muted: var(--muted-deep); }
 /* A hint of the silk at the top of every inside page */
-body:not([data-page='index'])::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: min(560px, 70vh); background: url(../hero/start-desk.webp) 50% 30% / cover; opacity: .7; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
+body:not([data-page='index'])::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: min(560px, 70svh); background: url(../hero/start-desk.webp) 50% 30% / cover; opacity: .7; -webkit-mask: linear-gradient(to bottom, var(--fade-mask)); mask: linear-gradient(to bottom, var(--fade-mask)); }
 body { position: relative; isolation: isolate; }
 
 /* Shorter wording for phones; phone.css swaps the two. */

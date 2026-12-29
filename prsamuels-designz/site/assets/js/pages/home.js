@@ -81,6 +81,8 @@ async function start(onSlow) {
   const bands = captions(gsap);
   let world = null, wanted = 0, shown = 0;
 
+  // The address bar sliding away is not a real resize: leave the scroll positions alone.
+  ScrollTrigger.config({ ignoreMobileResize: true });
   const lenis = new Lenis({ lerp: .085, anchors: true, wheelMultiplier: .95 });
   const raf = (t) => lenis.raf(t * 1000);
   gsap.ticker.add(raf); gsap.ticker.lagSmoothing(0);
@@ -102,7 +104,7 @@ async function start(onSlow) {
     const cores = navigator.hardwareConcurrency || 4;
     world = await createGallery({
       canvas, phone, pictures, space, onSlow, loop: gsap.ticker, fixedTier: forced !== null,
-      tier: forced !== null ? Number(forced) : cores >= 6 ? 2 : 1,
+      tier: forced !== null ? Number(forced) : html.classList.contains('lite') ? 0 : cores >= 6 ? 2 : 1,
       onProgress: (n) => progress(.3 + n * .7),
     });
   } catch (err) { stop(); throw err; }
@@ -128,9 +130,9 @@ async function start(onSlow) {
 
 /* Room left for the charts, as shares of the frame, so they never sit on words. */
 function space() {
-  const H = $('.stage').clientHeight, part = (s) => { const el = $(s); return [el.offsetTop / H, el.offsetHeight / H]; };
+  const H = $('.stage canvas').clientHeight || $('.stage').clientHeight, part = (s) => { const el = $(s); return [el.offsetTop / H, el.offsetHeight / H]; };
   const [a, ah] = part('.b1'), [b, bh] = part('.b2'), [d] = part('.b4');
-  return { arc: a + ah, ring: b + bh, rest: d, foot: (innerWidth < 768 ? 82 : 0) / H };
+  return { arc: a + ah, ring: b + bh, rest: d, foot: ((innerWidth < 768 ? 82 : 0) + H - $('.stage').clientHeight) / H };
 }
 
 /* Captions fade, with a small rise in and a small drift out. Each one is a

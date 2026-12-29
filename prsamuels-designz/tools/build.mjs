@@ -125,6 +125,10 @@ ${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page =
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${attr(`${name}. ${tagline}`)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${attr(title)}">
+<meta name="twitter:description" content="${attr(meta.description)}">
+<meta name="twitter:image" content="${base}assets/share.jpg">
+<meta name="twitter:image:alt" content="${attr(`${name}. ${tagline}`)}">
 ${base && page !== '404' && page !== 'product' ? `<link rel="canonical" href="${address(page)}">\n<meta property="og:url" content="${address(page)}">\n` : ''}<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -151,6 +155,7 @@ ${footer(page)}
 }
 const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.html')).map(render);
 writeFileSync(new URL('owner/index.html', site), text('owner.html')
+  .replaceAll('{{base}}', base)
   .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
   .replace('{{crown}}', `<a class="wordmark script" href="index.html" aria-label="${name}, website">${crownSvg}<span>${name}</span></a>`));
 

@@ -117,7 +117,7 @@ export async function createGallery({ canvas, phone, tier, pictures, space, onPr
     ];
     body.add(...parts); g.add(body);
     const shadow = new T.Mesh(cast, new T.MeshBasicMaterial({ map: shade, color: '#5C4630', transparent: true, opacity: .4, depthWrite: false }));
-    shadow.position.set(.07, -.11, -.16); g.add(shadow);
+    shadow.position.set(.07, -.11, -.16); shadow.renderOrder = -1; g.add(shadow);
     camera.add(g);
     return { id, s: i - middle, g, body, parts, shadow, bend: bend.value, phase: vary() * 40, pace: .8 + vary() * .4, near: 0, held: 1 };
   });
@@ -217,9 +217,11 @@ export async function createGallery({ canvas, phone, tier, pictures, space, onPr
       c.g.scale.setScalar(n[3]);
       c.body.rotation.y = c === focus ? spin : 0;
       c.bend.set(.1 + .1 * Math.min(1, swing), .03 + .04 * Math.min(1, swing));
-      const show = n[7] * clamp(inn * 5);
+      // The middle chart comes back fully solid while it is still clear of the others.
+      const show = (e > 0 ? n[7] + (c.rest[7] - n[7]) * clamp(e * 5) : n[7]) * clamp(inn * 5);
       c.g.visible = show > .01;
-      for (const m of c.parts) { m.material.transparent = show < .995; m.material.opacity = show; }
+      // Charts that fade together are drawn nearest first, so the ones behind never show through.
+      for (const m of c.parts) { m.material.transparent = show < .995; m.material.opacity = show; m.renderOrder = show < .995 ? -n[2] : 0; }
       c.shadow.material.opacity = .42 * show * (c === focus ? .35 + .65 * Math.abs(Math.cos(spin)) : 1);
     }
     for (const o of drifts) {
@@ -247,12 +249,13 @@ export async function createGallery({ canvas, phone, tier, pictures, space, onPr
     draw(now, clock, dt);
     api.onFrame?.(now);
     // Count late frames in batches of 50 (skipping the first few): too many
-    // and the picture steps down one level.
+    // and the picture steps down one level. If the lightest level still falls
+    // under 24 frames a second, the still picture takes over.
     if (!fixedTier && ++frames > 12) {
-      slow += gap > 21 ? (gap > 80 ? 100 : 1) : 0;
+      slow += gap > 21 ? (gap > 42 ? 100 : 1) : 0;
       if (frames === 62) {
         const late = slow; frames = slow = 0;
-        if (late % 100 + Math.floor(late / 100) > 20 && tier > 0) { tier--; resize(); } else if (late > 3000 && tier === 0) onSlow();
+        if (late % 100 + Math.floor(late / 100) > 20 && tier > 0) { tier--; if (!tier) document.documentElement.classList.add('lite'); resize(); } else if (late > 2000 && tier === 0) onSlow();
       }
     }
   };
