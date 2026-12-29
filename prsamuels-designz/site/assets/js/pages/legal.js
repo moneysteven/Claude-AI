@@ -1,9 +1,9 @@
 /* The policy pages, also shown in a sheet at checkout (ui/papers.js). Each line that needs something from the owner stays hidden
-   until it is filled in under Website > Legal in the dashboard. */
+   until it is filled in. */
 import { esc, money, plural } from '../core/format.js';
 import { amount, getSettings, known } from '../core/settings.js';
-import { read, remove } from '../core/storage.js';
 import { icon } from '../ui/icon.js';
+import { canBeForgotten, canForget, forgetLine } from '../ui/form.js';
 import { calm } from '../ui/motion.js';
 import { fold } from '../ui/accordion.js';
 
@@ -20,10 +20,7 @@ export function fillLegal(root = document) {
   const fees = root.querySelector('[data-fees]');
   if (fees) fees.innerHTML = s.delivery.methods.filter((m) => !m.hidden).map((m) => { const f = amount(m.fee); return `<div><dt>${icon((m.needs || 'none') === 'none' ? 'pin' : 'truck')}${esc(m.name)}</dt><dd>${f === null ? 'Fee confirmed before you pay' : f ? money(f) : 'Free'}</dd></div>`; }).join('');
   const device = root.querySelector('[data-device]');
-  if (device && read('me')) {
-    device.innerHTML = '<button class="btn clear" type="button">Forget my details on this device</button>';
-    device.firstElementChild.addEventListener('click', () => { remove('me'); device.innerHTML = '<span role="status">Your details were removed from this device.</span>'; });
-  }
+  if (device && canBeForgotten()) { device.innerHTML = forgetLine('This device remembers you.'); canForget(device); }
 }
 
 /* The page itself: sections fold on phones, and the contents menu follows along. */

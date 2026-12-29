@@ -39,6 +39,24 @@ function shrink() {
   addEventListener('scroll', set, { passive: true }); set();
 }
 
+/* Scrolling down tucks the header away, scrolling up brings it back. It is laid
+   over the page, so nothing below it moves. */
+function tuck() {
+  const head = document.querySelector('.site-header'), bar = head.querySelector('.bar');
+  let last = Math.max(0, scrollY), from = last, down = false;
+  const needed = () => bar.classList.contains('searching') || !!head.querySelector(':focus-visible') || !!document.querySelector('dialog[open]');
+  const set = (away) => head.classList.toggle('away', away);
+  addEventListener('scroll', () => {
+    const y = Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight)); // ignores the iPhone's bounce at either end
+    if (y === last) return;
+    if (y > last !== down) { down = y > last; from = last; }
+    last = y;
+    if (y < 90 || needed()) { set(false); from = y; return; }
+    if (Math.abs(y - from) >= 10) set(down);
+  }, { passive: true });
+  head.addEventListener('focusin', () => set(false));
+}
+
 function browsePanel() {
   const panel = document.querySelector('#browse');
   const open = document.querySelector('[data-open-browse]');
@@ -77,4 +95,4 @@ function cartBadge() {
   onCart(() => landed().then(paint)); // the count changes when the chart lands
 }
 
-export function initHeader() { searchToggle(); menuGlow(); shrink(); browsePanel(); cartBadge(); initCartPanel(); }
+export function initHeader() { searchToggle(); menuGlow(); shrink(); tuck(); browsePanel(); cartBadge(); initCartPanel(); }

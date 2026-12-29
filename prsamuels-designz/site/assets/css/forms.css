@@ -116,3 +116,12 @@ section h2:focus { outline: none; }
 .agree { display: grid; gap: 12px; padding-top: 6px; }
 .remembered { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted-deep); font-size: var(--text-sm); }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* My orders */
+.mine-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-bottom: 18px; } .mine { display: grid; gap: 14px; align-content: start; }
+[data-mine]:not(:empty) { margin-bottom: clamp(32px, 5vw, 56px); } .mine .card-top { margin: 0; } .mine-id small { display: block; color: var(--muted-deep); font-size: var(--text-sm); }
+.state { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 15px 4px 11px; border-radius: var(--pill); background: rgb(200 176 138 / .28); font-size: .9375rem; font-weight: 600; } .state .icon { width: 18px; height: 18px; } .state.end { background: var(--good-soft); color: var(--good); } .state.off { background: var(--alert-soft); color: var(--alert); }
+.meter { height: 4px; overflow: hidden; border-radius: 2px; background: var(--line); } .meter i { display: block; height: 100%; border-radius: 2px; background: var(--ink); transform: scaleX(0); transform-origin: 0 0; transition: transform 700ms var(--ease-out); }
+.mine-body { display: flex; align-items: center; gap: 14px; } .mine-body > span:nth-child(2) { flex: 1; min-width: 0; } .mine-body strong { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; } .mine-body small { color: var(--muted-deep); font-size: var(--text-sm); } .mine-body data { font-weight: 600; text-align: right; white-space: nowrap; } .mine-body data small { display: block; font-weight: 400; } .mine-body .mini { height: 64px; width: 46px; }
+.mine .btn-row .btn { flex: 1; } .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-soft); font-weight: 600; }
+.remembered .strip { min-height: 44px; }

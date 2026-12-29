@@ -121,7 +121,7 @@ body { padding-bottom: 0; }
 .shelf { padding: 40px 0 28px; } .shelf-head h2 { width: 100%; } .shelf-find { flex: 1 1 0; min-width: 0; } .shelf-find input { padding-right: 10px; } .shelf .shelf-head .pop { flex: 0 0 142px; width: 142px; min-width: 0; } .shelf-head .pop-btn { padding-inline: 16px 10px; }
 .shelf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .shelf [data-more-charts] { width: 100%; margin-top: 18px; }
 
-/* ---------- Dashboard ---------- */
+/* ---------- The private side ---------- */
 [data-page='owner'] .phone-top { position: sticky; z-index: 25; top: 0; padding: calc(10px + env(safe-area-inset-top)) var(--pad) 10px; }
 [data-page='owner'] main { padding-inline: var(--pad); } .silk { animation: none; }
 .finder .find { flex: 1 1 calc(100% - 70px); min-width: 0; } .finder .round { width: 52px; height: 52px; }

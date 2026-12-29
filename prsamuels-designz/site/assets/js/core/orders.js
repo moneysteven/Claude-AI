@@ -6,7 +6,7 @@ import { goodPhone, phoneKey } from './format.js';
 import { allData, canOrder, getItem, priceOf, reloadCatalog } from './catalog.js';
 import { keepPicture } from './pictures.js';
 import { amount, getSettings, known, paused } from './settings.js';
-import { read, write } from './storage.js';
+import { read, remove, write } from './storage.js';
 
 /* The steps a customer sees. Only the owner moves an order past the first. */
 export const ORDER_STATUSES = [
@@ -69,7 +69,7 @@ function insert(list, record) {
    for a bank transfer, once the owner has confirmed the order, the total is known
    and it is unpaid. */
 function visible(order) {
-  const { ownerNote, accepted, requestKey, ...o } = order, bank = { ...getSettings().bank, ...read('bank', {}) };
+  const { ownerNote, accepted, requestKey, token, ...o } = order, bank = { ...getSettings().bank, ...read('bank', {}) };
   return { ...o, total: totalOf(o), bank: payOf(o) === 'bank' && totalOf(o) !== null && !o.paidAt && ['confirmed', 'preparing', 'sent', 'completed'].includes(o.status) && known(bank.accountNumber) ? bank : null };
 }
 /* Demo mode's copy of the checks the database makes on every order and request. */
@@ -82,6 +82,28 @@ function checkSender({ agreed, trap }, phone) {
   return { ...agreed, at: new Date().toISOString() };
 }
 
+/* ---------- My orders ----------
+   No accounts. Each order comes back with a long random token, and this device
+   keeps the token and the reference, nothing else. The orders themselves are
+   always asked for again, and the database answers only to the token. */
+const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => n.toString(16).padStart(2, '0')).join('');
+const mine = () => { const all = read('mine', []); return Array.isArray(all) ? all.filter((m) => m?.token && m.reference) : []; };
+export const hasOrders = () => mine().length > 0;
+export const isMine = (ref) => mine().some((m) => refKey(m.reference) === refKey(ref));
+export const keepOrder = ({ reference, token }) => { if (token) write('mine', [{ reference, token }, ...mine().filter((m) => m.reference !== reference)].slice(0, 50)); };
+async function byToken(tokens) {
+  if (!tokens.length) return [];
+  if (connected) return rpc('my_orders', { tokens });
+  return read('orders', []).filter((o) => o.token && !o.erasedAt && tokens.includes(o.token)).map(visible);
+}
+export const myOrders = () => byToken(mine().map((m) => m.token));
+export const myOrder = async (ref) => (await byToken(mine().filter((m) => refKey(m.reference) === refKey(ref)).map((m) => m.token)))[0] || null;
+/* "Forget me": the details, the list of orders and the last summary all go. */
+export function forgetMe() {
+  ['me', 'mine', 'remember'].forEach(remove);
+  try { ['prs:placed', 'prs:once'].forEach((k) => sessionStorage.removeItem(k)); } catch { /* nothing kept */ }
+}
+
 /* items: [{ id, qty, personalization }]. seen: the subtotal on the customer's
    screen, so nobody orders at a price they have not seen. sign: see signed() in
    ui/form.js. */
@@ -89,7 +111,7 @@ export async function placeOrder({ customer, delivery, items, seen }, sign) {
   if (connected) return rpc('place_order', { customer, delivery, items, seen, request_key: sign.key, agreed: sign.agreed, trap: sign.trap, pass: sign.pass });
   await reloadCatalog(); // the prices stored now, not the ones this page opened with
   const twice = read('orders', []).find((o) => o.requestKey === sign.key);
-  if (twice) return visible(twice);
+  if (twice) return { ...visible(twice), token: twice.token };
   const accepted = checkSender(sign, customer.phone);
   if (!items.length) throw new Error('Your cart is empty.');
   const settings = getSettings(), method = settings.delivery.methods.find((m) => m.id === delivery.method && !m.hidden);
@@ -108,7 +130,8 @@ export async function placeOrder({ customer, delivery, items, seen }, sign) {
     return { id, title: p.title, qty, unit, personalization: personalization || '', ...(p.inside ? { inside: p.inside } : {}) };
   });
   if (seen !== subtotal) throw Object.assign(new Error('A price has changed since you opened this page. Please check the new total.'), { hint: 'price' });
-  return visible(insert('orders', { customer, payment, meeting: null, delivery: { method: method.id, name: method.name, needs: method.needs || 'none', fee: amount(method.fee), parish: pickup ? '' : delivery.parish, address: method.needs === 'address' ? delivery.address : '', meet: pickup ? delivery.meet || '' : '', note: delivery.note }, items: lines, subtotal, extra, paidAt: null, accepted, requestKey: sign.key }));
+  const made = insert('orders', { token: newToken(), customer, payment, meeting: null, delivery: { method: method.id, name: method.name, needs: method.needs || 'none', fee: amount(method.fee), parish: pickup ? '' : delivery.parish, address: method.needs === 'address' ? delivery.address : '', meet: pickup ? delivery.meet || '' : '', note: delivery.note }, items: lines, subtotal, extra, paidAt: null, accepted, requestKey: sign.key });
+  return { ...visible(made), token: made.token };
 }
 
 export async function trackOrder(ref, contact) {

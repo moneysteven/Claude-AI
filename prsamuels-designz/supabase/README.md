@@ -9,13 +9,25 @@ Do this once. It adds rules and columns, and keeps every chart, order, request a
    *Success*. If it shows an error, nothing was changed: copy the message and ask for help.
 3. Open another **New query** and do the same with **all** of `migrations/002_payment_methods.sql`
    (bank transfer or pay in person). It must come after 001.
-4. Upload the new `site/` folder straight afterwards. The old website files can't place
+4. Do the same with **all** of `migrations/003_my_orders.sql` (My orders for returning
+   customers). It must come after 002.
+5. Upload the new `site/` folder straight afterwards. The old website files can't place
    orders once the update is in, and the new ones can't before it.
 
 **Never run `setup.sql` again on this project.** It would bring the old, weaker rules back.
-If that ever happens, run `001_launch_fixes.sql` and then `002_payment_methods.sql` again, in
-that order. Both are safe to repeat. Don't run 001 again by itself: it would switch off the
-payment choice.
+If that ever happens, run 001, 002 and 003 again, in that order. All three are safe to repeat.
+Don't run 001 or 002 again by itself: that would undo part of what the later files added.
+
+## The dashboard as an app
+
+The dashboard is only at `/owner/` on the shop's web address. The shop never links to it, and
+search engines are told not to list it. That address is not a secret: the owner's login is
+what protects it. To keep it on a phone, open it, sign in, then:
+
+- **iPhone:** Safari > Share > *Add to Home Screen*.
+- **Android:** Chrome > menu > *Add to Home screen* or *Install app*.
+
+It appears as **PRS Owner** with its own icon.
 
 ## Order emails (free, optional, off until you do this)
 
@@ -77,7 +89,8 @@ gets through, add Cloudflare Turnstile (free).
 ## Setting up a brand new project
 
 1. Create a project at https://supabase.com and keep the database password somewhere safe.
-2. In **SQL Editor**, run all of `setup.sql`, then all of `migrations/001_launch_fixes.sql`.
+2. In **SQL Editor**, run all of `setup.sql`, then each file in `migrations/`, in
+   number order: `001_launch_fixes.sql`, `002_payment_methods.sql`, `003_my_orders.sql`.
    Optional: run `sample-charts.sql` for sample charts. Samples can be seen but never ordered.
 3. In **Authentication > Sign In / Providers**, turn off *Allow new users to sign up*.
 4. In **Authentication > Users**, create the owner's login and tick *Auto Confirm User*. Then run:

@@ -3,7 +3,7 @@ import { getGrades, getSubjects, reloadCatalog } from '../core/catalog.js';
 import { placeRequest } from '../core/orders.js';
 import { code, esc } from '../core/format.js';
 import { getSettings, paused } from '../core/settings.js';
-import { agreement, busy, canForget, check, clearAsYouType, contactFields, field, flag, human, keepDetails, saved, sentOnce, signed, values } from '../ui/form.js';
+import { agreement, busy, forgetForm, check, clearAsYouType, contactFields, field, flag, human, keepDetails, rememberMe, saved, sentOnce, signed, values } from '../ui/form.js';
 import { icon } from '../ui/icon.js';
 import { readPhoto, toBlob } from '../ui/photo.js';
 
@@ -23,8 +23,8 @@ export default function request() {
     <fieldset class="checks"><legend>Grades</legend>${grades.map((g) => `<label class="chip"><input type="checkbox" data-grade value="${esc(g)}">${esc(g)}</label>`).join('')}</fieldset>
     <div class="two">${field('quantity', 'About how many charts?', { type: 'number', attrs: 'min="1" max="5000" inputmode="numeric"' })}${field('delivery', 'Delivery method', { options: getSettings().delivery.methods.filter((m) => !m.hidden).map((m) => m.name), required: false })}</div>
     ${field('notes', 'Notes', { required: false, area: true, attrs: 'maxlength="1500"' })}`)
-    + `<h2>${kind === 'custom' ? 'Your details' : 'Contact person'}</h2>${contactFields(me)}${agreement(me)}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Send request</button>`;
-  clearAsYouType(form); canForget(form); human(form);
+    + `<h2>${kind === 'custom' ? 'Your details' : 'Contact person'}</h2>${contactFields(me)}${rememberMe()}${agreement()}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Send request</button>`;
+  clearAsYouType(form); forgetForm(form); human(form);
   let picture = null;
   form.querySelector('#f-photo')?.addEventListener('change', async (e) => {
     const file = e.target.files[0], says = form.querySelector('[data-picked]'), out = form.querySelector('[data-problem]');
@@ -40,7 +40,7 @@ export default function request() {
     busy(form.querySelector('[type=submit]'), form.querySelector('[data-problem]'), async () => {
       const content = { customer: { name, phone, email }, details };
       const r = await placeRequest(kind, { ...content, picture }, await signed(form, { kind, ...content, size: picture?.size || 0 }));
-      keepDetails(form, { ...me, name, phone, email }); sentOnce();
+      keepDetails(form, { name, phone, email }); sentOnce();
       form.outerHTML = `<div class="note-card stack" data-sent tabindex="-1"><h2>Request received</h2><p>Your reference is ${code(r.reference)}. PRSamuels Designz will contact you on ${esc(phone)} ${kind === 'custom' ? 'about your chart and its price' : 'to talk about your order'}.</p>${r.lost ? `<p class="notice">Your picture did not come through. Please text or email it to PRSamuels Designz with your reference.</p>` : ''}<div class="btn-row"><a class="btn" href="shop.html">Shop charts</a></div></div>`;
       document.querySelector('[data-sent]').focus();
     }).catch(async (err) => { if (err.hint === 'terms') { await reloadCatalog(); form.elements.agree.checked = false; flag(form, 'agree', '').focus(); } });

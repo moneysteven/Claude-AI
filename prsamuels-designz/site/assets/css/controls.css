@@ -1,4 +1,4 @@
-/* Form controls in the iOS manner, shared by the shop and the dashboard: filled
+/* Form controls in the iOS manner, the same everywhere: filled
    boxes with floating labels, drop-downs, calendars, switches, round ticks,
    grouped lists and folding cards. ui/controls.js and ui/accordion.js drive them. */
 :root { --fill: #F1EBE0; --box-line: rgb(140 128 115 / .55); --glow: 0 0 0 5px rgb(200 176 138 / .34); }

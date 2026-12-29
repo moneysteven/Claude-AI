@@ -10,10 +10,20 @@ const target = () => [...document.querySelectorAll('[data-cart-link] .cart-icon'
   return r.width && r.bottom > 0 && r.top < innerHeight;
 }).pop();
 
+/* A tucked-away header comes back to receive the chart. Its resting place is
+   measured first, because it is still on its way when the chart sets off. */
+function untuck() {
+  const head = document.querySelector('.site-header.away');
+  if (!head) return () => {};
+  head.style.transition = 'none'; head.classList.remove('away');
+  return () => { head.classList.add('away'); head.getBoundingClientRect(); head.style.transition = ''; head.classList.remove('away'); };
+}
+
 export function flyToCart(img) {
-  const cart = target();
+  const glide = untuck(), cart = target(), b = cart?.getBoundingClientRect();
+  glide();
   if (!img || !cart || calm() || !img.animate) return;
-  const a = img.getBoundingClientRect(), b = cart.getBoundingClientRect();
+  const a = img.getBoundingClientRect();
   if (!a.width) return;
   const ghost = img.cloneNode();
   ghost.alt = '';

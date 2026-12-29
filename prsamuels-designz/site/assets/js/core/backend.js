@@ -1,6 +1,6 @@
 /* Where the shop's data lives. With Supabase keys in site.config.js everything
    goes there; with `demo: true` instead, everything stays in this browser, for testing.
-   The public pages need just this small fetch helper. The dashboard uses the
+   The public pages need just this small fetch helper. The private side uses the
    full Supabase library, for signing in, uploads and live updates. */
 import { config } from '../../../site.config.js';
 

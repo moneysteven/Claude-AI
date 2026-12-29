@@ -15,7 +15,7 @@ let stored = null; // the owner's changes, from Supabase
 export const useSettings = (changes) => { stored = changes || {}; };
 export const changedSettings = () => (connected ? stored || {} : read('settings', {}));
 export const getSettings = () => merge(config, changedSettings());
-/* Demo mode only. The dashboard writes to Supabase itself. */
+/* Demo mode only. With Supabase, the saving is done there. */
 export const saveSettings = (changes) => write('settings', merge(read('settings', {}), changes));
 
 /* The value when the owner has provided it, otherwise null. */

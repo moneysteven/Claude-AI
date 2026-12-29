@@ -1,11 +1,11 @@
 /* ============================================================
    PRSamuels Designz - starting settings
    These are the values the website starts with. Everything the owner changes
-   in the dashboard (owner/) is stored separately and wins over this file.
+   later is stored separately and wins over this file.
 
    todo('...') marks something only the owner can answer. Customers
    never see these markers: the site hides the item or shows friendly
-   wording. The dashboard's setup list shows what is still missing.
+   wording. The setup list shows what is still missing.
    To fill one in, replace  todo('...')  with the real value in quotes.
    ============================================================ */
 
@@ -47,12 +47,12 @@ export const config = {
     pickupLocation: todo('pickup location'),
   },
 
-  /* The two ways to pay. The dashboard has a switch for each. Paying in person is
+  /* The two ways to pay. Settings has a switch for each. Paying in person is
      offered only with a delivery method the customer collects themselves. */
   payments: { bank: true, person: true },
 
   /* Do NOT type the account number here: this file is public.
-     Enter it in the owner dashboard, under Settings. */
+     Enter it after signing in, under Settings. */
   bank: {
     paymentName: 'Paige Samuels-Falconer',
     bank: 'SCOTIA SAV',
@@ -60,7 +60,7 @@ export const config = {
     accountNumber: todo('bank account number'),
   },
 
-  /* Words on the website. The dashboard edits all of these. */
+  /* Words on the website. All of these can be edited after signing in. */
   content: {
     hero: {
       title: 'Chart your way to learning...',
@@ -92,7 +92,7 @@ export const config = {
      A line with a missing value stays off the page. Saving that screen gives the
      policies a new version, which is stored with every order and request. */
   legal: {
-    version: '2026-12-29.2',
+    version: '2026-12-29.3',
     legalName: todo('legal name of the business owner'),
     address: todo('business address'),
     registered: todo('is the business name registered? true or false'),
@@ -107,7 +107,7 @@ export const config = {
   },
 
   /* turnstile: the public site key of an optional Cloudflare Turnstile check.
-     emailAlerts: switched on by the dashboard after its test email works.
+     emailAlerts: switched on after its test email works.
      Both need the steps in supabase/README.md first. */
   security: { turnstile: '' },
   alerts: { email: false },
@@ -117,7 +117,7 @@ export const config = {
   help: { resetEmail: false, name: 'Steven Scale Solutions', link: 'https://stevenscalesolutions.com' },
 
   /* Demo mode keeps everything in one browser. It is for testing only: the live
-     site must keep this false, so a missing key can never open a pretend dashboard
+     site must keep this false, so a missing key can never open a pretend sign-in
      or take an order that reaches nobody. */
   demo: false,
 

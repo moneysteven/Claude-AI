@@ -1,9 +1,9 @@
 /* ============================================================
    Catalogue: grades, subjects, products and bundles.
    Every entry marked  sample: true  is demo content, NOT a real
-   PRSamuels Designz product. The dashboard can remove them all at once.
+   PRSamuels Designz product. They can all be removed at once.
 
-   These are the starting charts. The dashboard (owner/) adds, edits and
+   These are the starting charts. Later changes are stored in the database: it adds, edits and
    removes charts without touching this file.
 
    price: null            uses the standard price

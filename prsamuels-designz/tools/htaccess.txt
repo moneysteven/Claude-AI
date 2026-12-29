@@ -1,6 +1,9 @@
 # Written by tools/build.mjs. Change tools/htaccess.txt or the list in build.mjs, not this file.
 Options -Indexes
 ErrorDocument 404 /404.html
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresByType font/woff2 "access plus 1 year"

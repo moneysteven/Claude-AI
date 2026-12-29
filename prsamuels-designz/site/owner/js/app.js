@@ -37,7 +37,7 @@ function draw(quiet) {
   badges(); glide();
   if (quiet) { scrollTo(0, y); return; }
   scrollTo(0, 0);
-  const h1 = box.querySelector('h1'); document.title = `${h1.textContent} | Dashboard`; h1.focus({ preventScroll: true });
+  const h1 = box.querySelector('h1'); document.title = `${h1.textContent} | PRS Owner`; h1.focus({ preventScroll: true });
   if (!calm()) box.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: curve.out });
 }
 /* Ask before unsaved work is lost. */

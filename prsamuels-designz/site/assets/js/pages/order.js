@@ -1,13 +1,15 @@
 /* Order placed, and order tracking. Both show the same card. */
-import { bankReady, isPickup, PAYMENTS, payOf, statusLabel, stepsOf, trackOrder } from '../core/orders.js';
+import { bankReady, hasOrders, isMine, isPickup, myOrder, myOrders, PAYMENTS, payOf, statusLabel, stepsOf, trackOrder } from '../core/orders.js';
 import { connected } from '../core/backend.js';
-import { code, dial, esc, money } from '../core/format.js';
+import { addToCart } from '../core/cart.js';
+import { canOrder, getItem } from '../core/catalog.js';
+import { code, dial, esc, money, plural } from '../core/format.js';
 import { getSettings, known } from '../core/settings.js';
 import { onChange } from '../core/storage.js';
-import { busy, check, clearAsYouType, field, values } from '../ui/form.js';
+import { busy, canForget, check, clearAsYouType, field, forgetLine, values } from '../ui/form.js';
 import { icon } from '../ui/icon.js';
 import { calm } from '../ui/motion.js';
-import { chartRows } from '../ui/summary.js';
+import { chartRows, mini } from '../ui/summary.js';
 
 const $ = (s) => document.querySelector(s);
 const day = (d) => new Intl.DateTimeFormat('en-JM', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(d));
@@ -78,7 +80,7 @@ const view = (o, was, fresh) => `${fresh ? nextSteps(o) : ''}
       <div><dt>${esc(o.delivery.name)}</dt><dd>${o.delivery.fee === null ? 'To be confirmed' : o.delivery.fee ? money(o.delivery.fee) : 'Free'}</dd></div>
       <div class="grand"><dt>Total</dt><dd>${o.total === null ? 'To be confirmed' : money(o.total)}</dd></div>
       <div><dt>Payment</dt><dd>${PAYMENTS[payOf(o)].name}</dd></div></dl>
-    <div class="btn-row"><button class="btn clear" type="button" data-print>${icon('orders')}Print or save</button></div>${reach(o)}</div></div>`;
+    <div class="btn-row"><button class="btn clear" type="button" data-print>${icon('orders')}Print or save</button>${fresh ? '' : `<button class="btn clear" type="button" data-reorder>${icon('rotate')}Reorder</button>`}</div><p class="notice" data-says role="status" hidden></p>${reach(o)}</div></div>`;
 
 /* A plain record of the order for the customer to keep: words only, no chart pictures. */
 function record(o) {
@@ -92,25 +94,77 @@ function record(o) {
   window.print();
 }
 
+/* ---------- My orders: every order this device holds a token for ---------- */
+const mark = (o) => (o.status === 'cancelled' ? 'ban' : sign(o.status, o));
+function card(o) {
+  const n = o.items.reduce((t, i) => t + i.qty, 0), steps = stepsOf(o), at = steps.findIndex((s) => s.id === o.status), off = o.status === 'cancelled', link = `order.html?ref=${encodeURIComponent(o.reference)}`;
+  return `<li class="note-card mine" data-ref="${esc(o.reference)}"><div class="card-top"><span class="mine-id">${code(o.reference)}<small>${day(o.createdAt)}</small></span><span class="state${off ? ' off' : o.status === 'completed' ? ' end' : ''}">${icon(mark(o))}${esc(statusLabel(o.status, o))}</span></div>
+    ${off ? '' : `<div class="meter" aria-hidden="true"><i data-part="${(at + 1) / steps.length}"></i></div>`}
+    <div class="mine-body"><span class="stacked">${o.items.slice(0, 3).map((i) => mini(i.id)).join('')}</span><span><strong>${esc(o.items[0]?.title || '')}${o.items.length > 1 ? ` and ${o.items.length - 1} more` : ''}</strong><small>${plural(n, 'item')}, ${PAYMENTS[payOf(o)].name.toLowerCase()}</small></span><data>${o.total === null ? `${money(o.subtotal)}<small>before delivery</small>` : money(o.total)}</data></div>
+    <div class="btn-row"><a class="btn clear" href="${link}" aria-label="View order ${esc(o.reference)}">View order</a><button class="btn" type="button" data-again="${esc(o.reference)}" aria-label="Reorder ${esc(o.reference)}">${icon('rotate')}Reorder</button></div><p class="notice" data-says role="status" hidden></p></li>`;
+}
+/* Puts the same charts back in the cart, at today's prices. */
+function reorder(o, says) {
+  const gone = [];
+  let kept = true;
+  o.items.forEach((i) => { const p = getItem(i.id); if (!p || !canOrder(p)) { gone.push(i.title); return; } kept = addToCart(i.id, i.qty, p.personalizable ? i.personalization || '' : '') && kept; });
+  if (!gone.length && kept) { location.href = 'cart.html'; return; }
+  says.hidden = false;
+  says.innerHTML = gone.length === o.items.length ? 'These charts are not available right now. <a href="shop.html">See all charts</a>' : `${gone.length ? `Not available right now: ${esc(gone.join(', '))}. ` : ''}The rest is in your cart. <a href="cart.html">Go to my cart</a>`;
+}
+
 export default function order() {
-  const head = $('.page-head'), form = $('[data-track]'), out = $('[data-order]'), q = new URLSearchParams(location.search);
-  form.innerHTML = `${field('ref', 'Order reference', { value: q.get('ref') || '', hint: 'On your order page or email, starting with <span class="code">PRS-</span>', attrs: 'class="code" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="16"' })}${field('contact', 'Phone or email', { hint: 'The one you used for the order', attrs: 'autocomplete="tel" maxlength="200"' })}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Track my order</button>`;
+  const head = $('.page-head'), form = $('[data-track]'), out = $('[data-order]'), box = $('[data-mine]'), q = new URLSearchParams(location.search), ref = q.get('ref') || '';
+  form.innerHTML = `<h2>Track an order</h2>${field('ref', 'Order reference', { value: ref, hint: 'On your order page or email, starting with <span class="code">PRS-</span>', attrs: 'class="code" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="16"' })}${field('contact', 'Phone or email', { hint: 'The one you used for the order', attrs: 'autocomplete="tel" maxlength="200"' })}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Track my order</button>`;
   clearAsYouType(form);
-  let last = null, seen = '', latest = null, fresh = false, filled = 0;
+  let look = null, seen = '', latest = null, fresh = false, filled = 0;
   const show = (o) => { latest = o; const now = JSON.stringify(o); if (now === seen) return; seen = now; out.innerHTML = view(o, calm() ? 99 : filled, fresh); filled = Math.max(0, stepsOf(o).findIndex((s) => s.id === o.status)); };
-  const again = async () => { if (!last || document.hidden) return; const o = await trackOrder(...last).catch(() => null); if (o) show(o); };
-  onChange('orders', again); onChange('bank', again);
+
+  /* The list. It asks the shop each time; only references and tokens are on the device. */
+  let list = [], drawn = '';
+  async function fill() {
+    if (!hasOrders()) { box.innerHTML = ''; drawn = ''; return; }
+    if (!drawn) box.innerHTML = '<p class="soft" role="status">Loading your orders...</p>';
+    try { list = await myOrders(); } catch (err) {
+      if (!drawn) { box.innerHTML = `<div class="note-card stack"><p>${esc(err.message)}</p><div class="btn-row"><button class="btn clear" type="button" data-retry>Try again</button></div></div>`; }
+      return;
+    }
+    const now = JSON.stringify(list) || '[]';
+    if (now === drawn) return;
+    drawn = now;
+    box.innerHTML = `${list.length ? `<ul class="mine-list">${list.map(card).join('')}</ul>` : '<p class="soft">The orders from this device are no longer kept by the shop.</p>'}${forgetLine('Your order list is kept on this device only.')}`;
+    box.querySelectorAll('[data-part]').forEach((i) => { i.style.transform = `scaleX(${i.dataset.part})`; });
+  }
+  canForget(box, () => { list = []; drawn = ''; box.querySelector('.mine-list')?.remove(); });
+  box.addEventListener('click', (e) => {
+    if (e.target.closest('[data-retry]')) { fill(); return; }
+    const b = e.target.closest('[data-again]'), o = b && list.find((x) => x.reference === b.dataset.again);
+    if (o) reorder(o, b.closest('li').querySelector('[data-says]'));
+  });
+  const again = async () => {
+    if (document.hidden) return;
+    if (!look) { if (!box.hidden) fill(); return; }
+    const o = await look().catch(() => null); if (o) show(o);
+  };
+  onChange('orders', again); onChange('bank', again); onChange('mine', () => { if (!look && hasOrders()) fill(); });
   document.addEventListener('visibilitychange', again);
   if (connected) setInterval(again, 30000);
 
   let placed = null;
   try { placed = JSON.parse(sessionStorage.getItem('prs:placed')); } catch { /* nothing to show */ }
   if (placed && placed.reference === q.get('placed')) {
+    const mine = isMine(placed.reference);
     head.classList.add('sent-head');
-    head.innerHTML = `<div class="tada" aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="tada-ring" cx="48" cy="48" r="40" pathLength="1"/><path class="tada-tick" d="m31 49.500 11.500 11.500L66 37" pathLength="1"/></svg></div><h1>Thank you. Your order request is in.</h1><p class="lede">Keep your reference safe. You need it, with your phone number or email, to track your order.</p>${pillCode(placed)}`;
+    head.innerHTML = `<div class="tada" aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="tada-ring" cx="48" cy="48" r="40" pathLength="1"/><path class="tada-tick" d="m31 49.500 11.500 11.500L66 37" pathLength="1"/></svg></div><h1>Thank you. Your order request is in.</h1><p class="lede">${mine ? 'Find it any time under <a href="order.html">My orders</a> on this device. Anywhere else, use your reference with your phone number or email.' : 'Keep your reference safe. You need it, with your phone number or email, to track your order.'}</p>${pillCode(placed)}`;
     document.title = 'Order request sent | PRSamuels Designz'; fresh = true;
-    form.hidden = true; last = [placed.reference, placed.customer.phone]; show(placed); again();
-  }
+    form.hidden = true; box.hidden = true; look = mine ? () => myOrder(placed.reference) : () => trackOrder(placed.reference, placed.customer.phone); show(placed); again();
+  } else if (ref && isMine(ref)) {
+    head.innerHTML = '<a class="back-link" href="order.html">All my orders</a><h1>Your order</h1>';
+    form.hidden = true; box.hidden = true;
+    out.innerHTML = '<p class="soft" role="status">Loading your order...</p>';
+    look = () => myOrder(ref);
+    look().then((o) => { if (o) show(o); else { out.innerHTML = '<p class="notice">The shop no longer keeps this order.</p>'; look = null; } }, (err) => { out.innerHTML = `<p class="notice">${esc(err.message)}</p>`; });
+  } else { if (hasOrders()) { $('[data-lede]').textContent = 'Where each order has reached, straight from the shop.'; form.querySelector('h2').textContent = 'Track another order'; } if (!ref) fill(); }
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!check(form)) return;
@@ -118,11 +172,12 @@ export default function order() {
     busy(form.querySelector('.btn'), form.querySelector('[data-problem]'), async () => {
       const o = await trackOrder(v.ref, v.contact);
       if (!o) { out.innerHTML = ''; seen = ''; throw new Error('No order matches that reference and contact. Please check both, or call us.'); }
-      last = [v.ref, v.contact]; filled = 0; show(o); out.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      look = () => trackOrder(v.ref, v.contact); filled = 0; show(o); out.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }).catch(() => {});
   });
   document.querySelector('#main').addEventListener('click', async (e) => {
     if (e.target.closest('[data-print]')) { record(latest); return; }
+    if (e.target.closest('[data-reorder]')) { reorder(latest, out.querySelector('[data-says]')); return; }
     const b = e.target.closest('[data-copy]');
     if (!b) return;
     const pill = b.matches('.ref-pill'), text = pill ? b.querySelector('small') : b, was = b.dataset.was ??= text.textContent;

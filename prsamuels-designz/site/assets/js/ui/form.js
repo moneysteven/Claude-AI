@@ -2,6 +2,7 @@
 import { esc, goodPhone } from '../core/format.js';
 import { getSettings } from '../core/settings.js';
 import { read, remove, write } from '../core/storage.js';
+import { forgetMe, hasOrders } from '../core/orders.js';
 import { icon } from './icon.js';
 
 export const field = (name, label, { type = 'text', value = '', hint = '', required = true, area = false, options, attrs = '' } = {}) => {
@@ -10,7 +11,7 @@ export const field = (name, label, { type = 'text', value = '', hint = '', requi
     : area ? `<textarea ${a} rows="4">${esc(value)}</textarea>` : `<input type="${type}" value="${esc(value)}" ${a}>`;
   return `<div class="field float" data-field="${name}"><label for="f-${name}">${label}${required ? '' : ' <small>(optional)</small>'}</label>${input}${hint ? `<small id="h-${name}">${hint}</small>` : ''}<p class="error" id="e-${name}" role="alert"></p></div>`;
 };
-export const contactFields = (v = {}) => (v.name ? '<p class="remembered">Filled in from this device. <button type="button" class="strip" data-forget>Forget my details</button></p>' : '') + field('name', 'Your name', { value: v.name, attrs: 'autocomplete="name" maxlength="100"' })
+export const contactFields = (v = {}) => (v.name ? forgetLine('Welcome back. We filled this in from this device.') : '') + field('name', 'Your name', { value: v.name, attrs: 'autocomplete="name" maxlength="100"' })
   + field('phone', 'Phone number', { type: 'tel', value: v.phone, attrs: 'autocomplete="tel" maxlength="30" inputmode="tel"', hint: 'With area code' })
   + field('email', 'Email', { type: 'email', value: v.email, required: false, attrs: 'autocomplete="email" maxlength="200"' });
 
@@ -48,19 +49,41 @@ const page = (href, text) => `<a href="${href}" target="_blank" rel="noopener" d
 /* An iOS-style switch, for a setting that is on or off. */
 export const toggle = (name, label, on, hint = '') => `<label class="switch"><span><strong>${esc(label)}</strong>${hint ? `<small>${esc(hint)}</small>` : ''}</span><input type="checkbox" name="${name}" role="switch"${on ? ' checked' : ''}><span class="track" aria-hidden="true"></span></label>`;
 /* The last box is a trap: people never see it, but simple spam programs fill it in. */
-export const agreement = (me = {}) => `<div class="agree"><div class="field" data-field="agree"><label class="agree-row"><input type="checkbox" name="agree" required aria-describedby="e-agree"><span class="round-tick" aria-hidden="true">${icon('check')}</span><span>I am 18 or older and I agree to the ${page('terms.html', 'terms of sale')}. I have read the ${page('privacy.html', 'privacy policy')}.</span></label><p class="error" id="e-agree" role="alert"></p></div>
-  <div class="ios-list">${toggle('remember', 'Remember my details', !!me.name, 'Kept only on this device')}</div><div data-human></div>
+export const agreement = () => `<div class="agree"><div class="field" data-field="agree"><label class="agree-row"><input type="checkbox" name="agree" required aria-describedby="e-agree"><span class="round-tick" aria-hidden="true">${icon('check')}</span><span>I am 18 or older and I agree to the ${page('terms.html', 'terms of sale')}. I have read the ${page('privacy.html', 'privacy policy')}.</span></label><p class="error" id="e-agree" role="alert"></p></div>
+  <div data-human></div>
   <div class="trap" aria-hidden="true"><label>Leave this empty<input type="text" name="more_info" tabindex="-1" autocomplete="off"></label></div></div>`;
-export const saved = () => read('me', {});
-export function keepDetails(form, me) { if (form.elements.remember.checked) write('me', me); else remove('me'); }
-/* "Forget my details" clears the device and the boxes. */
-export const canForget = (form) => form.addEventListener('click', (e) => {
-  if (!e.target.closest('[data-forget]')) return;
-  remove('me');
+/* Remembering is on unless this device was switched off before. Never bank details. */
+export const rememberMe = () => `<div class="ios-list">${toggle('remember', 'Remember me on this device', read('remember', true) !== false, 'For next time, and to list My orders. Turn it off on a shared computer.')}</div>`;
+export const saved = () => read('me', {}) || {};
+/* True when this device may remember. Switched off, it forgets everything it had. */
+export function keepDetails(form, me) {
+  if (!form.elements.remember.checked) { forgetMe(); write('remember', false); return false; }
+  remove('remember'); write('me', { ...saved(), ...me });
+  return true;
+}
+/* "Forget me" asks once, then clears this device. Orders already sent stay with the shop. */
+export const canBeForgotten = () => !!saved().name || hasOrders();
+export function forgetLine(text) { return `<div class="remembered" data-forget-box><span>${text}</span> <button type="button" class="strip" data-forget>Forget me</button></div>`; }
+export function canForget(root, after) {
+  let was = '';
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-forget], [data-forget-no], [data-forget-yes]'), box = b?.closest('[data-forget-box]');
+    if (!box) return;
+    if (b.matches('[data-forget]')) {
+      was = box.innerHTML;
+      box.innerHTML = '<span role="status">Remove your details and your order list from this device? Orders you have sent are not cancelled.</span> <button type="button" class="strip" data-forget-yes>Yes, forget me</button> <button type="button" class="strip" data-forget-no>Keep</button>';
+      box.querySelector('[data-forget-no]').focus(); return;
+    }
+    if (b.matches('[data-forget-no]')) { box.innerHTML = was; box.querySelector('[data-forget]').focus(); return; }
+    forgetMe();
+    box.innerHTML = '<span role="status" tabindex="-1">Done. This device has forgotten you.</span>'; box.firstElementChild.focus();
+    after?.();
+  });
+}
+/* On a form, the boxes are emptied and the switch goes off as well. */
+export const forgetForm = (form) => canForget(form, () => {
   ['name', 'phone', 'email', 'parish', 'address'].forEach((n) => { if (form.elements[n]) form.elements[n].value = ''; });
   form.elements.remember.checked = false;
-  e.target.closest('.remembered').innerHTML = '<span role="status">Your details were removed from this device.</span>';
-  form.elements.name.focus();
 });
 
 /* The optional Cloudflare Turnstile check. Nothing loads from Cloudflare unless

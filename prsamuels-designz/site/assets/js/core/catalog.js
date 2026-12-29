@@ -1,5 +1,5 @@
 /* Read side of the catalogue. Await loadCatalog() once, then the selectors are
-   synchronous. The same data feeds the shop and the owner dashboard. */
+   synchronous. */
 import * as file from '../../../data/products.js';
 import { connected, rpc } from './backend.js';
 import { pic, readyPictures } from './pictures.js';

@@ -3,7 +3,7 @@ import { getSettings, known } from '../core/settings.js';
 import { icon } from './icon.js';
 
 /* Every word and detail the owner can edit is filled in here, so a change in the
-   dashboard shows on the next visit without rebuilding anything. */
+   her own side shows on the next visit without rebuilding anything. */
 export function fillSite(root = document) {
   const { contact, brand, content, delivery } = getSettings();
   const tel = dial(contact.phone);
@@ -16,7 +16,7 @@ export function fillSite(root = document) {
   });
   root.querySelectorAll('[data-methods]').forEach((ul) => { ul.innerHTML = delivery.methods.filter((m) => !m.hidden).map((m) => `<li>${esc(m.name)}</li>`).join('') + (ul.dataset.methods || ''); });
   root.querySelectorAll('[data-makes]').forEach((ul) => { ul.innerHTML = content.about.list.map((t) => `<li>${esc(t)}</li>`).join(''); });
-  // The details search engines read, kept in step with the dashboard.
+  // The details search engines read, kept in step with the settings.
   const facts = root.querySelector('script[type="application/ld+json"]');
   if (facts) facts.textContent = JSON.stringify({ ...JSON.parse(facts.textContent), telephone: tel, email: contact.email, sameAs: [links.tiktok] });
   // Wording that depends on which ways to pay are switched on.

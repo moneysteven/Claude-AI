@@ -33,7 +33,7 @@ const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
 const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms', 'legal'], order: ['forms'], custom: ['forms', 'legal'], schools: ['forms', 'legal'], cart: ['forms'], wall: ['wall'], privacy: ['legal'], terms: ['legal'], 'delivery-returns': ['legal'], copyright: ['legal'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'ui/form', 'ui/guard', 'core/orders', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
 const PREFETCH = '{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}';
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
@@ -71,7 +71,7 @@ const header = (page) => `
     <li><a href="shop.html">All charts</a></li>
     ${types.filter((t) => t.id !== 'chart').map((t) => `<li><a href="shop.html?type=${t.id}">${t.name}</a></li>`).join('')}
     ${SERVICES.map(([id, label]) => `<li><a href="${id}.html">${label}</a></li>`).join('')}
-    <li><a href="order.html">Track an order</a></li>
+    <li><a href="order.html">My orders</a></li>
     <li><a href="about.html">About</a></li>
     <li><a href="contact.html">Contact and questions</a></li>
   </ul>
@@ -95,7 +95,7 @@ const footer = (page) => `
       <li><a href="https://www.tiktok.com/@${tiktok}" data-link="tiktok" data-text="tiktok-label" rel="noopener">TikTok: ${tiktok}</a></li>
       <li><a href="about.html">About</a></li>
     </ul></div>
-    <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">Track an order</a></li>'>${config.delivery.methods.map((m) => `<li>${m.name}</li>`).join('')}<li><a href="order.html">Track an order</a></li></ul></div>
+    <div><h2>Delivery</h2><ul data-methods='<li><a href="order.html">My orders</a></li>'>${config.delivery.methods.map((m) => `<li>${m.name}</li>`).join('')}<li><a href="order.html">My orders</a></li></ul></div>
   </div></div>
   <div class="footer-base"><div class="wrap"><nav aria-label="Policies"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="delivery-returns.html">Delivery and returns</a><a href="copyright.html">Copyright</a></nav><p class="independent">${independent}</p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
@@ -155,7 +155,7 @@ ${base && page !== '404' && page !== 'product' ? `<link rel="canonical" href="${
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-${['tokens', 'base', 'glass', 'layout', 'components', 'controls', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
+${['tokens', 'base', 'glass', 'layout', 'components', 'controls', 'cards', ...(CSS[page] || []), 'motion', 'guard'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
 <link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
 ${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
@@ -179,7 +179,16 @@ const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.htm
 writeFileSync(new URL('owner/index.html', site), text('owner.html')
   .replaceAll('{{base}}', base)
   .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'controls', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
-  .replace('{{crown}}', `<a class="wordmark script" href="index.html" aria-label="${name}, website">${crownSvg}<span>${name}</span></a>`));
+  .replaceAll('{{name}}', name)
+  .replace('{{crown}}', `<a class="wordmark script" href="owner/#/home" aria-label="${name}, owner home">${crownSvg}<span>${name}</span></a>`));
+
+/* The owner's side as an app of its own on a home screen. Every address is relative,
+   so it works at whatever web address the shop gets. */
+writeFileSync(new URL('owner/app.webmanifest', site), `${JSON.stringify({
+  name: `${name} Owner`, short_name: 'PRS Owner', description: 'Charts, orders and requests.', start_url: './', scope: './', display: 'standalone', background_color: '#F7F4EE', theme_color: '#F7F4EE', lang: 'en-JM',
+  icons: [['icon-192.png', '192x192', 'any'], ['icon-512.png', '512x512', 'any'], ['icon-mask.png', '512x512', 'maskable']].map(([src, sizes, purpose]) => ({ src, sizes, type: 'image/png', purpose })),
+}, null, 2)}\n`);
+writeFileSync(new URL('owner/.htaccess', site), '# Written by tools/build.mjs. Keeps this folder out of search results.\n<IfModule mod_headers.c>\n  Header always set X-Robots-Tag "noindex, nofollow"\n</IfModule>\n');
 
 /* Search engines. The owner's charts come from the live shop. Samples are never listed. */
 let shown = products;
@@ -203,7 +212,7 @@ const HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Strict-Transport-Security': 'max-age=31536000',
 };
 writeFileSync(new URL('.htaccess', site), text('htaccess.txt').replace('{{headers}}', Object.entries(HEADERS).map(([k, v]) => `  Header always set ${k} "${v}"`).join('\n')));
-writeFileSync(new URL('_headers', site), `/*\n${Object.entries(HEADERS).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n  Cache-Control: no-cache\n\n/assets/fonts/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n`);
+writeFileSync(new URL('_headers', site), `/*\n${Object.entries(HEADERS).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n  Cache-Control: no-cache\n\n/owner/*\n  X-Robots-Tag: noindex, nofollow\n\n/assets/fonts/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n`);
 
 console.log(`Built ${done.length} pages: ${done.map((d) => d.file).join(', ')}`);
 if (!base) console.log('No sitemap yet: fill in brand.webAddress in site/site.config.js, then build again.');
