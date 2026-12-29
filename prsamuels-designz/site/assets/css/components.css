@@ -1,56 +1,48 @@
-/* Buttons */
-.btn { position: relative; overflow: hidden; box-shadow: 0 10px 22px -12px rgb(59 17 64 / .7), inset 0 1px 0 rgb(255 255 255 / .28); display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 10px 24px; border: 1.5px solid var(--plum); border-radius: var(--r); background: var(--plum); color: #fff; font: 800 1rem/1.2 var(--font-head); text-align: center; text-decoration: none; transition: transform var(--t-spring) var(--ease-spring), background-color var(--t-ui); }
-.btn:hover { background: var(--plum-deep); }
-.btn:active { transform: scale(.955); transition-duration: var(--t-press); transition-timing-function: ease-out; }
-/* Everything else that can be pressed gives and springs back too */
-.bar-link, .icon-btn, .quick, .strip, .stepper button { transition: transform var(--t-spring) var(--ease-spring), background-color var(--t-ui), opacity var(--t-ui); }
-.bar-link:active, .icon-btn:active, .quick:active, .strip:active, .stepper button:active { transform: scale(.92); transition-duration: var(--t-press); }
-.btn.glassy { border-color: rgb(255 255 255 / .85); background: rgb(255 254 248 / .88); color: var(--ink); }
-.btn.glassy:hover { background: #FFFEFA; }
-.btn.outline { border-color: var(--ink); background: var(--card); color: var(--ink); }
-.btn.outline:hover { background: var(--mint); }
-/* A slow band of light crosses the main button */
-.btn:not(.outline, .glassy, .add)::after { content: ''; position: absolute; inset: 0 auto 0 -60%; width: 40%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .34), transparent); animation: sheen 5.5s var(--ease-out) infinite; }
-@keyframes sheen { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(520%); } }
+/* Buttons: solid charcoal for the main action, a quiet outline for the second */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 10px 28px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--ink); color: var(--paper); font: 500 1rem/1.2 var(--font-body); text-align: center; text-decoration: none; transition: background-color var(--t-ui), color var(--t-ui), opacity var(--t-ui); }
+.btn:hover { background: var(--ink-soft); }
+.btn.outline { background: transparent; color: var(--ink); }
+.btn.outline:hover { background: rgb(47 42 37 / .07); }
+.btn:active, .bar-link:active, .icon-btn:active, .quick:active, .strip:active, .stepper button:active { opacity: .72; transition-duration: var(--t-press); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* The flyer's rounded card with a thin dark outline */
-.note-card { padding: clamp(20px, 3vw, 32px); border: 1.5px solid var(--ink); border-radius: var(--r-lg); background: var(--card); }
+.note-card { padding: clamp(20px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); }
 
 /* "Sample" tag */
-.sample { display: inline-block; padding: 3px 8px; border: 1px dashed var(--muted); border-radius: 5px; background: var(--card); color: var(--muted); font-size: .8125rem; font-weight: 700; line-height: 1.2; }
+.sample { display: inline-block; padding: 3px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--muted); font-size: .8125rem; font-weight: 600; line-height: 1.2; }
 
 /* Form fields */
 .field { display: grid; gap: 6px; }
-.field label { font-weight: 700; }
-.field input, .field select, .field textarea { min-height: 50px; padding: 10px 14px; border: 1.5px solid var(--field-line); border-radius: var(--r); background: var(--card); }
-.field [aria-invalid='true'] { border-color: var(--chart-red); animation: shake 380ms var(--ease-out); }
-.field .error { color: var(--chart-red); font-weight: 700; }
+.field label { font-weight: 600; }
+.field input, .field select, .field textarea { min-height: 50px; padding: 10px 14px; border: 1px solid var(--field-line); border-radius: var(--r); background: var(--paper); }
+.field [aria-invalid='true'] { border-color: var(--alert); animation: shake 380ms var(--ease-out); }
+.field .error { color: var(--alert); font-weight: 600; }
 
 /* Panels: native <dialog>, so focus stays inside and Esc closes */
-.panel { width: min(400px, 90vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); box-shadow: -80px 0 0 var(--paper), var(--lift); /* covers the edge when the spring overshoots */ overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; transform: translateX(-104%); transition: transform var(--t-panel) var(--ease-spring), overlay var(--t-panel) allow-discrete, display var(--t-panel) allow-discrete; }
+.panel { width: min(400px, 90vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); box-shadow: var(--lift); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; transform: translateX(-104%); transition: transform var(--t-panel) var(--ease-out), overlay var(--t-panel) allow-discrete, display var(--t-panel) allow-discrete; }
 .panel[open] { transform: none; }
 @starting-style { .panel[open] { transform: translateX(-104%); } }
-.panel::backdrop { background: rgb(31 36 48 / .5); opacity: 0; transition: opacity var(--t-panel) var(--ease-out), overlay var(--t-panel) allow-discrete, display var(--t-panel) allow-discrete; }
+.panel::backdrop { background: rgb(47 42 37 / .38); opacity: 0; transition: opacity var(--t-panel) var(--ease-out), overlay var(--t-panel) allow-discrete, display var(--t-panel) allow-discrete; }
 .panel[open]::backdrop { opacity: 1; }
 @starting-style { .panel[open]::backdrop { opacity: 0; } }
-.panel-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
-.panel-head h2 { font-size: 1.375rem; }
+.panel-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 20px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.panel-head h2 { font-size: 1.5rem; }
 .icon-btn { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: var(--r); background: none; }
-.icon-btn:hover { background: var(--mint); }
+.icon-btn:hover { background: var(--linen); }
 html:has(dialog[open]) { overflow: hidden; }
 
 .browse details { border-bottom: 1px solid var(--line); }
-.browse summary { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding-inline: 20px; font: 800 1.0625rem/1.2 var(--font-head); cursor: pointer; list-style: none; }
+.browse summary { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding-inline: 20px; font: 600 1.0625rem/1.2 var(--font-body); cursor: pointer; list-style: none; }
 .browse summary::-webkit-details-marker { display: none; }
 .browse summary .icon { transition: transform var(--t-ui) var(--ease-out); }
 .browse [open] summary .icon { transform: rotate(180deg); }
-.browse summary:hover, .browse li a:hover { background: var(--mint); }
+.browse summary:hover, .browse li a:hover { background: var(--linen); }
 .browse li a { display: flex; align-items: center; min-height: 48px; padding-inline: 20px; color: var(--ink); text-decoration: none; }
 .browse details ul { padding-bottom: 10px; animation: drop-in 300ms var(--ease-out); }
 .browse details li a { padding-left: 34px; }
 .browse > ul { padding-block: 10px 24px; }
-.browse > ul a { font-weight: 700; }
+.browse > ul a { font-weight: 600; }
 
 /* Inside pages */
 .page-head { display: grid; gap: 12px; padding-block: clamp(32px, 5vw, 64px) clamp(24px, 3vw, 40px); }
@@ -63,9 +55,9 @@ html:has(dialog[open]) { overflow: hidden; }
 .contact-list strong { display: block; overflow-wrap: anywhere; }
 .contact-list small { color: var(--muted); font-size: var(--text-sm); }
 .contact-list a:hover strong { text-decoration: underline; }
-.contact-list .icon { color: var(--plum); }
+.contact-list .icon { color: var(--ink); }
 
 .faq details { border-bottom: 1px solid var(--line); }
-.faq summary { padding-block: 16px; font: 800 1.0625rem/1.35 var(--font-head); cursor: pointer; }
+.faq summary { padding-block: 16px; font: 600 1.0625rem/1.35 var(--font-body); cursor: pointer; }
 .faq details p { padding-bottom: 18px; max-width: 62ch; }
 

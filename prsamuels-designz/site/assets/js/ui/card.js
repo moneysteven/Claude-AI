@@ -24,11 +24,11 @@ export const addButton = (p, label = 'Add to cart') =>
 
 export const card = (p, opts) => `
   <article class="card" data-id="${esc(p.id)}">
-    <div class="card-media">${preview(p, 'wall', opts)}${sampleTag(p)}
+    <div class="card-media">${preview(p, 'wall', opts)}
       <button class="quick" type="button" data-quick="${esc(p.id)}">${icon('eye')}<span>Quick view<span class="sr-only">: ${esc(p.title)}</span></span></button>
     </div>
     <h3><a href="${productUrl(p)}">${esc(p.title)}</a></h3>
-    <p class="card-place">${esc(placeOf(p))}</p>
+    <p class="card-place">${sampleTag(p)} ${esc(placeOf(p))}</p>
     <div class="card-buy"><data value="${priceOf(p)}">${money(priceOf(p))}</data>${addButton(p)}</div>
   </article>`;
 

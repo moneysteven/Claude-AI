@@ -1,5 +1,5 @@
 /* Original clip-art, each drawn in a 100 x 100 box. */
-export const K = '#2B2B3A';
+export const K = '#2F2A25';
 const R = '#E5484D', O = '#F58A2E', Y = '#FFCF3F', G = '#58B368', D = '#2F8F4E', B = '#4A9BE0', P = '#8E5BC0', N = '#A0673C', W = '#fff', PK = '#F48FB1', SK = '#8D5A3B';
 const p = (d, f = 'none', x = '') => `<path d="${d}" fill="${f}" ${x}/>`;
 const c = (x, y, r, f = 'none', e = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
@@ -101,5 +101,5 @@ export const star5 = starPath;
 /* Inline SVG for one picture. */
 export const pic = (name, size, style = '') => {
   if (!art[name]) throw new Error(`No clip-art called ${name}`);
-  return `<svg viewBox="-3 -3 106 106" width="${size}" height="${size}" style="flex:none;${style}" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${art[name]}</svg>`;
+  return `<svg viewBox="-3 -3 106 106" width="${size}" height="${size}" style="flex:none;${style}" fill="none" stroke="${K}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${art[name]}</svg>`;
 };

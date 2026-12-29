@@ -32,7 +32,7 @@ const store = JSON.stringify({
 const header = (page) => `
 <a class="skip" href="#main">Skip to content</a>
 <div class="loader" aria-hidden="true">${crownSvg}<span class="script">${name}</span></div>
-<header class="site-header"><div class="bar glass">
+<header class="site-header"><div class="bar">
   <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
   <form class="search" action="shop.html" role="search">
     <div class="search-box">
@@ -64,11 +64,11 @@ const header = (page) => `
 </dialog>`;
 
 const footer = (page) => `
-<footer class="site-footer"><div class="wash"></div>
-  <div class="wrap footer-pad"><div class="footer-card">
+<footer class="site-footer">
+  <div class="wrap"><div class="footer-card">
     <div class="footer-brand">
       <a class="wordmark script" href="index.html" aria-label="${name}, home">${crownSvg}<span>${name}</span></a>
-      <span class="script">${tagline}</span>
+      <p class="tagline">${tagline}</p>
       <p>${config.brand.line}</p>
     </div>
     <div><h2>Shop</h2><ul>
@@ -85,7 +85,7 @@ const footer = (page) => `
   </div></div>
   <div class="footer-base"><div class="wrap"><p><a href="contact.html#privacy">Privacy</a></p><p>Powered by <a href="https://stevenscalesolutions.com" rel="noopener">stevenscalesolutions.com</a></p></div></div>
 </footer>
-<nav class="tabbar glass" aria-label="Main">
+<nav class="tabbar" aria-label="Main">
   ${TABS.map(([id, label, ic]) => `<a href="${id}.html"${id === 'cart' ? ' data-cart-link' : ''}${here_(page === id)}>${page === id || (id === 'shop' && page === 'product') ? '<i class="tab-mark"></i>' : ''}${id === 'cart' ? cartIcon : icon(ic)}<span>${label}</span></a>`).join('\n  ')}
 </nav>`;
 
@@ -95,7 +95,6 @@ function render(file) {
   const meta = Object.fromEntries(front.split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]));
   const page = file.replace('.html', '');
   const title = page === 'index' ? `${name} | ${meta.title}` : `${meta.title} | ${name}`;
-  const script = page === 'index' ? '' : '\n<div class="world" aria-hidden="true"></div>';
   const html = `<!doctype html>
 <html lang="en-JM">
 <head>
@@ -103,13 +102,14 @@ function render(file) {
 ${page === '404' ? '<base href="/">\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${attr(title)}</title>
 <meta name="description" content="${attr(meta.description)}">
-${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page === 'index' ? '<meta name="live-hero" content="1">\n' : ''}<meta name="theme-color" content="#8CC6E6">
+${meta.index === 'no' ? '<meta name="robots" content="noindex">\n' : ''}${page === 'index' ? '<meta name="live-hero" content="1">\n' : ''}<meta name="theme-color" content="#F7F4EE">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${name}">
 <meta property="og:title" content="${attr(title)}">
 <meta property="og:description" content="${attr(meta.description)}">
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/nunito-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${['tokens', 'base', 'layout', 'components', 'cards', ...(CSS[page] || []), 'motion'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
 ${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
@@ -118,7 +118,7 @@ ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">${store}</script>
 </head>
-<body data-page="${page}">${script}
+<body data-page="${page}">
 ${header(page)}
 <main id="main" tabindex="-1">
 ${body.replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ phone, email, tiktok, tel, tagline })[k]).trim()}

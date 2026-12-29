@@ -1,11 +1,7 @@
 /* The site's one motion system: the same curves and timings as css/tokens.css. */
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-export const T = { ui: .28, spring: .56, panel: .64, reveal: .82 };
-export const curve = { get out() { return css('--ease-out'); }, get spring() { return css('--ease-spring'); }, get soft() { return css('--ease-soft'); } };
-/* Damped spring as a function, for GSAP: passes the mark by about 4% and settles. */
-const Z = .7, ZW = 6.4, WD = ZW / Z * Math.sqrt(1 - Z * Z);
-export const spring = (t) => (t >= 1 ? 1 : 1 - Math.exp(-ZW * t) * (Math.cos(WD * t) + ZW / WD * Math.sin(WD * t)));
-export const glideOut = (t) => 1 - Math.pow(1 - t, 4);
+export const T = { ui: .26, move: .48, panel: .56, reveal: .9 };
+export const curve = { get out() { return css('--ease-out'); }, get soft() { return css('--ease-soft'); } };
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Elements marked data-reveal rise in as they enter the screen. Call again

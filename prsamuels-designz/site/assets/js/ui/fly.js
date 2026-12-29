@@ -1,4 +1,4 @@
-/* The chart lifts off the page and travels in a short arc to the cart. */
+/* The chart lifts off the page and glides to the cart. */
 import { calm, curve } from './motion.js';
 
 let flight = Promise.resolve();
@@ -25,9 +25,9 @@ export function flyToCart(img) {
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
   const end = Math.max(20 / a.width, .06);
   const steps = Array.from({ length: 25 }, (_, i) => {
-    const t = i / 24, lift = Math.sin(Math.PI * t) * Math.min(170, 70 + Math.abs(dx) * .18);
-    return { transform: `translate(${dx * t}px, ${dy * t - lift}px) scale(${(1.04 + (end - 1.04) * t ** .7).toFixed(3)}) rotate(${(Math.sign(dx) * 14 * Math.sin(Math.PI * t * .8)).toFixed(1)}deg)`, opacity: Math.min(1, (1 - t) * 6 + .2) };
+    const t = i / 24, lift = Math.sin(Math.PI * t) * Math.min(60, 24 + Math.abs(dx) * .06);
+    return { transform: `translate(${dx * t}px, ${dy * t - lift}px) scale(${(1 + (end - 1) * t ** .8).toFixed(3)})`, opacity: Math.min(1, (1 - t) * 6 + .2) };
   });
-  flight = ghost.animate(steps, { duration: 820, easing: curve.soft }).finished
+  flight = ghost.animate(steps, { duration: 900, easing: curve.soft }).finished
     .catch(() => {}).then(() => ghost.remove());
 }

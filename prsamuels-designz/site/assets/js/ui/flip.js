@@ -13,9 +13,9 @@ export function flip(list, nodes) {
     if (!seen(b) && !(a && seen(a))) return;
     if (a) {
       const dx = a.left - b.left, dy = a.top - b.top;
-      if (dx || dy) n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 560, easing: curve.spring });
+      if (dx || dy) n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 560, easing: curve.out });
     } else {
-      n.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: Math.min(i, 8) * 25, easing: curve.spring, fill: 'backwards' });
+      n.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: Math.min(i, 8) * 25, easing: curve.out, fill: 'backwards' });
     }
   });
 }

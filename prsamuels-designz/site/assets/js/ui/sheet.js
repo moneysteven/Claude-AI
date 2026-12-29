@@ -39,7 +39,7 @@ export function setupSheet(dialog) {
     dialog.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, { capture: true, once: true });
     setTimeout(() => { dragging = false; }, 0);
     dialog.style.transition = '';
-    dialog.getBoundingClientRect(); // spring from where the finger left it
+    dialog.getBoundingClientRect(); // carry on from where the finger left it
     dialog.style.transform = '';
     if (moved > 120 || speed > .55) dialog.close();
   };
