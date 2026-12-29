@@ -432,6 +432,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0 24px;
 }
 .booking-widget {
+  position: relative;
   max-width: 1080px;
   margin: 0 auto;
   background: rgba(255, 255, 255, 0.9);
@@ -1423,6 +1424,44 @@ a.credit-ig:hover { transform: scale(1.08); }
 .review-by strong { font-family: var(--font-label); font-size: 15px; letter-spacing: 0.06em; color: var(--cocoa); }
 .review-by span { font-size: 13px; color: var(--ink-soft); }
 
+/* "Book a Viewing" tab on the photo, above the booking box's right end (in line with
+   the slide dots on larger screens, just above them on phones so they never touch) */
+.widget-viewing {
+  position: absolute; right: 18px; bottom: calc(100% + 16px);
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 9px 18px 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.75); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 10px 26px rgba(20, 14, 8, 0.28);
+  font-family: var(--font-label); font-weight: 600; font-size: 12.5px;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink);
+  cursor: pointer; white-space: nowrap;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.widget-viewing svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ember); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.widget-viewing:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 14px 30px rgba(20, 14, 8, 0.32); }
+.widget-viewing:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 719px) {
+  /* phones: the dots move left (in line with the left-aligned headline) and the button
+     takes the right end of that row, just above the box */
+  .hero-dots { left: 24px; transform: none; }
+  .widget-viewing { right: 10px; bottom: calc(100% + 4px); min-height: 38px; padding: 7px 14px 7px 11px; font-size: 11.5px; letter-spacing: 0.1em; }
+  .widget-viewing svg { width: 16px; height: 16px; }
+}
+@media (max-width: 359px) {
+  /* narrowest phones: a little lower, resting on the box's top edge like a tab, to stay
+     clear of the longest slide text */
+  .widget-viewing { bottom: calc(100% - 6px); min-height: 34px; padding: 6px 12px 6px 10px; font-size: 10.5px; gap: 6px; }
+  .widget-viewing svg { width: 14px; height: 14px; }
+}
+@media (max-width: 719px) and (max-height: 700px) {
+  /* short phone screens (browser bars showing, or held sideways): the slide text reaches
+     down to the dots row, so the button rests on the box's top edge instead */
+  .widget-viewing { bottom: calc(100% - 16px); }
+}
+@media (prefers-reduced-motion: reduce) { .widget-viewing, .widget-viewing:hover { transition: none; transform: none; } }
+
 /* Phones: shorter hero and a compact booking box, so the event choices and
    both buttons fit on the first screen (svh = height with Safari's bars shown) */
 @media (max-width: 719px) {
@@ -1520,6 +1559,11 @@ a.credit-ig:hover { transform: scale(1.08); }
   .hero-dots { bottom: 68px; }
   .booking-widget { grid-template-columns: 1fr; gap: 9px; }
   .widget-field select { font-size: 14.5px; padding: 11px 32px 11px 14px; }
+}
+@media (max-width: 719px) and (max-height: 700px) {
+  /* short phone screens: a little more room under the slide text, so it stays clear of
+     the Book a Viewing button resting on the box's edge */
+  .hero-slide { padding-bottom: 88px; }
 }
 
 /* a single review sits centred instead of in the first column */

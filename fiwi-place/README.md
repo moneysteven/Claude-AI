@@ -157,6 +157,12 @@ The browser-tab icon is the flame from the same artwork.
   the same `FORM_ENDPOINT`, with a subject like "Viewing appointment request:
   Thu 7 Jan 2027 at 2:30 pm (Name) - Wedding".
 - Buttons with `data-viewing` open it (`data-viewing="Wedding"` picks the event).
+- A **Book a Viewing** button (`.widget-viewing`) also sits on the hero photo,
+  above the right end of the booking box: in line with the slide dots on larger
+  screens; on phones the dots move to the left and the button takes the right
+  end of that row. On short phone screens (700px tall or less) and the
+  narrowest phones it rests on the box's top edge instead, and the slide text
+  gets a little more room underneath, so the two never touch.
 
 ## FiWi Experience / Testimonial
 
