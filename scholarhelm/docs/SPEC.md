@@ -1184,6 +1184,12 @@ Do NOT treat this as "make it modern" or "make it realistic." Implement these ex
   - Light mode: warm daylight ivory/alabaster + crisp specular white glass + deep emerald brand accents.
   - Dark mode: deep obsidian canvas + smoked frosted glass with thin specular rims + luminous solid Apple Green (#30D158), Orange (#FF9F0A), and Red (#FF453A) highlights that read like an Apple Watch / Flight HUD at night.
 
+## Owner, 30 December 2026: "Start design pass"
+
+The owner's words, exactly: "Start design pass". This applies the addendum above to every remaining screen and role (the checklist's "App-wide design pass (27 December notes)").
+
+Done: `DESIGN-PASS-2026-12-30.md`; decisions 339 and 340 in `OWNER-DECISIONS.md`; pictures in `design/design-pass/`; the preview's layer v41.
+
 ## Monday 28 December 2026: Student Unique QR Code & Instant Parent Linking
 The owner's request, in substance (the key points as the owner gave them):
 

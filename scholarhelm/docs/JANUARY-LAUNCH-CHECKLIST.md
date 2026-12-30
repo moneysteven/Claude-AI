@@ -20,7 +20,7 @@ No real student, parent or staff data goes into the app until every box in `BEFO
 | [ ] | Open a Google Play developer account | You | One-time fee. As we understand Google's current rule, new personal accounts must run a closed test with at least 12 testers for 14 days before the app can go public. Start this early. |
 | [ ] | Line up 12 or more testers for Google Play | You | For example parents and teachers at the pilot school. Each needs a Google account. |
 | [ ] | Set up a support email address | You | Shown in the app stores and in the app, for parents to contact you. |
-| [ ] | Checkpoint 6: bug fixes, the 2 Westmoreland pins, the parent link slip | Claude | In progress. |
+| [x] | Checkpoint 6: bug fixes, the 2 Westmoreland pins, the parent link slip | Claude | Done 28 December 2026 (`CHANGES-2026-12-28-checkpoint6.md`). |
 | [x] | Checkpoint 7: Delete my account, privacy policy page, safe areas | Claude | Done 28 December 2026 (`CHANGES-2026-12-28-checkpoint7.md`). The privacy policy is a draft marked "Draft: awaiting attorney review" until the attorney's text arrives; the store address is in `STORE-LISTING.md`. |
 
 ## Week 2: Monday 4 January to Sunday 10 January
@@ -37,7 +37,7 @@ No real student, parent or staff data goes into the app until every box in `BEFO
 | [ ] | Send a 1024 x 1024 original of the logo | You | For the App Store icon; the current one is stretched from 384 px. |
 | [ ] | Add `jm.scholarhelm.app://sign-in` to the live Supabase project's Redirect URLs | You | So Google and Apple sign-in come back to the app (`APP-STORES.md`, step 3). |
 | [ ] | Run the app on your iPhone from Xcode, then build the Android bundle and back up the upload key | You | `APP-STORES.md`, steps 4 and 6. Never put the key or its passwords in the repository. |
-| [ ] | App-wide design pass (27 December notes) | Claude | Text sizes, spacing, glass and press feel everywhere. |
+| [x] | App-wide design pass (27 December notes) | Claude | Done 30 December 2026 (`DESIGN-PASS-2026-12-30.md`, decisions 339 and 340): one set of text sizes, the 8-point spacing, one card surface with the thin bright edge, and one press, on every screen and in the preview. |
 
 ## Week 3: Monday 11 January to Sunday 17 January
 
