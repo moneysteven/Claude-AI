@@ -56,7 +56,7 @@ function AnswerCard({ s, onDone }: { s: FamilySlip; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   return (
     <Card title={`${s.title} · ${s.child}`}>
-      <div className="space-y-3" data-slip-card="">
+      <div className="space-y-4" data-slip-card="">
         <p className="text-ink-600">{t('slips.when', { date: formatDay(s.event_on), class: s.class })}</p>
         {s.details && <p>{s.details}</p>}
         {s.answer === null ? (
@@ -125,13 +125,13 @@ function SignSection({ s, yes, note, onCancel, onError, onDone }:
   }
   const answer = yes ? t('sign.choseYes', { name: s.child }) : t('sign.choseNo', { name: s.child });
   return (
-    <form onSubmit={send} className="space-y-3 border-t border-line pt-3" data-sign-section="" aria-labelledby={`sign-${s.slip_id}-${s.student_id}`}>
+    <form onSubmit={send} className="space-y-4 border-t border-line pt-4" data-sign-section="" aria-labelledby={`sign-${s.slip_id}-${s.student_id}`}>
       <h3 ref={heading} tabIndex={-1} id={`sign-${s.slip_id}-${s.student_id}`} className="text-row font-semibold focus-visible:outline-2">{t('sign.title')}</h3>
       <p>{t('sign.chose', { answer })}</p>
       <p className="text-ink-600">{t('sign.howTo')} {t('sign.typedCounts')}</p>
       <SignaturePad onChange={setStrokes} />
       <TextField label={t('sign.name')} value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} required />
-      <label className="flex min-h-12 cursor-pointer items-start gap-3">
+      <label className="flex min-h-12 cursor-pointer items-start gap-4">
         <input type="checkbox" className="mt-1 size-5 accent-helm" checked={declared} onChange={(e) => setDeclared(e.target.checked)} required />
         <span>{t('sign.declare', { child: s.child_full ?? s.child })}</span>
       </label>
@@ -195,7 +195,7 @@ function SlipStatus({ slip, onBack }: { slip: StaffSlip; onBack: () => void }) {
     <div className="space-y-4">
       <Button variant="ghost" icon={ChevronLeft} onClick={onBack} data-page-back="">{t('slips.back')}</Button>
       <Card title={`${slip.title} · ${slip.class}`}>
-        <p className="mb-3 text-ink-600">{t('slips.when', { date: formatDay(slip.event_on), class: slip.class })}</p>
+        <p className="mb-4 text-ink-600">{t('slips.when', { date: formatDay(slip.event_on), class: slip.class })}</p>
         <Loadable state={state} lines={4}>
           {(rows) => {
             const waiting = rows.filter((r) => r.answer === null);

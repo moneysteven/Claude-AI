@@ -99,7 +99,7 @@ export default function AddChild() {
                 className="sh-code-input" data-code-input=""
                 onChange={(e) => setTyped(formatAsTyped(e.currentTarget.value))} />
               <p className="text-caption text-ink-600">{t('kids.howTo')}</p>
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 <Button type="submit" full className="sh-press">{t('scan.next')}</Button>
                 <Button variant="secondary" full icon={Camera} onClick={() => setStep('scan')} className="sh-press">{t('scan.scanInstead')}</Button>
               </div>
@@ -143,7 +143,7 @@ export default function AddChild() {
                 {answer.already ? t('scan.already', { name: answer.first_name ?? '' }) : t('scan.linkedTitle', { name: answer.first_name ?? '' })}
               </h2>
               {!answer.already && <p className="text-ink-600">{t('scan.linkedBody', { name: answer.first_name ?? '', school: answer.school ?? '' })}</p>}
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 <Button full onClick={() => navigate('/children')} className="sh-press">{t('scan.done')}</Button>
                 <Button variant="secondary" full onClick={() => { setCode(''); setTyped(''); setDob(''); setAnswer(null); setStep('scan'); }} className="sh-press">
                   {t('scan.addAnother')}

@@ -36,14 +36,14 @@ function FamilySbaPage() {
             return <EmptyIllustrated kind="no-homework" title={t('sba.none')}>{t('sba.noneBody')}</EmptyIllustrated>;
           }
           const cards = (kid: SbaKid) => (
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {kid.sbas.map((s) => {
                 const stages = s.stages ?? [];
                 const cur = currentStage(stages);
                 const pill = cur === null ? { tone: 'done' as const, text: t('pill.done') } : duePill(stages[cur]!.due_on, today, false);
                 return (
-                  <li key={s.id} className="sh-chunky space-y-3 px-4 py-4">
-                    <div className="flex items-start gap-3.5">
+                  <li key={s.id} className="sh-chunky space-y-4 px-4 py-4">
+                    <div className="flex items-start gap-4">
                       <span aria-hidden="true" className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><FlaskConical className="size-[22px]" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="sh-display block text-row leading-snug">{t('sba.cardTitle', { subject: s.subject, title: s.title })}</span>
@@ -51,7 +51,7 @@ function FamilySbaPage() {
                       </span>
                     </div>
                     {stages.length > 0 && (
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-4">
                         <div className="min-w-0 flex-1"><StageBar stages={stages} today={today} /></div>
                         <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
                       </div>
@@ -160,7 +160,7 @@ function NewSba({ subjects, onDone }: { subjects: TeachingSubject[]; onDone: (sa
         <TextField label={t('sSba.sbaTitle')} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <ol className="space-y-4">
           {stages.map((s, i) => (
-            <li key={i} className="space-y-2 rounded-control bg-page p-3">
+            <li key={i} className="space-y-2 rounded-control bg-page p-4">
               <div className="flex items-end gap-2">
                 <TextField className="flex-1" label={`Stage ${i + 1}`} required maxLength={60} value={s.title}
                   onChange={(e) => setStage(i, { title: e.target.value })} />
@@ -233,7 +233,7 @@ export function SbaGrid() {
                     {g.students.map((st) => {
                       const done = isDone(st);
                       return (
-                        <li key={st.id} className="flex items-center gap-3 py-2">
+                        <li key={st.id} className="flex items-center gap-4 py-2">
                           <span className="min-w-0 flex-1 font-semibold">{st.name}</span>
                           <Button variant={done ? 'primary' : 'secondary'} icon={done ? Check : undefined} aria-pressed={done}
                             aria-label={`${done ? 'Done' : 'Mark done'}: ${st.name}`} busy={busy === st.id}
@@ -283,7 +283,7 @@ function AddStage({ assessmentId, stages, onAdded }: { assessmentId: string; sta
   }
   if (!open) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         {done && <Alert tone="success" title={t('sba.addStageDone')} />}
         <Button variant="secondary" icon={Plus} onClick={() => { setOpen(true); setDone(false); setDue(min); }}>{t('sba.addStage')}</Button>
       </div>

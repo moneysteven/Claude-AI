@@ -37,7 +37,7 @@ export function StageBar({ stages, today }: { stages: Pick<SbaStage, 'due_on' | 
   const label = cur === null ? t('sba.allDone', { n: stages.length }) : t('sba.stageOf', { n: cur + 1, of: stages.length });
   const cls = { done: 'bg-accent', now: 'bg-ink', late: 'bg-danger', later: 'bg-track' } as const;
   return (
-    <div role="img" aria-label={label} className="flex gap-1.5" data-testid="stage-bar">
+    <div role="img" aria-label={label} className="flex gap-2" data-testid="stage-bar">
       {states.map((st, i) => (
         <span key={i} title={stages[i]!.title} className={`h-2.5 flex-1 rounded-full ${cls[st]}`} data-state={st} />
       ))}
@@ -77,7 +77,7 @@ export function kidTitle(kid: { name: string; school: string }, kids: { school: 
   return schools.size > 1 ? `${kid.name} · ${kid.school}` : kid.name;
 }
 
-export const fieldClass = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
+export const fieldClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
 
 /** A labelled select box in the same style as the text fields. */
 export function SelectField({ label, value, onChange, children, required }:

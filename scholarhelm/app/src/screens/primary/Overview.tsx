@@ -54,9 +54,9 @@ export default function Overview() {
 
           {data.needs_attention.length > 0 && (
             <Section title={t('overview.attention')} count={data.needs_attention.length}>
-              <ul className="space-y-3">
+              <ul className="space-y-4">
                 {data.needs_attention.map((k) => (
-                  <li key={k.id} className="sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3">
+                  <li key={k.id} className="sh-chunky flex min-h-[72px] items-center gap-4 px-4 py-4">
                     <Ring pct={k.attendance_percent} size={48} kind="attendance">
                       <span aria-hidden="true" className="sh-display text-subhead">{k.name.slice(0, 1)}</span>
                     </Ring>
@@ -75,13 +75,13 @@ export default function Overview() {
           )}
 
           <Section title={t('overview.classesTitle')} count={data.classes.length}>
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {data.classes.map((c) => {
                 const isOpen = openClass === c.id;
                 return (
                   <li key={c.id} className="sh-chunky overflow-hidden">
                     <button type="button" aria-expanded={isOpen} onClick={() => { setOpenClass(isOpen ? null : c.id); setOpenKid(null); }}
-                      className="sh-row flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
+                      className="sh-row flex min-h-20 w-full items-center gap-4 px-4 py-4 text-left">
                       <Ring pct={c.attendance_percent} size={52} kind="attendance">
                         <span aria-hidden="true" className="text-caption font-semibold tabular-nums">{pc(c.attendance_percent)}</span>
                       </Ring>
@@ -97,22 +97,22 @@ export default function Overview() {
                     </button>
                     <div className="sh-expand" data-open={isOpen ? '' : undefined}>
                       <div className="overflow-hidden">
-                        <ul className="mx-3 mb-3 rounded-2xl bg-fill" hidden={!isOpen} aria-label={t('overview.childrenIn', { name: c.name })}>
-                          {c.students.length === 0 && <li className="px-3.5 py-3 text-ink-600">{t('overview.noChildren')}</li>}
+                        <ul className="mx-4 mb-4 rounded-2xl bg-fill" hidden={!isOpen} aria-label={t('overview.childrenIn', { name: c.name })}>
+                          {c.students.length === 0 && <li className="px-4 py-4 text-ink-600">{t('overview.noChildren')}</li>}
                           {c.students.map((k, j) => (
                             <li key={k.id} className={j ? 'border-t border-line' : ''}>
                               <button type="button" aria-expanded={openKid === k.id} onClick={() => setOpenKid(openKid === k.id ? null : k.id)}
-                                className="sh-row flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left">
+                                className="sh-row flex min-h-12 w-full items-center gap-4 px-4 py-2 text-left">
                                 <span className="flex-1">{k.name}</span>
                                 <GradeNum pct={k.attendance_percent} kind="attendance" className="text-subhead">{pc(k.attendance_percent)}</GradeNum>
                                 <GradeNum pct={k.average_mark} className="w-16 text-subhead">{pc(k.average_mark)}</GradeNum>
                               </button>
                               {openKid === k.id && (
-                                <ul className="px-3.5 pb-3 text-subhead">
+                                <ul className="px-4 pb-4 text-subhead">
                                   {k.subjects.length === 0 && <li className="text-ink-600">{t('overview.noMarks')}</li>}
                                   {k.subjects.map((s) => (
                                     <li key={s.name} className="py-1">
-                                      <span className="flex justify-between gap-3"><span>{s.name}</span><GradeNum pct={s.percent}>{pc(s.percent)}</GradeNum></span>
+                                      <span className="flex justify-between gap-4"><span>{s.name}</span><GradeNum pct={s.percent}>{pc(s.percent)}</GradeNum></span>
                                       {s.comment && <span className="block text-caption text-ink-600">{t('overview.quote', { text: s.comment })}</span>}
                                     </li>
                                   ))}
@@ -127,7 +127,7 @@ export default function Overview() {
                 );
               })}
             </ul>
-            <p className="mt-3 px-1 text-caption text-ink-600">{t('overview.footnote')}</p>
+            <p className="mt-4 px-1 text-caption text-ink-600">{t('overview.footnote')}</p>
           </Section>
         </div>
       )}

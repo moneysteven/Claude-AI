@@ -30,7 +30,7 @@ export default function MinistrySchools() {
                 <Card key={s.school_id} as="article" title={<span className="flex items-center gap-2"><School aria-hidden="true" className="size-5" />{s.name}</span>}>
                   <p className="text-ink-600">{words(s.parish)} · {words(s.school_type)}{s.region ? ` · ${s.region}` : ''}</p>
                   {rows.length > 0 && (
-                    <table className="mt-3 w-full text-left">
+                    <table className="mt-4 w-full text-left">
                       <caption className="sr-only">{t('sMinistrySchools.enrolmentByGradeAt')} {s.name}</caption>
                       <thead><tr className="text-caption text-ink-600"><th scope="col">{t('sMinistrySchools.grade')}</th><th scope="col" className="text-right">{t('sMinistrySchools.students')}</th></tr></thead>
                       <tbody>

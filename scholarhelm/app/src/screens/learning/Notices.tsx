@@ -73,7 +73,7 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         {isAdmin && (
           <div>
             <label htmlFor="pn-aud" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sNotices.whoIsItFor')}</label>
-            <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
+            <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {CHOOSABLE.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
             </select>
           </div>
@@ -81,7 +81,7 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         {audience === 'class' && (
           <div>
             <label htmlFor="pn-class" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('timetable.class')}</label>
-            <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
+            <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               <option value="" disabled>{t('sNotices.chooseAClass')}</option>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -91,7 +91,7 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         <TextField label={t('sNotices.title')} required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div>
           <label htmlFor="pn-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sNotices.notice')}</label>
-          <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+          <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
         </div>
         {error && <Alert tone="error" title={t('sNotices.notPosted')}>{error}</Alert>}
         <div className="flex gap-2">
@@ -113,7 +113,7 @@ function NoticeItem({ n, read, mine, onOpen }: { n: Notice; read: boolean; mine:
           if (mine && count === null) void supabase.rpc('notice_read_count', { p_notice_id: n.id }).then(({ data }) => setCount((data as number) ?? 0));
         }
       }}>
-        <summary className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+        <summary className="flex min-h-12 cursor-pointer items-center gap-4 py-2">
           {/* 28 December 2026 (life pass): a small tile, emerald while the notice is new. */}
           <span className="sh-row-tile" data-new={!read && !mine ? '' : undefined} aria-hidden="true"><Megaphone className="size-[18px]" strokeWidth={2} /></span>
           <span className="min-w-0 flex-1">
@@ -122,8 +122,8 @@ function NoticeItem({ n, read, mine, onOpen }: { n: Notice; read: boolean; mine:
           </span>
           {!read && !mine && <Badge kind="pending">{t('pill.new')}</Badge>}
         </summary>
-        <p className="whitespace-pre-line pb-3">{n.body}</p>
-        {mine && count !== null && <p className="pb-3 text-caption text-ink-600">{t('sNotices.openedBy')} {count} {count === 1 ? 'person' : 'people'}.</p>}
+        <p className="whitespace-pre-line pb-4">{n.body}</p>
+        {mine && count !== null && <p className="pb-4 text-caption text-ink-600">{t('sNotices.openedBy')} {count} {count === 1 ? 'person' : 'people'}.</p>}
       </details>
     </li>
   );
@@ -202,7 +202,7 @@ export default function Notices() {
             </ul>
           )}
           {rows && older.more && (
-            <div className="mt-3 space-y-2">
+            <div className="mt-4 space-y-2">
               {older.error && <p role="alert" className="text-caption text-danger">{older.error}</p>}
               <Button variant="secondary" busy={older.busy} onClick={() => void showOlder()} data-show-older="">{t('notices.older')}</Button>
             </div>

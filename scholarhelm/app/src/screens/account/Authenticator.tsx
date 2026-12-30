@@ -102,10 +102,10 @@ export function AuthenticatorCard() {
   return (
     <Card title={t('mfa.cardTitle')}>
       {done && !hasVerifiedFactor && (
-        <div className="mb-3"><Alert tone="success" title={t('mfa.removedTitle')}>{t('mfa.removed')}</Alert></div>
+        <div className="mb-4"><Alert tone="success" title={t('mfa.removedTitle')}>{t('mfa.removed')}</Alert></div>
       )}
       {hasVerifiedFactor ? (
-        <div className="space-y-3" data-authenticator="on">
+        <div className="space-y-4" data-authenticator="on">
           <Alert tone="success" title={t('mfa.onTitle')}>{t('mfa.onBody')}</Alert>
           {status && <p>{status.left > 0 ? t('mfa.left', { n: status.left }) : t('mfa.noneLeft')}</p>}
           <div className="flex flex-wrap gap-2">
@@ -117,7 +117,7 @@ export function AuthenticatorCard() {
       ) : setting ? (
         <MfaSetup embedded required={false} onSkip={() => setSetting(false)} />
       ) : (
-        <div className="space-y-3" data-authenticator="off">
+        <div className="space-y-4" data-authenticator="off">
           <p>{t('mfa.offBody')}</p>
           {status && !status.required && <p className="text-caption text-ink-600">{t('mfa.optional')}</p>}
           <Button icon={ShieldCheck} onClick={() => setSetting(true)}>{t('mfa.setUp')}</Button>

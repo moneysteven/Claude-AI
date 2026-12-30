@@ -30,15 +30,15 @@ export function ReportView({ r, bands }: { r: Report; bands: GradeBand[] }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.attendance_percent == null ? '–' : <CountUp value={Number(s.attendance_percent)} unit="%" />}</p><p className="text-caption text-ink-600">{t('sProgress.atSchool')}</p></div>
-        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_absent ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysAbsent')}</p></div>
-        <div className="rounded-control bg-page/70 p-3"><p className="text-[22px] font-bold tabular-nums">{s.days_late ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysLate')}</p></div>
+        <div className="rounded-control bg-page/70 p-4"><p className="text-title-sm font-bold tabular-nums">{s.attendance_percent == null ? '–' : <CountUp value={Number(s.attendance_percent)} unit="%" />}</p><p className="text-caption text-ink-600">{t('sProgress.atSchool')}</p></div>
+        <div className="rounded-control bg-page/70 p-4"><p className="text-title-sm font-bold tabular-nums">{s.days_absent ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysAbsent')}</p></div>
+        <div className="rounded-control bg-page/70 p-4"><p className="text-title-sm font-bold tabular-nums">{s.days_late ?? 0}</p><p className="text-caption text-ink-600">{t('sProgress.daysLate')}</p></div>
       </div>
       {s.subjects.length === 0 ? <p className="text-ink-600">{t('sProgress.noMarksReleasedYet')}</p> : (
         <ul className="divide-y divide-line" aria-label={t('marks.subjectsTitle')}>
           {s.subjects.map((x) => (
-            <li key={x.name} className="py-3">
-              <div className="flex items-baseline justify-between gap-3">
+            <li key={x.name} className="py-4">
+              <div className="flex items-baseline justify-between gap-4">
                 <span className="font-semibold">{x.name}</span>
                 <span className="tabular-nums text-ink-600">{x.percent == null ? 'Not marked' : `${x.percent}% · ${letter(x.percent, bands)}`}</span>
               </div>
@@ -48,7 +48,7 @@ export function ReportView({ r, bands }: { r: Report; bands: GradeBand[] }) {
         </ul>
       )}
       {r.note && (
-        <div className="rounded-control bg-helm/5 p-3">
+        <div className="rounded-control bg-helm/5 p-4">
           <p className="text-caption font-semibold text-helm">{t('sProgress.noteFrom')} {r.teacher_name}</p>
           <p className="mt-1 whitespace-pre-line">{r.note}</p>
         </div>
@@ -101,7 +101,7 @@ function ParentProgress() {
   const mine = reports.filter((r) => r.student_id === kid.id);
   const latest = mine[0];
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {kids.length > 1 && (
         <div role="tablist" aria-label={t('marks.child')} className="sh-seg">
           {kids.map((k, i) => <button key={k.id} role="tab" type="button" aria-selected={i === ix} onClick={() => { setIx(i); setOpen(null); }}>{k.first_name}</button>)}
@@ -109,15 +109,15 @@ function ParentProgress() {
       )}
       <div className="px-1">
         <p className="text-caption font-semibold uppercase tracking-wide text-ink-600">{kid.class ?? 'Class'}</p>
-        <h2 className="text-[28px] font-bold leading-tight">{kid.first_name} {kid.last_name}</h2>
+        <h2 className="text-title-sm font-bold leading-tight">{kid.first_name} {kid.last_name}</h2>
       </div>
       {latest ? (
-        <section aria-label={t('sProgress.latestProgressReport')} className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
+        <section aria-label={t('sProgress.latestProgressReport')} className="sh-card rounded-card border border-transparent bg-white p-6 shadow-card">
           <p className="text-caption text-ink-600">{t('sProgress.latestReport')} {formatDay(latest.created_at)} {t('sProgress.from')} {latest.teacher_name}</p>
-          <div className="mt-3"><ReportView r={latest} bands={bands} /></div>
+          <div className="mt-4"><ReportView r={latest} bands={bands} /></div>
         </section>
       ) : (
-        <div className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
+        <div className="sh-card rounded-card border border-transparent bg-white p-6 shadow-card">
           <p className="font-semibold">{t('sProgress.noProgressReportYet')}</p>
           <p className="mt-1 text-ink-600">{t('sProgress.when')} {kid.first_name}{t('sProgress.sTeacherSendsOne')}</p>
         </div>
@@ -133,7 +133,7 @@ function ParentProgress() {
             {mine.slice(1).map((r, i) => (
               <li key={r.id} className={i ? 'border-t border-line' : ''}>
                 <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}
-                  className="sh-row flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
+                  className="sh-row flex min-h-14 w-full items-center gap-4 px-4 py-4 text-left">
                   <span className="flex-1">{formatDay(r.created_at)}<span className="block text-caption text-ink-600">{r.teacher_name} · {r.class_name}</span></span>
                   <ChevronRight aria-hidden="true" className={`size-5 text-ink-600 transition-transform duration-300 ${open === r.id ? 'rotate-90' : ''}`} />
                 </button>
@@ -209,30 +209,30 @@ function TeacherProgress() {
   if (classes.length === 0) return <EmptyState icon={Users} title={t('sProgress.youDonTHave')}>{t('sProgress.theSchoolOfficeSets')}</EmptyState>;
   const cls = classes.find((c) => c.id === classId);
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {classes.length > 1 && (
         <div role="tablist" aria-label={t('timetable.class')} className="sh-seg">
           {classes.map((c) => <button key={c.id} role="tab" type="button" aria-selected={c.id === classId} onClick={() => setClassId(c.id)}>{c.name}</button>)}
         </div>
       )}
-      <section aria-label={t('sProgress.sendProgress')} className="sh-card rounded-card border border-transparent bg-white p-5 shadow-card">
+      <section aria-label={t('sProgress.sendProgress')} className="sh-card rounded-card border border-transparent bg-white p-6 shadow-card">
         <p className="text-caption font-semibold uppercase tracking-wide text-ink-600">{cls?.name}</p>
-        <h2 className="text-[22px] font-bold leading-tight">{t('sProgress.tellParentsHowTheir')}</h2>
+        <h2 className="text-title-sm font-bold leading-tight">{t('sProgress.tellParentsHowTheir')}</h2>
         <p className="mt-1 text-ink-600">{t('sProgress.eachParentGetsTheir')}</p>
         <label htmlFor="pr-note" className="mb-1 mt-4 block px-1 text-caption font-semibold text-ink-600">{t('sProgress.aNoteForEvery')}</label>
         <textarea id="pr-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)}
           placeholder={t('sProgress.forExampleReadingWeek')}
-          className="sh-control w-full rounded-control border border-line bg-white/80 p-3" />
+          className="sh-control w-full rounded-control border border-line bg-white/80 p-4" />
         <div className="mt-4">
           <Button full icon={Send} onClick={() => { setResult(null); setConfirm({}); }} disabled={!children?.length}>{t('sProgress.sendProgressToParents')}</Button>
         </div>
-        {result && <div className="mt-3"><Alert tone={result.tone} title={result.tone === 'success' ? 'Sent' : 'Not sent'}>{result.text}</Alert></div>}
+        {result && <div className="mt-4"><Alert tone={result.tone} title={result.tone === 'success' ? 'Sent' : 'Not sent'}>{result.text}</Alert></div>}
       </section>
 
       {!children ? <Skeleton lines={4} /> : (
         <ul className="sh-card overflow-hidden rounded-card border border-transparent bg-white shadow-card" aria-label={`Children in ${cls?.name ?? 'your class'}`}>
           {children.map((c, i) => (
-            <li key={c.id} className={`flex items-center gap-3 px-4 py-3 ${i ? 'border-t border-line' : ''}`}>
+            <li key={c.id} className={`flex items-center gap-4 px-4 py-4 ${i ? 'border-t border-line' : ''}`}>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{c.first_name} {c.last_name}</span>
                 <span className="block text-caption text-ink-600">{lastSent.has(c.id) ? `Last sent ${formatDay(lastSent.get(c.id)!)}` : 'No report sent yet'}</span>

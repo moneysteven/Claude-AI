@@ -59,7 +59,7 @@ function FamilyStudy({ student }: { student: boolean }) {
                 const pill = duePill(l.test_on, today, false);
                 return (
                   <section key={`${kid.student_id}:${l.id}`} aria-label={t('study.testTitle', { subject: l.subject })} className="sh-chunky px-4 pb-2 pt-4">
-                    <div className="flex items-center gap-3.5">
+                    <div className="flex items-center gap-4">
                       <Ring pct={pct} size={60}>
                         <span className="sh-display text-row tabular-nums" aria-hidden="true">{`${done}/${topics.length}`}</span>
                       </Ring>
@@ -68,14 +68,14 @@ function FamilyStudy({ student }: { student: boolean }) {
                         <p className="text-meta text-ink-600">{kids.length > 1 ? `${kidTitle(kid, kids)} · ` : ''}{formatDay(l.test_on)}</p>
                       </div>
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="mt-4 flex items-center justify-between gap-4">
                       <p className="font-semibold">{student ? revisedLine(done, topics.length) : t('study.kidRevised', { name: kid.name.split(' ')[0]!, done, n: topics.length })}</p>
                       <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
                     </div>
                     {l.note && <p className="mt-1 text-ink-600">{l.note}</p>}
                     <ul className="mt-2">
                       {topics.map((tp, i) => (
-                        <li key={tp.id} className={`flex min-h-[56px] items-center gap-3 py-1.5 ${i ? 'border-t border-line' : ''}`}>
+                        <li key={tp.id} className={`flex min-h-[56px] items-center gap-4 py-2 ${i ? 'border-t border-line' : ''}`}>
                           <span className={`min-w-0 flex-1 ${tp.done ? 'text-ink-600' : ''}`}>{tp.topic}</span>
                           {student ? (
                             <button type="button" aria-pressed={tp.done} disabled={busy === tp.id}
@@ -131,7 +131,7 @@ function TeacherStudy({ schoolId }: { schoolId: string }) {
                 <ol className="list-decimal space-y-1 pl-6">
                   {(l.topics ?? []).map((t, i) => <li key={i}>{t}</li>)}
                 </ol>
-                <div className="mt-3">
+                <div className="mt-4">
                   <DeleteStudyList list={l} onDone={() => { setDeleted(true); state.reload(); }} />
                 </div>
               </Card>
@@ -167,7 +167,7 @@ function DeleteStudyList({ list, onDone }: { list: TeacherList; onDone: () => vo
           <Button variant="danger" busy={busy} onClick={remove}>{t('undo.yes')}</Button>
         </>}>
         <p>{t('undo.confirmStudy')}</p>
-        {error && <div className="mt-3"><Alert tone="error" title={t('undo.notDone')}>{error}</Alert></div>}
+        {error && <div className="mt-4"><Alert tone="error" title={t('undo.notDone')}>{error}</Alert></div>}
       </Dialog>
     </>
   );
@@ -204,7 +204,7 @@ function PostStudy({ subjects, onDone }: { subjects: TeachingSubject[]; onDone: 
         <div>
           <label htmlFor="study-topics" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sStudy.topicsOneOnEach')}</label>
           <textarea id="study-topics" rows={6} value={text} onChange={(e) => setText(e.target.value)} aria-invalid={tooMany || undefined}
-            className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+            className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
           <p className={`px-1 text-caption ${tooMany ? 'font-semibold text-danger' : 'text-ink-600'}`}>
             {topics.length} {t('sStudy.topic')}{topics.length === 1 ? '' : 's'}{tooMany ? ': 12 at most' : ''}
           </p>

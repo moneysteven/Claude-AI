@@ -102,7 +102,7 @@ export default function LiveMap() {
           const sel = rows.find((r) => r.school_id === picked) ?? rows[0]!;
           if (!hasPin(sel)) {
             return (
-              <section aria-label={t('bus.sheet')} className="space-y-3">
+              <section aria-label={t('bus.sheet')} className="space-y-4">
                 <Switcher rows={rows} current={sel.school_id} onPick={setPicked} />
                 <EmptyIllustrated kind="caught-up" title={t('bus.noPin')}>{t('bus.noPinBody', { school: sel.school_name })}</EmptyIllustrated>
                 <GatePinPrompt place={sel} />

@@ -43,7 +43,7 @@ function FamilyMerits() {
                     <div className="h-3" />
                   </Hero>
                 ) : (
-                  <section aria-label={kidTitle(kid, kids)} className="sh-chunky flex items-center gap-3.5 px-4 py-4">
+                  <section aria-label={kidTitle(kid, kids)} className="sh-chunky flex items-center gap-4 px-4 py-4">
                     <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"><Award className="size-6" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-meta text-ink-600">{t('merits.heroNamed', { name: kidTitle(kid, kids), term: kid.term ?? t('merits.thisTerm') })}</span>
@@ -55,9 +55,9 @@ function FamilyMerits() {
                   {kid.items.length === 0 ? (
                     <p className="px-1 text-ink-600">{t('merits.noneThisTerm')}</p>
                   ) : (
-                    <ul className="space-y-3">
+                    <ul className="space-y-4">
                       {kid.items.map((m) => (
-                        <li key={m.id} className="sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3">
+                        <li key={m.id} className="sh-chunky flex min-h-[72px] items-center gap-4 px-4 py-4">
                           <span aria-hidden="true" className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><Star className="size-[22px]" /></span>
                           <div className="min-w-0 flex-1">
                             <p className="sh-display text-row">{t('merits.item', { points: pointsLabel(m.points), reason: m.reason_label })}</p>
@@ -154,7 +154,7 @@ function TeacherBody({ d, student, setStudent, points, setPoints, reason, setRea
         {d.recent.length === 0 ? <p className="text-ink-600">{t('sMerits.nothingYet')}</p> : (
           <ul className="divide-y divide-line">
             {d.recent.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 py-2">
+              <li key={m.id} className="flex items-center gap-4 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{m.student}: {pointsLabel(m.points)}</span>
                   <span className="block text-caption text-ink-600">{m.reason_label} · {formatDay(m.given_at)}</span>
@@ -194,7 +194,7 @@ function UndoMerit({ id, name, points, onDone }: { id: string; name: string; poi
           <Button variant="danger" busy={busy} onClick={undo}>{t('undo.yes')}</Button>
         </>}>
         <p>{t('undo.confirmMerit', { points: pointsLabel(points), name })}</p>
-        {error && <div className="mt-3"><Alert tone="error" title={t('undo.notDone')}>{error}</Alert></div>}
+        {error && <div className="mt-4"><Alert tone="error" title={t('undo.notDone')}>{error}</Alert></div>}
       </Dialog>
     </>
   );
@@ -213,7 +213,7 @@ function AdminMerits({ schoolId }: { schoolId: string }) {
             {d.classes.length === 0 ? <EmptyState icon={Award} title={t('overview.noClasses')} /> : (
               <ul className="divide-y divide-line">
                 {d.classes.map((c) => (
-                  <li key={c.class_id} className="flex items-center gap-3 py-3">
+                  <li key={c.class_id} className="flex items-center gap-4 py-4">
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{c.class}</span>
                       <span className="block text-caption text-ink-600">{c.students_with_points} {t('sMerits.of')} {c.students} {t('sMerits.studentsHavePoints')}</span>

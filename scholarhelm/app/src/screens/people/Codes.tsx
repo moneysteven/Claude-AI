@@ -104,9 +104,9 @@ export function CodeCard({ a, schoolCode }: { a: MadeAccount; schoolCode: string
   const emailAvailable = useEmailOn();
   return (
     <Card title={t('code.title', { name: a.name })}>
-      <div className="space-y-3" data-print-area="">
+      <div className="space-y-4" data-print-area="">
         <p className="text-caption text-ink-600" data-print-hide="">{t('code.once')}</p>
-        <p className="font-mono text-[2rem] font-bold tracking-[0.12em]" data-setup-code="">{a.code}</p>
+        <p className="font-mono text-hero-sm font-bold tracking-[0.12em]" data-setup-code="">{a.code}</p>
         <dl className="space-y-1">
           <div><dt className="inline font-semibold">{t('code.login')}: </dt><dd className="inline break-all">{signsInWith(a)}</dd></div>
           <div><dd>{t('code.expires', { date: a.expires_at ? formatDay(a.expires_at) : '' })}</dd></div>
@@ -156,12 +156,12 @@ export function CodeSlips({ accounts, schoolCode, schoolName }: { accounts: Made
         {[...groups.entries()].map(([group, list]) => (
           <section key={group} aria-label={group} className="space-y-2" style={{ breakAfter: 'page' }}>
             <h2 className="text-title-sm font-bold">{group}</h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid gap-4 sm:grid-cols-2">
               {list.map((a) => (
                 <li key={`${a.row}-${a.code}`} className="print-slip sh-card rounded-card border border-line bg-white p-4" data-slip="">
                   <p className="text-caption text-ink-600">{t('code.slipTitle')} · {schoolName}</p>
                   <p className="font-semibold">{a.name} · {t(`import.kind.${a.kind}` as 'import.kind.student')}</p>
-                  <p className="font-mono text-[1.5rem] font-bold tracking-[0.12em]" data-setup-code="">{a.code}</p>
+                  <p className="font-mono text-title-sm font-bold tracking-[0.12em]" data-setup-code="">{a.code}</p>
                   <p className="text-caption break-all">{t('code.login')}: {signsInWith(a)}</p>
                   <p className="text-caption">{t('code.expires', { date: a.expires_at ? formatDay(a.expires_at) : '' })}</p>
                   <p className="text-caption">{t('code.slipSteps', { link: setUpLink() })}</p>

@@ -88,13 +88,13 @@ export default function HelmSheet({ open, role, school, origin, status, onStatus
   return (
     <Dialog open={open} title={t('helm.sheetTitle')} onClose={onClose}
       actions={
-        <div className="w-full space-y-3" data-helm-sheet="">
+        <div className="w-full space-y-4" data-helm-sheet="">
           {role === 'student' && <Toggle label={t('helm.tutor')} help={t('helm.tutorHelp')} checked={tutor} onChange={setTutor} />}
           <form onSubmit={submit} className="flex items-end gap-2">
             <label htmlFor="helm-q" className="sr-only">{t('helm.askLabel')}</label>
             <input id="helm-q" type="text" value={question} maxLength={500} autoComplete="off" enterKeyHint="send"
               onChange={(e) => setQuestion(e.currentTarget.value)} placeholder={t('helm.askPlaceholder')} disabled={remaining <= 0}
-              className="sh-helm-input min-h-11 flex-1 rounded-full border border-ink-500 bg-white px-4 text-[16px] focus:border-2 focus:border-helm" />
+              className="sh-helm-input min-h-11 flex-1 rounded-full border border-ink-500 bg-white px-4 text-body focus:border-2 focus:border-helm" />
             {busy ? (
               <button type="button" onClick={() => stopper.current?.abort()} data-helm-stop="" aria-label={t('helm.stop')}
                 className="sh-helm-round sh-helm-stop"><Square aria-hidden="true" className="size-4" fill="currentColor" /></button>
@@ -103,7 +103,7 @@ export default function HelmSheet({ open, role, school, origin, status, onStatus
                 className="sh-helm-round sh-helm-send"><ArrowUp aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
             )}
           </form>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-4">
             <p className="text-caption text-ink-600" data-helm-left="">{tn('helm.left', Math.max(remaining, 0))}</p>
             <Button variant="ghost" onClick={onClose}>{t('helm.close')}</Button>
           </div>
@@ -124,7 +124,7 @@ export default function HelmSheet({ open, role, school, origin, status, onStatus
             </ul>
           </section>
         )}
-        <ol className="space-y-3" aria-live="polite" aria-busy={false}>
+        <ol className="space-y-4" aria-live="polite" aria-busy={false}>
           {turns.map((turn) => (
             <li key={turn.id}>
               {turn.who === 'me' && <p className="sh-helm-me"><span className="sr-only">{t('helm.you')}: </span>{turn.text}</p>}
@@ -162,7 +162,7 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
       )}
       <p className="whitespace-pre-line">{answer.answer}</p>
       {answer.steps && answer.steps.length > 0 && (
-        <ol className="list-decimal space-y-1 pl-5" data-helm-steps="">{answer.steps.map((s) => <li key={s}>{s.replace(/^Step \d+:\s*/, '')}</li>)}</ol>
+        <ol className="list-decimal space-y-1 pl-6" data-helm-steps="">{answer.steps.map((s) => <li key={s}>{s.replace(/^Step \d+:\s*/, '')}</li>)}</ol>
       )}
       {answer.quiz && answer.quiz.length > 0 && (
         <ol className="space-y-2" data-helm-quiz="">
@@ -179,7 +179,7 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
           <p className="flex items-center gap-2 font-semibold"><PenLine aria-hidden="true" className="size-4" />{t('helm.draftTitle')}</p>
           <label className="sr-only" htmlFor={`helm-d-${answer.draft.kind}`}>{t('helm.draftLabel')}</label>
           <textarea id={`helm-d-${answer.draft.kind}`} rows={5} maxLength={2000} value={draft} onChange={(e) => setDraft(e.currentTarget.value)}
-            className="block w-full rounded-control border border-ink-500 bg-white p-3 text-[16px] focus:border-2 focus:border-helm" />
+            className="block w-full rounded-control border border-ink-500 bg-white p-4 text-body focus:border-2 focus:border-helm" />
           <p className="text-caption text-ink-600">{t('helm.draftNote')}</p>
           <div className="flex flex-wrap gap-2">
             {(canPlace || target) && <Button icon={PenLine} onClick={() => onUseDraft(answer.draft!.kind, draft, answer.draft!.target)} data-helm-use="">{t('helm.draftUse')}</Button>}

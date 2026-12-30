@@ -74,7 +74,7 @@ export default function CalendarPage() {
       <div className="space-y-4">
         {msg && <Alert tone={msg.ok ? 'success' : 'error'} title={msg.ok ? t('cal.doneTitle') : t('cal.notDone')}>{msg.text}</Alert>}
         <Card>
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <Button variant="ghost" icon={ChevronLeft} onClick={() => move(-1)} aria-label={t('cal.prev')}><span className="sr-only">{t('cal.prev')}</span></Button>
             <h2 className="text-title-sm font-bold" aria-live="polite">{monthName}</h2>
             <Button variant="ghost" icon={ChevronRight} onClick={() => move(1)} aria-label={t('cal.next')}><span className="sr-only">{t('cal.next')}</span></Button>
@@ -119,7 +119,7 @@ export default function CalendarPage() {
           <div className={`sh-expand grid ${day ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} data-open={day ? '' : undefined}>
             <div className="overflow-hidden">
               {day && (
-                <section className="mt-3 border-t border-line pt-3" aria-label={formatDay(day)} data-day-panel="">
+                <section className="mt-4 border-t border-line pt-4" aria-label={formatDay(day)} data-day-panel="">
                   <h3 className="font-semibold">{formatDay(day)}</h3>
                   {dayItems.length === 0 ? <p className="text-ink-600">{t('cal.nothing')}</p> : (
                     <ul className="mt-1 space-y-2">
@@ -146,7 +146,7 @@ export default function CalendarPage() {
 
 function EventRow({ e, withDate = false, onRemove }: { e: CalItem; withDate?: boolean; onRemove?: () => void }) {
   return (
-    <li className="flex min-h-12 items-center gap-3 py-1">
+    <li className="flex min-h-12 items-center gap-4 py-1">
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{e.title}</span>
         <span className="block text-caption text-ink-600">

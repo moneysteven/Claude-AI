@@ -8,7 +8,7 @@ export default function About() {
     <>
       <PageHeader title={t('sAbout.about')} />
       <Card>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <BrandMark />
           <p>{t('sAbout.attendanceHomeworkMessagesAnd')}</p>
           <p>{t('sAbout.madeByStevenLewis')}</p>

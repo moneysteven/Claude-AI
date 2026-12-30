@@ -31,9 +31,9 @@ export function LockedAccounts({ school }: { school: string }) {
     <div data-locked-accounts="">
     <Card title={t('locks.title')}>
       <p className="text-caption text-ink-600">{t('locks.intro')}</p>
-      {done && <div className="mt-3"><Alert tone={done.ok ? 'success' : 'error'} title={t('locks.title')}>{done.text}</Alert></div>}
+      {done && <div className="mt-4"><Alert tone={done.ok ? 'success' : 'error'} title={t('locks.title')}>{done.text}</Alert></div>}
       {rows.length === 0 ? (
-        <p className="mt-3">{t('locks.none')}</p>
+        <p className="mt-4">{t('locks.none')}</p>
       ) : (
         <ul className="mt-2 divide-y divide-line" aria-label={t('locks.title')}>
           {rows.map((p) => (

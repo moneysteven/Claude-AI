@@ -54,7 +54,7 @@ function ConsentCard({ child, notice, consent, onChange }: { child: Child; notic
     <Card as="article" title={`${child.first_name} ${child.last_name}`}
       action={consent ? <Badge kind="approved">{t('sPrivacy.consentGiven')}</Badge> : <Badge kind="warning">{t('sPrivacy.decisionNeeded')}</Badge>}>
       {consent ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <p>{t('sPrivacy.given')} {formatDay(consent.given_at)} {t('sPrivacy.for')}</p>
           <ul className="list-disc pl-6">
             {consent.purposes.map((k) => <li key={k}>{PURPOSES.find((p) => p.key === k)?.label ?? k}</li>)}
@@ -62,10 +62,10 @@ function ConsentCard({ child, notice, consent, onChange }: { child: Child; notic
           <Button variant="secondary" icon={ShieldOff} onClick={() => setConfirmWithdraw(true)}>{t('sPrivacy.withdrawConsent')}</Button>
         </div>
       ) : (
-        <fieldset className="space-y-3">
+        <fieldset className="space-y-4">
           <legend className="mb-2">{t('sPrivacy.chooseWhatYouAgree')}</legend>
           {PURPOSES.map((p) => (
-            <label key={p.key} className="flex min-h-12 cursor-pointer items-start gap-3">
+            <label key={p.key} className="flex min-h-12 cursor-pointer items-start gap-4">
               <input type="checkbox" className="mt-1 size-5 accent-helm" checked={chosen.includes(p.key)}
                 onChange={(e) => setChosen(e.target.checked ? [...chosen, p.key] : chosen.filter((x) => x !== p.key))} />
               <span><span className="font-semibold">{p.label}</span><br /><span className="text-ink-600">{p.help}</span></span>
@@ -75,7 +75,7 @@ function ConsentCard({ child, notice, consent, onChange }: { child: Child; notic
           <Button icon={ShieldCheck} busy={busy} disabled={chosen.length === 0} onClick={give}>{t('sPrivacy.saveMyDecision')}</Button>
         </fieldset>
       )}
-      {error && <div className="mt-3"><Alert tone="error" title={t('study.notSaved')}>{error}</Alert></div>}
+      {error && <div className="mt-4"><Alert tone="error" title={t('study.notSaved')}>{error}</Alert></div>}
       <Dialog open={confirmWithdraw} title={`Withdraw consent for ${child.first_name}?`} onClose={() => setConfirmWithdraw(false)}
         actions={
           <>
@@ -116,14 +116,14 @@ function DataRequestForm({ children, onSent }: { children: Child[]; onSent: () =
     <form onSubmit={send} className="space-y-4">
       <div>
         <label htmlFor="dr-child" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('marks.child')}</label>
-        <select id="dr-child" value={student} onChange={(e) => setStudent(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
+        <select id="dr-child" value={student} onChange={(e) => setStudent(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
           {children.map((c) => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
         </select>
       </div>
       <fieldset>
         <legend className="mb-1 font-semibold">{t('sPrivacy.whatDoYouWant')}</legend>
         {(Object.keys(KIND_TEXT) as (keyof typeof KIND_TEXT)[]).map((k) => (
-          <label key={k} className="flex min-h-12 items-center gap-3">
+          <label key={k} className="flex min-h-12 items-center gap-4">
             <input type="radio" name="dr-kind" className="size-5 accent-helm" checked={kind === k} onChange={() => setKind(k)} /> {KIND_TEXT[k]}
           </label>
         ))}
@@ -131,7 +131,7 @@ function DataRequestForm({ children, onSent }: { children: Child[]; onSent: () =
       <div>
         <label htmlFor="dr-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sPrivacy.tellTheSchoolA')}</label>
         <textarea id="dr-details" required minLength={3} maxLength={2000} rows={3} value={details} onChange={(e) => setDetails(e.target.value)}
-          className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+          className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
       </div>
       {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
       <Button type="submit" busy={busy}>{t('sPrivacy.sendRequest')}</Button>
@@ -182,11 +182,11 @@ export default function Privacy() {
         {isParent && family.data && family.data.children.length > 0 && (
           <Card title={t('sPrivacy.askToSeeCorrect')}>
             <DataRequestForm children={family.data.children} onSent={reload} />
-            <p className="mt-3 text-caption text-ink-600">{t('sPrivacy.howLongTheSchool')}</p>
+            <p className="mt-4 text-caption text-ink-600">{t('sPrivacy.howLongTheSchool')}</p>
             {requests.length > 0 && (
               <ul className="mt-4 divide-y divide-line border-t border-line">
                 {requests.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
                     <span>{KIND_TEXT[r.kind]} · {family.data!.children.find((c) => c.id === r.student_id)?.first_name} · {formatDay(r.created_at)}</span>
                     <Badge kind={r.status === 'completed' ? 'approved' : r.status === 'refused' ? 'absent' : 'pending'}>{STATUS_TEXT[r.status] ?? r.status}</Badge>
                   </li>

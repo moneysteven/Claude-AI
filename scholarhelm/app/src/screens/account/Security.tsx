@@ -50,7 +50,7 @@ function BiometricCard() {
   }
   return (
     <Card title={capital(word)}>
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p>{t('sSecurity.signInWithYour')}</p>
         {msg && <Alert tone={msg.tone} title={msg.tone === 'success' ? 'Saved' : 'Not turned on'}>{msg.text}</Alert>}
         {server === false ? (
@@ -65,7 +65,7 @@ function BiometricCard() {
         {list && list.length > 0 && (
           <ul className="divide-y divide-line" aria-label={t('sSecurity.phonesThatCanSign')}>
             {list.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 py-2">
+              <li key={p.id} className="flex items-center gap-4 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block">{p.friendly_name || 'Phone'}</span>
                   <span className="block text-caption text-ink-600">{t('sSecurity.added')} {new Date(p.created_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
@@ -103,7 +103,7 @@ function EmailCard() {
   }
   return (
     <Card title={t('email.title')}>
-      <form onSubmit={save} noValidate className="space-y-3">
+      <form onSubmit={save} noValidate className="space-y-4">
         <p>{t('email.now', { email: session?.user.email ?? '' })}</p>
         {msg && <Alert tone={msg.tone} title={msg.tone === 'success' ? t('email.checkTitle') : t('email.notChanged')}>{msg.text}</Alert>}
         <TextField label={t('email.new')} type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />

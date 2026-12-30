@@ -85,7 +85,7 @@ const APPLE_ON = import.meta.env.VITE_APPLE_SIGN_IN !== 'off';
 const OAUTH_KEY = 'sh-oauth-provider';
 const SMS_ON = import.meta.env.VITE_SMS_SIGN_IN === 'on';
 
-const ssoBtn = 'sh-control relative inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-control px-4 text-body font-semibold select-none';
+const ssoBtn = 'sh-control relative inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-control px-4 text-body font-semibold select-none';
 
 // DEMO accounts only (fake data). Every role signs in with an email.
 const DEMO_LOGINS: { role: string; email: string }[] = [
@@ -326,7 +326,7 @@ export function SignIn() {
         onChange={(e) => setPassword(e.target.value)}
         error={fieldError.password}
       />
-      <div className="flex items-start gap-3 px-1">
+      <div className="flex items-start gap-4 px-1">
         <input id="shared-device" type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)}
           className="mt-1 size-6 shrink-0 accent-helm" aria-describedby="shared-device-help" />
         <div>
@@ -343,7 +343,7 @@ export function SignIn() {
           <span data-locked="">{locked}</span> {t('auth.lockedHelp')}
         </Alert>
       )}
-      <Button type="submit" full icon={LogIn} busy={busy} className="min-h-[52px]">
+      <Button type="submit" full icon={LogIn} busy={busy} className="min-h-12">
         {t('auth.signInButton')}
       </Button>
       <p className="text-center text-caption">
@@ -366,12 +366,12 @@ export function SignIn() {
           </div>
         )}
         <section aria-labelledby="who-are-you" className="text-left">
-          <h2 id="who-are-you" className="sh-display mb-3 px-1 text-title-sm">{t('auth.whoAreYou')}</h2>
-          <ul className="space-y-3">
+          <h2 id="who-are-you" className="sh-display mb-4 px-1 text-title-sm">{t('auth.whoAreYou')}</h2>
+          <ul className="space-y-4">
             {ROLES.map((r) => (
               <li key={r.key}>
                 <button type="button" onClick={() => chooseRole(r.key)} data-role-card={r.key}
-                  className="sh-chunky flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
+                  className="sh-chunky flex min-h-20 w-full items-center gap-4 px-4 py-4 text-left">
                   <span data-area={r.area} className="sh-solid-chip grid size-11 shrink-0 place-items-center rounded-[14px]" aria-hidden="true">
                     <r.icon className="size-[22px]" />
                   </span>
@@ -408,7 +408,7 @@ export function SignIn() {
         </button>
       </div>
 
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 space-y-4">
         {computer ? (
           <>
             {/* Computer: the password form first, then Google and Apple, then Face ID or Windows Hello. */}
@@ -439,14 +439,14 @@ export function SignIn() {
         )}
       </div>
 
-      <p className="mt-5 text-center text-caption text-ink-600">
+      <p className="mt-6 text-center text-caption text-ink-600">
         {t('auth.noAccount')} <Link to="/help" className="inline-flex min-h-11 items-center">{t('auth.help')}</Link>
       </p>
 
       {status && !status.live_mode && (
         <section className="sh-card mt-4 rounded-card border border-transparent bg-white p-4 text-left" aria-labelledby="demo-logins">
           <h2 id="demo-logins" className="sh-display text-row">{t('auth.demoTitle')}</h2>
-          <p className="mb-3 text-caption text-ink-600">{t('auth.demoBody')}</p>
+          <p className="mb-4 text-caption text-ink-600">{t('auth.demoBody')}</p>
           <div className="grid grid-cols-2 gap-2">
             {DEMO_LOGINS.map((d) => (
               <Button key={d.role} variant="secondary" onClick={() => fillDemo(d)}>

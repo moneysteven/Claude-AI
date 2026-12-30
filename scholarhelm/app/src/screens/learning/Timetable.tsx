@@ -165,13 +165,13 @@ export default function Timetable() {
                 days={DAYS.map((_, i) => ({ key: i + 1, name: t(`timetable.short.${i + 1}` as 'timetable.short.1'), num: String(Number(week[i]!.slice(8, 10))), label: formatDay(week[i]!) }))} />
 
               <section aria-labelledby="tt-day">
-                <h2 id="tt-day" className="mb-3 px-1 text-caption font-semibold text-ink-600">
+                <h2 id="tt-day" className="mb-4 px-1 text-caption font-semibold text-ink-600">
                   {formatDay(week[day - 1]!)}<span className="font-normal">{lessons.length > 0 && ` · ${tn('timetable.lessonCount', lessons.length)}`}</span>
                 </h2>
                 {lessons.length === 0 ? (
                   <EmptyIllustrated kind="no-lessons" title={t('timetable.noLessonsDay')}>{t('timetable.noLessonsDayBody')}</EmptyIllustrated>
                 ) : (
-                  <ol className="space-y-3">
+                  <ol className="space-y-4">
                     {lessons.map((s, i) => {
                       const prev = lessons[i - 1];
                       const gap = prev ? minutesOf(s.starts_at) - minutesOf(prev.ends_at) : 0;
@@ -179,7 +179,7 @@ export default function Timetable() {
                       return (
                         <li key={`${s.starts_at}-${s.class_subjects.class_id}`}>
                           {gap > 0 && prev && (
-                            <p className="mb-3 flex items-center justify-center gap-2 py-1 text-subhead text-ink-600">
+                            <p className="mb-4 flex items-center justify-center gap-2 py-1 text-subhead text-ink-600">
                               <Coffee aria-hidden="true" className="size-[18px]" />
                               <span>{t('timetable.break', { mins: tn('timetable.mins', gap) })}<span className="sr-only">{`, ${t('timetable.range', { from: formatTime(prev.ends_at), to: formatTime(s.starts_at) })}`}</span></span>
                             </p>
@@ -204,7 +204,7 @@ export default function Timetable() {
                     <th scope="col" className="w-[52px]"><span className="sr-only">{t('timetable.time')}</span></th>
                     {DAYS.map((d, i) => (
                       <th key={d} scope="col" aria-current={i + 1 === today ? 'date' : undefined}
-                        className={`py-1.5 text-caption font-semibold ${i + 1 === today ? 'text-ink' : 'text-ink-600'}`}>
+                        className={`py-2 text-caption font-semibold ${i + 1 === today ? 'text-ink' : 'text-ink-600'}`}>
                         <abbr title={d} className="no-underline">{t(`timetable.short.${i + 1}` as 'timetable.short.1')}</abbr>
                       </th>
                     ))}
@@ -213,14 +213,14 @@ export default function Timetable() {
                 <tbody>
                   {times.map((tm) => (
                     <tr key={tm}>
-                      <th scope="row" className="sh-mono whitespace-nowrap align-top pt-1.5 text-left text-footnote text-ink-600">{formatTime(tm)}</th>
+                      <th scope="row" className="sh-mono whitespace-nowrap align-top pt-2 text-left text-footnote text-ink-600">{formatTime(tm)}</th>
                       {DAYS.map((d, i) => {
                         const here = at(i + 1, tm);
                         return (
                           <td key={d} className={`align-top ${i + 1 === today ? 'sh-week-today' : ''}`}>
                             {here.map((s) => (
                               <button key={s.class_subjects.class_id} type="button" onClick={() => setOpen(s)}
-                                className={`sh-week-cell block min-h-12 w-full rounded-xl px-1.5 py-1 text-left ${isNow(s) ? 'sh-week-now' : ''}`}>
+                                className={`sh-week-cell block min-h-12 w-full rounded-xl px-2 py-1 text-left ${isNow(s) ? 'sh-week-now' : ''}`}>
                                 <span className="flex items-center gap-1 truncate text-footnote font-semibold leading-tight" title={subject(s)}>
                                   <span aria-hidden="true" className="sh-dot size-1.5 shrink-0 rounded-full" style={{ ['--hue' as string]: String(subjectHue(subject(s))) }} />
                                   {shortName(subject(s))}

@@ -40,7 +40,7 @@ export function FamilySheet({ open, onClose, kids, selected, unread }:
   return (
     <Dialog open={open} title={t('sheet.title')} onClose={onClose} back
       actions={<Button variant="secondary" onClick={onClose}>{t('sheet.done')}</Button>}>
-      <div className="sh-family-sheet space-y-5" data-family-sheet="">
+      <div className="sh-family-sheet space-y-6" data-family-sheet="">
         {/* 28 December 2026: "+ Add child" opens the QR scanner (owner's QR parent linking). */}
         <section>
           <h3 className="sh-sheet-head">{t('sheet.children')}</h3>

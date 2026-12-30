@@ -33,7 +33,7 @@ export function MinistryHome() {
             {(rows) => (
               <ul className="divide-y divide-line">
                 {rows.map((r) => (
-                  <li key={r.group_label} className="flex items-center justify-between gap-4 py-3">
+                  <li key={r.group_label} className="flex items-center justify-between gap-4 py-4">
                     <span className="flex items-center gap-2"><School aria-hidden="true" className="size-5 text-ink-600" />{r.group_label}</span>
                     {r.hidden ? <Hidden /> : <span className="font-bold tabular-nums">{formatPercent(r.attendance_percent)}</span>}
                   </li>

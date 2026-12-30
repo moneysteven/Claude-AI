@@ -44,7 +44,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="sh-hw-group">
-      <div className="mb-2.5 flex min-h-6 items-end px-1"><h2 id={id} className="sh-group-title min-w-0">{title}</h2></div>
+      <div className="mb-2 flex min-h-6 items-end px-1"><h2 id={id} className="sh-group-title min-w-0">{title}</h2></div>
       {children}
     </section>
   );
@@ -211,7 +211,7 @@ export function SetHomework({ classSubjectId }: { classSubjectId: string }) {
         <div>
           <label htmlFor="hw-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sHomework.detailsOptional')}</label>
           <textarea id="hw-details" rows={3} maxLength={4000} value={details} onChange={(e) => setDetails(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+            className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
         </div>
         <DateField label={t('sHomework.due')} required min={today} value={due} onChange={(e) => setDue(e.target.value)} />
         {error && <Alert tone="error" title={t('sHomework.notSet')}>{error}</Alert>}
@@ -255,7 +255,7 @@ export function HandIns({ homeworkId, title }: { homeworkId: string; title: stri
       </ul>
       {out.length > 0 && (
         <>
-          <h4 className="mt-3 font-semibold">{t('handin.notYet', { n: out.length })}</h4>
+          <h4 className="mt-4 font-semibold">{t('handin.notYet', { n: out.length })}</h4>
           <p className="text-ink-600">{out.map((r) => r.name).join(', ')}</p>
         </>
       )}

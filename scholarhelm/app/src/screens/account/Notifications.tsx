@@ -35,7 +35,7 @@ function LockScreenAlerts() {
       {!pushSupported() ? (
         <p className="text-ink-600">{t('sNotifications.thisBrowserCannotShow')}</p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <Toggle label={t('sNotifications.showAlertsOnThis')} help="The lock screen shows only “You have a new alert”, never names or details."
             checked={Boolean(on)} onChange={async (v) => {
               if (busy) return;

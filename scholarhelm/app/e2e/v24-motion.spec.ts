@@ -248,7 +248,7 @@ test.describe('Stage 3: motion', () => {
     expect((await states()).filter((s) => s === 'running').length).toBe(2);
   });
 
-  test('a pressed row goes grey and does not shrink; a pressed button scales to 0.97', async ({ page }) => {
+  test('a pressed row goes grey and does not shrink; a pressed button scales to 0.975 (design pass, decision 339)', async ({ page }) => {
     await signInParent(page);
     await page.goto('/more');
     const row = page.locator('#main .sh-row').first();
@@ -270,7 +270,7 @@ test.describe('Stage 3: motion', () => {
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(250);
-    expect(await btn.evaluate((e) => getComputedStyle(e).scale)).toBe('0.97');
+    expect(await btn.evaluate((e) => getComputedStyle(e).scale)).toBe('0.975');
     await page.mouse.move(2, 2);
     await page.mouse.up();
   });

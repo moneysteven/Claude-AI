@@ -43,7 +43,7 @@ function Tile({ label, value, tone, reg, to }: { label: string; value: string; t
   const r = reg ? registrationColour(reg) : null;
   const colour = r ? '' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'sh-area-num';
   return (
-    <Link to={to} data-area="attendance" className="sh-chunky sh-area-card flex min-h-[88px] flex-col justify-between px-3.5 py-3 text-ink no-underline hover:no-underline">
+    <Link to={to} data-area="attendance" className="sh-chunky sh-area-card flex min-h-[88px] flex-col justify-between px-4 py-4 text-ink no-underline hover:no-underline">
       <span className="text-caption text-ink-600">{label}</span>
       <span className={`sh-display text-large tabular-nums ${colour}`} style={r ? { color: r.ink } : undefined} data-band={r?.band}>{value}</span>
     </Link>
@@ -100,7 +100,7 @@ export function AdminHome({ school }: { school: string | null }) {
                 {waiting.length === 0 ? (
                   <EmptyIllustrated kind="caught-up" title={t('empty.caughtUp')}>{t('admin.nothingWaiting')}</EmptyIllustrated>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {waiting.map((w) => (
                       <TaskCard key={w.title} to={w.to} icon={w.icon} title={w.title} detail={w.detail || undefined}
                         pill={<StatusPill tone={w.pill}>{w.pill === 'overdue' ? t('pill.check') : t('pill.waiting')}</StatusPill>} />
@@ -110,7 +110,7 @@ export function AdminHome({ school }: { school: string | null }) {
               </Section>
 
               <Section title={t('admin.attendanceToday')}>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-4">
                   <Tile to="/attendance" label={t('admin.absent')} value={String(d.absent)} reg={d.absent ? 'absent' : undefined} />
                   <Tile to="/attendance" label={t('admin.late')} value={String(d.late)} reg={d.late ? 'late' : undefined} />
                   <Tile to="/register" label={t('admin.registersTaken')} value={`${d.registers_taken}/${d.classes}`} tone={d.registers_taken < d.classes ? 'warn' : 'good'} />
@@ -120,8 +120,8 @@ export function AdminHome({ school }: { school: string | null }) {
               {warn.data && <WarningList data={warn.data} />}
 
               <Section title={t('admin.broadcasts')}>
-                <div className="space-y-3">
-                  <Link to="/alerts/broadcast" className="sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3 text-danger no-underline hover:no-underline">
+                <div className="space-y-4">
+                  <Link to="/alerts/broadcast" className="sh-chunky flex min-h-[72px] items-center gap-4 px-4 py-4 text-danger no-underline hover:no-underline">
                     <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-danger-50"><Siren className="size-[22px]" /></span>
                     <span className="flex-1 text-row font-semibold">{t('admin.emergency')}</span>
                     <ChevronRight aria-hidden="true" className="size-5 text-ink-500" />

@@ -19,11 +19,11 @@ function kindFor(icon: LucideIcon): IlloKind {
 
 export function Skeleton({ lines = 3, label = 'Loading' }: { lines?: number; label?: string }) {
   return (
-    <div role="status" aria-live="polite" className="space-y-3">
+    <div role="status" aria-live="polite" className="space-y-4">
       <span className="sr-only">{label}…</span>
       {Array.from({ length: lines }).map((_, i) => (
         <div key={i} aria-hidden="true" className="sh-skeleton rounded-card bg-white p-4">
-          <div className="mb-3 h-5 w-2/5 rounded bg-page" />
+          <div className="mb-4 h-5 w-2/5 rounded bg-page" />
           <div className="h-4 w-4/5 rounded bg-page" />
         </div>
       ))}
@@ -35,11 +35,11 @@ export function Skeleton({ lines = 3, label = 'Loading' }: { lines?: number; lab
 export function EmptyState({ icon, title, children, action, kind }:
   { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode; kind?: IlloKind }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 px-4 pb-7 pt-5 text-center" data-empty="">
+    <div className="flex flex-col items-center gap-2 px-4 pb-8 pt-6 text-center" data-empty="">
       <Illustration kind={kind ?? kindFor(icon)} />
       <p className="sh-display text-title-sm">{title}</p>
       {children && <p className="max-w-sm text-subhead text-ink-600">{children}</p>}
-      {action && <div className="pt-3">{action}</div>}
+      {action && <div className="pt-4">{action}</div>}
     </div>
   );
 }
@@ -48,7 +48,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;
   const Icon = offline ? WifiOff : CircleAlert;
   return (
-    <div role="alert" className="sh-card flex flex-col items-center gap-3 rounded-card border border-transparent bg-danger-50 px-4 py-6 text-center">
+    <div role="alert" className="sh-card flex flex-col items-center gap-4 rounded-card border border-transparent bg-danger-50 px-4 py-6 text-center">
       <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-full bg-white text-danger">
         <Icon className="size-6" />
       </span>
@@ -88,7 +88,7 @@ export function savedCopyText(at: number, now: number = Date.now()): string {
 
 function SavedCopyNote({ at, onRetry }: { at: number; onRetry: () => void }) {
   return (
-    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control bg-warn-50 px-3 py-2 text-caption font-semibold text-ink">
+    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control bg-warn-50 px-4 py-2 text-caption font-semibold text-ink">
       <span className="flex items-center gap-2"><WifiOff aria-hidden="true" className="size-4" />{savedCopyText(at)}</span>
       <Button variant="ghost" onClick={onRetry}>{t('sStates.tryAgain')}</Button>
     </div>

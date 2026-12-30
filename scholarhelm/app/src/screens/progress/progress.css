@@ -4,7 +4,7 @@
    names), Caption 13 (legend, captions, pills). Spacing on the 8 pt grid (4 px
    only for icon-to-label alignment). Colours are tokens (--ck5-* and
    --color-grade-* in styles.css); the ring and every bar are one solid colour. */
-.sh-prog { position: relative; isolation: isolate; padding-bottom: 24px; font-size: 16px; line-height: 1.4; }
+.sh-prog { position: relative; isolation: isolate; padding-bottom: 24px; font-size: var(--type-body); line-height: 1.4; }
 /* The ring's warm halo is wider than the column: clip it at the screen's edge, never a sideways scroll. */
 #main:has(.sh-prog) { overflow-x: clip; }
 /* The calm full-bleed backdrop, behind the whole screen. */
@@ -15,9 +15,9 @@
 @keyframes sh-prog-drift { to { transform: translate(-48%, -27%) scale(1.04); } }
 
 .sh-prog-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding-top: 16px; }
-.sh-prog-title { margin: 0; min-width: 0; font-family: var(--font-display); font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.4px; color: var(--color-ink); }
+.sh-prog-title { margin: 0; min-width: 0; font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 600; letter-spacing: var(--type-title-track); color: var(--color-ink); }
 .sh-prog-title:focus { outline: none; }
-.sh-prog-school { margin: 0; flex: none; margin-left: auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 24px; color: var(--color-ink-600); }
+.sh-prog-school { margin: 0; flex: none; margin-left: auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--color-ink-600); }
 .sh-prog-switch { display: flex; justify-content: flex-start; margin-top: 8px; }
 .sh-prog-skel, .sh-prog-empty { margin-top: 40px; }
 
@@ -30,19 +30,19 @@
 .sh-prog-hero .sh-ring-bg { stroke: var(--ck5-track); }
 .sh-prog-face { position: absolute; inset: 9%; border-radius: 50%; background: var(--ck5-face); box-shadow: var(--ck5-face-shadow); }
 .sh-prog-centre { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-.sh-prog .sh-prog-num { display: block; font-size: 44px; line-height: 48px; letter-spacing: -2px; font-weight: 700; color: var(--color-ink); }
-.sh-prog-num small { margin-left: 2px; font-size: 22px; letter-spacing: -0.4px; font-weight: 600; color: var(--color-ink); }
-.sh-prog-caption { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--color-ink-600); }
-.sh-prog-word, .sh-subj-word, .sh-subj-item-word, .sh-subj-topic-word { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; font-weight: 600; }
+.sh-prog .sh-prog-num { display: block; font-size: var(--type-hero); line-height: var(--type-hero-lh); letter-spacing: var(--type-hero-track); font-weight: 700; color: var(--color-ink); }
+.sh-prog-num small { margin-left: 2px; font-size: var(--type-title); letter-spacing: var(--type-title-track); font-weight: 600; color: var(--color-ink); }
+.sh-prog-caption { font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 500; color: var(--color-ink-600); }
+.sh-prog-word, .sh-subj-word, .sh-subj-item-word, .sh-subj-topic-word { display: inline-flex; align-items: center; gap: 4px; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; }
 :is(.sh-prog-word, .sh-subj-word, .sh-subj-item-word, .sh-subj-topic-word, .sh-prog-legend li) i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .sh-prog-word { margin-top: 4px; }
 
 /* The legend pill and the line under it. */
 .sh-prog-legend { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px 8px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 8px 12px; list-style: none;
   border-radius: 999px; background: var(--ck5-pill); border: 1px solid var(--ck5-pill-edge); box-shadow: var(--ck5-pill-shadow);
-  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-ink); white-space: nowrap; }
+  font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); font-weight: 500; color: var(--color-ink); white-space: nowrap; }
 .sh-prog-legend li { display: inline-flex; align-items: center; gap: 4px; }
-.sh-prog-line { margin: 8px 0 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.sh-prog-line { margin: 8px 0 0; text-align: center; font-size: var(--type-body); line-height: var(--type-body-lh); color: var(--color-ink); font-variant-numeric: tabular-nums; }
 
 /* Subjects: no boxes, one rounded bar each. */
 .sh-prog-list { margin: 24px 0 0; padding: 0; list-style: none; }
@@ -50,13 +50,13 @@
   text-align: left; color: var(--color-ink); border-radius: 16px; }
 .sh-prog-btn:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 /* The addendum's press: scale 0.975 with the spring release, and a light haptic (Progress.tsx). */
-.sh-prog-btn, .sh-prog-spot { transition: scale 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
-.sh-prog-btn:active { scale: 0.975; transition-duration: 0.12s; }
-.sh-prog-name { min-width: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 20px; font-weight: 500; }
+.sh-prog-btn, .sh-prog-spot { transition: scale var(--press-out) var(--ease); }
+.sh-prog-btn:active { scale: var(--press-scale); transition-duration: var(--press-in); }
+.sh-prog-name { min-width: 0; overflow-wrap: anywhere; font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 500; }
 .sh-prog-track { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--ck5-bar-track); overflow: hidden; }
 .sh-prog-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; box-shadow: inset 0 1px 0 var(--color-ring-shine); transform-origin: left center; }
-.sh-prog-pct { display: flex; flex-direction: column; align-items: flex-end; font-size: 16px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sh-prog-pct small { font-size: 12px; line-height: 16px; font-weight: 600; }
+.sh-prog-pct { display: flex; flex-direction: column; align-items: flex-end; font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sh-prog-pct small { font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); font-weight: 600; }
 .sh-prog-chev { width: 12px; height: 12px; color: var(--color-ink-600); }
 
 /* Entrance (first visit only): the ring draws (bold.tsx Ring) while the number counts up, then the rows
@@ -68,14 +68,14 @@
 .sh-page[data-entered] .sh-prog-row, .sh-page[data-entered] .sh-prog-row .sh-prog-fill { animation-delay: calc(420ms + var(--i, 0) * 40ms) !important; }
 
 /* The Teacher Spotlight: cream glass-paper, a round initials avatar with a gold ring and a gold quote badge. */
-.sh-prog-spot { display: flex; gap: 16px; margin: 24px 0 0; padding: 24px; border-radius: 26px; background: var(--ck5-spot); border: 1px solid var(--ck5-spot-edge); box-shadow: var(--ck2-card-shadow); }
+.sh-prog-spot { display: flex; gap: 16px; margin: 24px 0 0; padding: 24px; border-radius: var(--radius-card); background: var(--ck5-spot); border: 1px solid var(--ck5-spot-edge); box-shadow: var(--ck2-card-shadow); }
 .sh-prog-av { position: relative; display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent);
-  font-size: 16px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 0 0 3px var(--ck5-spot), 0 0 0 5px var(--color-gold-accent); }
+  font-size: var(--type-body); font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 0 0 3px var(--ck5-spot), 0 0 0 5px var(--color-gold-accent); }
 .sh-prog-badge { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--color-gold-soft); color: var(--color-ink); border: 2px solid var(--ck5-spot); }
 .sh-prog-spot-text { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-.sh-prog-spot blockquote { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--color-ink); }
-.sh-prog-spot figcaption { font-size: 13px; line-height: 16px; color: var(--color-ink-600); }
-.sh-prog-foot { margin: 16px 0 0; font-size: 13px; line-height: 16px; color: var(--color-ink-600); text-align: center; }
+.sh-prog-spot blockquote { margin: 0; font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 500; color: var(--color-ink); }
+.sh-prog-spot figcaption { font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); }
+.sh-prog-foot { margin: 16px 0 0; font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); text-align: center; }
 
 /* The subject sheet: layered frosted glass (the one .sh-glass rule) with its own warm tint, rim and shadow. */
 dialog.sh-subj { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: none; padding: 0; border: 0; color: var(--color-ink);
@@ -92,14 +92,14 @@ html[data-contrast="high"] dialog.sh-subj { border: 2px solid var(--color-black)
 .sh-subj-top { flex: none; touch-action: none; cursor: grab; padding: 8px 16px 8px; }
 .sh-subj-grab { display: block; width: 40px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--color-ink-500); opacity: 0.4; }
 .sh-subj-bar { display: flex; align-items: center; gap: 8px; min-height: 48px; }
-.sh-subj-title { margin: 0; font-family: var(--font-display); font-size: 21px; line-height: 28px; font-weight: 600; letter-spacing: -0.4px; }
+.sh-subj-title { margin: 0; font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 600; letter-spacing: var(--type-title-track); }
 .sh-subj-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px calc(var(--sheet-hidden, 0px) + 32px + var(--sh-safe-bottom)); }
 .sh-subj-sum { padding: 8px 0 16px; }
-.sh-subj-big { display: flex; align-items: baseline; gap: 16px; margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 48px; letter-spacing: -2px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sh-subj-big { display: flex; align-items: baseline; gap: 16px; margin: 0; font-family: var(--font-display); font-size: var(--type-hero); line-height: var(--type-hero-lh); letter-spacing: var(--type-hero-track); font-weight: 700; font-variant-numeric: tabular-nums; }
 .sh-subj-big .sh-subj-word { letter-spacing: 0; font-family: var(--font-sans); }
-.sh-subj-cap { margin: 4px 0 8px; font-size: 13px; line-height: 16px; color: var(--color-ink-600); }
-.sh-subj-h { margin: 24px 0 8px; font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-600); }
-.sh-subj-none { margin: 0; font-size: 16px; color: var(--color-ink-600); }
+.sh-subj-cap { margin: 4px 0 8px; font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); }
+.sh-subj-h { margin: 24px 0 8px; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-600); }
+.sh-subj-none { margin: 0; font-size: var(--type-body); color: var(--color-ink-600); }
 .sh-subj-topics, .sh-subj-work { margin: 0; padding: 0; list-style: none; }
 .sh-subj-topic { display: grid; grid-template-columns: minmax(0, 1fr) auto 80px; grid-template-areas: "name pct word" "bar bar bar"; align-items: center; gap: 8px 16px; min-height: 48px; padding: 8px 16px; border-radius: 12px; }
 .sh-subj-topic-name { grid-area: name; }
@@ -108,16 +108,16 @@ html[data-contrast="high"] dialog.sh-subj { border: 2px solid var(--color-black)
 .sh-subj-topic-word { grid-area: word; }
 [data-weak-topics] .sh-subj-topic { background: var(--ck5-row-weak); }
 .sh-subj-topic + .sh-subj-topic { margin-top: 4px; }
-.sh-subj-topic-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; }
-.sh-subj-topic-pct { text-align: right; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sh-subj-topic-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-body); font-weight: 500; }
+.sh-subj-topic-pct { text-align: right; font-size: var(--type-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sh-subj-item { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid var(--color-line); }
 .sh-subj-item-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
-.sh-subj-item-title { font-size: 16px; line-height: 22px; font-weight: 600; }
-.sh-subj-item-meta { font-size: 13px; line-height: 16px; color: var(--color-ink-600); }
-.sh-subj-item-comment { font-size: 15px; line-height: 20px; color: var(--color-ink); }
+.sh-subj-item-title { font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 600; }
+.sh-subj-item-meta { font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); }
+.sh-subj-item-comment { font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--color-ink); }
 .sh-subj-item-score { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; font-variant-numeric: tabular-nums; }
-.sh-subj-item-raw { font-size: 16px; font-weight: 600; }
-.sh-subj-item-pct { font-size: 13px; line-height: 16px; font-weight: 600; }
+.sh-subj-item-raw { font-size: var(--type-body); font-weight: 600; }
+.sh-subj-item-pct { font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; }
 @media (max-width: 379.98px) {
   .sh-prog-legend { flex-wrap: wrap; }
   .sh-prog-btn { grid-template-columns: minmax(0, 1fr) 72px 52px 12px; gap: 8px; }

@@ -212,7 +212,7 @@ function ChildDay({ family }: { family: FamilyToday }) {
 
       <Dialog open={things} title={t('day.thingsTitle')} onClose={() => setThings(false)} back
         actions={<Button variant="secondary" onClick={() => setThings(false)}>{t('sheet.done')}</Button>}>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {todo.consent.map((c) => (
             <TaskCard key={`c-${c.id}`} to="/privacy" icon={ShieldCheck} title={t('family.consentNeeded', { name: c.first_name })}
               detail={t('family.consentDetail', { name: c.first_name })} pill={<StatusPill tone="waiting">{t('pill.waiting')}</StatusPill>} />

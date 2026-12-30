@@ -254,7 +254,7 @@ export function MfaSetup({ required, onSkip, embedded = false }: { required: boo
               {showKey ? 'Hide the key' : "Can't scan? Type a key instead"}
             </button>
             {showKey && (
-              <p className="mt-2 break-all rounded-control bg-page p-3 font-mono text-body" aria-label={t('sMfaScreens.setUpKey')}>
+              <p className="mt-2 break-all rounded-control bg-page p-4 font-mono text-body" aria-label={t('sMfaScreens.setUpKey')}>
                 {enrolment.secret.match(/.{1,4}/g)?.join(' ')}
               </p>
             )}
@@ -313,7 +313,7 @@ export function BackupCodesScreen({ codes }: { codes: string[] }) {
   return (
     <AuthLayout title={t('mfa.saveTitle')} intro={t('mfa.saveIntro')}>
       <div className="space-y-4 text-left" data-backup-codes="">
-        <ol aria-label={t('mfa.codesLabel')} className="grid grid-cols-2 gap-x-2 gap-y-2.5 rounded-control bg-page px-2 py-3 font-mono text-subhead">
+        <ol aria-label={t('mfa.codesLabel')} className="grid grid-cols-2 gap-x-2 gap-y-2 rounded-control bg-page px-2 py-4 font-mono text-subhead">
           {codes.map((c) => <li key={c} className="whitespace-nowrap text-center">{c}</li>)}
         </ol>
         <p className="text-caption text-ink-600">{t('mfa.saveWhere')}</p>

@@ -177,7 +177,7 @@ export function AppShell() {
       data-sky={active.role === 'parent' && location.pathname === '/today' ? '' : undefined}
       data-fullmap={location.pathname === '/bus' && !inner ? '' : undefined}
       data-progress-page={active.role === 'parent' && location.pathname === '/marks' ? '' : undefined}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-4">
         {t('shell.skip')}
       </a>
       {/* 28 December 2026 (owner: "It's bald. It needs some more season to it"): soft light behind the
@@ -186,7 +186,7 @@ export function AppShell() {
         data-home={location.pathname === '/today' ? '' : undefined} />
       <OfflineStrip />
       <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>
-        <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
+        <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-6 lg:px-8">
           {inner && <BackButton onBack={goBack} />}
           <Link to={account} className={`${inner ? 'hidden' : 'inline-flex'} min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden`}>
             <Initials name={fullName} />
@@ -219,7 +219,7 @@ export function AppShell() {
       </header>
 
       <div className="sh-shell-row mx-auto flex max-w-6xl">
-        <nav aria-label={t('shell.mainNav')} className="sticky top-[60px] hidden h-[calc(100dvh-60px)] w-64 shrink-0 flex-col gap-1 px-4 pb-4 pt-3 lg:flex">
+        <nav aria-label={t('shell.mainNav')} className="sticky top-[60px] hidden h-[calc(100dvh-60px)] w-64 shrink-0 flex-col gap-1 px-4 pb-4 pt-4 lg:flex">
           {tabs.map((tab) => {
             const on = isActive(tab.to, location.pathname);
             return (
@@ -227,7 +227,7 @@ export function AppShell() {
                 key={tab.to}
                 to={tab.to}
                 className={() =>
-                  `flex min-h-12 items-center gap-3 rounded-2xl border-[1.5px] px-3 font-semibold no-underline hover:no-underline ${
+                  `flex min-h-12 items-center gap-4 rounded-2xl border-[1.5px] px-4 font-semibold no-underline hover:no-underline ${
                     on ? 'sh-chunky border-line text-ink' : 'border-transparent text-ink-600 hover:bg-white hover:text-ink'
                   }`
                 }
@@ -241,21 +241,21 @@ export function AppShell() {
             );
           })}
           <div className="mt-auto space-y-1 border-t border-line pt-4">
-            <Link to={account} className="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-ink no-underline hover:bg-white hover:no-underline">
+            <Link to={account} className="flex min-h-12 items-center gap-4 rounded-2xl px-4 text-ink no-underline hover:bg-white hover:no-underline">
               <Initials name={fullName} /> <span className="min-w-0 truncate font-semibold">{fullName}</span>
             </Link>
             {many && (
-              <Link to="/switch-role" className="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-ink no-underline hover:bg-white hover:no-underline">
+              <Link to="/switch-role" className="flex min-h-12 items-center gap-4 rounded-2xl px-4 text-ink no-underline hover:bg-white hover:no-underline">
                 <Repeat aria-hidden="true" className="size-5" /> {t('shell.switchRole')}
               </Link>
             )}
-            <button type="button" onClick={() => signOut('user')} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-ink hover:bg-white">
+            <button type="button" onClick={() => signOut('user')} className="flex min-h-12 w-full items-center gap-4 rounded-2xl px-4 text-ink hover:bg-white">
               <LogOut aria-hidden="true" className="size-5" /> {t('shell.signOut')}
             </button>
           </div>
         </nav>
 
-        <main id="main" data-area={areaOf(location.pathname)} className="relative z-[1] min-w-0 flex-1 px-5 pb-8 lg:px-8">
+        <main id="main" data-area={areaOf(location.pathname)} className="relative z-[1] min-w-0 flex-1 px-6 pb-8 lg:px-8">
           <AppStatusContext.Provider value={ctx?.app ?? null}>
             <DemoBanner />
           </AppStatusContext.Provider>

@@ -59,7 +59,7 @@ export function DataTable({ caption, columns, rows, bare = false }: { caption: s
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key} scope="col" className={`px-4 py-3 text-caption font-semibold uppercase tracking-wide text-ink-600 ${c.align === 'right' ? 'text-right' : ''}`}>
+              <th key={c.key} scope="col" className={`px-4 py-4 text-caption font-semibold uppercase tracking-wide text-ink-600 ${c.align === 'right' ? 'text-right' : ''}`}>
                 {c.hiddenLabel ? <span className="sr-only">{c.label}</span> : c.label}
               </th>
             ))}

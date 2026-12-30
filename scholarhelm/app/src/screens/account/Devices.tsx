@@ -57,7 +57,7 @@ export function DevicesSignedIn() {
         {(rows) => (
           <ul className="divide-y divide-line" aria-label={t('devices.title')}>
             {rows.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+              <li key={r.id} className="flex flex-wrap items-center gap-4 py-4">
                 <MonitorSmartphone aria-hidden="true" className="size-6 shrink-0 text-ink-600" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">

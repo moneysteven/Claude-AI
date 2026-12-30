@@ -153,7 +153,7 @@ export function DeleteAccountCard() {
     <Card title={t('del.cardTitle')}>
       <div className="space-y-4" id="delete-account" data-delete-account="">
         <p className="text-ink-600">{t('del.cardBody')}</p>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <Button variant="danger" icon={Trash2} onClick={start}>{t('del.open')}</Button>
           <Link to="/privacy-policy" className="inline-flex min-h-11 items-center px-1 font-semibold text-helm underline">{t('policy.link')}</Link>
         </div>

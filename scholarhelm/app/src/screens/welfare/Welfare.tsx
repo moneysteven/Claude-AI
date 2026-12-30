@@ -38,7 +38,7 @@ export function localNow(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const inputClass = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
+const inputClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
 
 function PupilSelect({ id, pupils, value, onChange }: { id: string; pupils: Pupil[]; value: string; onChange: (v: string) => void }) {
   return (
@@ -105,13 +105,13 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
         <div className="space-y-1">
           <label htmlFor="inc-desc" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.whatHappened')}</label>
           <textarea id="inc-desc" required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+            className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
           <p className="text-caption text-ink-600">{t('sWelfare.factsOnlyParentsNever')}</p>
         </div>
         <div className="space-y-1">
           <label htmlFor="inc-act" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.whatYouDidOptional')}</label>
           <textarea id="inc-act" rows={2} maxLength={1000} value={action} onChange={(e) => setAction(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+            className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
         </div>
         {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
         {saved && <Alert tone="success" title={t('sWelfare.incidentReported')}>{t('sWelfare.theSchoolOfficeWill')}</Alert>}
@@ -169,7 +169,7 @@ function CounsellorNotes() {
             {notes.length === 0 ? <p className="text-ink-600">{t('sWelfare.noNotesYetFor')}</p> : (
               <ul className="divide-y divide-line">
                 {notes.map((n) => (
-                  <li key={n.note_id} className="space-y-1 py-3">
+                  <li key={n.note_id} className="space-y-1 py-4">
                     <p className="text-caption text-ink-600">{formatDay(n.written_at)}, {formatTime(n.written_at)} · {n.author}</p>
                     <p className="whitespace-pre-wrap">{n.note}</p>
                   </li>
@@ -179,7 +179,7 @@ function CounsellorNotes() {
             <form className="space-y-2" onSubmit={add}>
               <label htmlFor="cn-text" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sWelfare.addANote')}</label>
               <textarea id="cn-text" required rows={4} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)}
-                className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+                className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
               <Button type="submit" busy={busy} disabled={!text.trim()}>{t('sWelfare.saveNote')}</Button>
             </form>
           </>
@@ -218,7 +218,7 @@ function StaffWelfare() {
           {!mine ? null : mine.length === 0 ? <p className="text-ink-600">{t('sWelfare.noneYet')}</p> : (
             <ul className="divide-y divide-line">
               {mine.map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-3 py-2">
+                <li key={i.id} className="flex items-center justify-between gap-4 py-2">
                   <span>{i.category}: {names.get(i.student_id) ?? 'Pupil'}
                     <span className="block text-caption text-ink-600">{formatDay(i.occurred_at)}</span></span>
                   <Badge kind={i.status === 'closed' ? 'approved' : 'pending'}>{INCIDENT_STATUS[i.status]}</Badge>
@@ -240,7 +240,7 @@ function ChildWelfare({ child, state }: { child: Child; state: RpcState<ParentSu
         {(rows) => rows.length === 0 ? <p className="text-ink-600">{t('sWelfare.nothingFromTheSchool')}</p> : (
           <ul className="divide-y divide-line">
             {rows.map((r) => (
-              <li key={r.incident_id} className="space-y-1 py-3">
+              <li key={r.incident_id} className="space-y-1 py-4">
                 <p className="font-semibold">{r.category} · {formatDay(r.occurred_at)}</p>
                 <p>{r.summary}</p>
               </li>

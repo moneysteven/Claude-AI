@@ -99,13 +99,13 @@ export default function Import() {
                 <div className="space-y-1">
                   <label htmlFor="import-file" className="block px-1 text-caption font-semibold text-ink-600">{t('import.file')}</label>
                   <input id="import-file" type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    className="block min-h-12 w-full text-[16px] file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-fill file:px-4 file:font-semibold"
+                    className="block min-h-12 w-full text-body file:mr-4 file:min-h-11 file:rounded-full file:border-0 file:bg-fill file:px-4 file:font-semibold"
                     onChange={(e) => void onFile(e.currentTarget.files?.[0])} />
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="import-paste" className="block px-1 text-caption font-semibold text-ink-600">{t('import.paste')}</label>
                   <textarea id="import-paste" rows={5} value={text} onChange={(e) => setText(e.currentTarget.value)}
-                    className="block w-full rounded-control border border-ink-500 bg-white p-3 font-mono text-[16px] focus:border-2 focus:border-helm" />
+                    className="block w-full rounded-control border border-ink-500 bg-white p-4 font-mono text-body focus:border-2 focus:border-helm" />
                 </div>
                 <Button variant="secondary" icon={FileUp} onClick={() => read(text)}>{t('import.read')}</Button>
               </div>
@@ -114,7 +114,7 @@ export default function Import() {
             {rowErrors.length > 0 && (
               <Alert tone="error" title={t('import.refusedTitle')}>
                 <p>{t('import.refused')}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5" data-row-errors="">
+                <ul className="mt-2 list-disc space-y-1 pl-6" data-row-errors="">
                   {rowErrors.map((e) => <li key={`${e.row}-${e.field}`}><span className="font-semibold">{t('import.row', { row: e.row + 1 })}:</span> {e.message}</li>)}
                 </ul>
               </Alert>
@@ -126,7 +126,7 @@ export default function Import() {
                   {unknown.length > 0 && <p className="text-caption text-ink-600">{t('import.unknown', { cols: unknown.join(', ') })}</p>}
                   <ul className="divide-y divide-line" aria-label={t('import.title')}>
                     {people.slice(0, 50).map((p, i) => (
-                      <li key={i} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                      <li key={i} className="flex min-h-12 items-center justify-between gap-4 py-2">
                         <span className="font-semibold">{`${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()}</span>
                         <span className="text-caption text-ink-600">
                           {[KIND_KEYS[normKind(p.kind)] ? t(KIND_KEYS[normKind(p.kind)]!) : p.kind ?? '', p.class,

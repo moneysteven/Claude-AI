@@ -48,8 +48,8 @@ export function DemoBanner() {
   // Until we know, assume demo: it is safer to show the warning than to hide it.
   if (status?.live_mode) return null;
   return (
-    <div className="sh-demo-wrap relative z-40 flex justify-center pb-3 pt-1 lg:pt-3">
-      <span className="rounded-full bg-gold px-2.5 py-[3px] text-caption font-semibold text-gold-ink" role="note">
+    <div className="sh-demo-wrap relative z-40 flex justify-center pb-4 pt-1 lg:pt-4">
+      <span className="rounded-full bg-gold px-2 py-[3px] text-caption font-semibold text-gold-ink" role="note">
         {status?.banner ?? t('demo.label')}
       </span>
     </div>

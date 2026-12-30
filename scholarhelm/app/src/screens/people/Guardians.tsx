@@ -65,7 +65,7 @@ function GuardiansSheet({ student, onClose }: { student: { id: string; name: str
           {note && !note.ok && <Alert tone="error" title={t('kids.notDone')}>{note.text}</Alert>}
         </div>
       ) : (
-        <div className="space-y-3" data-guardians-sheet="">
+        <div className="space-y-4" data-guardians-sheet="">
           <p className="text-ink-600">{t('guard.of', { name: child })}</p>
           <div className="space-y-2" data-slip-offer="">
             <Button variant="secondary" icon={Printer} onClick={() => { const id = student.id; close(); navigate(`/people/link-slip?student=${encodeURIComponent(id)}`); }} data-open-slip="">

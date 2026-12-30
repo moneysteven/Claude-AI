@@ -46,12 +46,12 @@ export function useFeesOffice(): boolean {
   return Boolean(active && (active.role === 'school_admin' || active.capabilities.includes('fees_clerk')));
 }
 
-const inputClass = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
+const inputClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
 
 function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boolean; onChanged: () => void }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label={t('sFees.charged')} value={formatMoney(Number(s.charged))} />
         <Stat label={t('sFees.paid')} value={formatMoney(Number(s.paid))} tone="ok" />
         <Stat label={t('sFees.toPay')} value={formatMoney(Math.max(0, Number(s.balance)))} tone={Number(s.balance) > 0 ? 'warn' : 'ok'} />
@@ -60,7 +60,7 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
         {s.charges.length === 0 ? <p className="text-ink-600">{t('sFees.noFeesCharged')}</p> : (
           <ul className="divide-y divide-line">
             {s.charges.map((c) => (
-              <li key={c.id} className="flex justify-between gap-3 py-2">
+              <li key={c.id} className="flex justify-between gap-4 py-2">
                 <span>{c.name}{c.due_on && <span className="block text-caption text-ink-600">{t('sFees.due')} {formatDay(c.due_on)}</span>}</span>
                 <span className="font-semibold">{formatMoney(Number(c.amount_jmd))}</span>
               </li>
@@ -73,7 +73,7 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
           <ul className="divide-y divide-line">
             {s.payments.map((p) => (
               <li key={p.id} className="space-y-1 py-2">
-                <div className="flex justify-between gap-3">
+                <div className="flex justify-between gap-4">
                   <span className={p.voided ? 'line-through' : undefined}>
                     {formatDay(p.received_on)} · {METHOD_LABEL[p.method]}
                     <span className="block text-caption text-ink-600">{t('sFees.receipt')} <span className="sh-mono">{p.receipt_number}</span></span>
@@ -112,7 +112,7 @@ function VoidPayment({ id, receipt, onDone }: { id: string; receipt: string; onD
           <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
           <Button variant="danger" busy={busy} disabled={reason.trim().length < 3} onClick={go}>{t('sFees.voidIt')}</Button>
         </>}>
-        <p className="mb-3">{t('sFees.thePaymentStaysOn')}</p>
+        <p className="mb-4">{t('sFees.thePaymentStaysOn')}</p>
         <TextField label={t('sFees.reason')} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} error={error} />
       </Dialog>
     </>
@@ -240,7 +240,7 @@ function FeesOffice() {
       <Loadable state={state} lines={4}>
         {(d) => (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Stat label={t('sFees.charged')} value={formatMoney(Number(d.totals.charged))} />
               <Stat label={t('sFees.paid')} value={formatMoney(Number(d.totals.paid))} tone="ok" />
               <Stat label={t('sFees.studentsOwing')} value={d.totals.owing_students} tone={d.totals.owing_students ? 'warn' : 'ok'} />
@@ -249,7 +249,7 @@ function FeesOffice() {
               {d.items.length === 0 ? <p className="text-ink-600">{t('sFees.noFeesSetUp')}</p> : (
                 <ul className="divide-y divide-line">
                   {d.items.map((i) => (
-                    <li key={i.id} className="flex justify-between gap-3 py-2">
+                    <li key={i.id} className="flex justify-between gap-4 py-2">
                       <span>{i.name}<span className="block text-caption text-ink-600">{i.grade_level ? `Grade ${i.grade_level}` : 'Every student'} · {i.charged_count} {t('sFees.charged2')}</span></span>
                       <span className="font-semibold">{formatMoney(Number(i.amount_jmd))}</span>
                     </li>
@@ -261,7 +261,7 @@ function FeesOffice() {
             <Card title={t('sFees.students')}>
               <form role="search" className="mb-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
                 <TextField className="flex-1" label={t('sFees.findAStudentBy')} value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
-                <Button type="submit" icon={Search} className="min-h-[52px]!">{t('invite.find')}</Button>
+                <Button type="submit" icon={Search} className="min-h-12!">{t('invite.find')}</Button>
               </form>
               {d.students.length === 0 ? <EmptyState icon={Search} title={t('sFees.noStudentsFound')} /> : wide ? (
                 <DataTable caption="Students and what they owe" bare
@@ -282,7 +282,7 @@ function FeesOffice() {
                   ))}
                 </div>
               )}
-              {d.more && <p className="mt-3 text-caption text-ink-600">{t('sFees.showingThe100Who')}</p>}
+              {d.more && <p className="mt-4 text-caption text-ink-600">{t('sFees.showingThe100Who')}</p>}
             </Card>
           </div>
         )}
@@ -313,7 +313,7 @@ export function StudentFees() {
 
 function ChildFees({ child, state }: { child: Child; state: RpcState<Statement> }) {
   return (
-    <section aria-labelledby={`fees-${child.id}`} className="space-y-3">
+    <section aria-labelledby={`fees-${child.id}`} className="space-y-4">
       <h2 id={`fees-${child.id}`} className="text-title-sm font-semibold">{child.first_name} {child.last_name}</h2>
       <Loadable state={state} lines={2}>
         {(s) => (

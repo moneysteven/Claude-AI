@@ -27,7 +27,7 @@ export function audienceText(parents: boolean, staff: boolean): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-3';
+const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-4';
 
 export function SendBroadcast() {
   const { active } = useAuth();
@@ -157,14 +157,14 @@ export function BroadcastStatus() {
             {BROADCAST_KIND[sent.kind]} {t('sBroadcast.to')} {audienceText(sent.to_parents, sent.to_staff)}
           </p>
         </Card>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-4">
           <Stat label={t('sBroadcast.sentTo')} value={status.recipients} />
           <Stat label={t('sBroadcast.seen')} value={status.seen} tone="ok" />
           <Stat label={t('sBroadcast.notYetSeen')} value={status.not_seen} tone={status.not_seen > 0 ? 'warn' : undefined} />
         </div>
         <p className="text-caption text-ink-600" aria-live="polite">{t('sBroadcast.updatesEvery15Seconds')}</p>
         <Card title={t('sBroadcast.alsoShareOnWhatsapp')}>
-          <p className="mb-3 text-ink-600">{t('sBroadcast.opensWhatsappOnThis')}</p>
+          <p className="mb-4 text-ink-600">{t('sBroadcast.opensWhatsappOnThis')}</p>
           <a className="font-semibold" href={waLink(`${sent.title}\n\n${sent.body}\n\n- ${active?.school?.name ?? 'The school'}`)!} target="_blank" rel="noreferrer">{t('sBroadcast.shareOnWhatsapp')}</a>
         </Card>
       </div>
@@ -193,7 +193,7 @@ export function BroadcastView() {
   return (
     <>
       <PageHeader title={t('sBroadcast.urgentMessageFromThe')} />
-      <div role="alert" className="space-y-3 rounded-card border-2 border-danger bg-danger-50 p-5">
+      <div role="alert" className="space-y-4 rounded-card border-2 border-danger bg-danger-50 p-6">
         <p className="flex items-center gap-2 text-title-sm font-semibold text-danger">
           <Siren aria-hidden="true" className="size-6" /> {sent.title}
         </p>

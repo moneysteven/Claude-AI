@@ -56,7 +56,7 @@ export default function Help() {
         <Card title={t('sHelp.howItWorksFor')}>
           <ol className="space-y-4">
             {steps.map((s) => (
-              <li key={s.title} className="flex gap-3">
+              <li key={s.title} className="flex gap-4">
                 <s.icon aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-helm" />
                 <div><p className="font-semibold">{s.title}</p><p>{s.text}</p></div>
               </li>
@@ -66,7 +66,7 @@ export default function Help() {
         <Card title={t('sHelp.commonQuestions')}>
           <div className="divide-y divide-line">
             {QUESTIONS.map((x) => (
-              <details key={x.q} className="py-3">
+              <details key={x.q} className="py-4">
                 <summary className="min-h-11 cursor-pointer font-semibold">{x.q}</summary>
                 <p className="mt-2">{x.a}</p>
               </details>
@@ -76,9 +76,9 @@ export default function Help() {
         <Card title={t('sHelp.keepingYourAccountSafe')}>
           <div className="divide-y divide-line">
             {SAFETY.map((x) => (
-              <details key={x.title} className="py-3">
+              <details key={x.title} className="py-4">
                 <summary className="min-h-11 cursor-pointer font-semibold">{x.title}</summary>
-                <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <ol className="mt-2 list-decimal space-y-1 pl-6">
                   {x.steps.map((step) => <li key={step}>{step}</li>)}
                 </ol>
               </details>

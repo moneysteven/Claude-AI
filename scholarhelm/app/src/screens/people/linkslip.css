@@ -2,11 +2,11 @@
    Night, so it prints and scans cleanly; only the slip is printed (data-print-area in styles.css). */
 .sh-link-slip { max-width: 26rem; margin: 0 auto; padding: 1.5rem; border: 1px dashed var(--color-qr-ink); border-radius: 1rem;
   background: var(--color-qr-paper); color: var(--color-qr-ink); text-align: center; break-inside: avoid; }
-.sh-link-slip-school { margin: 0; font-size: 0.9375rem; line-height: 1.25rem; font-weight: 600; }
-.sh-link-slip-title { margin: 0.5rem 0 1rem; font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; }
+.sh-link-slip-school { margin: 0; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); font-weight: 600; }
+.sh-link-slip-title { margin: 0.5rem 0 1rem; font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 600; }
 .sh-link-slip-who { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0 0 1rem; text-align: left; }
-.sh-link-slip-who dt { font-size: 0.75rem; line-height: 1rem; color: var(--color-qr-ink); font-weight: 500; }
-.sh-link-slip-who dd { margin: 0; font-size: 1.0625rem; line-height: 1.375rem; font-weight: 600; }
+.sh-link-slip-who dt { font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); color: var(--color-qr-ink); font-weight: 500; }
+.sh-link-slip-who dd { margin: 0; font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 600; }
 .sh-link-slip .sh-qr-tile { margin: 0 auto; }
-.sh-link-slip-code { margin: 0.5rem 0 1rem; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 1.5rem; line-height: 2rem; font-weight: 700; letter-spacing: 0.08em; }
-.sh-link-slip-steps { margin: 0; font-size: 0.9375rem; line-height: 1.25rem; text-align: left; }
+.sh-link-slip-code { margin: 0.5rem 0 1rem; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 700; letter-spacing: 0.08em; }
+.sh-link-slip-steps { margin: 0; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); text-align: left; }

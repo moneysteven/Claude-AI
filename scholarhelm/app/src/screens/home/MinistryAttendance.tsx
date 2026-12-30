@@ -21,7 +21,7 @@ export default function MinistryAttendance() {
           <div>
             <label htmlFor="group" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sMinistryAttendance.groupBy')}</label>
             <select id="group" value={group} onChange={(e) => setGroup(e.target.value as GroupBy)}
-              className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
+              className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               <option value="school">{t('sMinistryAttendance.school')}</option>
               <option value="parish">{t('sMinistryAttendance.parish')}</option>
               <option value="region">{t('sMinistryAttendance.region')}</option>
@@ -51,15 +51,15 @@ export default function MinistryAttendance() {
                     )}
                     {rows.map((r) => (
                       <tr key={r.group_label} className="border-b border-line">
-                        <th scope="row" className="py-3 pr-4 font-medium">{r.group_label}</th>
+                        <th scope="row" className="py-4 pr-4 font-medium">{r.group_label}</th>
                         {r.hidden ? (
-                          <td colSpan={4} className="py-3 text-right"><Hidden /></td>
+                          <td colSpan={4} className="py-4 text-right"><Hidden /></td>
                         ) : (
                           <>
-                            <td className="py-3 pr-4 text-right tabular-nums">{r.students}</td>
-                            <td className="py-3 pr-4 text-right tabular-nums">{formatPercent(r.attendance_percent)}</td>
-                            <td className="py-3 pr-4 text-right tabular-nums">{formatPercent(r.late_percent)}</td>
-                            <td className="py-3 text-right tabular-nums">{formatPercent(r.absent_percent)}</td>
+                            <td className="py-4 pr-4 text-right tabular-nums">{r.students}</td>
+                            <td className="py-4 pr-4 text-right tabular-nums">{formatPercent(r.attendance_percent)}</td>
+                            <td className="py-4 pr-4 text-right tabular-nums">{formatPercent(r.late_percent)}</td>
+                            <td className="py-4 text-right tabular-nums">{formatPercent(r.absent_percent)}</td>
                           </>
                         )}
                       </tr>

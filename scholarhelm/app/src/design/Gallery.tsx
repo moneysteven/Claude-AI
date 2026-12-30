@@ -7,7 +7,7 @@ import { Alert, Badge, Button, Card, Chip, ChipRow, EmptyState, ErrorState, List
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <h2 className="px-1 text-title-sm font-bold">{title}</h2>
       {children}
     </section>
@@ -91,7 +91,7 @@ export default function Gallery() {
           <div className={`${sheetClass} w-full`}>
             <h2 className="mb-2 text-title-sm font-bold">Send an emergency alert?</h2>
             <p className="mb-6">The school office and the transport lead are told at once.</p>
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button variant="secondary">Cancel</Button><Button variant="danger">Send Alert</Button></div>
+            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end"><Button variant="secondary">Cancel</Button><Button variant="danger">Send Alert</Button></div>
           </div>
         </Section>
         <Section title="Empty, loading and error">
@@ -100,7 +100,7 @@ export default function Gallery() {
           <ErrorState message="Check your connection and try again." onRetry={() => undefined} />
         </Section>
         <Section title="Corners and shadows">
-          <div className="grid grid-cols-4 gap-3 text-center text-caption text-ink-600">
+          <div className="grid grid-cols-4 gap-4 text-center text-caption text-ink-600">
             <div><div className="h-14 rounded-chip bg-white shadow-card" />8 chip</div>
             <div><div className="h-14 rounded-control bg-white shadow-card" />12 button</div>
             <div><div className="h-14 rounded-card bg-white shadow-card" />16 card</div>

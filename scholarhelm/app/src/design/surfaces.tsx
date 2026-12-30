@@ -19,11 +19,11 @@ import { useGradeColour } from '../lib/cutoffs';
 export function Card({ title, action, children, className = '', as: Tag = 'section', flush = false }:
   { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; flush?: boolean }) {
   const id = useId();
-  const box = `sh-card rounded-card border border-transparent bg-white shadow-card ${flush ? 'px-4 py-1' : 'p-4 lg:p-5'}`;
+  const box = `sh-card rounded-card border border-transparent bg-white shadow-card ${flush ? 'px-4 py-1' : 'p-4 lg:p-6'}`;
   if (!title && !action) return <Tag className={`${box} ${className}`}>{children}</Tag>;
   return (
     <Tag className={className} aria-labelledby={title ? id : undefined}>
-      <div className="mb-2.5 flex min-h-6 items-end justify-between gap-3 px-1">
+      <div className="mb-2 flex min-h-6 items-end justify-between gap-4 px-1">
         {title && (
           <h2 id={id} className="sh-group-title min-w-0">
             {title}
@@ -47,7 +47,7 @@ const toneStyle: Record<Tone, { box: string; icon: LucideIcon }> = {
 export function Alert({ tone = 'info', title, children, action }: { tone?: Tone; title: string; children?: ReactNode; action?: ReactNode }) {
   const { box, icon: Icon } = toneStyle[tone];
   return (
-    <div className={`sh-card flex gap-3 rounded-card border p-4 ${box}`} role={tone === 'error' ? 'alert' : 'status'}>
+    <div className={`sh-card flex gap-4 rounded-card border p-4 ${box}`} role={tone === 'error' ? 'alert' : 'status'}>
       <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-semibold">{title}</p>
@@ -101,7 +101,7 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
       {(to || onClick) && <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-500" />}
     </>
   );
-  const cls = 'flex min-h-14 w-full items-center gap-3 py-2.5 text-left no-underline hover:no-underline';
+  const cls = 'flex min-h-14 w-full items-center gap-4 py-2 text-left no-underline hover:no-underline';
   // Stage 3, rule 4: a row you can tap goes grey while pressed (sh-row); it does not shrink.
   if (to) return <Link to={to} className={`sh-row ${cls}`}>{inner}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={`sh-row ${cls}`}>{inner}</button>;
@@ -127,7 +127,7 @@ export function Stat({ label, value, detail, tone, pct, kind = 'grade', reg }:
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-3 px-1 pt-2">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 px-1 pt-2">
       <div>
         <h1 className="sh-large-title" tabIndex={-1} id="page-title">
           {title}
@@ -260,7 +260,7 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
         </h2>
       )}
       <div className="mb-6">{children}</div>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{actions}</div>
+      <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">{actions}</div>
     </dialog>
   );
 }

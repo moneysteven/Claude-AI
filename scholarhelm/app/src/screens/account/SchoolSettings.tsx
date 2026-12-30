@@ -62,16 +62,16 @@ function GradingScale({ school }: { school: string }) {
 
   return (
     <Card title={t('sSchoolSettings.gradingScale')}>
-      <p className="mb-3 text-ink-600">
+      <p className="mb-4 text-ink-600">
         {t('sSchoolSettings.studentsAndParentsSee')}
       </p>
       {usingDefault && (
         <Alert tone="info" title={t('sSchoolSettings.usingTheStandardScale')}>{t('sSchoolSettings.studentsAndParentsSee2')}</Alert>
       )}
-      <p className="my-3 text-caption text-ink-600">{t('sSchoolSettings.ownerToFillIn')}</p>
+      <p className="my-4 text-caption text-ink-600">{t('sSchoolSettings.ownerToFillIn')}</p>
       <ul className="space-y-4" aria-label={t('quick.grades')}>
         {rows.map((r, i) => (
-          <li key={i} className="flex flex-wrap items-end gap-3 border-b border-line pb-4">
+          <li key={i} className="flex flex-wrap items-end gap-4 border-b border-line pb-4">
             <TextField className="w-20" label={t('sSchoolSettings.letter')} value={r.letter} maxLength={2} onChange={(e) => set(i, { letter: e.target.value })} />
             <TextField className="w-28" label={t('sSchoolSettings.from')} inputMode="decimal" value={r.min_percent} onChange={(e) => set(i, { min_percent: e.target.value })} />
             <TextField className="min-w-40 flex-1" label={t('sSchoolSettings.meaningOptional')} value={r.label} maxLength={40} onChange={(e) => set(i, { label: e.target.value })} />
@@ -79,7 +79,7 @@ function GradingScale({ school }: { school: string }) {
           </li>
         ))}
       </ul>
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 space-y-4">
         {rows.length < 15 && <Button variant="secondary" icon={Plus} onClick={() => setRows([...rows, { min_percent: '', letter: '', label: '' }])}>{t('sSchoolSettings.addAGrade')}</Button>}
         {problem && <Alert tone="warning" title={t('sSchoolSettings.checkTheScale')}>{problem}</Alert>}
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
@@ -136,16 +136,16 @@ function ColourCutoffs({ school }: { school: string }) {
   }
 
   const pair = (title: string, good: keyof CutoffDraft, watch: keyof CutoffDraft, kind: 'grade' | 'attendance') => (
-    <fieldset className="space-y-3 border-b border-line pb-4">
+    <fieldset className="space-y-4 border-b border-line pb-4">
       <legend className="sh-group-title mb-2">{title}</legend>
-      <div className="grid grid-cols-2 items-end gap-3">
+      <div className="grid grid-cols-2 items-end gap-4">
         <TextField label={t('sSchoolSettings.goodFrom')} inputMode="decimal" value={draft[good]} onChange={(e) => set({ [good]: e.target.value })} />
         <TextField label={t('sSchoolSettings.watchFrom')} inputMode="decimal" value={draft[watch]} onChange={(e) => set({ [watch]: e.target.value })} />
       </div>
       {cut && (
         <ul className="flex flex-wrap gap-2" aria-label={`${t('sSchoolSettings.colourPreview')}: ${title}`}>
           {legend(cut[kind]).map((l) => (
-            <li key={l.band} data-band={l.band} className="sh-grade-pill sh-num inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-caption font-semibold">
+            <li key={l.band} data-band={l.band} className="sh-grade-pill sh-num inline-flex min-h-8 items-center gap-2 rounded-full px-4 text-caption font-semibold">
               <span aria-hidden="true" className="size-2 rounded-full" style={{ background: BAND_FILL[l.band] }} />{l.text}
             </li>
           ))}
@@ -214,7 +214,7 @@ function IncidentTypes({ school }: { school: string }) {
 
   return (
     <Card title={t('sSchoolSettings.incidentTypes')}>
-      <p className="mb-3 text-ink-600">{t('sSchoolSettings.teachersChooseOneOf')}</p>
+      <p className="mb-4 text-ink-600">{t('sSchoolSettings.teachersChooseOneOf')}</p>
       <ul className="divide-y divide-line" aria-label={t('sSchoolSettings.incidentTypes')}>
         {names.map((n, i) => (
           <li key={n} className="flex items-center gap-2 py-2">
@@ -225,7 +225,7 @@ function IncidentTypes({ school }: { school: string }) {
           </li>
         ))}
       </ul>
-      <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => {
+      <form className="mt-4 flex flex-wrap items-end gap-4" onSubmit={(e) => {
         e.preventDefault();
         if (clean.length >= 2 && !dup) {
           setNames([...names, clean]);
@@ -236,7 +236,7 @@ function IncidentTypes({ school }: { school: string }) {
           error={dup ? 'That type is already on the list.' : undefined} />
         <Button type="submit" variant="secondary" icon={Plus} disabled={clean.length < 2 || dup || names.length >= 30}>{t('sSchoolSettings.add')}</Button>
       </form>
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 space-y-4">
         {names.length === 0 && <Alert tone="warning" title={t('sSchoolSettings.theListIsEmpty')}>{t('sSchoolSettings.keepAtLeastOne')}</Alert>}
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
         <Button full icon={Save} busy={busy} disabled={names.length === 0} onClick={save}>{t('sSchoolSettings.saveIncidentTypes')}</Button>
@@ -271,7 +271,7 @@ function AbsencePhotos({ school }: { school: string }) {
   return (
     <Card title={t('sSchoolSettings.absenceNotePhotos')}>
       {!status ? (error ? <ErrorState message={error} onRetry={load} /> : <Skeleton lines={1} />) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <p className="text-ink-600">{t('sSchoolSettings.letsParentsAddA')}</p>
           {status.attorney_signed_off ? (
             <Toggle label={t('sSchoolSettings.allowPhotosWithAbsence')} help="Only the child's teachers and the school office can open them. Every change is recorded in the audit log."
@@ -354,7 +354,7 @@ function ClassNames({ school, primary }: { school: string; primary: boolean }) {
           <div className="min-w-0 flex-1"><TextField label={t('sSchoolSettings.newClass')} placeholder={t('sSchoolSettings.1Green')} value={newName} maxLength={20} onChange={(e) => setNewName(e.target.value)} /></div>
           <div>
             <label htmlFor="new-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sSchoolSettings.grade')}</label>
-            <select id="new-grade" value={newGrade} onChange={(e) => setNewGrade(e.target.value)} className="sh-control min-h-[52px] rounded-control border border-line bg-white px-3">
+            <select id="new-grade" value={newGrade} onChange={(e) => setNewGrade(e.target.value)} className="sh-control min-h-12 rounded-control border border-line bg-white px-4">
               {Array.from({ length: maxGrade }, (_, g) => g + 1).map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
@@ -410,7 +410,7 @@ function SchoolCrest({ school }: { school: string }) {
   }
   return (
     <Card title={t('crest.title')}>
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p className="text-ink-600">{t('crest.body')}</p>
         {preview && <img src={preview} alt={t('crest.current')} width={96} height={96} className="size-24 rounded-control bg-page object-contain p-2" />}
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? t('crest.savedTitle') : t('crest.notSaved')}>{result.text}</Alert>}

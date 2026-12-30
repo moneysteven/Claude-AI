@@ -53,13 +53,13 @@ export function MessagesHome() {
         {state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : !state.data ? <Skeleton lines={4} /> : state.data.length === 0 ? (
           <EmptyIllustrated kind="no-messages" title={t('empty.noMessages')}>{t('messages.noneBody')}</EmptyIllustrated>
         ) : (
-          <ul className="space-y-3" aria-label={t('messages.title')}>
+          <ul className="space-y-4" aria-label={t('messages.title')}>
             {state.data.map((c) => (
               <li key={c.id}>
-                <Link to={`/messages/${c.id}`} className="sh-chunky flex min-h-[76px] items-center gap-3.5 px-4 py-3 text-ink no-underline hover:no-underline">
+                <Link to={`/messages/${c.id}`} className="sh-chunky flex min-h-20 items-center gap-4 px-4 py-4 text-ink no-underline hover:no-underline">
                   <Initials name={c.with} className="size-11 text-subhead" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-3">
+                    <span className="flex items-baseline justify-between gap-4">
                       <span className="sh-display line-clamp-2 min-w-0 text-row leading-snug">{c.subject}</span>
                       <span className="shrink-0 text-caption text-ink-600">{relativeTime(c.last_at)}</span>
                     </span>
@@ -132,7 +132,7 @@ export function NewConversation() {
     navigate(`/messages/${data as string}`, { replace: true });
   }
 
-  const select = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
+  const select = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
   return (
     <>
       <PageHeader title={t('messages.new')} subtitle={<Link to="/messages" className="inline-flex min-h-11 items-center" data-page-back="">{t('messages.back')}</Link>} />
@@ -164,7 +164,7 @@ export function NewConversation() {
               <TextField label={t('messages.subject')} required maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} />
               <div>
                 <label htmlFor="nm-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('messages.message')}</label>
-                <textarea id="nm-body" required rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+                <textarea id="nm-body" required rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm" />
               </div>
               {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
               <Button type="submit" icon={Send} busy={busy} disabled={!to}>{t('messages.send')}</Button>
@@ -275,12 +275,12 @@ export function Conversation() {
             <Button variant="secondary" busy={earlierBusy} onClick={() => void showEarlier()} data-show-earlier="">{t('msg.earlier')}</Button>
           </div>
         )}
-        <ol className="space-y-3" aria-label={t('messages.title')}>
+        <ol className="space-y-4" aria-label={t('messages.title')}>
           {[...earlier.filter((e) => !msgs.some((m) => m.id === e.id)), ...msgs].map((m) => {
             const mine = m.sender_user_id === uid;
             return (
               <li key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] px-4 py-3 ${mine ? 'rounded-[20px] rounded-br-md bg-accent text-on-accent' : 'sh-chunky rounded-bl-md'}`}>
+                <div className={`max-w-[85%] px-4 py-4 ${mine ? 'rounded-[20px] rounded-br-md bg-accent text-on-accent' : 'sh-chunky rounded-bl-md'}`}>
                   <p className={`whitespace-pre-line ${m.hidden_at ? 'italic opacity-75' : ''}`}>{m.body}</p>
                   <p className={`mt-1 flex flex-wrap items-center gap-x-2 text-caption ${mine ? 'opacity-85' : 'text-ink-600'}`}>
                     <Clock aria-hidden="true" className="size-4" />
@@ -301,7 +301,7 @@ export function Conversation() {
         {meta?.closed ? <Alert tone="info" title={t('messages.closedConv')} /> : (
           <form onSubmit={send} className="space-y-2">
             <label htmlFor="reply" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('messages.reply')}</label>
-            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-2xl border-[1.5px] border-ink-500 bg-white p-3.5 focus:border-2 focus:border-accent" />
+            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-2xl border-[1.5px] border-ink-500 bg-white p-4 focus:border-2 focus:border-accent" />
             {sendError && <Alert tone="error" title={t('messages.notSent')}>{sendError}</Alert>}
             <Button type="submit" icon={Send} busy={busy}>{t('messages.send')}</Button>
           </form>
@@ -314,7 +314,7 @@ export function Conversation() {
             <Button variant="danger" icon={Flag} disabled={reason.trim().length < 3} onClick={report}>{t('messages.report')}</Button>
           </>
         }>
-        <p className="mb-3">{t('messages.reportBody')}</p>
+        <p className="mb-4">{t('messages.reportBody')}</p>
         <TextField label={t('messages.why')} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
       </Dialog>
     </>

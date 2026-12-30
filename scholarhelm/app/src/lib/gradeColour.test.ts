@@ -145,10 +145,14 @@ describe('fonts › only the Apple system stack', () => {
     }
     expect(bad).toEqual([]);
   });
-  it('headlines are bold with tight tracking (-1.2 px to -2.6 px)', () => {
+  // Design pass (30 December 2026, decision 339): the 27 December addendum's four roles. The Hero is
+  // bold with tight tracking (-1.5 px to -2.2 px); a screen header is a Title (semibold, -0.4 px).
+  it('the Hero is bold with tight tracking; a screen header is a semibold Title', () => {
     expect(css).toContain('--ck2-headline-tracking: clamp(-2.6px, -0.042em, -1.2px);');
-    expect(css).toMatch(/\.sh-hero-num \{[^}]*font-weight: 700;[^}]*letter-spacing: var\(--ck2-headline-tracking\)/);
-    expect(css).toMatch(/\.sh-large-title \{[^}]*font-weight: 700;[^}]*letter-spacing: var\(--ck2-headline-tracking\)/);
+    expect(css).toContain('--type-hero-track: -2px;');
+    expect(css).toContain('--type-title-track: -0.4px;');
+    expect(css).toMatch(/\.sh-hero-num \{[^}]*font-weight: 700;[^}]*letter-spacing: var\(--type-hero-track\)/);
+    expect(css).toMatch(/\.sh-large-title \{[^}]*font-size: var\(--type-title\);[^}]*font-weight: 600;[^}]*letter-spacing: var\(--type-title-track\)/);
   });
 });
 

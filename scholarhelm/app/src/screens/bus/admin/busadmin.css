@@ -10,15 +10,15 @@ html[data-motion="reduce"] .sh-ba-press, html[data-motion="reduce"] .sh-ba-press
 .sh-ba-row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; width: 100%; text-align: left; color: var(--color-ink); }
 .sh-ba-row, .sh-ba-row:hover, .sh-ba-row * { text-decoration: none; }
 .sh-ba-row-main { min-width: 0; flex: 1; }
-.sh-ba-row-title { display: block; font-size: 17px; line-height: 24px; font-weight: 600; }
+.sh-ba-row-title { display: block; font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 600; }
 .sh-ba-row-main .sh-ba-pill { margin-top: 8px; }
-.sh-ba-row-sub { display: block; font-size: 13px; line-height: 16px; color: var(--color-ink-600); overflow-wrap: anywhere; }
+.sh-ba-row-sub { display: block; font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); overflow-wrap: anywhere; }
 .sh-ba-bus-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
   background: var(--color-accent-muted); color: var(--color-accent); }
 
 /* Status pills: Live (green dot), Last seen (grey), No tracker (orange), Locked (red). */
 .sh-ba-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 999px;
-  font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--color-fill); color: var(--color-ink); flex: none; }
+  font-size: var(--type-caption); font-weight: 600; white-space: nowrap; background: var(--color-fill); color: var(--color-ink); flex: none; }
 .sh-ba-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ink-500); }
 .sh-ba-pill[data-status="live"]::before { background: var(--color-dot-green); }
 .sh-ba-pill[data-status="none"]::before, .sh-ba-pill[data-status="off"]::before { background: var(--color-dot-orange); }
@@ -27,14 +27,14 @@ html[data-motion="reduce"] .sh-ba-press, html[data-motion="reduce"] .sh-ba-press
 
 /* The one-time secret: big, tabular, selectable, never wrapped mid-pair on wide screens. */
 .sh-ba-secret { display: block; padding: 16px; border-radius: 16px; background: var(--color-fill); color: var(--color-ink);
-  font-size: 15px; font-variant-numeric: tabular-nums; line-height: 24px; letter-spacing: 0.02em;
+  font-size: var(--type-body-sm); font-variant-numeric: tabular-nums; line-height: var(--type-body-sm-lh); letter-spacing: 0.02em;
   overflow-wrap: anywhere; user-select: all; }
 .sh-ba-once { display: flex; gap: 8px; padding: 16px; border-radius: 16px; background: var(--color-warn-50);
   border: 1.5px solid var(--color-dot-orange); color: var(--color-ink); font-weight: 600; }
 .sh-ba-kv { display: grid; gap: 4px; }
-.sh-ba-kv dt { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink-600); }
-.sh-ba-kv dd { margin: 0 0 8px; overflow-wrap: anywhere; font-size: 15px; line-height: 20px; }
-.sh-ba-code { font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sh-ba-kv dt { font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; color: var(--color-ink-600); }
+.sh-ba-kv dd { margin: 0 0 8px; overflow-wrap: anywhere; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); }
+.sh-ba-code { font-size: var(--type-caption); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* The route editor's map: a rounded card-sized map with a crosshair. */
 .sh-ba-map { position: relative; height: 360px; border-radius: 16px; overflow: hidden; background: var(--lm-land); isolation: isolate; }
@@ -44,15 +44,15 @@ html[data-motion="reduce"] .sh-ba-press, html[data-motion="reduce"] .sh-ba-press
 .sh-ba-cross::before, .sh-ba-cross::after { content: ""; position: absolute; background: var(--lm-pill-ink); opacity: 0.6; }
 .sh-ba-cross::before { left: 15px; top: 0; width: 2px; height: 32px; }
 .sh-ba-cross::after { top: 15px; left: 0; height: 2px; width: 32px; }
-.sh-ba-map-note { position: absolute; inset: auto 16px 16px; padding: 8px 16px; border-radius: 12px; background: var(--lm-pill); color: var(--lm-pill-ink); font-size: 13px; }
+.sh-ba-map-note { position: absolute; inset: auto 16px 16px; padding: 8px 16px; border-radius: 12px; background: var(--lm-pill); color: var(--lm-pill-ink); font-size: var(--type-caption); }
 .sh-ba-stop { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; cursor: grab;
-  background: var(--lm-gold); color: var(--lm-on-marker); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--lm-gold); color: var(--lm-on-marker); font-size: var(--type-caption); font-weight: 700; font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 3px var(--lm-pill), var(--lm-marker-shadow); }
 
 /* Stop rows in the editor. */
 .sh-ba-stop-row { display: grid; grid-template-columns: 32px 1fr; gap: 8px 16px; padding: 16px 0; }
 .sh-ba-stop-num { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--lm-gold); color: var(--lm-on-marker);
-  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  font-size: var(--type-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
 .sh-ba-stop-fields { display: grid; gap: 8px; min-width: 0; }
 .sh-ba-stop-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .sh-ba-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--color-fill); color: var(--color-ink); }

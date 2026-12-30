@@ -62,9 +62,9 @@ export function Hero({ label, aside, children, title, heading = false }:
   const Label = heading ? 'h2' : 'span';
   return (
     <section data-hero="" aria-label={title} className="sh-hero-card">
-      <div className="flex min-h-6 items-center justify-between gap-3">
-        <Label className="sh-hero-sub flex items-center gap-3 text-subhead font-normal">{label}</Label>
-        {aside && <span className="sh-hero-tag flex items-center gap-1.5 font-semibold">{aside}</span>}
+      <div className="flex min-h-6 items-center justify-between gap-4">
+        <Label className="sh-hero-sub flex items-center gap-4 text-subhead font-normal">{label}</Label>
+        {aside && <span className="sh-hero-tag flex items-center gap-2 font-semibold">{aside}</span>}
       </div>
       {children}
     </section>
@@ -134,7 +134,7 @@ export function HeroBar({ pct, target, kind = 'grade', label }: { pct: number; t
       data-band={g.band} className={`sh-hero-track relative h-1.5 rounded-full ${time ? 'my-4' : 'mb-10 mt-4'}`}>
       <i className="sh-bar-fill sh-grade-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: g.colour }} />
       {target != null && <b aria-hidden="true" className="sh-hero-mark absolute -top-[3px] h-3 w-0.5 rounded-sm" style={{ left: `${target}%` }} />}
-      {!time && <span data-band-word="" className="absolute left-0 top-3 inline-flex items-center gap-1.5 text-caption font-semibold" style={{ color: g.ink }}>
+      {!time && <span data-band-word="" className="absolute left-0 top-3 inline-flex items-center gap-2 text-caption font-semibold" style={{ color: g.ink }}>
         <span aria-hidden="true" className="size-2 rounded-full" style={{ background: g.colour }} />{g.word}</span>}
     </div>
   );
@@ -156,7 +156,7 @@ export function BandWord({ pct, kind = 'grade', className = '' }: { pct: number 
 export function GradePill({ pct, kind = 'grade', children }: { pct: number | null | undefined; kind?: GradeKind; children: ReactNode }) {
   const g = useGradeColour(pct, kind);
   return (
-    <span data-band={g?.band} className="sh-grade-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold">
+    <span data-band={g?.band} className="sh-grade-pill inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold">
       {g && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: g.colour }} />}
       <span className="sh-num">{children}</span>
       {g && <span style={{ color: g.ink }}>{`· ${g.word}`}</span>}
@@ -169,7 +169,7 @@ export function GradePill({ pct, kind = 'grade', children }: { pct: number | nul
 export function GradeValue({ pct, kind = 'grade', children }: { pct: number | null | undefined; kind?: GradeKind; children: ReactNode }) {
   const g = useGradeColour(pct, kind);
   return (
-    <span data-band={g?.band} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold">
+    <span data-band={g?.band} className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
       {g && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: g.colour }} />}
       <span className="sh-num" style={g ? { color: g.ink } : undefined}>{children}</span>
       {g && <span className="text-caption" style={{ color: g.ink }}>{g.word}</span>}
@@ -181,7 +181,7 @@ export function GradeValue({ pct, kind = 'grade', children }: { pct: number | nu
 export function GradeNum({ pct, kind = 'grade', children, className = '' }: { pct: number | null | undefined; kind?: GradeKind; children: ReactNode; className?: string }) {
   const g = useGradeColour(pct, kind);
   return (
-    <span data-band={g?.band} className={`sh-num inline-flex items-center justify-end gap-1.5 ${className}`}>
+    <span data-band={g?.band} className={`sh-num inline-flex items-center justify-end gap-2 ${className}`}>
       {g && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: g.colour }} />}
       {children}
       {g && <span className="sr-only">{`, ${g.word}`}</span>}
@@ -198,7 +198,7 @@ export function HeroLesson({ subject, meta, progress, next }:
       <p className="sh-hero-sub text-subhead">{meta}</p>
       {progress != null ? <HeroBar pct={progress} kind="time" label={t('timetable.lessonProgress')} /> : <div className="h-4" />}
       {next && (
-        <div className="sh-hero-line flex items-baseline justify-between gap-3 border-t pt-3.5">
+        <div className="sh-hero-line flex items-baseline justify-between gap-4 border-t pt-4">
           <span className="sh-hero-sub shrink-0 whitespace-nowrap text-caption">{next.when}</span>
           <span className="min-w-0 truncate text-subhead">{next.what}</span>
         </div>
@@ -211,7 +211,7 @@ export function HeroLesson({ subject, meta, progress, next }:
 export function HeroNowLabel({ pill, times }: { pill: string; times: string }) {
   return (
     <>
-      <span className="sh-hero-pill rounded-full px-2.5 py-0.5 text-caption font-semibold">{pill}</span>
+      <span className="sh-hero-pill rounded-full px-2 py-0.5 text-caption font-semibold">{pill}</span>
       <span className="text-subhead">{times}</span>
     </>
   );
@@ -220,7 +220,7 @@ export function HeroNowLabel({ pill, times }: { pill: string; times: string }) {
 /** The screen's single green button, inside the hero card. */
 export function HeroButton({ to, icon: Icon, children }: { to: string; icon?: LucideIcon; children: ReactNode }) {
   return (
-    <Link to={to} className="sh-hero-btn flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] px-4 text-body font-semibold no-underline hover:no-underline">
+    <Link to={to} className="sh-hero-btn flex min-h-12 items-center justify-center gap-2 rounded-[14px] px-4 text-body font-semibold no-underline hover:no-underline">
       {Icon && <Icon aria-hidden="true" className="size-5" />}
       {children}
     </Link>
@@ -249,11 +249,11 @@ export function Section({ title, count, action, children, id }: { title: string;
   const hid = `${id ?? title.replace(/\W+/g, '-').toLowerCase()}-h`;
   return (
     <section aria-labelledby={hid} data-group="">
-      <div className="mb-3 flex items-center justify-between gap-3 px-1">
-        <h2 id={hid} className="sh-display flex items-center gap-2 text-[20px] leading-[25px] tracking-[-0.02em]">
+      <div className="mb-4 flex items-center justify-between gap-4 px-1">
+        <h2 id={hid} className="sh-title flex items-center gap-2">
           {title}
           {count != null && count > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-[7px] font-sans text-caption font-semibold text-ink">{count}</span>
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 font-sans text-caption font-semibold text-ink">{count}</span>
           )}
         </h2>
         {action && <div className="shrink-0 text-subhead font-semibold">{action}</div>}
@@ -273,7 +273,7 @@ const PILL: Record<PillTone, string> = {
   now: 'bg-accent text-on-accent',
 };
 export function StatusPill({ tone, children }: { tone: PillTone; children: ReactNode }) {
-  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${PILL[tone]}`}>{children}</span>;
+  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold ${PILL[tone]}`}>{children}</span>;
 }
 
 /** A chunky card for one thing to do: round-cornered icon, title, grey detail, a pill on the right. */
@@ -290,7 +290,7 @@ export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false 
     </>
   );
   // A summary card (V17) takes a light wash of its area.
-  const cls = `sh-chunky ${summary ? 'sh-area-card' : ''} flex min-h-[72px] items-center gap-3.5 px-4 py-3 text-ink no-underline hover:no-underline`;
+  const cls = `sh-chunky ${summary ? 'sh-area-card' : ''} flex min-h-[72px] items-center gap-4 px-4 py-4 text-ink no-underline hover:no-underline`;
   const area = summary ? areaOf(to) : undefined;
   return to ? <Link to={to} data-area={area} className={cls}>{inner}</Link> : <div data-area={area} className={cls}>{inner}</div>;
 }
@@ -382,7 +382,7 @@ export function DayChips({ days, selected, onSelect, today, label, tabs = false 
             aria-pressed={tabs ? undefined : on} aria-selected={tabs ? on : undefined}
             aria-current={d.key === today ? 'date' : undefined}
             onClick={() => onSelect(d.key)}
-            className="sh-daychip relative flex min-h-[64px] flex-col items-center justify-center pb-1 pt-1.5">
+            className="sh-daychip relative flex min-h-[64px] flex-col items-center justify-center pb-1 pt-2">
             <span className="sr-only">{d.label}</span>
             <span aria-hidden="true" className={`text-caption ${on ? 'font-semibold' : 'text-ink-600'}`}>{d.name}</span>
             <span aria-hidden="true" className="sh-display text-title-sm tabular-nums">{d.num}</span>
@@ -402,14 +402,14 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress, 
   const tap = onClick ? { type: 'button', onClick, 'data-tap': '' } : {};
   if (state === 'now') {
     return (
-      <Box {...tap} className="sh-chunky sh-chunky-now flex w-full items-start gap-3.5 px-4 py-[18px] text-left" aria-current="time">
+      <Box {...tap} className="sh-chunky sh-chunky-now flex w-full items-start gap-4 px-4 py-[18px] text-left" aria-current="time">
         <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"><Icon className="size-6" /></span>
         <span className="min-w-0 flex-1">
           {nowText && <StatusPill tone="now">{nowText}</StatusPill>}
-          <span className="sh-display mt-1.5 block text-title-sm">{title}</span>
+          <span className="sh-display mt-2 block text-title-sm">{title}</span>
           <span className="block text-meta text-ink-600">{meta}</span>
           {progress != null && (
-            <span role="meter" aria-label={t('timetable.lessonProgress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="relative mt-3 block h-2 overflow-hidden rounded-full bg-track">
+            <span role="meter" aria-label={t('timetable.lessonProgress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="relative mt-4 block h-2 overflow-hidden rounded-full bg-track">
               <i className="sh-bar-fill absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${progress}%` }} />
             </span>
           )}
@@ -419,7 +419,7 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress, 
   }
   const done = state === 'done';
   return (
-    <Box {...tap} className={`sh-chunky flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left ${done ? 'sh-chunky-done' : ''}`}>
+    <Box {...tap} className={`sh-chunky flex min-h-[72px] w-full items-center gap-4 px-4 py-4 text-left ${done ? 'sh-chunky-done' : ''}`}>
       <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-fill text-ink-600' : 'sh-area-chip'}`}><Icon className="size-[22px]" /></span>
       <span className="min-w-0 flex-1">
         <span className={`sh-display block text-row ${done ? 'text-ink-600' : ''}`}>{title}</span>
@@ -553,11 +553,11 @@ export function Illustration({ kind }: { kind: IlloKind }) {
 export function EmptyIllustrated({ kind, title, children, dashed = true, action }:
   { kind: IlloKind; title: string; children?: ReactNode; dashed?: boolean; action?: ReactNode }) {
   return (
-    <div className={`flex flex-col items-center gap-1.5 px-6 pb-7 pt-6 text-center ${dashed ? 'sh-empty-dashed' : ''}`} data-empty="">
+    <div className={`flex flex-col items-center gap-2 px-6 pb-8 pt-6 text-center ${dashed ? 'sh-empty-dashed' : ''}`} data-empty="">
       <Illustration kind={kind} />
       <p className="sh-display text-title-sm">{title}</p>
       {children && <p className="max-w-[270px] text-subhead text-ink-600">{children}</p>}
-      {action && <div className="pt-3">{action}</div>}
+      {action && <div className="pt-4">{action}</div>}
     </div>
   );
 }

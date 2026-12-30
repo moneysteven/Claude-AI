@@ -57,7 +57,7 @@ export function UnlockScreen() {
   const tooMany = fails >= UNLOCK_TRIES;
   return (
     <AuthLayout title={t('unlock.lockTitle')} intro={t('unlock.lockBody', { method: word })}>
-      <div className="space-y-3" data-unlock-screen="">
+      <div className="space-y-4" data-unlock-screen="">
         {problem === 'offline' && <Alert tone="warning" title={t('unlock.offlineTitle')}>{t('unlock.offline')}</Alert>}
         {(problem === 'unavailable') && <Alert tone="error" title={t('unlock.notOpened')}>{t('unlock.notReady')}</Alert>}
         {tooMany ? (
@@ -145,7 +145,7 @@ export function UnlockOffer() {
         </>
       }>
       <p>{t('unlock.offerBody')}</p>
-      {error && <div className="mt-3"><Alert tone="error" title={t('unlock.notOpened')}>{error}</Alert></div>}
+      {error && <div className="mt-4"><Alert tone="error" title={t('unlock.notOpened')}>{error}</Alert></div>}
     </Dialog>
   );
 }
@@ -177,7 +177,7 @@ export function UnlockSwitch() {
             setOn(false);
           }
         }} />
-      {error && <div className="mt-3"><Alert tone="error" title={t('unlock.notOpened')}>{error}</Alert></div>}
+      {error && <div className="mt-4"><Alert tone="error" title={t('unlock.notOpened')}>{error}</Alert></div>}
     </Card>
   );
 }

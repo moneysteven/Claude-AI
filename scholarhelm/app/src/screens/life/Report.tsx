@@ -77,7 +77,7 @@ export function ReportCard({ r, student }: { r: ReportData; student: string }) {
   // Parents and staff download a released report (step 4c); students read and print it.
   const canDownload = r.status === 'published' && active?.role !== 'student';
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" icon={Printer} onClick={() => window.print()}>{t('rep.print')}</Button>
         {canDownload && <DownloadPdf r={r} student={student} />}
@@ -188,7 +188,7 @@ function StaffReports() {
   if (open) return <EditReport pupil={open} term={term} onBack={() => { setOpen(null); list.reload(); }} />;
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <SelectField label={t('rep.class')} value={cls} onChange={setCls}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectField>
         <SelectField label={t('rep.term')} value={term} onChange={setTerm}>{terms.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
       </div>
@@ -198,7 +198,7 @@ function StaffReports() {
             <ul className="divide-y divide-line" aria-label={t('rep.pupils')}>
               {rows.map((p) => (
                 <li key={p.student_id}>
-                  <button type="button" onClick={() => setOpen(p)} className="flex min-h-12 w-full items-center gap-3 text-left focus-visible:outline-2">
+                  <button type="button" onClick={() => setOpen(p)} className="flex min-h-12 w-full items-center gap-4 text-left focus-visible:outline-2">
                     <span className="flex-1 font-semibold">{p.name}</span>
                     <Badge kind={p.status === 'published' ? 'approved' : p.status === 'draft' ? 'pending' : 'neutral'}>
                       {p.status === 'published' ? t('rep.statusReleased') : p.status === 'draft' ? t('rep.statusDraft') : t('rep.statusNone')}
@@ -230,10 +230,10 @@ function EditReport({ pupil, term, onBack }: { pupil: Pupil; term: string; onBac
     <div className="space-y-4">
       <Button variant="ghost" icon={ChevronLeft} onClick={onBack} data-page-back="">{t('rep.back')}</Button>
       <Card title={t('rep.writeFor', { name: pupil.name })}>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <label htmlFor="rep-comment" className="block px-1 text-caption font-semibold text-ink-600">{t('rep.formComment')}</label>
           <textarea id="rep-comment" rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.currentTarget.value)}
-            className="block w-full rounded-control border border-ink-500 bg-white p-3 text-[16px] focus:border-2 focus:border-helm" />
+            className="block w-full rounded-control border border-ink-500 bg-white p-4 text-body focus:border-2 focus:border-helm" />
           {msg && <Alert tone={msg.ok ? 'success' : 'error'} title={msg.ok ? t('rep.doneTitle') : t('rep.notDone')}>{msg.text}</Alert>}
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" icon={Save} busy={busy} onClick={() => void save(false)}>{t('rep.saveDraft')}</Button>

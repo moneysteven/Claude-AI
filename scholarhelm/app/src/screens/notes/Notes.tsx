@@ -55,7 +55,7 @@ export default function Notes() {
               ) : (
                 <ul className="divide-y divide-line" data-notes-list="">
                   {list.map((n) => (
-                    <li key={`${n.at}-${n.text.slice(0, 20)}`} className="sh-note-row py-3.5">
+                    <li key={`${n.at}-${n.text.slice(0, 20)}`} className="sh-note-row py-4">
                       <span className="sh-note-bar" aria-hidden="true" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-subhead"><b>{n.teacher}</b>{n.subject && <span className="text-ink-600"> · {n.subject}</span>}</span>

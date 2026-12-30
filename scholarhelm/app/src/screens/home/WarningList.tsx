@@ -20,7 +20,7 @@ export function WarningList({ data, max = 4 }: { data: { students: WarningStuden
             const low = s.attendance_percent != null && s.attendance_percent < data.threshold;
             return (
               <li key={s.student_id}>
-                <Link to="/early-warning" className="sh-row flex min-h-[68px] items-center gap-3 py-2.5 text-ink no-underline hover:no-underline">
+                <Link to="/early-warning" className="sh-row flex min-h-[72px] items-center gap-4 py-2 text-ink no-underline hover:no-underline">
                   <Ring pct={s.attendance_percent} size={44} kind="attendance">
                     <span aria-hidden="true" className="sh-display text-subhead">{s.name.slice(0, 1)}</span>
                   </Ring>
@@ -39,7 +39,7 @@ export function WarningList({ data, max = 4 }: { data: { students: WarningStuden
           })}
         </ul>
       )}
-      {list.length > max && <p className="mt-3 text-center text-caption text-ink-600">{tn('warning.more', list.length - max)}</p>}
+      {list.length > max && <p className="mt-4 text-center text-caption text-ink-600">{tn('warning.more', list.length - max)}</p>}
     </Section>
   );
 }

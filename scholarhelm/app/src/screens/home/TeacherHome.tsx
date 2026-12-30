@@ -51,7 +51,7 @@ export function TeacherHome({ school }: { school: string | null }) {
                 {pending ? (
                   <Hero heading title={t('teacher.formClass', { name: pending.name })} label={t('teacher.formClass', { name: pending.name })} aside={t('teacher.registerToday')}>
                     <HeroNumber value={pending.pupils} />
-                    <p className="sh-hero-sub mb-5 text-subhead">{t('teacher.heroPupils')}</p>
+                    <p className="sh-hero-sub mb-6 text-subhead">{t('teacher.heroPupils')}</p>
                     <HeroButton to={`/register/${pending.id}`} icon={ClipboardCheck}>{t('teacher.takeRegister')}</HeroButton>
                   </Hero>
                 ) : (
@@ -75,10 +75,10 @@ export function TeacherHome({ school }: { school: string | null }) {
               </div>
 
               {others.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {others.map((c) => (
-                    <section key={c.id} aria-labelledby={`fc-${c.id}`} data-area="attendance" className="sh-chunky sh-area-card px-4 py-3.5">
-                      <div className="flex items-center gap-3">
+                    <section key={c.id} aria-labelledby={`fc-${c.id}`} data-area="attendance" className="sh-chunky sh-area-card px-4 py-4">
+                      <div className="flex items-center gap-4">
                         <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-good-50 text-good"><ClipboardCheck className="size-[22px]" /></span>
                         <span className="min-w-0 flex-1">
                           <h2 id={`fc-${c.id}`} className="sh-display text-row">{t('teacher.formClass', { name: c.name })}</h2>
@@ -99,7 +99,7 @@ export function TeacherHome({ school }: { school: string | null }) {
                 {waiting === 0 ? (
                   <EmptyIllustrated kind="caught-up" title={t('empty.caughtUp')}>{t('teacher.nothingWaiting')}</EmptyIllustrated>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {d.absence_notes_waiting > 0 && (
                       <TaskCard to="/register" icon={FileWarning} title={tn('teacher.notes', d.absence_notes_waiting)} detail={t('teacher.notesDetail')}
                         pill={<StatusPill tone="waiting">{t('pill.waiting')}</StatusPill>} />
@@ -116,7 +116,7 @@ export function TeacherHome({ school }: { school: string | null }) {
                 {d.lessons.length === 0 ? (
                   <EmptyIllustrated kind="no-lessons" title={t('empty.noLessons')}>{t('teacher.noLessonsBody')}</EmptyIllustrated>
                 ) : (
-                  <ol className="space-y-3">
+                  <ol className="space-y-4">
                     {d.lessons.map((l) => {
                       const st = lessonState(l, nowMin, isToday);
                       return (

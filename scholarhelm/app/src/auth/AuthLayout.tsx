@@ -12,9 +12,9 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
   return (
     <div className="relative min-h-dvh">
       {/* Checkpoint 7: clear of the notch, Dynamic Island and home indicator (sh-auth-main in styles.css). */}
-      <main id="main" className={`sh-auth-main mx-auto px-5 pb-12 pt-3 ${wide ? 'max-w-2xl' : 'max-w-[420px]'}`}>
+      <main id="main" className={`sh-auth-main mx-auto px-6 pb-12 pt-4 ${wide ? 'max-w-2xl' : 'max-w-[420px]'}`}>
         {/* V17: a soft sea-green wash behind the logo and title (flat behind the text, fading below). */}
-        <div className="sh-auth-wash -mt-3 pt-3">
+        <div className="sh-auth-wash -mt-4 pt-4">
         {/* V20: the steps after "Who are you?" get the round back button, top left. */}
         {onBack ? (
           <div className="sh-auth-top flex items-center gap-2">
@@ -27,14 +27,14 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
         <div className="flex flex-col items-center pb-2 pt-4 text-center">
           <img src="/brand/logo-192.webp" fetchPriority="high" alt={t('auth.logoAlt')} width={88} height={88}
             className="size-[88px] rounded-[24px] object-cover shadow-[0_3px_0_var(--color-line)]" />
-          <h1 className="sh-display mt-5 text-huge text-balance" id="page-title" tabIndex={-1}>
+          <h1 className="sh-display mt-6 text-huge text-balance" id="page-title" tabIndex={-1}>
             {title}
           </h1>
-          {intro && <div className="mt-1.5 text-body text-ink-600">{intro}</div>}
+          {intro && <div className="mt-2 text-body text-ink-600">{intro}</div>}
         </div>
         </div>
         <div aria-hidden="true" className="sh-auth-fade" />
-        <div className={bare ? '' : 'sh-card rounded-card border border-transparent bg-white p-5'}>{children}</div>
+        <div className={bare ? '' : 'sh-card rounded-card border border-transparent bg-white p-6'}>{children}</div>
         <p className="mt-8 text-center text-caption text-ink-600">{t('auth.poweredBy')}</p>
         {/* Checkpoint 7: the Privacy Policy, readable before signing in. */}
         <p className="mt-1 text-center text-caption">

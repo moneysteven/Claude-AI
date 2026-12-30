@@ -143,34 +143,38 @@
   --font-weight-medium: 400;
   --font-weight-bold: 600;
 
-  /* One type scale: 34 28 22 17 15 13 (and 12 for tab labels), plus the
-     48 px hero number, which is the only size outside the scale. */
-  --text-footnote: 0.75rem;     /* 12: tab labels only */
+  /* The design pass (30 December 2026): the 27 December addendum's strict four-role type scale,
+     in rem so "Larger text" scales every word. Hero 44 (36 for a word-status), Title 22,
+     Body 16 (15 for secondary lines), Caption 13 (12 for dock labels and map labels).
+     The older names stay so every screen keeps working; each now points at one role. */
+  --text-footnote: 0.75rem;     /* Caption 12: dock labels */
   --text-footnote--line-height: 1rem;
-  --text-caption: 0.8125rem;    /* 13: details under a row, pills */
+  --text-caption: 0.8125rem;    /* Caption 13: pills, details under a row */
   --text-caption--line-height: 1.125rem;
-  --text-meta: 0.8125rem;       /* 13: grey meta under a row */
+  --text-meta: 0.8125rem;       /* Caption 13: grey meta under a row */
   --text-meta--line-height: 1.125rem;
-  --text-row: 1.0625rem;        /* 17: row titles */
+  --text-row: 1rem;             /* Body 16: row titles */
   --text-row--line-height: 1.375rem;
-  --text-subhead: 0.9375rem;    /* 15: secondary lines */
+  --text-subhead: 0.9375rem;    /* Body 15: secondary lines */
   --text-subhead--line-height: 1.25rem;
-  --text-body: 1.0625rem;       /* 17: body and buttons */
-  --text-body--line-height: 1.375rem;
-  --text-lead: 1.0625rem;       /* 17: the same as body, used semibold */
-  --text-lead--line-height: 1.375rem;
-  --text-title-sm: 1.375rem;    /* 22: section titles */
+  --text-body: 1rem;            /* Body 16: body and buttons */
+  --text-body--line-height: 1.5rem;
+  --text-lead: 1rem;            /* Body 16, used semibold */
+  --text-lead--line-height: 1.5rem;
+  --text-title-sm: 1.375rem;    /* Title 22: screen headers, sheet titles, section headings */
   --text-title-sm--line-height: 1.75rem;
-  --text-title: 1.75rem;        /* 28: titles on sign-in screens */
-  --text-title--line-height: 2.125rem;
-  --text-display: 1.75rem;      /* 28: big numbers on tiles */
-  --text-display--line-height: 2.125rem;
-  --text-large: 1.75rem;        /* 28: page titles and the greeting */
-  --text-large--line-height: 2.125rem;
-  --text-huge: 2.125rem;        /* 34 */
-  --text-huge--line-height: 2.5625rem;
-  --text-hero: 3rem;            /* 48: the one hero number */
-  --text-hero--line-height: 3.5rem;
+  --text-title: 1.375rem;       /* Title 22 */
+  --text-title--line-height: 1.75rem;
+  --text-display: 1.375rem;     /* Title 22: a secondary number on a tile (never competes with the Hero) */
+  --text-display--line-height: 1.75rem;
+  --text-large: 1.375rem;       /* Title 22: page titles and the greeting */
+  --text-large--line-height: 1.75rem;
+  --text-huge: 2.25rem;         /* Hero 36: a word-status ("Waiting for registers") */
+  --text-huge--line-height: 2.5rem;
+  --text-hero-sm: 2.25rem;      /* Hero 36 */
+  --text-hero-sm--line-height: 2.5rem;
+  --text-hero: 2.75rem;         /* Hero 44: the one number that matters on the screen */
+  --text-hero--line-height: 3rem;
 
   /* Corners: 12 rows and controls, 20 cards; pills fully round. */
   --radius-chip: 8px;
@@ -202,6 +206,45 @@
   --color-grade-watch-ink: #a8580c;
   --color-grade-support-ink: #c42f25;
 }
+
+/* ===================================================================
+   The design pass (Wednesday 30 December 2026): the 27 December "physical
+   craft" addendum, everywhere. One type scale (four roles), one 8 pt
+   spacing grid, one card surface with a thin specular rim, one press.
+   Every screen and every screen's own CSS reads these, never a raw size.
+   =================================================================== */
+:root {
+  /* 1. Hero: SF Pro Display Bold, tight, tabular. */
+  --type-hero: 2.75rem;          /* 44 */
+  --type-hero-lh: 3rem;
+  --type-hero-track: -2px;
+  --type-hero-sm: 2.25rem;       /* 36: a word-status that must fit on one or two lines */
+  --type-hero-sm-lh: 2.5rem;
+  --type-hero-sm-track: -1.5px;
+  /* 2. Title: SF Pro Display Semibold. */
+  --type-title: 1.375rem;        /* 22 */
+  --type-title-lh: 1.75rem;
+  --type-title-track: -0.4px;
+  /* 3. Body: SF Pro Text Regular or Medium. */
+  --type-body: 1rem;             /* 16 */
+  --type-body-lh: 1.5rem;
+  --type-body-sm: 0.9375rem;     /* 15: secondary lines */
+  --type-body-sm-lh: 1.25rem;
+  /* 4. Caption: SF Pro Text Medium or Semibold. */
+  --type-caption: 0.8125rem;     /* 13 */
+  --type-caption-lh: 1.125rem;
+  --type-caption-sm: 0.75rem;    /* 12: dock labels, map labels, the demo pill */
+  --type-caption-sm-lh: 1rem;
+  /* Press: every card, pill and button gives a little (0.975) and springs back on Apple's curve. */
+  --press-scale: 0.975;
+  --press-in: 0.12s;
+  --press-out: 0.42s;
+  /* The one card surface: cream (Day) or obsidian (Night) with a thin specular rim. */
+  --surface-rim: rgba(255, 255, 255, 0.75);
+}
+/* Night's rim (rgba(255, 255, 255, 0.14)) is in the Night block below. */
+/* A Title anywhere (screen headers, sheet titles, section headings). */
+.sh-title { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 600; letter-spacing: var(--type-title-track); }
 
 /* Large text: everything is sized in rem, so this scales the whole app. */
 html[data-text="large"] { font-size: 125%; }
@@ -242,6 +285,7 @@ html[data-contrast="high"] {
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
     color-scheme: dark;
+    --surface-rim: rgba(255, 255, 255, 0.14); /* design pass: the thin specular rim at night */
     --color-white: #14171b;
     --color-helm: #f3f5f7;
     --color-helm-dark: #ffffff;
@@ -487,11 +531,11 @@ svg.lucide { stroke-width: 1.75; }
 /* Press. Buttons and cards press to 0.97 in 0.12 s and spring back. Rows (sh-row) do not shrink: they
    go grey while pressed, with a layer under their text that fades in fast and out softly. */
 :where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"], a.sh-chunky) {
-  transition: scale 0.42s var(--spring), opacity 0.2s var(--ease);
+  transition: scale var(--press-out) var(--ease), opacity 0.2s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
 :where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"], a.sh-chunky):not(:disabled, .sh-row, .sh-tabbar a):active {
-  scale: 0.97; transition: scale 0.12s var(--ease), opacity 0.2s var(--ease);
+  scale: var(--press-scale); transition: scale var(--press-in) var(--ease), opacity 0.2s var(--ease);
 }
 .sh-row { position: relative; isolation: isolate; -webkit-tap-highlight-color: transparent; }
 .sh-row::after { content: ""; position: absolute; inset: 0 -8px; z-index: -1; border-radius: 12px; pointer-events: none;
@@ -562,15 +606,15 @@ html[data-contrast="high"] .sh-topbar { background: var(--color-white); border-c
 .sh-btn-quiet { box-shadow: var(--shadow-card); border-color: transparent !important; }
 dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(--color-page); border: 0; border-radius: var(--radius-sheet); box-shadow: var(--shadow-dialog); padding-top: 0; overflow: hidden; }
 /* The sheet's title sits in a frosted bar, as in iOS. */
-.sh-sheet-bar { margin: 0 -24px 16px; padding: 14px 24px; box-shadow: 0 0.5px 0 var(--color-line);
-  font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+.sh-sheet-bar { margin: 0 -24px 16px; padding: 16px 24px; box-shadow: 0 0.5px 0 var(--color-line);
+  font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 600; letter-spacing: var(--type-title-track); }
 /* Grouped lists: a small uppercase grey label above the group, as in iOS Settings. */
-.sh-group-title { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--area-ink, var(--color-ink-600)); }
+.sh-group-title { font-family: var(--font-sans); font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--area-ink, var(--color-ink-600)); }
 /* iOS large titles. */
-.sh-large-title { font-family: var(--font-display); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); }
-.sh-greeting-title { font-family: var(--font-display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); }
+.sh-large-title { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 600; letter-spacing: var(--type-title-track); }
+.sh-greeting-title { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 600; letter-spacing: var(--type-title-track); }
 /* A small uppercase gold label (school name under the greeting). */
-.sh-gold-label { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-gold-label); }
+.sh-gold-label { font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-gold-label); }
 
 /* ===================================================================
    Step 2b components (src/design/bold.tsx): the hero card (B), chunky
@@ -580,20 +624,22 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
 .sh-mono { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0; } /* Checkpoint 2: no monospace font, the Apple stack with tabular figures */
 .sh-num { font-variant-numeric: tabular-nums; }
 
-.sh-hero-card { position: relative; overflow: hidden; color: var(--color-hero-ink); border-radius: 26px; padding: 24px 22px;
+.sh-hero-card { position: relative; overflow: hidden; color: var(--color-hero-ink); border-radius: var(--radius-card); padding: 24px;
   background: var(--color-hero);
   box-shadow: inset 0 0 0 1px var(--color-hero-rim), var(--shadow-lift); }
-.sh-hero-card .sh-hero-tag { color: var(--color-hero-gold); letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; line-height: 16px; }
+.sh-hero-card .sh-hero-tag { color: var(--color-hero-gold); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); }
 .sh-hero-card .sh-display { font-weight: 500; letter-spacing: -0.025em; }
+/* Design pass: the hero card's status words are the Hero (36, bold, tight), never a 28 px in-between. */
+.sh-hero-card :is(.text-large, .text-huge) { font-size: var(--type-hero-sm); line-height: var(--type-hero-sm-lh); font-weight: 700; letter-spacing: var(--type-hero-sm-track); }
 .sh-hero-card .sh-hero-sub { color: var(--color-hero-sub); }
 .sh-hero-card .sh-hero-red { color: var(--color-hero-red); }
 .sh-hero-card .sh-hero-track { background: var(--color-hero-track); }
 .sh-hero-card .sh-hero-mark { background: var(--color-hero-ink); }
 .sh-hero-card .sh-hero-line { border-color: var(--color-hero-track); }
 .sh-hero-card :focus-visible { outline-color: var(--color-hero-ink); }
-.sh-hero-btn { background: var(--color-hero-btn); color: var(--color-hero-on); border-radius: 16px; min-height: 52px; letter-spacing: -0.01em; }
+.sh-hero-btn { background: var(--color-hero-btn); color: var(--color-hero-on); border-radius: 16px; min-height: 48px; letter-spacing: -0.01em; }
 .sh-hero-pill { background: var(--color-hero-btn); color: var(--color-hero-on); }
-.sh-hero-num { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); font-variant-numeric: tabular-nums; }
+.sh-hero-num { font-family: var(--font-display); font-size: var(--type-hero); line-height: var(--type-hero-lh); font-weight: 700; letter-spacing: var(--type-hero-track); font-variant-numeric: tabular-nums; }
 .sh-hero-num small { font-weight: 400; color: var(--color-hero-sub); }
 
 /* V14 cards (the class keeps its step 2b name): no outline, a soft shadow; press = a slight shrink and dim. */
@@ -648,7 +694,7 @@ html[data-contrast="high"] .sh-week-cell { background: var(--color-white); color
 /* iOS segmented control (V14): a white thumb on a fill track. */
 /* The white thumb slides under the chosen segment with the spring (transform). Up to five segments. */
 .sh-seg { position: relative; isolation: isolate; display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--color-fill); --n: 1; --i: 0; }
-.sh-seg > button { position: relative; z-index: 1; flex: 1; min-height: 44px; border-radius: 7px; font-weight: 500; font-size: 13px; color: var(--color-ink); }
+.sh-seg > button { position: relative; z-index: 1; flex: 1; min-height: 44px; border-radius: 7px; font-weight: 500; font-size: var(--type-caption); color: var(--color-ink); }
 .sh-seg > button[aria-selected="true"] { font-weight: 600; }
 .sh-seg::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; z-index: 0; pointer-events: none;
   width: calc((100% - 4px - (var(--n) - 1) * 2px) / var(--n)); border-radius: 7px;
@@ -864,7 +910,7 @@ body { background-color: var(--color-backdrop); isolation: isolate; }
   background: var(--color-glass); box-shadow: var(--shadow-glass);
 }
 :root:not([data-contrast="high"]) :is(.sh-chunky:not(.sh-chunky-done), .sh-card.bg-white:not(dialog)) {
-  border: 1px solid var(--color-glass-edge);
+  border: 1px solid var(--surface-rim); /* design pass: the thin specular rim */
 }
 :root:not([data-contrast="high"]) .sh-chunky-now { box-shadow: inset 0 0 0 1.5px var(--color-accent), var(--shadow-glass); }
 
@@ -916,11 +962,11 @@ html[data-zooming] .sh-page { will-change: transform, opacity, clip-path; }
 }
 .sh-z-back-disc {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-  background: var(--color-glass); border: 1px solid var(--color-glass-edge); box-shadow: var(--shadow-glass);
-  transition: transform 0.3s var(--spring);
+  background: var(--color-glass); border: 1px solid var(--surface-rim); box-shadow: var(--shadow-glass);
+  transition: transform var(--press-out) var(--ease);
 }
 .sh-z-back-disc svg { margin-left: -2px; }
-.sh-z-back:active .sh-z-back-disc { transform: scale(0.97); }
+.sh-z-back:active .sh-z-back-disc { transform: scale(var(--press-scale)); }
 .sh-z-back:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 0; }
 @keyframes sh-z-back-in { from { opacity: 0; transform: translateX(8px) scale(0.8); } }
 html[data-contrast="high"] .sh-z-back-disc { background: var(--color-white); border: 2px solid var(--color-black); box-shadow: none; }
@@ -1007,7 +1053,7 @@ html.sh-hidden *, html.sh-hidden *::before, html.sh-hidden *::after { animation-
 }
 
 /* Headlines: h1 everywhere in the Apple display face, bold and tight. */
-h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: var(--ck2-headline-tracking); }
+h1 { font-family: var(--font-display); font-weight: 600; letter-spacing: var(--type-title-track); } /* design pass: a screen header is a Title */
 
 /* Liquid Glass: one rule, used by the dock, the top pills and (Checkpoint 4) the map sheet. */
 .sh-glass {
@@ -1017,13 +1063,13 @@ h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: var(--c
 html[data-contrast="high"] .sh-glass { background: var(--color-white); -webkit-backdrop-filter: none; backdrop-filter: none; border: 2px solid var(--color-black); box-shadow: none; }
 
 /* Top pills (glass): "Little London High" with the small emerald crest, and the avatar pill with a thin gold ring. */
-.sh-top-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 6px 14px 6px 8px; border-radius: 999px; color: var(--color-ink); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.sh-top-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 4px 16px 4px 8px; border-radius: 999px; color: var(--color-ink); font-size: var(--type-body-sm); font-weight: 600; letter-spacing: -0.01em; }
 .sh-top-pill-crest { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--color-accent); color: var(--color-on-accent); flex: none; }
-.sh-avatar-gold { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3.5px var(--color-gold-accent); flex: none; }
+.sh-avatar-gold { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-size: var(--type-caption); font-weight: 600; box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3.5px var(--color-gold-accent); flex: none; }
 .sh-sunlight { background: linear-gradient(180deg, var(--color-sun-1), var(--color-sun-2) 45%, var(--color-sun-3)); }
 
 /* The dock: a floating glass pill above the home indicator, clear of the side edges. */
-.sh-dock-wrap { pointer-events: none; padding: 0 max(16px, var(--sh-safe-right)) calc(10px + var(--sh-safe-bottom)) max(16px, var(--sh-safe-left)); }
+.sh-dock-wrap { pointer-events: none; padding: 0 max(16px, var(--sh-safe-right)) calc(8px + var(--sh-safe-bottom)) max(16px, var(--sh-safe-left)); }
 .sh-tabbar.sh-dock { pointer-events: auto; max-width: 440px; padding: 5px 6px; border-radius: 999px; border-top-width: 1px; }
 .sh-dock .sh-dock-tab { border-radius: 999px; letter-spacing: 0; }
 .sh-dock .sh-tab-icon::before { inset: -4px -16px; background: var(--ck2-capsule); box-shadow: inset 0 0 0 1px var(--ck2-capsule-edge); }
@@ -1117,7 +1163,7 @@ html[data-contrast="high"] {
   [data-sky] #main { padding-top: var(--sh-safe-top); }
   [data-sky] .sh-demo-wrap { position: absolute; left: 0; right: 0; top: calc(var(--sh-safe-top) + 68px); padding: 0; pointer-events: none; }
 }
-[data-sky] .sh-demo-wrap > span { pointer-events: auto; font-size: 11px; line-height: 15px; padding: 2px 9px; }
+[data-sky] .sh-demo-wrap > span { pointer-events: auto; font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); padding: 2px 9px; }
 
 .sh-sky { position: absolute; top: 0; left: 0; right: 0; height: 660px; z-index: -1; pointer-events: none; overflow: hidden;
   background: linear-gradient(180deg, var(--color-sun-1) 0%, var(--color-sun-2) 46%, var(--color-sun-3) 100%); }
@@ -1127,16 +1173,16 @@ html[data-contrast="high"] {
 .sh-sky-leaves path { fill: var(--color-leaf); }
 
 .sh-home { position: relative; display: flex; flex-direction: column; min-height: calc(100dvh - 9rem - var(--sh-safe-top)); }
-.sh-home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
-.sh-home-head .sh-top-pill { margin: 0; min-height: 48px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; gap: 6px; padding: 6px 12px 6px 7px; }
+.sh-home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
+.sh-home-head .sh-top-pill { margin: 0; min-height: 48px; font-size: var(--type-body-sm); font-weight: 500; letter-spacing: -0.01em; gap: 4px; padding: 4px 12px 4px 8px; }
 .sh-home-school { flex: 0 1 auto; min-width: 0; }
-.sh-home-kid { flex: 0 1 auto; max-width: 60%; min-width: 0; padding-left: 6px; cursor: pointer; }
+.sh-home-kid { flex: 0 1 auto; max-width: 60%; min-width: 0; padding-left: 8px; cursor: pointer; }
 .sh-home-kid .sh-avatar-gold { width: 32px; height: 32px; }
 .sh-home-kid:focus-visible, .sh-home-quiet:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .sh-home-body { display: flex; flex: 1; flex-direction: column; }
 
 /* The arc */
-.sh-arc { width: min(100% + 16px, 380px); margin: clamp(64px, 13vh, 132px) max(-8px, calc((100% - 380px) / 2)) 28px; container-type: inline-size; }
+.sh-arc { width: min(100% + 16px, 380px); margin: clamp(64px, 13vh, 132px) max(-8px, calc((100% - 380px) / 2)) 24px; container-type: inline-size; }
 .sh-arc-box { position: relative; width: 100%; }
 .sh-arc-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .sh-arc-tick { stroke: var(--color-arc-tick); stroke-width: 1.6; stroke-linecap: round; }
@@ -1162,49 +1208,49 @@ html[data-contrast="high"] {
 .sh-orb-deep { fill: var(--color-orb-deep); }
 .sh-orb-shine { fill: var(--color-orb-shine); }
 [data-day-kind="absent"] .sh-orb, [data-day-kind="excused"] .sh-orb { opacity: 0.55; }
-.sh-orb-label { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 600; color: var(--color-ink); white-space: nowrap; pointer-events: none; }
+.sh-orb-label { position: absolute; left: 0; top: 0; font-size: var(--type-body-sm); font-weight: 600; color: var(--color-ink); white-space: nowrap; pointer-events: none; }
 .sh-arc-inner { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; }
 .sh-arc-inner > * { pointer-events: auto; }
-.sh-day-pill { display: inline-flex; align-items: center; gap: 0.7em; padding: 0.55em 1.1em; border-radius: 999px; font-size: 13px; line-height: 1.2; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; white-space: nowrap; }
+.sh-day-pill { display: inline-flex; align-items: center; gap: 0.7em; padding: 0.55em 1.1em; border-radius: 999px; font-size: var(--type-caption); line-height: 1.2; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; white-space: nowrap; }
 .sh-day-pill-time { letter-spacing: 0.05em; color: var(--color-ink-600); }
 .sh-day-pill-bar { width: 1px; height: 1.3em; background: currentColor; opacity: 0.25; }
 .sh-day-dot { display: inline-block; flex: none; width: 0.72em; height: 0.72em; border-radius: 50%; box-shadow: 0 0 0 0.22em color-mix(in srgb, currentColor 18%, transparent); }
 .sh-day-pill .sh-day-dot { width: 0.77em; height: 0.77em; }
 .sh-day-pill[data-compact] .sh-day-pill-word, .sh-day-pill:not([data-compact]) .sh-day-pill-short { display: none; }
-.sh-day-head { margin: 0; font-family: var(--font-display); font-size: clamp(30px, 11.6cqw, 46px); line-height: 1.04; font-weight: 700; letter-spacing: var(--ck2-headline-tracking); color: var(--color-ink); white-space: nowrap; }
+.sh-day-head { margin: 0; font-family: var(--font-display); font-size: clamp(30px, 11.6cqw, var(--type-hero)); line-height: 1.04; font-weight: 700; letter-spacing: var(--type-hero-track); color: var(--color-ink); white-space: nowrap; }
 .sh-day-head:focus { outline: none; }
 .sh-arc-row { display: grid; grid-template-columns: 4.7em minmax(0, 1fr) 4.7em; align-items: start; gap: 4px; margin-top: 6px; }
-.sh-arc-end { font-size: 15px; line-height: 24px; color: var(--color-ink-600); text-align: center; white-space: nowrap; }
-.sh-day-line1 { margin: 0; text-align: center; font-size: 19px; line-height: 24px; font-weight: 500; color: var(--color-ink); text-wrap: balance; }
+.sh-arc-end { font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--color-ink-600); text-align: center; white-space: nowrap; }
+.sh-day-line1 { margin: 0; text-align: center; font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 500; color: var(--color-ink); text-wrap: balance; }
 @container (max-width: 340px) {
   .sh-arc-row { grid-template-columns: 1fr 1fr; row-gap: 2px; }
   .sh-arc-row > .sh-arc-end:first-child { justify-self: start; }
   .sh-arc-row > .sh-arc-end:last-child { justify-self: end; grid-column: 2; grid-row: 1; }
   .sh-day-line1 { grid-column: 1 / -1; grid-row: 2; }
 }
-.sh-day-line2 { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; text-align: center; font-size: 17px; line-height: 22px; color: var(--color-ink-600); }
+.sh-day-line2 { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; text-align: center; font-size: var(--type-body); line-height: var(--type-body-lh); color: var(--color-ink-600); }
 .sh-day-line2 .sh-day-dot { margin-right: 7px; vertical-align: 0.05em; }
 .sh-day-action { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px; font-weight: 600; color: var(--color-accent); text-decoration: none; }
 .sh-day-swap { animation: sh-day-swap 0.42s var(--ease) both; }
 @keyframes sh-day-swap { from { opacity: 0; transform: translateY(6px); } }
 .sh-arc-skeleton { margin: clamp(64px, 13vh, 132px) auto 0; width: min(100%, 380px); }
-.sh-home-quiet { display: inline-flex; align-self: center; align-items: center; gap: 2px; min-height: 44px; margin-top: 18px; padding: 0 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--color-ink-600); }
+.sh-home-quiet { display: inline-flex; align-self: center; align-items: center; gap: 2px; min-height: 44px; margin-top: 16px; padding: 0 16px; border-radius: 999px; font-size: var(--type-body-sm); font-weight: 500; color: var(--color-ink-600); }
 
 /* The floating card: gold bar, the latest teacher note, and the bus strip on pale sage. */
-.sh-note-card { margin-top: auto; margin-bottom: 10px; padding-top: 0; border-radius: 26px; overflow: hidden; background: var(--color-note-card);
+.sh-note-card { margin-top: auto; margin-bottom: 8px; padding-top: 0; border-radius: var(--radius-card); overflow: hidden; background: var(--color-note-card);
   border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-card-shadow); }
-.sh-note-main { display: flex; gap: 14px; min-height: 44px; padding: 20px 20px 18px; color: var(--color-ink); text-decoration: none; }
+.sh-note-main { display: flex; gap: 16px; min-height: 44px; padding: 24px 24px 16px; color: var(--color-ink); text-decoration: none; }
 .sh-note-main:hover { text-decoration: none; }
 .sh-note-bar { flex: none; width: 4px; border-radius: 2px; background: var(--color-gold-accent); }
 .sh-note-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
-.sh-note-top { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; }
+.sh-note-top { display: flex; justify-content: space-between; gap: 8px; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); }
 .sh-note-top b { font-weight: 600; }
 .sh-note-sub, .sh-note-when, .sh-note-date { color: var(--color-ink-600); }
 .sh-note-when { flex: none; }
-.sh-note-date { font-size: 13px; line-height: 18px; }
-.sh-note-quote { font-size: 19px; line-height: 25px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.sh-note-empty { justify-content: center; font-size: 16px; color: var(--color-ink-600); }
-.sh-bus-strip { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 12px 20px; border-top: 1px solid var(--color-line); background: var(--color-sage); color: var(--color-ink); font-size: 16px; text-decoration: none; }
+.sh-note-date { font-size: var(--type-caption); line-height: var(--type-caption-lh); }
+.sh-note-quote { font-size: var(--type-body); line-height: var(--type-body-lh); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sh-note-empty { justify-content: center; font-size: var(--type-body); color: var(--color-ink-600); }
+.sh-bus-strip { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 24px; border-top: 1px solid var(--color-line); background: var(--color-sage); color: var(--color-ink); font-size: var(--type-body); text-decoration: none; }
 .sh-bus-strip:hover { text-decoration: none; }
 .sh-bus-strip b { font-weight: 600; }
 .sh-bus-strip > span .sh-num { color: var(--color-strip-ink); }
@@ -1214,10 +1260,10 @@ html[data-contrast="high"] {
 .sh-note-row { display: flex; gap: 12px; }
 
 /* The family sheet: grouped iOS rows. */
-.sh-sheet-head { margin: 0 6px 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-600); }
+.sh-sheet-head { margin: 0 8px 8px; font-size: var(--type-caption); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-600); }
 .sh-sheet-list { overflow: hidden; border-radius: 16px; background: var(--color-fill); }
 .sh-sheet-list > li + li { border-top: 1px solid var(--color-line); }
-.sh-sheet-row { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 12px; padding: 6px 14px; color: var(--color-ink); font-size: 17px; }
+.sh-sheet-row { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 16px; padding: 8px 16px; color: var(--color-ink); font-size: var(--type-body); }
 .sh-sheet-row:active { background: var(--color-line); }
 .sh-sheet-ico { display: grid; place-items: center; color: var(--color-accent); }
 
@@ -1446,8 +1492,8 @@ html[data-contrast="high"] .sh-school-badge { box-shadow: none; }
 
 /* Homework: each piece its own glass card, room between them, a clear order (title, subject, due). */
 .sh-hw-list { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.sh-hw-item { position: relative; padding: 16px 16px 12px; border-radius: 22px; background: var(--color-glass);
-  border: 1px solid var(--color-glass-edge); box-shadow: var(--life-item-shadow); overflow: hidden;
+.sh-hw-item { position: relative; padding: 16px; border-radius: var(--radius-card); background: var(--color-glass);
+  border: 1px solid var(--surface-rim); box-shadow: var(--shadow-glass); overflow: hidden;
   --hw-tile: var(--color-area-learning-100); --hw-ink: var(--color-area-learning); }
 .sh-hw-item[data-hue="marks"] { --hw-tile: var(--color-area-marks-100); --hw-ink: var(--color-area-marks); }
 .sh-hw-item[data-hue="messages"] { --hw-tile: var(--color-area-messages-100); --hw-ink: var(--color-area-messages); }
@@ -1458,11 +1504,11 @@ html[data-contrast="high"] .sh-school-badge { box-shadow: none; }
 .sh-hw-item[data-due="soon"]::before { background: var(--color-dot-orange); }
 .sh-hw-item[data-due="late"]::before { background: var(--color-dot-red); }
 .sh-hw-item[data-due="done"]::before { background: var(--color-dot-green); }
-.sh-hw-head { display: flex; align-items: flex-start; gap: 12px; }
+.sh-hw-head { display: flex; align-items: flex-start; gap: 16px; }
 .sh-hw-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px;
   background: var(--hw-tile); color: var(--hw-ink); box-shadow: inset 0 1px 0 var(--life-rim); }
-.sh-hw-title { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.015em; color: var(--color-ink); }
-.sh-hw-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--color-ink-600); }
+.sh-hw-title { font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 600; letter-spacing: -0.015em; color: var(--color-ink); }
+.sh-hw-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 4px; font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); }
 .sh-hw-meta > [aria-hidden] { display: none; }
 .sh-hw-subject { color: var(--hw-ink); font-weight: 600; }
 .sh-hw-due { display: inline-flex; align-items: center; gap: 5px; }
@@ -1473,9 +1519,9 @@ html[data-contrast="high"] .sh-school-badge { box-shadow: none; }
 .sh-hw-item[data-due="late"] .sh-hw-due i { display: inline-block; background: var(--color-dot-red); }
 .sh-hw-item[data-due="done"] .sh-hw-due { color: var(--color-good); }
 .sh-hw-item[data-due="done"] .sh-hw-due i { display: inline-block; background: var(--color-dot-green); }
-.sh-hw-details { margin: 12px 0 0 52px; font-size: 15px; line-height: 21px; color: var(--color-ink); }
+.sh-hw-details { margin: 16px 0 0 56px; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--color-ink); }
 .sh-hw-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
-  margin-top: 16px; padding-top: 12px; border-top: 0.5px solid var(--color-line); }
+  margin-top: 16px; padding-top: 8px; border-top: 0.5px solid var(--color-line); }
 .sh-hw-actions > button:last-child:not(:first-child) { padding-inline: 12px; margin-right: -8px; }
 html[data-contrast="high"] .sh-hw-item { background: var(--color-white); border: 2px solid var(--color-black); box-shadow: none; }
 html[data-contrast="high"] .sh-hw-icon { box-shadow: inset 0 0 0 1px var(--color-black); }
@@ -1485,7 +1531,7 @@ html[data-contrast="high"] .sh-hw-icon { box-shadow: inset 0 0 0 1px var(--color
 .sh-page > .space-y-4 > :not(:last-child) { margin-block-end: 24px; }
 
 /* A small icon tile at the start of a row (Notices): neutral, emerald while new. */
-.sh-row-tile { display: grid; place-items: center; flex: none; align-self: flex-start; margin-top: 2px; width: 36px; height: 36px; border-radius: 11px;
+.sh-row-tile { display: grid; place-items: center; flex: none; align-self: flex-start; margin-top: 2px; width: 36px; height: 36px; border-radius: 12px;
   background: var(--color-fill); color: var(--color-ink-600); box-shadow: inset 0 1px 0 var(--life-rim); }
 .sh-row-tile[data-new] { background: var(--color-accent-pill); color: var(--color-accent); }
 html[data-contrast="high"] .sh-row-tile { background: var(--color-white); color: var(--color-black); box-shadow: inset 0 0 0 1px var(--color-black); }
@@ -1499,8 +1545,8 @@ html[data-contrast="high"] .sh-row-tile { background: var(--color-white); color:
 .sh-page:not([data-entered]) .sh-card ul.divide-y > li:nth-child(4) { animation-delay: 120ms; }
 .sh-page:not([data-entered]) .sh-card ul.divide-y > li:nth-child(n+5) { animation-delay: 160ms; }
 /* Press: a glass card you can tap gives a little, with the iOS spring back. */
-.sh-hw-item:has(button:active) { transform: scale(0.99); }
-.sh-hw-item { transition: transform 0.3s var(--ease-spring); }
+.sh-hw-item:has(button:active) { transform: scale(var(--press-scale)); transition-duration: var(--press-in); }
+.sh-hw-item { transition: transform var(--press-out) var(--ease-ios); }
 /* At the top of a screen the bar is clear, so the light runs up behind the school name, as in iOS;
    it frosts once the page scrolls (the V14 rule). High contrast keeps its solid bar. */
 :root:not([data-contrast="high"]) .sh-topbar:not([data-scrolled]) { background: transparent; }

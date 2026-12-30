@@ -89,7 +89,7 @@ export default function Invite() {
             <form role="search" className="mb-4 flex items-end gap-2" onSubmit={find}>
               <TextField className="flex-1" label={t('invite.child')} help={child ? `${child.name} · ${child.detail ?? ''}` : t('invite.childPick')}
                 value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} />
-              <Button type="submit" icon={Search} className="min-h-[52px]!">{t('invite.find')}</Button>
+              <Button type="submit" icon={Search} className="min-h-12!">{t('invite.find')}</Button>
             </form>
             {found && !child && (
               <ul className="mb-4 divide-y divide-line" aria-label={t('invite.childPick')}>

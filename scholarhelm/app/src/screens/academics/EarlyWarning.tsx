@@ -61,7 +61,7 @@ export default function EarlyWarning() {
             ) : (
               <ul className="divide-y divide-line">
                 {d.students.map((s) => (
-                  <li key={s.student_id} className="space-y-1 py-3.5">
+                  <li key={s.student_id} className="space-y-1 py-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="min-w-0 flex-1 text-row font-medium">{s.name}</span>
                       <span className="text-meta text-ink-600">{s.class}</span>

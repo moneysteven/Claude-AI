@@ -36,7 +36,7 @@ export default function Search() {
         <form role="search" className="flex items-end gap-2" onSubmit={find}>
           <TextField className="flex-1" label={t('search.label')} value={q} minLength={2} maxLength={40} onChange={(e) => setQ(e.target.value)}
             help={active?.role === 'teacher' ? t('search.helpTeacher') : t('search.helpAdmin')} />
-          <Button type="submit" icon={SearchIcon} busy={busy} className="min-h-[52px]!">{t('search.find')}</Button>
+          <Button type="submit" icon={SearchIcon} busy={busy} className="min-h-12!">{t('search.find')}</Button>
         </form>
         {error && <Alert tone="error" title={t('search.notDone')}>{error}</Alert>}
         {found && (

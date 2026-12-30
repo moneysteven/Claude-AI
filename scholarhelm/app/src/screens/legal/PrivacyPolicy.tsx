@@ -16,13 +16,13 @@ export default function PrivacyPolicy() {
   };
   return (
     <AuthLayout title={POLICY.title} intro={`${POLICY.draftDate}. ${POLICY.effective}.`} wide onBack={back}>
-      <div className="space-y-5" data-privacy-policy="">
+      <div className="space-y-6" data-privacy-policy="">
         <Alert tone="warning" title={t('policy.draftTitle')}>{POLICY.banner}</Alert>
         {POLICY.sections.map((s) => (
           <section key={s.id} id={s.id} aria-labelledby={`pp-${s.id}`} className="space-y-2">
             <h2 id={`pp-${s.id}`} className="text-title-sm font-semibold">{s.heading}</h2>
             {(s.paragraphs ?? []).map((p, i) => <p key={`p${i}`}>{p}</p>)}
-            {s.list?.length ? <ul className="list-disc space-y-1.5 pl-6">{s.list.map((p, i) => <li key={i}>{p}</li>)}</ul> : null}
+            {s.list?.length ? <ul className="list-disc space-y-2 pl-6">{s.list.map((p, i) => <li key={i}>{p}</li>)}</ul> : null}
             {(s.after ?? []).map((p, i) => <p key={`a${i}`}>{p}</p>)}
           </section>
         ))}

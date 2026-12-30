@@ -182,7 +182,7 @@ export function Guide({ role }: { role: Role }) {
   return (
     <AuthLayout title={`Welcome, ${ROLE_LABEL[role].toLowerCase()}`} intro={`A quick guide: ${steps.length} short steps.`}>
       <div className="space-y-6">
-        <div className="flex flex-col items-center gap-3 rounded-card bg-ok-50 p-6 text-center" aria-live="polite">
+        <div className="flex flex-col items-center gap-4 rounded-card bg-ok-50 p-6 text-center" aria-live="polite">
           <Icon aria-hidden="true" className="size-12 text-helm" />
           <h2 className="text-title-sm font-semibold">{step.title}</h2>
           <p>{step.text}</p>
@@ -190,7 +190,7 @@ export function Guide({ role }: { role: Role }) {
             {t('sFirstRun.step')} {i + 1} {t('sFirstRun.of')} {steps.length}
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           {i > 0 && (
             <Button variant="secondary" onClick={() => setI(i - 1)}>
               {t('sFirstRun.back')}

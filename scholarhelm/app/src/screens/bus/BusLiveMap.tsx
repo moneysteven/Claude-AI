@@ -693,7 +693,7 @@ export default function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPl
             <div data-testid="lm-zone">
               <h2 className="sh-lm-title">{t('lm.zoneTitle')}</h2>
               <p className="sh-lm-sub">{t('lm.zoneHelp')}</p>
-              <label htmlFor="lm-radius" className="mt-4 block text-[15px] font-semibold">{t('lm.zoneRadius')}</label>
+              <label htmlFor="lm-radius" className="mt-4 block text-subhead font-semibold">{t('lm.zoneRadius')}</label>
               <input id="lm-radius" type="range" className="sh-lm-slider" min={0} max={3} step={1} value={radiusIndex}
                 aria-valuetext={radiusLabel(ZONE_RADII[radiusIndex]!)}
                 onChange={(e) => {

@@ -125,14 +125,14 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="na-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sClasses.type')}</label>
-            <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
+            <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </div>
           <TextField label={t('sClasses.outOf')} type="number" inputMode="decimal" min={1} max={1000} required value={max} onChange={(e) => setMax(e.target.value)} />
           <div>
             <label htmlFor="na-term" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sClasses.term')}</label>
-            <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
+            <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>
@@ -172,7 +172,7 @@ export function SubjectAssessments() {
     <>
       <PageHeader title={cs ? `${cs.classes.name} · ${cs.subjects.name}` : 'Class'} subtitle={<Link to="/classes" className="inline-flex min-h-11 items-center">{t('sClasses.allClasses')}</Link>} />
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start gap-4">
           <NewAssessment classSubjectId={csId} onCreated={load} />
           <SetHomework classSubjectId={csId} />
         </div>
@@ -298,11 +298,11 @@ export function EnterMarks() {
             <caption className="sr-only">{t('marks.tableCaption', { title: a.title })}</caption>
             <thead>
               <tr className="text-caption font-semibold uppercase tracking-wide text-ink-600">
-                <th scope="col" className="px-3 py-2">{t('marks.colStudent')}</th>
-                <th scope="col" className="px-3 py-2">{t('marks.colNumber')}</th>
-                <th scope="col" className="px-3 py-2 text-right">{t('marks.colMark', { max })}</th>
-                <th scope="col" className="px-3 py-2 text-right">{t('marks.colPercent')}</th>
-                <th scope="col" className="px-3 py-2">{t('marks.colSaved')}</th>
+                <th scope="col" className="px-4 py-2">{t('marks.colStudent')}</th>
+                <th scope="col" className="px-4 py-2">{t('marks.colNumber')}</th>
+                <th scope="col" className="px-4 py-2 text-right">{t('marks.colMark', { max })}</th>
+                <th scope="col" className="px-4 py-2 text-right">{t('marks.colPercent')}</th>
+                <th scope="col" className="px-4 py-2">{t('marks.colSaved')}</th>
               </tr>
             </thead>
             <tbody>
@@ -314,16 +314,16 @@ export function EnterMarks() {
                 const dirty = (before == null ? '' : String(Number(before))) !== (typed[p.id] ?? '').trim();
                 return (
                   <tr key={p.id} className="border-t border-line">
-                    <th scope="row" className="px-3 py-2 font-semibold"><label htmlFor={id}>{displayName(p)}</label></th>
-                    <td className="px-3 py-2 text-ink-600">{p.student_number}</td>
-                    <td className="px-3 py-2 text-right">
+                    <th scope="row" className="px-4 py-2 font-semibold"><label htmlFor={id}>{displayName(p)}</label></th>
+                    <td className="px-4 py-2 text-ink-600">{p.student_number}</td>
+                    <td className="px-4 py-2 text-right">
                       <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
                         onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })}
-                        className={`min-h-12 w-24 rounded-control border bg-white px-3 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
+                        className={`min-h-12 w-24 rounded-control border bg-white px-4 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
                       {err && <p id={`${id}-err`} className="text-caption text-danger">{err}</p>}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{pc != null ? <GradeValue pct={pc}>{`${pc}%`}</GradeValue> : ''}</td>
-                    <td className="px-3 py-2">{dirty ? <Badge kind="pending">{t('marks.notSaved')}</Badge> : before != null ? <Badge kind="approved">{t('marks.saved')}</Badge> : ''}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{pc != null ? <GradeValue pct={pc}>{`${pc}%`}</GradeValue> : ''}</td>
+                    <td className="px-4 py-2">{dirty ? <Badge kind="pending">{t('marks.notSaved')}</Badge> : before != null ? <Badge kind="approved">{t('marks.saved')}</Badge> : ''}</td>
                   </tr>
                 );
               })}
@@ -338,12 +338,12 @@ export function EnterMarks() {
             const pc = err ? null : percentOf((typed[p.id] ?? '').trim() === '' ? null : Number(typed[p.id]), max);
             const id = `mark-${p.id}`;
             return (
-              <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+              <li key={p.id} className="flex flex-wrap items-center gap-4 py-4">
                 <label htmlFor={id} className="min-w-0 flex-1 font-semibold">{displayName(p)}</label>
                 <div className="flex items-center gap-2">
                   <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
                     onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })}
-                    className={`min-h-12 w-24 rounded-control border bg-white px-3 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
+                    className={`min-h-12 w-24 rounded-control border bg-white px-4 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
                   <span className="min-w-12" data-mark-pct="">{pc != null ? <GradeValue pct={pc}>{`${pc}%`}</GradeValue> : ''}</span>
                 </div>
                 {err && <p id={`${id}-err`} className="w-full text-right text-caption text-danger">{err}</p>}
@@ -353,7 +353,7 @@ export function EnterMarks() {
         </ul>
       </Card>
       )}
-      <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
+      <div className="sticky bottom-20 z-20 mt-4 space-y-4 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
           {entered.length} {t('sClasses.of')} {pupils.length} {t('sClasses.entered')}{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}{avg != null && <> <BandWord pct={percentOf(avg, max)} className="text-caption" /></>}
           {changed.length ? <> · <Badge kind="pending">{changed.length} {t('sClasses.notSaved')}</Badge></> : null}

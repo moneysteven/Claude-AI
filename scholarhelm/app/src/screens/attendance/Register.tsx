@@ -193,7 +193,7 @@ export function TakeRegister() {
             {pupils.map((p) => {
               const m = marks[p.id] ?? 'present';
               return (
-                <li key={p.id} className="flex flex-wrap items-center gap-2 py-3 sm:flex-nowrap sm:gap-3">
+                <li key={p.id} className="flex flex-wrap items-center gap-2 py-4 sm:flex-nowrap sm:gap-4">
                   {/* The full name on its own line on a phone, beside the choices on a wider screen. */}
                   <span className="min-w-0 basis-full font-semibold sm:flex-1 sm:basis-auto">{displayName(p)}</span>
                   {m === 'excused' ? (
@@ -206,7 +206,7 @@ export function TakeRegister() {
                           // Checkpoint 5: Present green, Late orange, Absent red, from the one shared function, with the word.
                           data-band={m === c ? registrationColour(c).band : undefined}
                           style={m === c ? { borderColor: registrationColour(c).colour, color: registrationColour(c).ink } : undefined}
-                          className={`inline-flex min-h-11 min-w-20 items-center justify-center gap-1.5 rounded-chip border-2 px-3 font-semibold ${
+                          className={`inline-flex min-h-11 min-w-20 items-center justify-center gap-2 rounded-chip border-2 px-4 font-semibold ${
                             m === c ? 'bg-white' : 'border-transparent bg-transparent text-ink'
                           }`}>
                           {m === c && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: registrationColour(c).colour }} />}
@@ -221,7 +221,7 @@ export function TakeRegister() {
           </ul>
         </Card>
       )}
-      <div className="sh-card sticky bottom-24 z-20 mt-4 space-y-3 rounded-sheet border border-transparent bg-white p-4 shadow-dialog lg:bottom-4">
+      <div className="sh-card sticky bottom-24 z-20 mt-4 space-y-4 rounded-sheet border border-transparent bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
           <strong>{counts.present}</strong> {t('sRegister.present')} <strong>{counts.absent}</strong> {t('sRegister.absent')} <strong>{counts.late}</strong> {t('sRegister.late')}
           {counts.excused ? <> · <strong>{counts.excused}</strong> {t('sRegister.excused2')}</> : null}

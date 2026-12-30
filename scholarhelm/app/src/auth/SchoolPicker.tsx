@@ -102,7 +102,7 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
   const row = (s: DirSchool) => (
     <li key={s.short_code}>
       <button type="button" onClick={() => { onPick(s.short_code, s.name); close(); }}
-        className="flex min-h-12 w-full items-center gap-3 px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2">
+        className="flex min-h-12 w-full items-center gap-4 px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2">
         <SchoolIcon size={18} aria-hidden="true" className="shrink-0 text-ink-600" />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{s.name}</span>
@@ -119,7 +119,7 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
   return (
     <Dialog open={open} title={t('picker.title')} onClose={close}
       actions={<Button variant="secondary" onClick={close}>{t('picker.close')}</Button>}>
-      <div className="space-y-3" data-picker={parish ? 'school' : 'parish'}>
+      <div className="space-y-4" data-picker={parish ? 'school' : 'parish'}>
         {failed && <Alert tone="error" title={t('picker.failedTitle')}>{t('picker.failed')}</Alert>}
         {!parish ? (
           <>
@@ -131,7 +131,7 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
                   return (
                     <li key={p}>
                       <button type="button" onClick={() => setParish(p)}
-                        className="flex min-h-12 w-full items-center gap-3 px-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2">
+                        className="flex min-h-12 w-full items-center gap-4 px-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2">
                         <MapPin size={18} aria-hidden="true" className="shrink-0 text-ink-600" />
                         <span className="flex-1 font-semibold">{parishName(p)}</span>
                         <span className="text-caption text-ink-600">{n === 1 ? t('picker.oneSchool') : t('picker.schools', { n })}</span>

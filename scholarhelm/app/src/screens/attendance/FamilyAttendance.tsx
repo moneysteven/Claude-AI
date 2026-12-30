@@ -92,7 +92,7 @@ function NoteForm({ child, photosOn, onSent }: { child: Child; photosOn: boolean
       <div>
         <label htmlFor={`reason-${child.id}`} className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sFamilyAttendance.reason')}</label>
         <textarea id={`reason-${child.id}`} required minLength={3} maxLength={1000} rows={3} value={reason}
-          onChange={(e) => setReason(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm"
+          onChange={(e) => setReason(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-4 focus:border-2 focus:border-helm"
           aria-describedby={`reason-help-${child.id}`} />
         <p id={`reason-help-${child.id}`} className="mt-1 text-caption text-ink-600">{t('sFamilyAttendance.aFewWordsAre')}</p>
       </div>
@@ -100,7 +100,7 @@ function NoteForm({ child, photosOn, onSent }: { child: Child; photosOn: boolean
         <fieldset aria-describedby={`photo-help-${child.id}`}>
           <legend className="mb-2 flex items-center gap-2 font-semibold"><Camera aria-hidden="true" className="size-5" /> {t('sFamilyAttendance.photoOfANote')}</legend>
           {photo ? (
-            <div className="flex items-center gap-3 rounded-control bg-page px-3 py-2">
+            <div className="flex items-center gap-4 rounded-control bg-page px-4 py-2">
               <ImagePlus aria-hidden="true" className="size-5 shrink-0 text-helm" />
               <span className="min-w-0 flex-1 truncate">{photo.name}</span>
               <Button variant="ghost" icon={X} onClick={() => setPhoto(null)} aria-label={`Remove ${photo.name}`}>{t('mfa.removeButton')}</Button>
@@ -199,7 +199,7 @@ function ChildAttendance({ child, summary, days: allDays, notes: allNotes, error
         ) : (
           <ul className="divide-y divide-line">
             {days.map((d) => (
-              <li key={`${d.register_date}-${d.status}`} className="flex items-center justify-between py-3">
+              <li key={`${d.register_date}-${d.status}`} className="flex items-center justify-between py-4">
                 <span>{formatDay(d.register_date)}</span>
                 <Badge kind={d.status === 'excused' ? 'excused' : d.status === 'late' ? 'late' : 'absent'}>{MARK_LABEL[d.status]}</Badge>
               </li>
@@ -212,7 +212,7 @@ function ChildAttendance({ child, summary, days: allDays, notes: allNotes, error
         {notes.length > 0 && (
           <ul className="mt-4 divide-y divide-line border-t border-line" aria-label={t('sFamilyAttendance.notesYouSent')}>
             {notes.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
                 <span>{n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}: {n.reason}</span>
                 <Badge kind={n.status === 'approved' ? 'approved' : n.status === 'rejected' ? 'absent' : 'pending'}>
                   {n.status === 'approved' ? 'Approved' : n.status === 'rejected' ? 'Not approved' : 'Waiting'}

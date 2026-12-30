@@ -67,21 +67,21 @@ function ChildCard({ c }: { c: Child }) {
             </ul>
           </Alert>
         )}
-        <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-control bg-fill p-3">
+        <dl className="grid grid-cols-2 gap-4">
+          <div className="rounded-control bg-fill p-4">
             <dt className="text-caption font-semibold text-ink-600">{t('sum.attendance')}</dt>
             <dd className="text-title-sm font-bold">{a.marked === 0 ? t('sum.noRegister') : t('sum.days', { here: a.here, marked: a.marked })}</dd>
             {(a.absent > 0 || a.late > 0) && <dd className="text-caption">{t('sum.absentLate', { absent: a.absent, late: a.late })}</dd>}
           </div>
-          <div className="rounded-control bg-fill p-3">
+          <div className="rounded-control bg-fill p-4">
             <dt className="text-caption font-semibold text-ink-600">{t('sum.homework')}</dt>
             <dd className="text-title-sm font-bold">{c.homework.due === 0 ? t('sum.noHomework') : t('sum.hwDone', { done: c.homework.done, due: c.homework.due })}</dd>
           </div>
-          <div className="rounded-control bg-fill p-3">
+          <div className="rounded-control bg-fill p-4">
             <dt className="text-caption font-semibold text-ink-600">{t('sum.merits')}</dt>
             <dd className="text-title-sm font-bold">{c.merits === 1 ? t('sum.onePoint') : t('sum.points', { n: c.merits })}</dd>
           </div>
-          <div className="rounded-control bg-fill p-3">
+          <div className="rounded-control bg-fill p-4">
             <dt className="text-caption font-semibold text-ink-600">{t('sum.marks')}</dt>
             <dd className="text-title-sm font-bold">{c.marks.length === 0 ? t('sum.noMarks') : t('sum.newMarks', { n: c.marks.length })}</dd>
           </div>

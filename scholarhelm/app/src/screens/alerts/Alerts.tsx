@@ -54,7 +54,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
     </div>
   );
 }
-const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-3';
+const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-4';
 
 function ReportItem({ r, onDone }: { r: ReportedMessage; onDone: () => void }) {
   const [reason, setReason] = useState('');
@@ -72,9 +72,9 @@ function ReportItem({ r, onDone }: { r: ReportedMessage; onDone: () => void }) {
 
   const id = `rep-${r.report_id}`;
   return (
-    <li className="space-y-2 py-3">
+    <li className="space-y-2 py-4">
       <p className="font-semibold">“{r.subject}{t('sAlerts.messageFrom')} {r.sender}</p>
-      <blockquote className="rounded-control border-l-4 border-warn bg-page p-3">{r.body}</blockquote>
+      <blockquote className="rounded-control border-l-4 border-warn bg-page p-4">{r.body}</blockquote>
       <p className="text-ink-600">{t('sAlerts.reportedBy')} {r.reported_by}, {relativeTime(r.reported_at)}: {r.reason}</p>
       <Field id={id} label={t('sAlerts.yourReasonKeptOn')}>
         <input id={id} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className={`${inputClass} min-h-12`} />
@@ -106,7 +106,7 @@ function DataRequestItem({ d, onDone }: { d: DataRequest; onDone: () => void }) 
   }
 
   return (
-    <li className="space-y-2 py-3">
+    <li className="space-y-2 py-4">
       <p className="font-semibold">{REQUEST_KIND[d.kind]}: {d.student}</p>
       <p className="text-ink-600">
         {t('sAlerts.from')} {d.requested_by}, {formatDay(d.created_at)}. {d.due_on ? `Reply by ${formatDay(d.due_on)}.` : 'Reply deadline: attorney to confirm.'}
@@ -149,7 +149,7 @@ function IncidentItem({ i, onDone }: { i: Incident; onDone: () => void }) {
   }
 
   return (
-    <li className="space-y-2 py-3">
+    <li className="space-y-2 py-4">
       <p className="font-semibold">{i.category}: {i.student}{i.class ? ` (${i.class})` : ''}</p>
       <p className="text-ink-600">{formatDay(i.occurred_at)}, {formatTime(i.occurred_at)}{t('sAlerts.reportedBy2')} {i.reported_by}.</p>
       <p>{i.description}</p>

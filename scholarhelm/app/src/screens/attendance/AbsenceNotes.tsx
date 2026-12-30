@@ -79,11 +79,11 @@ export function AbsenceNotesReview() {
         <EmptyState icon={FileText} title={t('sAbsenceNotes.nothingToReview')} />
       ) : (
         <ul className="divide-y divide-line">
-          {actionError && <li className="pb-3"><Alert tone="error" title={t('study.notSaved')}>{actionError}</Alert></li>}
+          {actionError && <li className="pb-4"><Alert tone="error" title={t('study.notSaved')}>{actionError}</Alert></li>}
           {notes.map((n) => {
             const p = pupils.get(n.student_id);
             return (
-              <li key={n.id} className="space-y-2 py-3">
+              <li key={n.id} className="space-y-2 py-4">
                 <p className="font-semibold">{p ? displayName(p) : 'Pupil'}</p>
                 <p className="text-ink-600">
                   {n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}

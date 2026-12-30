@@ -86,7 +86,7 @@ export function StudentHome() {
                 {d.homework.length === 0 ? (
                   <EmptyIllustrated kind="no-homework" title={t('empty.noHomework')}>{t('student.noHomeworkBody')}</EmptyIllustrated>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {d.homework.slice(0, 5).map((h) => {
                       const p = duePill(h.due_on, d.today, h.done);
                       return <TaskCard key={h.id} to="/homework" icon={NotebookPen} title={h.title} detail={h.subject} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />;
@@ -95,8 +95,8 @@ export function StudentHome() {
                 )}
                 {(stages.length > 0 || revise.length > 0) && (
                   <>
-                    <h3 className="mb-2 mt-5 px-1 text-caption font-semibold text-ink-600">{t('student.sbaAndRevision')}</h3>
-                    <div className="space-y-3">
+                    <h3 className="mb-2 mt-6 px-1 text-caption font-semibold text-ink-600">{t('student.sbaAndRevision')}</h3>
+                    <div className="space-y-4">
                       {stages.map(({ sba: s, stage, n, of }) => {
                         const p = duePill(stage.due_on, d.today, false);
                         return <TaskCard key={stage.id} to="/sba" icon={ClipboardList} title={t('student.sbaStage', { title: s.title, n })}
@@ -121,7 +121,7 @@ export function StudentHome() {
                 {d.lessons.length === 0 ? (
                   <EmptyIllustrated kind="no-lessons" title={t('empty.noLessons')}>{t('student.noLessonsBody')}</EmptyIllustrated>
                 ) : (
-                  <ol className="space-y-3">
+                  <ol className="space-y-4">
                     {d.lessons.map((l) => {
                       const st = lessonState(l, nowMin, isToday);
                       return (
@@ -141,7 +141,7 @@ export function StudentHome() {
                 {d.notices.length === 0 ? (
                   <EmptyIllustrated kind="caught-up" title={t('empty.caughtUp')}>{t('student.noNotices')}</EmptyIllustrated>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {d.notices.map((n) => (
                       <TaskCard key={n.id} to="/notices" icon={Bell} title={n.title} detail={formatDay(n.publish_at)}
                         pill={n.read ? undefined : <StatusPill tone="date">{t('pill.new')}</StatusPill>} />

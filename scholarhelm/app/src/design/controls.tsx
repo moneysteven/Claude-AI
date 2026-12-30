@@ -21,7 +21,7 @@ const variants: Record<Variant, string> = {
   ghost: 'bg-transparent text-helm hover:bg-ok-50 border border-transparent',
 };
 const sizes: Record<Size, string> = {
-  normal: 'min-h-[50px] px-5 py-2 text-body',
+  normal: 'min-h-12 px-6 py-2 text-body',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'normal', full = false): string {
@@ -91,7 +91,7 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
       <input
         ref={ref}
         id={fieldId}
-        className={`sh-control block min-h-[52px] w-full rounded-control border bg-white px-4 text-body text-ink placeholder:text-ink-600 ${
+        className={`sh-control block min-h-12 w-full rounded-control border bg-white px-4 text-body text-ink placeholder:text-ink-600 ${
           error ? 'border-2 border-danger' : 'border-ink-500 focus:border-2 focus:border-helm'
         }`}
         aria-invalid={error ? true : undefined}
@@ -144,7 +144,7 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type
         onBlur={(e) => { setCaps(false); onBlur?.(e); }} />
       <button
         type="button"
-        className="absolute right-1 top-[26px] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2 text-caption font-semibold text-ink-600 hover:text-ink"
+        className="absolute right-1 top-[26px] inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control px-2 text-caption font-semibold text-ink-600 hover:text-ink"
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? t('password.hideLabel') : t('password.showLabel')}
         aria-pressed={shown}

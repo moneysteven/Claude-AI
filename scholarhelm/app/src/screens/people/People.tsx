@@ -63,7 +63,7 @@ export default function People() {
     setMore({ key: listKey, rows: [...extra.rows, ...page], last: page.length });
   }
   const moreButton = (have: number) => extra.last === PAGE ? (
-    <div className="mt-3 space-y-2">
+    <div className="mt-4 space-y-2">
       {moreError && <p role="alert" className="text-caption text-danger">{moreError}</p>}
       <Button variant="secondary" busy={moreBusy} onClick={() => void showMore(have)} data-show-more="">{t('list.more')}</Button>
     </div>
@@ -144,10 +144,10 @@ export default function People() {
         <form role="search" className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
           <TextField className="flex-1" label={kind === 'students' ? 'Find a student by name or number' : kind === 'staff' ? 'Find a staff member by name' : 'Find a parent by name'}
             value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
-          <Button type="submit" icon={Search} className="min-h-[52px]!">{t('invite.find')}</Button>
+          <Button type="submit" icon={Search} className="min-h-12!">{t('invite.find')}</Button>
         </form>
         <Card title={t('people.add')}>
-          <p className="mb-3 text-ink-600">{t('people.addIntro')}</p>
+          <p className="mb-4 text-ink-600">{t('people.addIntro')}</p>
           <div className="flex flex-wrap gap-2">
             <ButtonLink to="/people/invite" icon={UserPlus}>{t('people.invite')}</ButtonLink>
             <ButtonLink to="/people/add-student" variant="secondary" icon={GraduationCap}>{t('people.addStudent')}</ButtonLink>
