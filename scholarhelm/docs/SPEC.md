@@ -1352,3 +1352,83 @@ Done: decision 337 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-30-gate-pin.md`; pi
 The owner's words, exactly: "Add location button". The owner chose this after being told it means asking for location permission on iPhone and Android and changing the store privacy answers. On the school gate pin screen only (school admins only): a "Use my location" button under the map. The phone's location is read once, only when the admin taps it, never on opening or in the background, and is not kept; the map moves there, the admin can still drag it, and saves as before. Outside Jamaica the map does not move and the screen says the pin must be in Jamaica; a refused or unavailable location says so in plain words. This is the one exception to decision 287. Same button in the preview (layer v40).
 
 Done: decision 338 in `OWNER-DECISIONS.md` (decision 287 now points to it); store answers in `APP-STORES.md`; the draft privacy policy; `CHANGES-2026-12-30-gate-pin.md`; pictures in `design/gate-pin/` (`app-location-button.png`, `app-location-refused.png`, `preview-location-button.png`).
+
+
+## Owner, 30 December 2026: "ScholarHelm JA — Immersive Design & Readability Polish" (checkpoints)
+
+The owner's prompt, exactly as sent (work one checkpoint at a time; pictures in Day, Night and Reduce Motion at iPhone and desktop size; stop after each checkpoint and wait for "next"):
+
+> ScholarHelm JA — Immersive Design & Readability Polish
+> Work in checkpoints. Complete ONE checkpoint at a time, test on iPhone (390×844) and desktop (1440×900) in Light mode, Dark mode, and Reduced Motion, show screenshots, and STOP and wait for "next".
+>
+> DESIGN RULE (CRITICAL):
+> - POLISH, DO NOT REPLACE. Keep my existing layout, exact ScholarHelm JA logo, screens, navigation tabs, and sign-in flow. Raise the visual finish, warmth, depth, and readability only.
+> - Take sentiment from my two websites — **Glow by Launthia** (warm ivory/champagne tinted neutrals, silky living ambient background, soft golden depth, smooth springy motion) and **PRSamuels Designz** (iOS Liquid Glass pills & cards, floating glass tab bar, grouped inset sections, crisp scannable headings, smooth accordions) — calibrated so it feels calm, prestigious, and unmistakably Jamaican school-first (never flashy or cluttered).
+> - KEEP ALL LOCKED RULES: Apple/iPhone first, SF Pro fonts, 8-point grid, layered frosted glass, and SOLID Green/Orange/Red grading colours with NO gradients on the grade ring:
+>   - Good 75%+: #168A5F (light) / #30D158 (dark)
+>   - Watch 55–74%: #E07A16 (light) / #FF9F0A (dark)
+>   - Support <55%: #D6362B (light) / #FF453A (dark)
+>
+> ---
+>
+> CHECKPOINT 1 — UNIFIED DESIGN TOKENS & WARM IMMERSIVE LAYER (CLEAN UP CSS)
+> 1. Consolidate the 37 stacked CSS version blocks (`v13`–`v37`) into one clean, maintainable token layer with zero `!important` wars.
+> 2. Replace flat white/grey/black surfaces with warm tinted neutrals:
+>    - **Light mode:**
+>      - `--canvas: #F7F3EA` (warm sunlit ivory), `--canvas-2: #F1E8D6`
+>      - `--surface: rgba(255, 253, 248, 0.78)` with `backdrop-filter: saturate(180%) blur(24px)` and 1px top highlight `--rim: rgba(255, 255, 255, 0.88)`
+>      - `--ink: #1B1916`, `--ink-2: #5C5549`, `--ink-3: #8A8172`, `--line: rgba(94, 78, 56, 0.11)`
+>      - Brand accents (never clashing with Green/Orange/Red grades): Deep Jamaican Emerald `--emerald: #0F5C43` / `--emerald-deep: #0E3B2C` and Warm Champagne Gold `--champagne: #C8A45D`.
+>    - **Dark mode (warm deep slate-obsidian, NOT flat #000000):**
+>      - `--canvas: #0E1210`, `--surface: rgba(24, 30, 27, 0.78)`, `--rim: rgba(255, 248, 232, 0.10)`
+>      - `--ink: #F6F3EC`, `--ink-2: rgba(240, 235, 224, 0.68)`, `--ink-3: rgba(240, 235, 224, 0.42)`
+>      - Subtle warm emerald/champagne ambient glow so dark mode feels rich and calm.
+> 3. **Living ambient background per role** (pure CSS radial gradients + gentle transform on scroll — GPU-safe, zero heavy WebGL canvas so cheap Android phones stay 60fps):
+>    - Parent: warm sunlit ivory + champagne sunrise wash + soft botanical emerald hint (bleeding smoothly full-width on desktop — no sharp vertical cutoff).
+>    - Student: warm ivory + subtle morning sky & emerald tint.
+>    - Teacher: warm linen + deep-emerald/champagne academic glow.
+>    - Admin: calm warm stone + subtle gold/emerald executive accent.
+> 4. **Replace every harsh flat-black `#111318` hero card** (Student Home, Teacher Home, Admin Home) with a **warm deep-emerald frosted glass hero card** (`linear-gradient(145deg, #103D2D, #154E3A 55%, #0D3326)` + soft champagne radial sheen + `1px solid rgba(200, 164, 93, 0.35)` border + subtle inner top highlight).
+> 5. **Tasteful signature animated elements:**
+>    - Parent Home day arc: glass groove, solid emerald progress fill, gently pulsing champagne sun orb at current time.
+>    - Child Progress grade ring: 3D-lifted frosted disc stage with smooth stroke-dashoffset draw-in (800ms `cubic-bezier(0.22, 1, 0.36, 1)`), keeping the ring stroke strictly SOLID `#168A5F` / `#E07A16` / `#D6362B`.
+>    - School Finder / Welcome: subtle floating crest medallion displaying the exact ScholarHelm JA logo with a gentle 6s breathing sheen.
+> 6. **Motion & Cheap-Android Safety:**
+>    - Spring curve: `--spring: cubic-bezier(0.34, 1.36, 0.64, 1)`; ease curve: `--ease: cubic-bezier(0.22, 1, 0.36, 1)`; tap scale `0.98` (120ms).
+>    - Respect `prefers-reduced-motion: reduce` AND the in-app Reduced Motion toggle: disable ambient drift, ring animations, and hover lifts, and reduce backdrop blur on low-power devices cleanly.
+>
+> STOP here, show Light + Dark screenshots of Parent Home and Teacher Home, and wait for "next".
+>
+> ---
+>
+> CHECKPOINT 2 — READABILITY & SECTION SYSTEM (NO MORE SINGLE-LINE WALLS OF TEXT)
+> Apply this readability system across EVERY role and screen:
+> 1. **Clear Type Scale (SF Pro, 8pt grid):**
+>    - Screen title: 26–28px bold (`-0.025em`), 1 short subtitle line below (13.5px `--ink-2`).
+>    - Section headers: 11.5px uppercase bold (`0.08em` tracking, `--ink-2`) paired with a right-aligned count or action link (e.g. `SUBJECTS` ... `Tap for SBA & tests`).
+>    - Card titles: 15px semibold; secondary metadata: 12.5–13px `--ink-2`. Never cram >65 characters on a single scannable line.
+> 2. **Grouped Frosted Cards & Icon Rows:**
+>    - Every list (subjects, homework, students, notices, settings, admin tools) lives inside a rounded frosted-glass card (`border-radius: 22px`) with clean 0.5px inset hairlines and 34×34px rounded-square icon badges (crisp line SVGs — no raw emojis).
+>    - Separate labels and values cleanly: title + short subtitle on the left, status pill / score / chevron on the right.
+> 3. **Break Up Every Dense Text Block (from the diagnostic):**
+>    - Parent Progress: wrap the subject list in a grouped glass card with a `SUBJECTS` header; split *"Down 3% this term · 100% attendance"* into two side-by-side stat pills (`Attendance: 100%` | `Term trend: −3%`).
+>    - Parent Home: add a 2-column `TODAY AT A GLANCE` KPI pair (Attendance + Term Average), a framed `TEACHER SPOTLIGHT` quote card with champagne-emerald accent bar, and a `NEEDS YOUR ATTENTION` grouped card.
+>    - Teacher Messages: replace 180-character run-on auto-messages with structured message preview cards (Parent name + Student badge on line 1, short 2-line preview with ellipsis on line 2, timestamp on the right).
+>    - Settings, Admin People, and Teacher CSV Import: turn 130–200 character helper paragraphs into short 1-sentence summaries with an expandable iOS accordion (*"How this works"*) for progressive disclosure.
+> 4. **Custom iOS Controls Everywhere:** Replace any remaining default checkboxes, selects, and date inputs with warm iOS switches, pill segmented controls, and soft-filled inputs with gentle emerald focus rings (44px+ touch targets, keyboard & screen-reader accessible).
+>
+> STOP here, show before/after screenshots of Parent Home, Child Progress, Teacher Classes, and Settings on phone + desktop, and wait for "next".
+>
+> ---
+>
+> CHECKPOINT 3 — SHOULD-HAVE STORE-LAUNCH FEATURES (OPTIONAL NEXT PASS)
+> Once Checkpoints 1–2 are approved, add these Store-Launch upgrades in the same visual system:
+> 1. Granular Push Notification preferences with Quiet Hours (Attendance, Grades, Homework, Urgent).
+> 2. Parent–Teacher Conference slot picker (grouped date/time pill selector).
+> 3. Grade-level Uniform & Booklist checklist for Jamaican schools.
+> 4. Student Digital ID Card (school crest, student name, grade, ID, QR) + PEP / CSEC / CAPE revision checklist.
+> 5. Teacher scheduled announcements, urgent notice read-receipt counts, and report-card comment bank.
+>
+> STOP here and summarize all tested screens.
+
+Checkpoint 1 (unified design tokens and the warm immersive layer) done on 30 December 2026: decision 341 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-30-immersive-cp1.md`; pictures in `design/immersive-cp1/`; the preview's layer v42 (`scripts/demo-parts/theme.css`). Page titles stay at 22 (decision 340, confirmed by the owner); the prompt's Checkpoint 2 asks for larger titles, which waits for the owner. Checkpoint 2 is not started.
