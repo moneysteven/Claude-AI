@@ -100,12 +100,15 @@ My developer merges the finished code and tells me "ready for Part 2". I wait fo
 
 1. Integrations > Data API > Settings [check on screen]: exposed schemas `public`, `graphql_public` and `server_api`.
 2. Project Settings > JWT Keys [check on screen]: **Migrate JWT secret**, wait at least 20 minutes, then **Rotate
-   keys**. Do not revoke the old secret yet (that is Part 15).
+   keys**. Do not revoke the old secret yet (that is Part 15). Already done (done for my project on 30 December
+   2026): if the current key is **ECC (P-256)** and the legacy **HS256** secret is under "Previously used keys", skip
+   this step and rotate nothing.
 3. Authentication > URL Configuration: Site URL `https://meetconroy.si`; Redirect URLs
    `https://meetconroy.si/auth/callback` and `https://meetconroy.si/auth/confirm`.
 4. Authentication settings [check on screen]: email confirmation on, minimum password length 12, email link expiry
    1800 seconds, authenticator-app two-step sign-in (TOTP) on.
-5. Authentication > Emails > Templates > "Confirm signup": the subject and text my developer gives me.
+5. Skip: the "Confirm signup" email is done in Part 9 step 3. Supabase does not let a new project on its no-cost plan change
+   its email templates until custom SMTP is on [check on screen].
 - How I know it worked: each screen shows what I saved after a reload. Wait for me to say done.
 
 ## Part 4: Hostinger, the server
@@ -194,7 +197,18 @@ The sign-up check goes on before the sign-up emails, so no account can skip it.
    `SUPABASE_AUTH_HOOK_SECRET`; save; check the health page; only then switch the hook **on**.
 3. Supabase > Authentication > Emails > SMTP Settings: Enable custom SMTP on; Sender email address
    `info@stevenscalesolutions.com`; Sender name `Meet Conroy`; Host `smtp.resend.com`; Port number `465`; Username
-   `resend`; Password: the Resend key "supabase-smtp" from my password manager (secret); Save changes.
+   `resend`; Password: the Resend key "supabase-smtp" from my password manager (secret); Save changes. Then
+   Authentication > Emails > Templates > "Confirm signup" [check on screen]: Subject
+   `Confirm your Meet Conroy account`; Message body exactly as below (not a secret; in the HTML or source view if
+   there is one), keeping the link line as it is; Save changes. This must be saved before the test sign-up.
+
+   ```html
+   <h2>Confirm your Meet Conroy account</h2>
+   <p>{{ if .Data.preferred_name }}Hi {{ .Data.preferred_name }},{{ else }}Hi,{{ end }}</p>
+   <p>Tap the button to confirm your email address. It works once, within 30 minutes.</p>
+   <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">It's me</a></p>
+   <p>If you did not ask for a Meet Conroy account, you can ignore this email.</p>
+   ```
 4. Authentication > Rate Limits: the email limit is now 30 an hour; leave it.
 5. My developer does the test sign-up (there is no sign-up screen yet): I give my developer a test address I own, and
    my developer signs it up straight through Supabase. I never need that account's password.
@@ -274,8 +288,8 @@ In the Whop **sandbox** dashboard, Developer > Webhooks [check on screen], two w
 ## Part 15: finish the Supabase key change
 
 1. My developer signs in at `https://meetconroy.si/sign-in` with their own test account (made in Part 9): it works.
-2. At least 1 hour 15 minutes after Part 3's "Rotate keys", and after my developer says step 1 worked: Project
-   Settings > JWT Keys > revoke the legacy secret [check on screen].
+2. At least 1 hour 15 minutes after Part 3's "Rotate keys" (long past for my project, rotated before Part 3), and
+   after my developer says step 1 worked: Project Settings > JWT Keys > revoke the legacy secret [check on screen].
 - How I know it worked: my developer signs out and in again with the test account: it works. Wait for me to say
   done.
 
