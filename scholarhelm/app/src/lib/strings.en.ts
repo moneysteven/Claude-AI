@@ -13,6 +13,7 @@ import { SCALE_EN } from './strings.scale';
 import { BUS_EN } from './strings.bus';
 import { CK7_EN } from './strings.ck7';
 import { HELM_EN } from './strings.helm';
+import { GATEPIN_EN } from './strings.gatepin';
 
 export const EN = {
   // Shared
@@ -628,4 +629,5 @@ export const EN = {
   ...SCALE_EN,
   ...CK7_EN,
   ...HELM_EN,
+  ...GATEPIN_EN,
 } as const;

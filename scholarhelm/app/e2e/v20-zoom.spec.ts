@@ -176,7 +176,7 @@ const INNER: Array<{ who: string; signIn: (p: Page) => Promise<void>; tabs: stri
   {
     who: 'school admin', signIn: (p) => signInWithEmail(p, 'demo.admin@demohigh.example'),
     tabs: ['/today', '/attendance', '/people', '/alerts', '/more'],
-    pages: ['/settings', '/help', '/notifications', '/register', '/notices', '/messages', '/fees', '/school-settings', '/overview',
+    pages: ['/settings', '/help', '/notifications', '/register', '/notices', '/messages', '/fees', '/school-settings', '/school-settings/gate-pin', '/overview',
       '/people/invite', '/people/import', '/merits', '/early-warning', '/calendar', '/slips', '/report', '/search', '/alerts/broadcast'],
   },
 ];

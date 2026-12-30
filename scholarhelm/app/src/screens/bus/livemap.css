@@ -169,3 +169,6 @@ html[data-motion="reduce"] .sh-lm-press:active { transform: none; }
 }
 /* The map's own attribution box is not used (the credits are in the card). */
 .sh-map28 .maplibregl-ctrl-attrib { display: none; }
+
+/* 30 December 2026: the school admin's "Set your school's exact gate pin" in the map card (admins of that school only). */
+.sh-lm-cta.sh-lm-gp { margin-top: 8px; min-height: 48px; font-size: 15px; }

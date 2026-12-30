@@ -47,7 +47,7 @@ test('admin screens', async ({ page }) => {
   await signInWithEmail(page, 'demo.admin@demohigh.example');
   await enterCode(page);
   await getThrough(page);
-  for (const p of ['/today', '/attendance', '/people', '/alerts', '/alerts/broadcast', '/fees', '/school-settings']) await check(page, p);
+  for (const p of ['/today', '/attendance', '/people', '/alerts', '/alerts/broadcast', '/fees', '/school-settings', '/school-settings/gate-pin']) await check(page, p);
 });
 
 test('Ministry screens', async ({ page }) => {

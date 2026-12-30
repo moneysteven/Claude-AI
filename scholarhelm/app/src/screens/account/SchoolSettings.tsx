@@ -3,8 +3,8 @@
 // the audit log by the database.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useFreshCheck } from '../../auth/FreshCheck';
-import { ArrowDown, ArrowUp, ImagePlus, Plus, Save, Trash2 } from 'lucide-react';
-import { Alert, Button, Card, ErrorState, PageHeader, Skeleton, TextField, Toggle } from '../../design';
+import { ArrowDown, ArrowUp, ImagePlus, MapPin, Plus, Save, Trash2 } from 'lucide-react';
+import { Alert, Button, Card, ErrorState, ListRow, PageHeader, Skeleton, TextField, Toggle } from '../../design';
 import { t } from '../../lib/i18n';
 import { activeSchoolName } from '../../lib/schoolName';
 import { useAuth } from '../../auth/AuthProvider';
@@ -433,6 +433,8 @@ export default function SchoolSettings() {
       {fresh.dialog}
       <PageHeader title={t('sSchoolSettings.schoolSettings')} subtitle={activeSchoolName(active, '')} />
       <div className="space-y-4">
+        {/* 30 December 2026: where families see the school on the map (its own screen; saving asks for a fresh code there). */}
+        <Card flush><ListRow to="/school-settings/gate-pin" icon={MapPin} title={t('gp.row')} detail={t('gp.rowDetail')} /></Card>
         <ClassNames school={active.school.id} primary={kind === 'primary'} />
         <GradingScale school={active.school.id} />
         <ColourCutoffs school={active.school.id} />

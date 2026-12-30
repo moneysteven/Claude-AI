@@ -19,7 +19,7 @@
 //   "Bus tracking" opens a quiet note saying so.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Bus, LocateFixed, X } from 'lucide-react';
+import { Bus, LocateFixed, MapPin, X } from 'lucide-react';
 import type { Map as MlMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Loadable } from '../../design';
@@ -70,6 +70,25 @@ async function json<T>(url: string): Promise<T | null> {
   }
 }
 
+/**
+ * 30 December 2026: the school admin of this school (only) is asked to set the exact gate pin when
+ * the pin is approximate or missing. Families, students and teachers never see the prompt.
+ */
+function GatePinPrompt({ place, className = '' }: { place: SchoolPlace; className?: string }) {
+  const { active } = useAuth();
+  const navigate = useNavigate();
+  const mine = active?.role === 'school_admin' && active.school?.id === place.school_id;
+  if (!mine || (hasPin(place) && !place.is_approx)) return null;
+  return (
+    <div className={className} data-testid="lm-gate-pin-prompt">
+      <button type="button" className="sh-lm-cta sh-lm-press sh-lm-gp" onClick={() => { void tap('tab'); navigate('/school-settings/gate-pin'); }}>
+        <MapPin aria-hidden="true" className="size-5" />{t('gp.prompt')}
+      </button>
+      <p className="sh-lm-cap mt-1">{t('gp.promptBody')}</p>
+    </div>
+  );
+}
+
 // ----------------------------------------------------------------- the screen
 export default function LiveMap() {
   const places = useRpc<SchoolPlace[]>('my_school_places');
@@ -86,6 +105,7 @@ export default function LiveMap() {
               <section aria-label={t('bus.sheet')} className="space-y-3">
                 <Switcher rows={rows} current={sel.school_id} onPick={setPicked} />
                 <EmptyIllustrated kind="caught-up" title={t('bus.noPin')}>{t('bus.noPinBody', { school: sel.school_name })}</EmptyIllustrated>
+                <GatePinPrompt place={sel} />
               </section>
             );
           }
@@ -333,6 +353,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
           {mode === 'flat' && <p className="sh-lm-cap">{t('map.flat')}</p>}
           <Switcher rows={rows} current={place.school_id} onPick={onPick} />
           {place.is_approx && <p className="sh-lm-cap mt-2" data-testid="lm-approx"><b>{t('bus.approx')}.</b> {t('bus.approxBody', { school: place.school_name })}</p>}
+          <GatePinPrompt place={place} className="mt-2" />
           {place.is_demo_pin && <p className="sh-lm-cap mt-1">{t('bus.demoPin')}</p>}
           <p className="sh-lm-credits" data-testid="lm-credits">{credits.join(' · ')}</p>
         </section>
