@@ -14,7 +14,7 @@
      accent-hover, accent-muted, text-primary, text-secondary), one quiet hue per area for small
      icon chips and small labels, never a pure black or pure white canvas. */
   --color-*: initial;
-  --color-white: #fffdf8;       /* Checkpoint 2: a cream card or sheet surface (turns #14171b at night) */
+  --color-white: #fffdf8;       /* Checkpoint 2: a cream card or sheet surface (turns #181e1b at night) */
   --color-black: #000000;
   --color-transparent: transparent;
   --color-helm: #0f1419;        /* ink accent: links, active tab, focus ring */
@@ -28,12 +28,12 @@
   --color-gold: #fff4c2;        /* demo label */
   --color-gold-ink: #6b4f00;
   --color-gold-50: #fff4c2;
-  --color-ink: #131614;         /* main text (Checkpoint 2) */
-  --color-ink-600: #6b665b;     /* secondary text (V19: 4.7:1 or better over the light, 7.1:1 on the ivory page) */
-  --color-ink-500: #8a8272;     /* input borders, chevrons (Stage 2: 3:1 or better on the flat page and on cards) */
-  --color-line: rgba(60, 48, 20, 0.07); /* hairlines (Checkpoint 2) */
-  --color-page: #faf8f3;        /* Checkpoint 2 (26 December 2026): the warm ivory canvas */
-  --color-accent: #0d5c43;      /* brand emerald: buttons, pins, selected route, active tab (Checkpoint 2) */
+  --color-ink: var(--ink);      /* main text (immersive Checkpoint 1: the owner's warm ink, in the token layer below) */
+  --color-ink-600: var(--ink-2); /* secondary text (immersive Checkpoint 1: --ink-2, 6.6:1 on the ivory canvas) */
+  --color-ink-500: var(--ink-3); /* input borders, chevrons (3:1 or better on the canvas and on cards) */
+  --color-line: var(--line);    /* hairlines (immersive Checkpoint 1) */
+  --color-page: var(--canvas);  /* immersive Checkpoint 1 (30 December 2026): the warm sunlit ivory canvas */
+  --color-accent: var(--emerald); /* brand emerald: buttons, pins, selected route, active tab (never a grade colour) */
   --color-accent-edge: #08402f; /* the darker bottom edge of the green button */
   --color-accent-hover: #0a4d38; /* the accent's hover and pressed state */
   --color-accent-muted: rgba(13, 92, 67, 0.16); /* the accent at whisper level: card hover edge (V17: the tab pill is --color-accent-pill) */
@@ -79,7 +79,7 @@
   --color-area-calendar-wash: #f2ece1;
   --color-solid-neutral: #2c3036; /* round actions with no area (Fees, Invite): graphite, white glyph 13:1 */
   --color-on-solid: #ffffff;      /* the glyph on a solid chip */
-  --color-wash-header: #faf8f3;   /* Stage 2: no wash behind the logo on sign-in screens; the flat page itself */
+  --color-wash-header: var(--canvas); /* no wash behind the logo on sign-in screens; the canvas itself */
   --color-accent-pill: #e7f0ec;   /* soft sage: the selected tab's pill and pale strips (emerald on it 6.9:1) */
   --color-on-accent: #ffffff;
   --color-fill: #f1ece2;        /* round icons, chips, search bars, segmented controls */
@@ -92,9 +92,11 @@
   --color-dot-orange: #e07a16;
   --color-dot-red: #d6362b;     /* red dots */
   /* The hero card: deep ink in Day and Night (V14), a champagne rim and label. */
-  --color-hero: #121417;
+  /* Immersive Checkpoint 1: the hero is the warm deep-emerald glass card (--hero-bg in the token layer
+     below); --color-hero is its solid middle, for anything that needs one flat colour. */
+  --color-hero: #154e3a;
   --color-hero-ink: #f6f3ec;
-  --color-hero-sub: #b0a99c;
+  --color-hero-sub: #d7d2c4;    /* 6.4:1 on the emerald hero */
   --color-hero-track: rgba(255, 255, 255, 0.14);
   --color-hero-red: #ff9b8f;
   --color-hero-bar: #ff7a6e;
@@ -108,10 +110,10 @@
   --color-qr-paper: #ffffff;
   --color-hero-btn: #34d399;   /* Checkpoint 2: the Night emerald on the deep hero */
   --color-hero-on: #0b0d0f;
-  --color-hero-gold: #c2c6cb;   /* small uppercase label on the hero; Stage 2: neutral, not gold (10.9:1) */
-  --color-hero-rim: rgba(255, 255, 255, 0.1); /* Stage 2: a neutral hairline, no champagne rim, sheen or glow */
+  --color-hero-gold: #e8d5a8;   /* small uppercase label on the hero: a light champagne (6.6:1 on the emerald) */
+  --color-hero-rim: rgba(200, 164, 93, 0.35); /* immersive Checkpoint 1: the champagne hairline round the hero */
   --color-gold-label: #4d545d;  /* small uppercase label on the page; Stage 2: the secondary grey, not gold (7.1:1) */
-  --color-bar: rgba(250, 248, 243, 0.78); /* frosted top bar and sheet bar */
+  --color-bar: rgba(247, 243, 234, 0.78); /* frosted top bar and sheet bar (the canvas, frosted) */
   --color-switch: #168a5f;      /* iOS switch, on */
   --color-shadow-a: rgba(20, 22, 26, 0.04);
   --color-shadow-b: rgba(20, 22, 26, 0.16);
@@ -124,14 +126,14 @@
   /* The six --color-grade-* tokens live in the `@theme static` block just below. */
   --color-ring-shine: rgba(255, 255, 255, 0.38); /* the lighter highlight line along a ring or bar (same colour, no gradient) */
   /* Gold: decoration only, never a grade colour (rings around avatars, note accent bar, arc ticks, sun orb). */
-  --color-gold-accent: #c9973a;
+  --color-gold-accent: var(--champagne);
   --color-gold-soft: #d9b25a;
   --color-sage: #e7f0ec;
-  --color-canvas-progress: #f8f5ee; /* the Progress screen's canvas (Checkpoint 5) */
+  --color-canvas-progress: var(--canvas); /* the Progress screen's canvas (Checkpoint 5; the one canvas since immersive Checkpoint 1) */
   /* Morning sunlight at the top of Home (Checkpoint 3): #F6DFB0 fading through #FBF4E4 into the canvas. */
   --color-sun-1: #f6dfb0;
   --color-sun-2: #fbf4e4;
-  --color-sun-3: #faf8f3;
+  --color-sun-3: var(--canvas);
 
   /* iOS display face for titles and big numbers (V14), the system font for reading. No downloads. */
   /* Checkpoint 2: ONLY the Apple system font stack, everywhere. No other font family. */
@@ -190,9 +192,9 @@
   /* Stage 3 (25 December 2026): only two curves anywhere. Tailwind's own curves are switched off;
      its "transition" utilities use --ease. */
   --ease-*: initial;
-  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --default-transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* The grading colours (29 December 2026). `static` makes Tailwind always write all six into the
@@ -205,6 +207,54 @@
   --color-grade-good-ink: #127a53;
   --color-grade-watch-ink: #a8580c;
   --color-grade-support-ink: #c42f25;
+}
+
+/* ===================================================================
+   Immersive design, Checkpoint 1 (owner prompt, Wednesday 30 December
+   2026): THE ONE TOKEN LAYER. The owner's warm tinted neutrals, the
+   frosted surface, the brand accents and the emerald hero, set once here
+   for Day and once in the Night block below. The Tailwind names above
+   (--color-page, --color-ink, --color-ink-600, --color-ink-500,
+   --color-line, --color-accent, --color-gold-accent) point at these, so
+   every screen follows. Brand emerald and champagne are never a grade
+   colour (the grades are the six --color-grade-* tokens above).
+   =================================================================== */
+:root {
+  --canvas: #f7f3ea;             /* warm sunlit ivory */
+  --canvas-2: #f1e8d6;
+  --surface: rgba(255, 253, 248, 0.78);
+  --surface-solid: #fffdf8;      /* the same surface where glass is turned down (Data saver, Reduce Transparency) */
+  --surface-blur: saturate(180%) blur(24px);
+  --rim: rgba(255, 255, 255, 0.88); /* the 1 px top highlight */
+  --ink: #1b1916;
+  --ink-2: #5c5549;
+  --ink-3: #8a8172;
+  --line: rgba(94, 78, 56, 0.11);
+  --emerald: #0f5c43;            /* Deep Jamaican Emerald */
+  --emerald-deep: #0e3b2c;
+  --champagne: #c8a45d;          /* Warm Champagne Gold */
+  /* The hero card: warm deep-emerald glass with a soft champagne sheen, in Day and Night. */
+  --hero-bg: linear-gradient(145deg, #103d2d, #154e3a 55%, #0d3326);
+  --hero-sheen: radial-gradient(120% 90% at 100% 0%, rgba(200, 164, 93, 0.26), rgba(200, 164, 93, 0) 58%);
+  --hero-edge: rgba(200, 164, 93, 0.35);
+  --hero-highlight: rgba(255, 248, 232, 0.16);
+  /* The light behind each role's screens (radial washes only; drawn by .sh-ambient). */
+  --amb-champagne: rgba(200, 164, 93, 0.20);
+  --amb-sunrise: rgba(246, 214, 160, 0.42);
+  --amb-emerald: rgba(15, 92, 67, 0.09);
+  --amb-sky: rgba(170, 204, 226, 0.26);
+  --amb-linen: rgba(241, 232, 214, 0.9);
+  --amb-stone: rgba(214, 205, 188, 0.42);
+  /* The signature pieces. */
+  --arc-glass: rgba(255, 253, 248, 0.62);
+  --arc-glass-edge: rgba(94, 78, 56, 0.16);
+  --orb-glow: rgba(200, 164, 93, 0.34);
+  --disc-stage: rgba(255, 253, 248, 0.7);
+  --disc-edge: rgba(255, 255, 255, 0.9);
+  --disc-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 -6px 14px rgba(94, 78, 56, 0.06) inset, 0 30px 60px -24px rgba(90, 66, 20, 0.30), 0 8px 18px -10px rgba(90, 66, 20, 0.18);
+  --crest-disc: rgba(255, 253, 248, 0.72);
+  --crest-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 22px 44px -18px rgba(90, 66, 20, 0.34), 0 4px 10px -4px rgba(90, 66, 20, 0.16);
+  --crest-sheen: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 248, 232, 0.55) 50%, rgba(255, 255, 255, 0) 70%);
 }
 
 /* ===================================================================
@@ -235,12 +285,12 @@
   --type-caption-lh: 1.125rem;
   --type-caption-sm: 0.75rem;    /* 12: dock labels, map labels, the demo pill */
   --type-caption-sm-lh: 1rem;
-  /* Press: every card, pill and button gives a little (0.975) and springs back on Apple's curve. */
-  --press-scale: 0.975;
+  /* Press: every card, pill and button gives a little (0.98, immersive Checkpoint 1) in 120 ms and springs back. */
+  --press-scale: 0.98;
   --press-in: 0.12s;
   --press-out: 0.42s;
   /* The one card surface: cream (Day) or obsidian (Night) with a thin specular rim. */
-  --surface-rim: rgba(255, 255, 255, 0.75);
+  --surface-rim: var(--rim);
 }
 /* Night's rim (rgba(255, 255, 255, 0.14)) is in the Night block below. */
 /* A Title anywhere (screen headers, sheet titles, section headings). */
@@ -285,8 +335,7 @@ html[data-contrast="high"] {
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
     color-scheme: dark;
-    --surface-rim: rgba(255, 255, 255, 0.14); /* design pass: the thin specular rim at night */
-    --color-white: #14171b;
+    --color-white: #181e1b;     /* the warm Night surface, solid */
     --color-helm: #f3f5f7;
     --color-helm-dark: #ffffff;
     --color-tint: #8b98a5;
@@ -297,11 +346,32 @@ html[data-contrast="high"] {
     --color-gold: #2b2405;
     --color-gold-ink: #f5c400;
     --color-gold-50: #2b2405;
-    --color-ink: #f3f5f7;
-    --color-ink-600: #8b949e;
-    --color-ink-500: #6e7781;   /* text box edges 3:1 or better on Night cards and the page */
-    --color-line: rgba(255, 255, 255, 0.09);
-    --color-page: #0b0d0f;      /* Checkpoint 2: the Night canvas */
+    /* Immersive Checkpoint 1: warm deep slate-obsidian, never flat black (the token layer's Night). */
+    --canvas: #0e1210;
+    --canvas-2: #131a16;
+    --surface: rgba(24, 30, 27, 0.78);
+    --surface-solid: #181e1b;
+    --rim: rgba(255, 248, 232, 0.10);
+    --ink: #f6f3ec;
+    --ink-2: rgba(240, 235, 224, 0.68);
+    --ink-3: rgba(240, 235, 224, 0.42);
+    --line: rgba(255, 248, 232, 0.09);
+    --amb-champagne: rgba(200, 164, 93, 0.10);
+    --amb-sunrise: rgba(200, 164, 93, 0.07);
+    --amb-emerald: rgba(48, 160, 112, 0.10);
+    --amb-sky: rgba(96, 130, 170, 0.08);
+    --amb-linen: rgba(40, 46, 40, 0.5);
+    --amb-stone: rgba(120, 110, 90, 0.08);
+    --arc-glass: rgba(255, 248, 232, 0.07);
+    --arc-glass-edge: rgba(255, 248, 232, 0.14);
+    --orb-glow: rgba(200, 164, 93, 0.26);
+    --disc-stage: rgba(24, 30, 27, 0.72);
+    --disc-edge: rgba(255, 248, 232, 0.10);
+    --disc-shadow: 0 1px 0 rgba(255, 248, 232, 0.08) inset, 0 30px 60px -24px rgba(0, 0, 0, 0.7), 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+    --crest-disc: rgba(24, 30, 27, 0.72);
+    --crest-shadow: 0 1px 0 rgba(255, 248, 232, 0.10) inset, 0 22px 44px -18px rgba(0, 0, 0, 0.75), 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+    --crest-sheen: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 248, 232, 0.22) 50%, rgba(255, 255, 255, 0) 70%);
+    --hero-highlight: rgba(255, 248, 232, 0.12);
     --color-accent: #34d399;
     --color-accent-edge: #1f9d6f;
     --color-accent-hover: #6ee0b5;
@@ -333,7 +403,7 @@ html[data-contrast="high"] {
     --color-area-calendar-wash: #25221b;
     --color-solid-neutral: #3a3e3d;
     --color-on-solid: #fffaf2;
-    --color-wash-header: #0b0d0f;
+    --color-wash-header: var(--canvas);
     --color-accent-pill: #15392b;
     --color-on-accent: #0b0d0f;
     --color-fill: #1c2025;
@@ -354,14 +424,12 @@ html[data-contrast="high"] {
     --color-grade-support-ink: #ff453a;
     --color-ring-shine: rgba(255, 255, 255, 0.22);
     --color-sage: #15392b;
-    --color-canvas-progress: #0b0d0f;
-    --color-sun-1: #0b0d0f;
-    --color-sun-2: #0b0d0f;
-    --color-sun-3: #0b0d0f;
-    --color-hero: #1a1a1d;
-    --color-hero-sub: #a8a398;
+    --color-canvas-progress: var(--canvas);
+    --color-sun-1: var(--canvas);
+    --color-sun-2: var(--canvas);
+    --color-sun-3: var(--canvas);
     --color-gold-label: #9a9fa6;
-    --color-bar: rgba(11, 13, 15, 0.78);
+    --color-bar: rgba(14, 18, 16, 0.78);
     --color-switch: #30d158;
     --color-shadow-a: rgba(255, 255, 255, 0.06);
     --color-shadow-b: rgba(0, 0, 0, 0);
@@ -495,7 +563,7 @@ svg.lucide { stroke-width: 1.75; }
    frame by frame (numbers, rings, rows that open) is in src/lib/motion.ts.
    =================================================================== */
 :root {
-  --ease: cubic-bezier(0.32, 0.72, 0, 1);    /* movement and fades */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);    /* movement and fades (immersive Checkpoint 1: the owner's ease) */
   --spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* small pops: the tab pill, checkmarks, badges, a press returning */
   /* The older names used below, now the same two curves. */
   --sh-ease: var(--ease);
@@ -874,24 +942,24 @@ html[data-contrast="high"] .sh-auth-wash, html[data-contrast="high"] .sh-auth-fa
    subtle frost. High contrast keeps the plain white page and solid cards.
    =================================================================== */
 :root {
-  --color-backdrop: #faf8f3;    /* the ivory canvas (Day, Checkpoint 2) */
-  --color-glass: #fffdf8;       /* Checkpoint 2: cards are cream, with the owner's card shadow */
-  --color-glass-edge: rgba(60, 48, 20, 0.07);
+  --color-backdrop: var(--canvas); /* the warm ivory canvas (immersive Checkpoint 1) */
+  --color-glass: var(--surface);   /* immersive Checkpoint 1: cards are the frosted warm surface */
+  --color-glass-edge: var(--line);
   --color-glass-shine: rgba(255, 255, 255, 0.6);
   --color-glass-shadow: rgba(20, 22, 26, 0.16);
   --color-glass-shadow-near: rgba(20, 22, 26, 0.06);
-  --color-bar-glass: rgba(250, 248, 243, 0.82); /* the canvas at 82%: the top bar */
+  --color-bar-glass: rgba(247, 243, 234, 0.82); /* the canvas at 82%: the top bar */
   --shadow-glass: var(--ck2-card-shadow);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
-    --color-backdrop: #0b0d0f;  /* the Night canvas */
-    --color-glass: #14171b;     /* Night surfaces */
-    --color-glass-edge: rgba(255, 255, 255, 0.08);
+    --color-backdrop: var(--canvas);
+    --color-glass: var(--surface);
+    --color-glass-edge: var(--line);
     --color-glass-shine: rgba(255, 255, 255, 0.06);
     --color-glass-shadow: rgba(0, 0, 0, 0.7);
     --color-glass-shadow-near: rgba(0, 0, 0, 0);
-    --color-bar-glass: rgba(11, 13, 15, 0.82);
+    --color-bar-glass: rgba(14, 18, 16, 0.82);
     --shadow-glass: var(--ck2-card-shadow);
   }
 }
@@ -1126,9 +1194,9 @@ html[data-contrast="high"] .sh-hero-card {
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
     /* Night: the sunlight becomes a very subtle warm glow on the dark canvas. */
-    --color-sun-1: #1a1610;
-    --color-sun-2: #0f0f0f;
-    --color-sun-3: #0b0d0f;
+    --color-sun-1: #1c1a12;
+    --color-sun-2: #111511;
+    --color-sun-3: var(--canvas);
     --color-sun-ray: rgba(217, 178, 90, 0.05);
     --color-leaf: rgba(52, 211, 153, 0.04);
     --color-arc-groove: #262a30;
@@ -1140,7 +1208,7 @@ html[data-contrast="high"] .sh-hero-card {
     --color-orb-halo2: rgba(217, 178, 90, 0.10);
     --color-orb-ring: #f3e6c4;
     --color-orb-shadow: rgba(0, 0, 0, 0.45);
-    --color-note-card: #14171b;
+    --color-note-card: var(--surface-solid);
     --color-strip-ink: #b8c2cc; /* 6.8:1 on the Night sage strip (#8b949e was 4.1:1) */
   }
 }
@@ -1550,3 +1618,120 @@ html[data-contrast="high"] .sh-row-tile { background: var(--color-white); color:
 /* At the top of a screen the bar is clear, so the light runs up behind the school name, as in iOS;
    it frosts once the page scrolls (the V14 rule). High contrast keeps its solid bar. */
 :root:not([data-contrast="high"]) .sh-topbar:not([data-scrolled]) { background: transparent; }
+
+/* ===================================================================
+   Immersive design, Checkpoint 1 (owner prompt, Wednesday 30 December
+   2026; decision 341): the warm immersive layer. Polish, not replace:
+   no screen, tab, word or layout moves. Tokens are in the one token
+   layer at the top of this file. Pure CSS; only transform and opacity
+   ever move; Reduce Motion (the phone or Settings) stops all of it;
+   Data saver, Reduce Transparency and a low-power phone turn the glass
+   down. High contrast keeps its plain solid look.
+   =================================================================== */
+
+/* 1. Frosted warm surfaces: every card is the warm surface at 78% with the one surface frost (--surface-blur) and the
+   1 px top highlight (in --ck2-card-shadow). */
+:root:not([data-contrast="high"]) :is(.sh-chunky:not(.sh-chunky-done), .sh-card.bg-white:not(dialog), .sh-hw-item) {
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+}
+
+/* 2. The living light behind each role's screens: soft radial washes only, full width at every size, drifting
+   a little as the page scrolls (a scroll-linked transform; no script). Parent: sunlit ivory, a champagne
+   sunrise and a hint of botanical emerald. Student: ivory, a morning sky and emerald. Teacher: warm linen
+   with a deep-emerald and champagne academic glow. Admin: calm warm stone with a gold and emerald accent. */
+.sh-ambient { inset: -12vh -6vw; will-change: transform; }
+.sh-ambient[data-role="parent"] { background:
+  radial-gradient(90% 55% at 50% -6%, var(--amb-sunrise), transparent 70%),
+  radial-gradient(60% 46% at 100% 6%, var(--amb-champagne), transparent 72%),
+  radial-gradient(58% 46% at 0% 96%, var(--amb-emerald), transparent 72%); }
+.sh-ambient[data-role="student"] { background:
+  radial-gradient(80% 50% at 18% -4%, var(--amb-sky), transparent 70%),
+  radial-gradient(60% 46% at 100% 30%, var(--amb-emerald), transparent 72%),
+  radial-gradient(56% 44% at 0% 100%, var(--amb-champagne), transparent 72%); }
+.sh-ambient[data-role="teacher"] { background:
+  radial-gradient(90% 60% at 50% -10%, var(--amb-linen), transparent 72%),
+  radial-gradient(64% 48% at 100% 2%, var(--amb-emerald), transparent 72%),
+  radial-gradient(60% 46% at 0% 92%, var(--amb-champagne), transparent 72%); }
+.sh-ambient:is([data-role="admin"], [data-role="ministry"]) { background:
+  radial-gradient(90% 56% at 50% -8%, var(--amb-stone), transparent 72%),
+  radial-gradient(56% 44% at 100% 4%, var(--amb-champagne), transparent 72%),
+  radial-gradient(60% 46% at 0% 96%, var(--amb-emerald), transparent 72%); }
+@supports (animation-timeline: scroll()) {
+  .sh-ambient { animation: sh-ambient-drift auto var(--ease) both; animation-timeline: scroll(root block); }
+}
+@keyframes sh-ambient-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -8vh, 0); } }
+/* The parent's Home keeps its sunlight; the light carries on under it, and the sunlight's lower edge melts
+   into the canvas (no sharp line on a computer). */
+[data-sky] > .sh-ambient { display: block; }
+.sh-sky { -webkit-mask-image: linear-gradient(180deg, black 62%, transparent); mask-image: linear-gradient(180deg, black 62%, transparent); }
+
+/* 3. The hero card (Student, Teacher, School Admin Home): warm deep-emerald frosted glass with a soft
+   champagne sheen, a champagne hairline and an inner top highlight. AA contrast: words 8.7:1, the
+   secondary line 6.4:1, the label 6.6:1; status words use the lighter -ink shades below. */
+:root:not([data-contrast="high"]) .sh-hero-card {
+  background: var(--hero-sheen), var(--hero-bg);
+  box-shadow: inset 0 1px 0 var(--hero-highlight), inset 0 0 0 1px var(--hero-edge), var(--shadow-lift);
+}
+.sh-hero-card {
+  --color-grade-watch-ink: #ffbf73;
+  --color-grade-support-ink: #ff9b8f;
+}
+
+/* 4. The parent's day arc: a glass groove, the elapsed part solid brand emerald, and a champagne sun orb
+   that breathes gently at the current time. */
+:root:not([data-contrast="high"]) .sh-arc-groove { stroke: var(--arc-glass-edge); }
+:root:not([data-contrast="high"]) .sh-arc-track { stroke: var(--arc-glass); }
+.sh-arc-fill { stroke: var(--color-accent); }
+.sh-orb-body { fill: var(--champagne); stroke: var(--color-gold-accent); }
+.sh-orb-halo { fill: var(--orb-glow); transform-box: fill-box; transform-origin: center; animation: sh-orb-breathe 3.6s var(--ease) infinite; }
+@keyframes sh-orb-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: 0.55; } }
+
+/* 5. Progress: the grade ring sits on a lifted frosted disc stage (the ring's draw-in is in bold.tsx Ring;
+   its stroke is always ONE solid grade colour). */
+:root:not([data-contrast="high"]) .sh-prog-disc {
+  background: var(--disc-stage); border-color: var(--disc-edge); box-shadow: var(--disc-shadow);
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+}
+
+/* 6. Welcome and the sign-in screens: the exact logo floats on a glass crest medallion with a 6 s
+   breathing sheen. */
+.sh-crest { position: relative; display: inline-grid; place-items: center; padding: 10px; border-radius: 34px;
+  background: var(--crest-disc); box-shadow: var(--crest-shadow); border: 1px solid var(--rim);
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+  animation: sh-crest-float 6s var(--ease) infinite; }
+.sh-crest img { position: relative; z-index: 0; }
+.sh-crest::after { content: ""; position: absolute; inset: 10px; border-radius: 24px; pointer-events: none; z-index: 1;
+  background: var(--crest-sheen); background-size: 220% 100%; opacity: 0; animation: sh-crest-sheen 6s var(--ease) infinite; }
+@keyframes sh-crest-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes sh-crest-sheen { 0%, 100% { opacity: 0; transform: translateX(-24%); } 50% { opacity: 1; transform: translateX(24%); } }
+html[data-contrast="high"] .sh-crest { background: var(--color-white); box-shadow: none; border: 2px solid var(--color-black); }
+html[data-contrast="high"] .sh-crest::after { display: none; }
+
+/* 7. Hover lifts (a mouse only, never with Reduce Motion): a card you can tap rises 2 px. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-contrast="high"]):not([data-motion="reduce"]) :is(a, button).sh-chunky:hover { transform: translateY(-2px); }
+  :root:not([data-motion="reduce"]) :is(a, button).sh-chunky { transition: transform 0.42s var(--spring), scale var(--press-out) var(--ease), opacity 0.2s var(--ease); }
+}
+
+/* 8. Reduce Motion (the phone, or Settings > Reduce Motion): no drift, no breathing orb, no sheen, no
+   floating crest (the ring shows complete at once: bold.tsx Ring). */
+@media (prefers-reduced-motion: reduce) {
+  .sh-ambient, .sh-orb-halo, .sh-crest, .sh-crest::after { animation: none; }
+}
+html[data-motion="reduce"] :is(.sh-ambient, .sh-orb-halo, .sh-crest), html[data-motion="reduce"] .sh-crest::after { animation: none; }
+
+/* 9. Low power: Data saver, Reduce Transparency or a low-power phone turn the glass down (a light blur on
+   a nearly solid surface), so cheap phones stay at 60 fps. */
+html:is([data-lite="on"], [data-power="low"]) {
+  --surface: rgba(255, 253, 248, 0.94);
+  --surface-blur: blur(8px);
+}
+@media (prefers-color-scheme: dark) {
+  html:is([data-lite="on"], [data-power="low"]):not([data-contrast="high"]) {
+    --surface: rgba(24, 30, 27, 0.95);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --surface: var(--surface-solid); --surface-blur: none; }
+}
+html:is([data-lite="on"], [data-power="low"]) .sh-ambient { animation: none; }

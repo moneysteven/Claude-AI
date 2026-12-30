@@ -43,6 +43,17 @@ export function applyPrefs(p: DisplayPrefs): void {
   else delete html.dataset.lite;
   if (p.reduceMotion) html.dataset.motion = 'reduce';
   else delete html.dataset.motion;
+  // Immersive Checkpoint 1 (decision 341): on a low-power phone the frosted glass is turned down
+  // (less blur), so cheap Android phones stay smooth. Data saver does the same.
+  if (lowPowerDevice()) html.dataset.power = 'low';
+  else delete html.dataset.power;
+}
+
+/** A phone with very little memory or very few processor cores (where the browser says so). */
+export function lowPowerDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2) || (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 2);
 }
 
 /** Reduce Motion from the phone or from the app's own Settings. */

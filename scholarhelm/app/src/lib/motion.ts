@@ -9,8 +9,8 @@
 
 import { prefersReducedMotion } from './prefs';
 
-/** Movement and fades. */
-export const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+/** Movement and fades (immersive Checkpoint 1, owner prompt 30 December 2026: the owner's ease). */
+export const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /** Small pops: the selected tab's pill, checkmarks, badges, the press returning. */
 export const SPRING = 'cubic-bezier(0.34, 1.36, 0.64, 1)';
 
@@ -51,7 +51,7 @@ export function bezier(x1: number, y1: number, x2: number, y2: number): (t: numb
 }
 
 /** The --ease curve, for numbers counting up. */
-export const easeAt = bezier(0.32, 0.72, 0, 1);
+export const easeAt = bezier(0.22, 1, 0.36, 1);
 
 /** How long a number takes to count up (rule 5: about 0.6 s). */
 export const COUNT_MS = 600;

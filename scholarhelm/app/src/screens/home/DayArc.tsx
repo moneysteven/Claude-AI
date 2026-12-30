@@ -1,8 +1,11 @@
 // The School Day Arc (Checkpoint 3, SCREEN 1 of the owner's final locked design):
 // a semicircle from the first lesson (left) to the last (right), small gold and
 // ivory ticks outside, a recessed groove track, the elapsed part ONE solid
-// registration colour, and a tactile golden sun orb with a soft halo at the
-// current time, labelled with the time. Inside the arc: the registration pill
+// colour, and a tactile golden sun orb with a soft halo at the current time,
+// labelled with the time. Immersive Checkpoint 1 (owner prompt, 30 December
+// 2026; decision 341): the groove is glass, the elapsed part is solid brand
+// emerald (the registration colour stays on the pill's dot and words), and
+// the champagne sun orb pulses gently (not with Reduce Motion). Inside the arc: the registration pill
 // and the headline, which is sized so it never touches the arc. No gradients:
 // every part is a solid colour from the tokens in styles.css.
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
@@ -120,7 +123,7 @@ export function DayArc({ state, nowLabel, headingId = 'page-title', children }:
           <path d={arcPath(0, 1, CX, CY + 1, R)} className="sh-arc-track" strokeWidth={TRACK - 3} />
           {fill > 0.002 && (
             <g className="sh-arc-fillg" data-arc-fill={fill.toFixed(3)}>
-              <path d={arcPath(0, fill, CX, CY, R)} className="sh-arc-fill" strokeWidth={TRACK - 3} style={{ stroke: toneColour(state.fillTone) }} pathLength={1} />
+              <path d={arcPath(0, fill, CX, CY, R)} className="sh-arc-fill" strokeWidth={TRACK - 3} data-fill-tone={state.fillTone} pathLength={1} />
               <path d={arcPath(0, fill, CX, CY, R - 2.6)} className="sh-arc-shine" pathLength={1} />
             </g>
           )}

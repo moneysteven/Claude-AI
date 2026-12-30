@@ -12,7 +12,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getThrough, signInWithEmail } from './helpers';
 
-const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+// Immersive Checkpoint 1 (owner prompt, 30 December 2026): the owner's ease replaced cubic-bezier(0.32, 0.72, 0, 1).
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const SPRING = 'cubic-bezier(0.34, 1.36, 0.64, 1)';
 const MOVING = new Set(['transform', 'opacity', 'translate', 'scale', 'rotate']);
 
@@ -48,6 +49,7 @@ function judge(anims: Record<string, number>): string[] {
     for (const p of ps) {
       if (MOVING.has(p)) continue;
       if (p === 'clipPath' && /sh-page|sh-z-under/.test(target)) continue; // V20 open-from-card (decision recorded)
+      if (p === 'strokeDashoffset' && /sh-ring/.test(target)) continue; // immersive Checkpoint 1: the grade ring's draw-in (owner, decision 341)
       bad.add(`animates ${p}: ${kind} ${name} on ${target}`);
     }
     const curves = eas.split(';').filter((e) => e && e !== 'linear');
@@ -248,7 +250,7 @@ test.describe('Stage 3: motion', () => {
     expect((await states()).filter((s) => s === 'running').length).toBe(2);
   });
 
-  test('a pressed row goes grey and does not shrink; a pressed button scales to 0.975 (design pass, decision 339)', async ({ page }) => {
+  test('a pressed row goes grey and does not shrink; a pressed button scales to 0.98 (immersive Checkpoint 1, decision 341)', async ({ page }) => {
     await signInParent(page);
     await page.goto('/more');
     const row = page.locator('#main .sh-row').first();
@@ -270,7 +272,7 @@ test.describe('Stage 3: motion', () => {
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(250);
-    expect(await btn.evaluate((e) => getComputedStyle(e).scale)).toBe('0.975');
+    expect(await btn.evaluate((e) => getComputedStyle(e).scale)).toBe('0.98');
     await page.mouse.move(2, 2);
     await page.mouse.up();
   });

@@ -49,14 +49,14 @@ describe('areaOf (V16 colour layer)', () => {
     }
   });
 
-  // Checkpoint 2 (final locked design prompt, 26 December 2026) replaces Stage 2's #f5f5f3 / #0f1412:
-  // the warm ivory canvas #FAF8F3 by Day and #0B0D0F by Night.
+  // Immersive Checkpoint 1 (owner prompt, 30 December 2026; decision 341) replaces Checkpoint 2's #FAF8F3 /
+  // #0B0D0F: the warm sunlit ivory #F7F3EA by Day and the warm deep slate-obsidian #0E1210 by Night, set
+  // once as --canvas (the page follows it). High contrast is the one place a pure white page is allowed.
   it('the canvas is never pure black or pure white', () => {
     const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf8');
-    const pages = [...css.matchAll(/--color-page: (#[0-9a-f]{6});/g)].map((m) => m[1]);
-    // Day and Night; high contrast is the one place a pure white page is allowed.
-    const [day, , night] = pages;
-    expect(day).toBe('#faf8f3');
-    expect(night).toBe('#0b0d0f');
+    const canvas = [...css.matchAll(/--canvas: (#[0-9a-f]{6});/g)].map((m) => m[1]);
+    expect(canvas).toEqual(['#f7f3ea', '#0e1210']);
+    expect(css).toContain('--color-page: var(--canvas);');
+    expect([...css.matchAll(/--color-page: (#[0-9a-f]{6});/g)].map((m) => m[1])).toEqual(['#ffffff']);
   });
 });

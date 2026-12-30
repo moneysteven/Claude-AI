@@ -1,8 +1,8 @@
 /* Bus settings and the school admin's Buses screens (28 December 2026).
    The app's cards, list rows and sheets; colours are tokens (styles.css);
-   8-point grid; the press is scale 0.975 with the spring release. */
+   8-point grid; the press is scale 0.98 with the spring release. */
 .sh-ba-press { transition: scale 0.42s var(--spring); }
-.sh-ba-press:active { scale: 0.975; transition-duration: 0.12s; }
+.sh-ba-press:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
 @media (prefers-reduced-motion: reduce) { .sh-ba-press, .sh-ba-press:active { transition: none; scale: 1; } }
 html[data-motion="reduce"] .sh-ba-press, html[data-motion="reduce"] .sh-ba-press:active { transition: none; scale: 1; }
 

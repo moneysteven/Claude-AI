@@ -3,9 +3,9 @@
    the glass is the app's one Liquid Glass rule (.sh-glass, decision 188).
    8-point grid; safe areas on every edge of the full-screen scanner. */
 
-/* The press: scale 0.975 with the spring release (Checkpoint 2), like Progress. */
+/* The press: scale 0.98 with the spring release (Checkpoint 2), like Progress. */
 .sh-press { transition: scale 0.42s var(--spring); }
-.sh-press:active { scale: 0.975; transition-duration: 0.12s; }
+.sh-press:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
 @media (prefers-reduced-motion: reduce) { .sh-press, .sh-press:active { transition: none; scale: 1; } }
 
 /* ---- The student's My Parent Code ---- */

@@ -49,7 +49,7 @@
 .sh-prog-btn { display: grid; grid-template-columns: minmax(0, 1fr) 34% 60px 12px; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0;
   text-align: left; color: var(--color-ink); border-radius: 16px; }
 .sh-prog-btn:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
-/* The addendum's press: scale 0.975 with the spring release, and a light haptic (Progress.tsx). */
+/* The addendum's press: scale 0.98 with the spring release, and a light haptic (Progress.tsx). */
 .sh-prog-btn, .sh-prog-spot { transition: scale var(--press-out) var(--ease); }
 .sh-prog-btn:active { scale: var(--press-scale); transition-duration: var(--press-in); }
 .sh-prog-name { min-width: 0; overflow-wrap: anywhere; font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 500; }

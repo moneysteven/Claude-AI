@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { setSelectedChild } from '../lib/child';
 import { areaOf } from '../lib/area';
 import { prefersReducedMotion } from '../lib/prefs';
-import { COUNT_MS, SPRING, easeAt, shouldDraw } from '../lib/motion';
+import { COUNT_MS, EASE, easeAt, shouldDraw } from '../lib/motion';
 import { useGradeColour } from '../lib/cutoffs';
 import { gradeColour, type GradeKind, type SchoolCutoffs } from '../lib/gradeColour';
 import type { SchoolRef } from '../lib/types';
@@ -296,7 +296,6 @@ export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false 
 }
 
 /* ------------------------------------------------------------ rings (C) */
-let ringIds = 0;
 /** A ring for a percentage. Its one solid colour comes from the shared grading function (Checkpoint 2),
  *  with a lighter highlight line along the stroke (the same colour, no gradient) on a recessed track. */
 export function Ring({ pct, size = 76, kind = 'grade', children, stroke: strokeIn, cutoffs, track }:
@@ -310,59 +309,35 @@ export function Ring({ pct, size = 76, kind = 'grade', children, stroke: strokeI
   const v = Math.max(0, Math.min(100, pct ?? 0));
   const shared = useGradeColour(pct, kind);
   const g = cutoffs ? gradeColour(pct, kind, cutoffs) : shared;
-  // Stage 3, rule 5: the ring draws once, the first time its screen shows. Two half masks turn
-  // (transform only) to uncover the arc; the arc itself never changes. The total turn follows --ease.
-  const [id] = useState(() => `sh-ring-${++ringIds}`);
-  const [draw, setDraw] = useState(() => v > 0.5 && shouldDraw());
-  const a = useRef<SVGRectElement>(null);
-  const b = useRef<SVGRectElement>(null);
+  // Stage 3, rule 5: the ring draws once, the first time its screen shows. Immersive Checkpoint 1 (owner
+  // prompt, 30 December 2026; decision 341): it draws in along its own line (stroke-dashoffset) over
+  // 800 ms on the owner's ease, cubic-bezier(0.22, 1, 0.36, 1). The stroke stays ONE solid colour.
+  // Reduce Motion (the phone or Settings) shows it complete at once.
+  const [draw] = useState(() => v > 0.5 && shouldDraw());
+  const fill = useRef<SVGCircleElement>(null);
+  const shine = useRef<SVGCircleElement>(null);
+  const off = c * (1 - v / 100);
   useEffect(() => {
     if (!draw) return;
-    const deg = 3.6 * v;
-    const s = Math.min(1, 180 / deg);
-    // Checkpoint 2: the ring fills once on open with the spring.
-    const opt: KeyframeAnimationOptions = { duration: 900, delay: 80, easing: SPRING, fill: 'backwards' };
-    const first = a.current?.animate(deg <= 180
-      ? [{ transform: 'rotate(0deg)' }, { transform: `rotate(${deg}deg)` }]
-      : [{ transform: 'rotate(0deg)', offset: 0 }, { transform: 'rotate(180deg)', offset: s }, { transform: 'rotate(180deg)', offset: 1 }], opt);
-    const second = deg > 180
-      ? b.current?.animate([{ transform: 'rotate(0deg)', offset: 0 }, { transform: 'rotate(0deg)', offset: s }, { transform: `rotate(${deg - 180}deg)`, offset: 1 }], opt)
-      : undefined;
-    const done = () => setDraw(false);
-    if (first) first.finished.then(done, done); else done();
-    return () => { first?.cancel(); second?.cancel(); };
+    const opt: KeyframeAnimationOptions = { duration: 800, delay: 80, easing: EASE, fill: 'backwards' };
+    const frames = [{ strokeDashoffset: c }, { strokeDashoffset: off }];
+    const a = fill.current?.animate(frames, opt);
+    const b = shine.current?.animate(frames, opt);
+    return () => { a?.cancel(); b?.cancel(); };
   }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = size / 2;
-  const R = r + stroke + 2;
   return (
-    <span className="relative grid shrink-0 place-items-center" data-band={g?.band} style={{ width: size, height: size, ['--ring' as string]: g?.colour ?? 'transparent' }}>
+    <span className="relative grid shrink-0 place-items-center" data-band={g?.band} data-ring-draw={draw ? '' : undefined}
+      style={{ width: size, height: size, ['--ring' as string]: g?.colour ?? 'transparent' }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="absolute inset-0">
-        {draw && (
-          <defs>
-            <clipPath id={`${id}-l`} clipPathUnits="userSpaceOnUse"><rect x={m - R} y={m} width={2 * R} height={R} /></clipPath>
-            <clipPath id={`${id}-u`} clipPathUnits="userSpaceOnUse"><rect x={m - R} y={m - R} width={2 * R} height={R} /></clipPath>
-            <mask id={id} maskUnits="userSpaceOnUse" x={m - R} y={m - R} width={2 * R} height={2 * R}>
-              <g transform={`rotate(-90 ${m} ${m})`}>
-                <g clipPath={`url(#${id}-l)`}>
-                  <rect ref={a} x={m - R} y={m - R} width={2 * R} height={R} fill="white" style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} />
-                </g>
-                <g clipPath={`url(#${id}-u)`}>
-                  <rect ref={b} x={m - R} y={m} width={2 * R} height={R} fill="white" style={{ transformBox: 'fill-box', transformOrigin: '50% 0%' }} />
-                </g>
-              </g>
-            </mask>
-          </defs>
-        )}
         {track === 'recessed' && <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke + 4} className="sh-ring-groove" />}
         <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} className="sh-ring-bg" />
-        <g mask={draw ? `url(#${id})` : undefined}>
-          <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-            className="sh-ring sh-ring-fill" strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
-            transform={`rotate(-90 ${m} ${m})`} />
-          {v > 0.5 && <circle cx={m} cy={m} r={r} fill="none" strokeWidth={Math.max(1, stroke / 5)} strokeLinecap="round"
-            className="sh-ring-shine" strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
-            transform={`rotate(-90 ${m} ${m})`} />}
-        </g>
+        <circle ref={fill} cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
+          className="sh-ring sh-ring-fill" strokeDasharray={`${c} ${c}`} strokeDashoffset={off}
+          transform={`rotate(-90 ${m} ${m})`} />
+        {v > 0.5 && <circle ref={shine} cx={m} cy={m} r={r} fill="none" strokeWidth={Math.max(1, stroke / 5)} strokeLinecap="round"
+          className="sh-ring-shine" strokeDasharray={`${c} ${c}`} strokeDashoffset={off}
+          transform={`rotate(-90 ${m} ${m})`} />}
       </svg>
       {children}
     </span>

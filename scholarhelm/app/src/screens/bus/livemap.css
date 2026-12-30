@@ -30,7 +30,7 @@ html[data-contrast="high"] .sh-lm-glass { background: var(--color-white); border
 .sh-lm-btn { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--lm-pill-ink); }
 .sh-lm-btn[aria-pressed="true"] { color: var(--lm-emerald); }
 .sh-lm-press { transition: transform 0.16s var(--spring); }
-.sh-lm-press:active { transform: scale(0.975); }
+.sh-lm-press:active { transform: scale(var(--press-scale, 0.98)); }
 
 /* The school: deep emerald crest pin, soft halo, white label pill. */
 .sh-lm-school { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }

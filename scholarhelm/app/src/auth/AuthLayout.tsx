@@ -25,8 +25,12 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
         ) : <DemoBanner />}
         {top}
         <div className="flex flex-col items-center pb-2 pt-4 text-center">
-          <img src="/brand/logo-192.webp" fetchPriority="high" alt={t('auth.logoAlt')} width={88} height={88}
-            className="size-[88px] rounded-[24px] object-cover shadow-[0_3px_0_var(--color-line)]" />
+          {/* Immersive Checkpoint 1 (decision 341): the exact logo on a floating glass crest medallion with a
+              gentle 6 s breathing sheen (still with Reduce Motion). */}
+          <span className="sh-crest" data-crest="">
+            <img src="/brand/logo-192.webp" fetchPriority="high" alt={t('auth.logoAlt')} width={88} height={88}
+              className="size-[88px] rounded-[24px] object-cover shadow-[0_3px_0_var(--color-line)]" />
+          </span>
           <h1 className="sh-display mt-6 text-huge text-balance" id="page-title" tabIndex={-1}>
             {title}
           </h1>

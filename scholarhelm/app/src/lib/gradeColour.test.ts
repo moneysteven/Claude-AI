@@ -91,22 +91,37 @@ describe('grade colour › the owner\'s exact hex, Day and Night', () => {
     expect(token('--color-grade-watch', darkCss)).toBe('#ff9f0a');
     expect(token('--color-grade-support', darkCss)).toBe('#ff453a');
   });
-  it('the locked tokens: ivory canvas, ink, emerald, secondary, sage; Night canvas, surface, ink, emerald', () => {
-    expect(token('--color-page')).toBe('#faf8f3');
-    expect(token('--color-ink')).toBe('#131614');
-    expect(token('--color-accent')).toBe('#0d5c43');
-    expect(token('--color-ink-600')).toBe('#6b665b');
+  // Immersive Checkpoint 1 (owner prompt, 30 December 2026; decision 341) replaced the 26 December canvas,
+  // ink and surfaces with the owner's warm tinted neutrals, set once in the token layer (--canvas, --ink ...);
+  // the Tailwind names point at them.
+  it('the locked tokens: warm ivory canvas, ink, emerald, champagne, secondary; Night obsidian canvas, surface, ink, emerald', () => {
+    expect(token('--canvas')).toBe('#f7f3ea');
+    expect(token('--canvas-2')).toBe('#f1e8d6');
+    expect(token('--ink')).toBe('#1b1916');
+    expect(token('--ink-2')).toBe('#5c5549');
+    expect(token('--ink-3')).toBe('#8a8172');
+    expect(token('--emerald')).toBe('#0f5c43');
+    expect(token('--emerald-deep')).toBe('#0e3b2c');
+    expect(token('--champagne')).toBe('#c8a45d');
+    expect(css).toContain('--surface: rgba(255, 253, 248, 0.78);');
+    expect(css).toMatch(/--surface-blur: saturate\(180%\) blur\(24px\);/);
+    expect(css).toContain('--rim: rgba(255, 255, 255, 0.88);');
+    expect(css).toContain('--line: rgba(94, 78, 56, 0.11);');
+    for (const [tw, own] of [['page', 'canvas'], ['ink', 'ink'], ['ink-600', 'ink-2'], ['ink-500', 'ink-3'], ['line', 'line'], ['accent', 'emerald'], ['gold-accent', 'champagne']]) {
+      expect(css, `--color-${tw} follows --${own}`).toMatch(new RegExp(`--color-${tw}: var\\(--${own}\\);`));
+    }
     expect(token('--color-sage')).toBe('#e7f0ec');
-    expect(token('--color-canvas-progress')).toBe('#f8f5ee');
-    expect(token('--color-gold-accent')).toBe('#c9973a');
     expect(token('--color-gold-soft')).toBe('#d9b25a');
-    expect([token('--color-sun-1'), token('--color-sun-2'), token('--color-sun-3')]).toEqual(['#f6dfb0', '#fbf4e4', '#faf8f3']);
-    expect(token('--color-page', darkCss)).toBe('#0b0d0f');
-    expect(token('--color-white', darkCss)).toBe('#14171b');
-    expect(token('--color-ink', darkCss)).toBe('#f3f5f7');
-    expect(token('--color-ink-600', darkCss)).toBe('#8b949e');
+    expect([token('--color-sun-1'), token('--color-sun-2')]).toEqual(['#f6dfb0', '#fbf4e4']);
+    expect(css).toContain('--color-sun-3: var(--canvas);');
+    expect(token('--canvas', darkCss)).toBe('#0e1210');
+    expect(darkCss).toContain('--surface: rgba(24, 30, 27, 0.78);');
+    expect(darkCss).toContain('--rim: rgba(255, 248, 232, 0.10);');
+    expect(token('--ink', darkCss)).toBe('#f6f3ec');
+    expect(darkCss).toContain('--ink-2: rgba(240, 235, 224, 0.68);');
+    expect(darkCss).toContain('--ink-3: rgba(240, 235, 224, 0.42);');
+    expect(token('--color-white', darkCss)).toBe('#181e1b');
     expect(token('--color-accent', darkCss)).toBe('#34d399');
-    expect(css).toContain('--color-line: rgba(60, 48, 20, 0.07);');
   });
   it('the owner\'s card shadow and Liquid Glass recipe, exactly', () => {
     expect(css).toContain('--ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 22px 46px rgba(90, 66, 20, 0.14), 0 4px 10px rgba(70, 56, 24, 0.06);');

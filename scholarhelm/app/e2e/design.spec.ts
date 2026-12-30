@@ -92,12 +92,15 @@ test.describe('design', () => {
     expect(r.status, r.stdout).toBe(0);
   });
 
-  test('blur only in the frosted bar and the Liquid Glass', async ({ page }) => {
+  test('blur only in the frosted bar, the Liquid Glass and the frosted warm surface', async ({ page }) => {
     // Checkpoint 2 (owner's final locked design prompt, 26 December 2026) brings back Liquid Glass for
     // the dock, the top pills and the map sheet, with the owner's exact recipe (blur 26 px, saturate 1.7),
     // replacing the Stage 2 "one blur only" rule. Two rules in styles.css may blur: the iOS frosted bar
     // (the top bar once scrolled, a sheet's title bar) and the one .sh-glass rule. No card, sheet body or
     // picture may be blurred.
+    // Immersive Checkpoint 1 (owner prompt, 30 December 2026; decision 341) replaces "no card may be
+    // blurred": surfaces are the owner's frosted warm surface, backdrop-filter saturate(180%) blur(24px).
+    // That blur is one token (--surface-blur); a rule may blur a surface only through it.
     const found: string[] = [];
     for (const f of sourceFiles(path.join(APP, 'src'))) {
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
@@ -108,14 +111,18 @@ test.describe('design', () => {
     const bar = lines.filter(({ line }) => /^\s+background: var\(--color-bar\); -webkit-backdrop-filter: saturate\(180%\) blur\(22px\); backdrop-filter: saturate\(180%\) blur\(22px\);$/.test(line)).map(({ at }) => at);
     const glass = lines.filter(({ line }) => /^\s+background: var\(--ck2-glass-bg\); -webkit-backdrop-filter: blur\(26px\) saturate\(1\.7\); backdrop-filter: blur\(26px\) saturate\(1\.7\);$/.test(line)).map(({ at }) => at);
     const glassOff = lines.filter(({ line }) => /^html\[data-contrast="high"\] \.sh-glass \{.*backdrop-filter: none;/.test(line)).map(({ at }) => at);
+    const surface = lines.filter(({ line }) => /^\s*--surface-blur: (saturate\(180%\) blur\(24px\)|blur\(8px\)|none);$/.test(line)
+      || /^\s*(?:\S.*\{\s*)?-webkit-backdrop-filter: var\(--surface-blur\); backdrop-filter: var\(--surface-blur\);(?:\s*\}?)?$/.test(line)).map(({ at }) => at);
+    expect(surface.length, 'the surface blur token and the rules that use it').toBeGreaterThanOrEqual(3);
     expect(bar.length, 'the one frosted-bar rule').toBe(1);
     expect(glass.length, 'the one Liquid Glass rule').toBe(1);
-    expect(found.filter((f) => ![...bar, ...glass, ...glassOff].includes(f)), 'blur in the source').toEqual([]);
+    expect(found.filter((f) => ![...bar, ...glass, ...glassOff, ...surface].includes(f)), 'blur in the source').toEqual([]);
     await signIn(page, 'parent');
     await homeReady(page);
     const blurred = await page.evaluate(() => [...document.querySelectorAll('*')]
       .filter((el) => { const s = getComputedStyle(el); return (s.backdropFilter && s.backdropFilter !== 'none') || /blur/.test(s.filter); })
-      .filter((el) => !el.matches('.sh-tabbar, .sh-topbar, .sh-frost, .sh-glass'))
+      .filter((el) => !el.matches('.sh-tabbar, .sh-topbar, .sh-frost, .sh-glass')
+        && !(el.matches('.sh-chunky, .sh-card.bg-white, .sh-hw-item, .sh-prog-disc, .sh-crest') && /blur\(24px\)/.test(getComputedStyle(el).backdropFilter)))
       .map((el) => el.tagName.toLowerCase() + (el.className ? `.${String(el.className).split(' ')[0]}` : '')));
     expect(blurred, 'elements drawn with blur').toEqual([]);
     // The dock is the Liquid Glass pill.

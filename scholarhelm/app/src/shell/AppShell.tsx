@@ -182,7 +182,7 @@ export function AppShell() {
       </a>
       {/* 28 December 2026 (owner: "It's bald. It needs some more season to it"): soft light behind the
           screens, and on Home a sky band that follows the time of day. CSS only, behind everything. */}
-      <div className="sh-ambient" aria-hidden="true" data-daypart={dayPart(nowMinutesJm())}
+      <div className="sh-ambient" aria-hidden="true" data-role={active.role} data-daypart={dayPart(nowMinutesJm())}
         data-home={location.pathname === '/today' ? '' : undefined} />
       <OfflineStrip />
       <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>

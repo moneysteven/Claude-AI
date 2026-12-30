@@ -16,13 +16,14 @@ function* files(dir: string): Generator<string> {
 const all = [...files(SRC)].map((f) => ({ f: path.relative(SRC, f), text: readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }));
 const css = all.find((x) => x.f === 'styles.css')!.text;
 const norm = (c: string) => c.replace(/\s+/g, '').replace(/(^|[(,])0\./g, '$1.').toLowerCase();
-const OK = new Set([norm('cubic-bezier(0.32, 0.72, 0, 1)'), norm('cubic-bezier(0.34, 1.36, 0.64, 1)')]);
+// Immersive Checkpoint 1 (owner prompt, 30 December 2026): --ease is now cubic-bezier(0.22, 1, 0.36, 1).
+const OK = new Set([norm('cubic-bezier(0.22, 1, 0.36, 1)'), norm('cubic-bezier(0.34, 1.36, 0.64, 1)')]);
 
 describe('Stage 3: the two curves', () => {
   it('the tokens are exactly the two curves of the master prompt', () => {
-    expect(css).toMatch(/--ease:\s*cubic-bezier\(0\.32, 0\.72, 0, 1\)/);
+    expect(css).toMatch(/--ease:\s*cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
     expect(css).toMatch(/--spring:\s*cubic-bezier\(0\.34, 1\.36, 0\.64, 1\)/);
-    expect(EASE).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(EASE).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
     expect(SPRING).toBe('cubic-bezier(0.34, 1.36, 0.64, 1)');
   });
 
@@ -63,7 +64,7 @@ describe('Stage 3: the two curves', () => {
   });
 
   it('the Tailwind transition utilities use --ease', () => {
-    expect(css).toMatch(/--default-transition-timing-function:\s*cubic-bezier\(0\.32, 0\.72, 0, 1\)/);
+    expect(css).toMatch(/--default-transition-timing-function:\s*cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
     expect(css).toMatch(/--ease-\*:\s*initial/);
   });
 });
