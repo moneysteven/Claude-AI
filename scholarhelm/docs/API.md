@@ -52,7 +52,7 @@ Key for "Who": **S** student, **P** parent, **T** teacher, **A** school admin, *
 | `set_incident_categories` | A (code) | school, names | admin; text limits | count | 12 |
 | `absence_photos_enabled` | any | school | none (a yes or no) | boolean | 13 |
 | `absence_photos_status`, `set_absence_photos` | A (code) | school, on | admin; attorney sign-off recorded first; audited | status | 13 |
-| `set_school_pin` | A (code) | school, lat, lng, label | admin; inside Jamaica; the pin is exact (`is_approx` false) | nothing | 15, 26 |
+| `set_school_pin` | A (code) | school, lat, lng, label | admin; inside Jamaica; the pin is exact (`is_approx` false). Used by the School gate pin screen (30 Dec 2026) | nothing | 15, 19, 26, 40 |
 | `my_school_pins` | any | none | own schools only (read rules) | pins | 15 |
 | `my_school_places` | any signed-in | none | own schools only (student, staff, driver, or parent of a child there); Stage 4, 26 Dec 2026 | each school with its pin, or no position when it has none (`lat`, `lng` null), and `is_approx` | 26 |
 | `my_school_kind` | any | school | member | primary or secondary | 14 |

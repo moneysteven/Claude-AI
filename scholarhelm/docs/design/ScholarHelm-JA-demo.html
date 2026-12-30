@@ -8097,6 +8097,42 @@ html.reduce-motion #v37-fab, html.reduce-motion #v37-sheet .v37-panel { transiti
 .bz { --school-glyph: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20d=%22M12%202.6%2021.4%207.7a.9.9%200%200%201-.43%201.7H3.03a.9.9%200%200%201-.43-1.7z%22/%3E%3Crect%20x=%224.6%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%228.9%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%2212.7%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%2217%22%20y=%2210.8%22%20width=%222.4%22%20height=%227.4%22%20rx=%220.9%22/%3E%3Crect%20x=%222.6%22%20y=%2219.4%22%20width=%2218.8%22%20height=%222.2%22%20rx=%221.1%22/%3E%3C/svg%3E"); }
 .bz.v33 .v33-pin i svg { width: 22px; height: 22px; fill: currentColor; }
 .bz.v33 .v33-pin b small.v38-approx, .map .schoolmk .v25-approx { display: block; font-size: 11px; font-weight: 600; line-height: 14px; color: var(--label2); text-align: center; }
+/* ======== V39 (owner, 30 December 2026): the school gate pin ======== */
+/* The map card with the fixed school pin in the middle (the V38 building on the emerald tile); its
+   point, the small dot, is the spot that is saved. 8-point grid; colours are the preview's tokens. */
+.v39 .v39-intro { margin: 0 4px 16px; color: var(--label2); }
+.v39 .v39-sub { margin: 0 4px 8px; font-weight: 600; color: var(--label); }
+.v39-status { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--orange) 14%, var(--card, #fff)); border: 1.5px solid var(--orange); color: var(--label); }
+.v39-map-wrap { position: relative; height: 360px; border-radius: 16px; overflow: hidden; isolation: isolate; margin-bottom: 16px; }
+.v39-map-wrap .v39-map { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; }
+.v39-map-wrap .v39-map { aspect-ratio: auto; margin: 0; }
+/* The fixed pin in the middle is the school here; the bus map's own extras are not used. */
+.v39-map-wrap .v39-map .schoolmk, .v39-map-wrap .v39-map .zone, .v39-map-wrap .v39-map .zone-move, .v39-map-wrap .v39-map .zone-size, .v39-map-wrap .v39-map .zone-hint,
+.v39-map-wrap .v39-map .place-hint, .v39-map-wrap .v39-map .busmk, .v39-map-wrap .v39-map .mc.expand, .v39-map-wrap .v39-map .mc.round { display: none !important; }
+.v39-map-wrap .v39-map .map-note { display: block; top: 10px; left: 12px; right: 12px; bottom: auto; font-size: 11px; line-height: 1.3; }
+.v39-pin { position: absolute; left: 50%; top: 50%; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; transform: translate(-50%, -100%); pointer-events: none; }
+.v39-pin b { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: var(--card, #fff); color: var(--label); font-size: 12px; font-weight: 600; line-height: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16); }
+.v39-pin i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--ck2-emerald); color: var(--ck2-on-emerald); box-shadow: 0 0 0 3px var(--card, #fff), 0 6px 14px rgba(20, 30, 25, 0.28); }
+.v39-pin i svg { width: 22px; height: 22px; fill: currentColor; }
+.v39-stem { width: 2px; height: 16px; margin-top: -2px; border-radius: 1px; background: var(--ck2-emerald); }
+.v39-dot { position: absolute; left: 50%; top: 50%; z-index: 5; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--ck2-emerald); box-shadow: 0 0 0 3px var(--card, #fff), 0 2px 6px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.v39-card { display: grid; gap: 8px; }
+.v39-card .footnote { margin: 0; padding: 0; font-size: 13px; line-height: 18px; }
+.v39-lab { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--label2); }
+.v39-coords { margin: 0 0 8px; font-size: 17px; font-variant-numeric: tabular-nums; color: var(--label); }
+.v39-frow { display: grid; gap: 8px; padding: 0; }
+.v39-frow span { font-size: 13px; font-weight: 600; color: var(--label2); }
+.v39-frow input { width: 100%; box-sizing: border-box; }
+.v39-msg { margin: 0; padding: 12px 16px; border-radius: 16px; }
+.v39-msg.ok { background: color-mix(in srgb, var(--green) 14%, var(--card, #fff)); color: var(--label); }
+.v39-msg.bad { background: color-mix(in srgb, var(--red) 12%, var(--card, #fff)); color: var(--label); }
+.v39-prompt { margin: 16px 0 8px; }
+.v39-prompt .footnote { margin: 8px 0 0; padding: 0; }
+.v39-prompt .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.v39-press { transition: scale 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.v39-press:active { scale: 0.975; transition-duration: 0.12s; }
+@media (prefers-reduced-motion: reduce) { .v39-press, .v39-press:active { transition: none; scale: 1; } }
+html[data-motion="reduce"] .v39-press, html[data-motion="reduce"] .v39-press:active { transition: none; scale: 1; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -9448,6 +9484,8 @@ html.reduce-motion #v37-fab, html.reduce-motion #v37-sheet .v37-panel { transiti
       flyToLL(loc, w, dur, off) { w = Math.min(maxW(), Math.max(MIN_W, w)); const h = w / AR, x = X(loc.lng), y = Y(loc.lat) + ((off || 0) / size.h) * h; flyTo({ x0: x - w / 2, y0: y - h / 2, w, h }, dur); },
       nudgeTo(loc, k, off) { if (goal || pointers.size) return; const x = X(loc.lng), y = Y(loc.lat) + ((off || 0) / size.h) * cam.h, cx = cam.x0 + cam.w / 2, cy = cam.y0 + cam.h / 2; if (Math.hypot(x - cx, y - cy) < (cam.w / size.w) * 0.3) return; const nx = cx + (x - cx) * k, ny = cy + (y - cy) * k; cam = { x0: nx - cam.w / 2, y0: ny - cam.h / 2, w: cam.w, h: cam.h }; applyCam(); },
       camW() { return cam.w; },
+      // V39: the latitude and longitude in the middle of the view (the gate pin screen reads it).
+      centreLL() { return { lat: lat0 - (cam.y0 + cam.h / 2) / ky, lng: lng0 + (cam.x0 + cam.w / 2) / kx }; },
       // V28: place any marker in the map's moving layer at a latitude and longitude.
       place(el, loc) { const [l, t] = pctXY(X(loc.lng), Y(loc.lat)); el.style.transform = `translate3d(${((l / 100) * size.w).toFixed(2)}px, ${((t / 100) * size.h).toFixed(2)}px, 0)`; },
       ovEl() { return ov; },
@@ -25415,6 +25453,137 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     return S.role === "pparent" && prMeParent() && typeof PRIM_SCHOOL !== "undefined" && schoolById(PRIM_SCHOOL.id)
       ? `<div class="bz-spacer" aria-hidden="true"></div><h1 class="vh">Map</h1>`
       : v38PMap0.apply(this, arguments);
+  };
+  // ======== V39, the school gate pin (owner, Wednesday 30 December 2026: "Build gate pin screen") ========
+  // As in the real app (app/src/screens/account/GatePin.tsx): the school admin's "School gate pin",
+  // from School settings and from the school's map when its pin is approximate or missing (the
+  // admin of that school only; families, students and teachers never see the prompt). The map with
+  // a fixed school pin in the middle: drag the map until the pin sits on the gate. The position in
+  // plain words, an optional label, "Save gate pin" after "Confirm it's you", then "Gate pin saved.
+  // Families now see the exact location." and the "Approximate location" note goes away. A point
+  // outside Jamaica is refused with the server's own box (latitude 17 to 19, longitude 75.5 to 79
+  // west). Saving changes this preview only (kept in memory until the page reloads), never a real
+  // school, and no coordinates are made up: the map starts on the school's own pin, or its parish.
+  const V39 = { map: null, from: "settings", centre: null, note: null };
+  const V39_BOX = { south: 17, north: 19, west: -79, east: -75.5 };
+  const v39InJamaica = (ll) => !!ll && isFinite(ll.lat) && isFinite(ll.lng) && ll.lat >= V39_BOX.south && ll.lat <= V39_BOX.north && ll.lng >= V39_BOX.west && ll.lng <= V39_BOX.east;
+  const v39Words = (ll) => `${Math.abs(ll.lat).toFixed(6)} north, ${Math.abs(ll.lng).toFixed(6)} west`;
+  const V39_PIN_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+  const v39School = () => { try { return admSchool(); } catch (_) { return null; } };
+  // Only the signed-in admin of this school is asked to set the gate pin.
+  const v39Mine = (sc) => { try { return S.role === "admin" && signedIn("admin") && !!sc && sc.id === admSchool().id; } catch (_) { return false; } };
+  const v39Needs = (sc) => !!sc && (sc.approx || !v25HasPin(sc));
+  function v39Prompt(sc) {
+    if (!v39Mine(sc) || !v39Needs(sc)) return "";
+    return `<div class="v39-prompt" data-testid="v39-prompt"><button type="button" class="btn filled big v39-press" data-v39-open="map">${V39_PIN_ICON}Set your school's exact gate pin</button><p class="footnote">Only the school office sees this.</p></div>`;
+  }
+  function v39Status(sc) {
+    if (!v25HasPin(sc)) return `<p class="v39-status" data-testid="v39-nopin"><b>Location not confirmed.</b> ${esc(sc.name)} has no pin yet. The map starts in ${esc(parishName(sc.parish))}.</p>`;
+    if (sc.approx) return `<p class="v39-status" data-testid="v39-approx"><b>Approximate location.</b> The pin for ${esc(sc.name)} is near the school, not on its gate.</p>`;
+    return "";
+  }
+  function v39Html() {
+    const sc = v39School(); if (!sc) return "";
+    const start = v25HasPin(sc) ? { lat: +sc.lat, lng: +sc.lng } : bzSchoolLL(sc);
+    V39.centre = V39.centre || start;
+    return `<div class="v39" data-v39-screen="">
+      <p class="v39-sub">${esc(sc.name)}</p>
+      <p class="v39-intro">Move the map until the pin sits on your school gate. Families see this spot on their Map.</p>
+      <div id="v39-status">${v39Status(sc)}</div>
+      <div class="v39-map-wrap"><div class="map v39-map" id="v39-map" role="region" aria-label="Map for placing the gate pin. Drag the map to move it under the pin."></div>
+        <div class="v39-pin" role="img" aria-label="The gate pin" data-testid="v39-pin"><b>${esc(sc.short || sc.name)}</b><i aria-hidden="true">${V38_GLYPH}</i><span class="v39-stem" aria-hidden="true"></span></div><span class="v39-dot" aria-hidden="true"></span></div>
+      <section class="group"><div class="card pad v39-card">
+        <p class="v39-lab">Pin position</p><p class="v39-coords" data-v39-coords="">${v39Words(V39.centre)}</p>
+        <label class="frow v39-frow"><span>Label (optional)</span><input class="ios" id="v39-label" maxlength="80" value="${esc(sc.pinLabel || "")}" aria-describedby="v39-label-help"></label>
+        <p class="footnote" id="v39-label-help">For example, Main gate, Hope Road</p>
+        <div id="v39-note" aria-live="polite"></div>
+        <button type="button" class="btn filled big v39-press" data-v39-save="1">Save gate pin</button>
+        <button type="button" class="btn gray big v39-press" data-v39-cancel="1">Cancel</button>
+        <p class="footnote">Testing only: saving changes the pin in this preview, never a real school's.</p>
+      </div></section><div class="tab-space"></div></div>`;
+  }
+  const v39Note = (ok, text) => { const n = $("#v39-note"); if (n) n.innerHTML = `<p class="v39-msg ${ok ? "ok" : "bad"}" role="${ok ? "status" : "alert"}" data-testid="${ok ? "v39-saved" : "v39-error"}"><b>${ok ? "Saved" : "Not saved"}</b> ${esc(text)}</p>`; };
+  function v39Show() {
+    const c = $("[data-v39-coords]"); if (c && V39.centre) c.textContent = v39Words(V39.centre);
+    const n = $("#v39-note"); if (!n) return;
+    if (!v39InJamaica(V39.centre)) v39Note(false, "The pin must be in Jamaica. Move the map back to your school gate.");
+    else if (n.querySelector('[data-testid="v39-error"]')) n.innerHTML = "";
+  }
+  function v39Mount(tries) {
+    const host = $("#v39-map"), sc = v39School(); if (!host || !sc) return;
+    if ((host.clientHeight < 50) && (tries || 0) < 60) return requestAnimationFrame(() => v39Mount((tries || 0) + 1));
+    if (V39.map) { V39.map.destroy(); V39.map = null; }
+    host.classList.add("bz-map", "bz-nozone");
+    try {
+      const stand = bzNoBus(sc), at = V39.centre;
+      const m = makeMap(host, stand, null, { lat: at.lat, lng: at.lng, r: 1 }, () => {}, null);
+      V39.map = m; m.setBus(null);
+      m.onCommit = () => { if (V39.map === m && m.touched && m.centreLL) { V39.centre = m.centreLL(); v39Show(); } };
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (V39.map === m) m.flyToLL(at, v25HasPin(sc) ? V25_STREET_W : 30000, 1); }));
+      host.dataset.ready = "";
+    } catch (_) { host.innerHTML = `<p class="footnote">The map can't open on this device. Try again on another phone or a computer.</p>`; }
+  }
+  function v39Open(from) {
+    const sc = v39School(); if (!sc || S.role !== "admin") return;
+    V39.from = from || "settings"; V39.centre = null;
+    openTool("v39pin");
+    const pn = $("#panel"); if (pn) pn.classList.add("v39-panel");
+    requestAnimationFrame(() => requestAnimationFrame(() => v39Mount(0)));
+  }
+  function v39Back() {
+    if (V39.map) { V39.map.destroy(); V39.map = null; }
+    const from = V39.from; V39.centre = null;
+    if (from === "map") { const sc = v39School(); return sc ? v25OpenMap(sc.id) : closePanel(); }
+    return openTool("v21settings");
+  }
+  function v39Save() {
+    const sc = v39School(), at = V39.centre; if (!sc || !at) return;
+    if (!v39InJamaica(at)) return v39Note(false, "The pin must be in Jamaica. Move the map back to your school gate.");
+    const label = (($("#v39-label") || {}).value || "").trim().replace(/\s+/g, " ").slice(0, 80);
+    window.auConfirm("Saving the school gate pin changes what families see", () => {
+      const ll = { lat: Math.round(at.lat * 1e6) / 1e6, lng: Math.round(at.lng * 1e6) / 1e6 };
+      Object.assign(sc, { lat: ll.lat, lng: ll.lng, approx: false, noPin: false, exact: true, pinLabel: label || "" });
+      try { audit(`School gate pin set: ${v39Words(ll)}${label ? ` (${label})` : ""}`); } catch (_) { /* fine */ }
+      const st = $("#v39-status"); if (st) st.innerHTML = "";
+      v39Note(true, "Gate pin saved. Families now see the exact location.");
+    });
+  }
+
+  // ---------- School settings: the "School gate pin" row at the top ----------
+  TOOL_TITLES.v39pin = "School gate pin";
+  const v39Tool0 = toolHtml;
+  toolHtml = function () {
+    if (S.tool && S.tool.kind === "v39pin") return v39Html();
+    const h = v39Tool0.apply(this, arguments);
+    if (!(S.tool && S.tool.kind === "v21settings") || S.role !== "admin" || h.includes("data-v39-open")) return h;
+    const sc = v39School(), row = `<section class="group v39-row-group"><div class="card list tool-rows"><button type="button" class="row tap" data-v39-open="settings" data-testid="v39-row"><span class="lbl"><span class="ico" style="background:var(--green)">${V39_PIN_ICON}</span><span class="main"><span class="title">School gate pin</span><span class="detail">Where families see your school on the map${sc && v39Needs(sc) ? ". Not exact yet" : ""}</span></span></span>${I.chev}</button></div></section>`;
+    const at = h.indexOf('<section class="group">');
+    return at < 0 ? row + h : h.slice(0, at) + row + h.slice(at);
+  };
+  // ---------- The school's map (Settings > School on the map): the prompt for the admin ----------
+  const v39MapBody0 = v25MapBody;
+  v25MapBody = function (sc, list) {
+    const h = v39MapBody0(sc, list), p = v39Prompt(sc);
+    return p ? h.replace('<p class="footnote v25-credit">', `${p}<p class="footnote v25-credit">`) : h;
+  };
+  const v39Close0 = closePanel;
+  closePanel = function () { if (V39.map) { V39.map.destroy(); V39.map = null; } return v39Close0.apply(this, arguments); };
+  document.addEventListener("click", (e) => {
+    const hit = (s) => e.target.closest && e.target.closest(s);
+    let el;
+    if ((el = hit("[data-v39-open]"))) { e.preventDefault(); e.stopImmediatePropagation(); v26Tap(); return v39Open(el.dataset.v39Open); }
+    if (hit("[data-v39-save]")) { e.preventDefault(); e.stopImmediatePropagation(); v26Tap(); return v39Save(); }
+    if (hit("[data-v39-cancel]")) { e.preventDefault(); e.stopImmediatePropagation(); return v39Back(); }
+    // The sheet's Done and round back button go back where the admin came from.
+    if (hit("#panel [data-panel-close]") && S.tool && S.tool.kind === "v39pin" && $("#panel [data-v39-screen]")) { e.preventDefault(); e.stopImmediatePropagation(); return v39Back(); }
+  }, true);
+  // For the preview's own checks: the box test, where the pin is, and a point set as if dragged there.
+  window.__v39 = {
+    inJamaica: (lat, lng) => v39InJamaica({ lat, lng }),
+    centre: () => V39.centre && { ...V39.centre },
+    moveTo(lat, lng) { V39.centre = { lat, lng }; if (V39.map) V39.map.flyToLL(V39.centre, V39.map.camW(), 1); v39Show(); },
+    school: () => { const sc = v39School(); return sc ? { name: sc.name, lat: sc.lat, lng: sc.lng, approx: !!sc.approx, noPin: !!sc.noPin, label: sc.pinLabel || "" } : null; },
+    approxHighSchools: () => SCHOOLS.filter((x) => x.approx && x.type === "high" && !lvIsSlot(x)).map((x) => [x.parish, x.name]),
   };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;

@@ -1,0 +1,36 @@
+/* ======== V39 (owner, 30 December 2026): the school gate pin ======== */
+/* The map card with the fixed school pin in the middle (the V38 building on the emerald tile); its
+   point, the small dot, is the spot that is saved. 8-point grid; colours are the preview's tokens. */
+.v39 .v39-intro { margin: 0 4px 16px; color: var(--label2); }
+.v39 .v39-sub { margin: 0 4px 8px; font-weight: 600; color: var(--label); }
+.v39-status { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--orange) 14%, var(--card, #fff)); border: 1.5px solid var(--orange); color: var(--label); }
+.v39-map-wrap { position: relative; height: 360px; border-radius: 16px; overflow: hidden; isolation: isolate; margin-bottom: 16px; }
+.v39-map-wrap .v39-map { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; }
+.v39-map-wrap .v39-map { aspect-ratio: auto; margin: 0; }
+/* The fixed pin in the middle is the school here; the bus map's own extras are not used. */
+.v39-map-wrap .v39-map .schoolmk, .v39-map-wrap .v39-map .zone, .v39-map-wrap .v39-map .zone-move, .v39-map-wrap .v39-map .zone-size, .v39-map-wrap .v39-map .zone-hint,
+.v39-map-wrap .v39-map .place-hint, .v39-map-wrap .v39-map .busmk, .v39-map-wrap .v39-map .mc.expand, .v39-map-wrap .v39-map .mc.round { display: none !important; }
+.v39-map-wrap .v39-map .map-note { display: block; top: 10px; left: 12px; right: 12px; bottom: auto; font-size: 11px; line-height: 1.3; }
+.v39-pin { position: absolute; left: 50%; top: 50%; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; transform: translate(-50%, -100%); pointer-events: none; }
+.v39-pin b { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: var(--card, #fff); color: var(--label); font-size: 12px; font-weight: 600; line-height: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16); }
+.v39-pin i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--ck2-emerald); color: var(--ck2-on-emerald); box-shadow: 0 0 0 3px var(--card, #fff), 0 6px 14px rgba(20, 30, 25, 0.28); }
+.v39-pin i svg { width: 22px; height: 22px; fill: currentColor; }
+.v39-stem { width: 2px; height: 16px; margin-top: -2px; border-radius: 1px; background: var(--ck2-emerald); }
+.v39-dot { position: absolute; left: 50%; top: 50%; z-index: 5; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--ck2-emerald); box-shadow: 0 0 0 3px var(--card, #fff), 0 2px 6px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.v39-card { display: grid; gap: 8px; }
+.v39-card .footnote { margin: 0; padding: 0; font-size: 13px; line-height: 18px; }
+.v39-lab { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--label2); }
+.v39-coords { margin: 0 0 8px; font-size: 17px; font-variant-numeric: tabular-nums; color: var(--label); }
+.v39-frow { display: grid; gap: 8px; padding: 0; }
+.v39-frow span { font-size: 13px; font-weight: 600; color: var(--label2); }
+.v39-frow input { width: 100%; box-sizing: border-box; }
+.v39-msg { margin: 0; padding: 12px 16px; border-radius: 16px; }
+.v39-msg.ok { background: color-mix(in srgb, var(--green) 14%, var(--card, #fff)); color: var(--label); }
+.v39-msg.bad { background: color-mix(in srgb, var(--red) 12%, var(--card, #fff)); color: var(--label); }
+.v39-prompt { margin: 16px 0 8px; }
+.v39-prompt .footnote { margin: 8px 0 0; padding: 0; }
+.v39-prompt .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.v39-press { transition: scale 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.v39-press:active { scale: 0.975; transition-duration: 0.12s; }
+@media (prefers-reduced-motion: reduce) { .v39-press, .v39-press:active { transition: none; scale: 1; } }
+html[data-motion="reduce"] .v39-press, html[data-motion="reduce"] .v39-press:active { transition: none; scale: 1; }

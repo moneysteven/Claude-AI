@@ -1,0 +1,24 @@
+
+ok 1 - gate pin › only this school's admin: a teacher is refused
+
+ok 2 - gate pin: a parent is refused
+
+ok 3 - gate pin: another school's admin is refused
+
+ok 4 - gate pin: a signed-out visitor cannot call it
+
+ok 5 - gate pin › inside Jamaica: a point towards Cuba is refused
+ok 6 - gate pin: Miami is refused
+ok 7 - gate pin: a missing position is refused
+ok 8 - gate pin: a refused pin changes nothing
+
+ok 9 - gate pin › a fresh sign-in: a sign-in 10 minutes old is refused
+
+ok 10 - gate pin › saved exact: the admin saves the gate pin
+ok 11 - gate pin: six decimal places, a tidy label, exact, and who set it
+
+ok 12 - gate pin: families see the exact pin at once
+
+ok 13 - gate pin: the label is optional
+ok 14 - gate pin: a blank label is kept as none
+1..14

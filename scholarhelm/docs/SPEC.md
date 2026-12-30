@@ -1333,5 +1333,10 @@ The owner's words, exactly: "Fix those". They were the four things found after t
 3. Primary-school families in the preview saw "No school bus" on the Map tab instead of the map. The owner wants the map for everyone: the real Jamaica map on their own school in their parish, with their school pin, and the honest note that bus tracking will appear once the school connects GPS trackers; never fake buses.
 4. 138 school pins are approximate: no made-up coordinates; say "Approximate location" on the user's own school pin, and let the school admin set the exact gate pin.
 
-Done in the real app and the preview (layer v38): decisions 330 to 334 in `OWNER-DECISIONS.md`; pictures in `design/fixes-dec29/`. The admin's gate pin screen does not exist yet (decision 334).
+Done in the real app and the preview (layer v38): decisions 330 to 334 in `OWNER-DECISIONS.md`; pictures in `design/fixes-dec29/`. The admin's gate pin screen does not exist yet (decision 334; built on 30 December 2026, decision 337).
 
+## Owner, 30 December 2026: "Build gate pin screen"
+
+The owner's words, exactly: "Build gate pin screen". This is the screen decision 334 was waiting for: a school admin sets the exact gate pin for their school, from School settings and from a "Set your school's exact gate pin" prompt on the Map when the pin is approximate or missing (that school's admins only). Saving uses the existing server function `set_school_pin` after "Confirm it's you"; afterwards the "Approximate location" note goes away. A point outside Jamaica is refused. Same screen in the preview (layer v39).
+
+Done: decision 337 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-30-gate-pin.md`; pictures in `design/gate-pin/`. "Use my location" was not added, because decision 287 (the app never reads the phone's location) still stands; the owner can ask for it.

@@ -919,6 +919,12 @@ exec(open(os.path.join(HERE, "demo-v37-patches.py"), encoding="utf-8").read())
 # and an approximate pin says so on the pin. Runs after V37. v38.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v38-patches.py"), encoding="utf-8").read())
 
+# ---- V39 (owner, 30 December 2026, "Build gate pin screen"): the school admin's "School gate pin" from
+# School settings and from the school's map when its pin is approximate or missing (that school's admin
+# only), with the map, a fixed pin, Confirm it's you and the saved note. Runs after V38. v39.css is the
+# very last layer.
+exec(open(os.path.join(HERE, "demo-v39-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.
