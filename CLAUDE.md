@@ -24,7 +24,9 @@
 
 - The owner asked (December 2026) for falling snowflakes on the page:
   `fiwi-place/js/snow.js`, loaded by the last script line in `index.html`.
-  It is seasonal; to take it down, delete that script line.
+  The owner asked for it to stop on 1 January 2027: it switches itself off at
+  midnight Jamaica time (`SNOW_ENDS`), so that script line can be deleted any
+  time after that. Don't bring the snow back unless asked.
 - The opening bonfire and the Bonfire upcoming event were taken down at the
   owner's request (December 2026). Don't bring them back unless asked.
 - The owner then asked (December 2026) for a new intro video: the opening film

@@ -2,11 +2,15 @@
  * Holiday snow: soft flakes drifting down over the whole page.
  * The layer ignores taps and clicks, sits under the header and menu, rests
  * while the opening video or a booking form is open, and is skipped for visitors who ask
- * their device to reduce motion. To take it down after the season, delete the
- * js/snow.js script line at the bottom of index.html.
+ * their device to reduce motion. The owner asked for it to stop on 1 January 2027: from
+ * midnight in Jamaica it no longer starts, and a page left open fades it out. After that
+ * the js/snow.js script line at the bottom of index.html can be deleted.
  */
 (function () {
   'use strict';
+  var SNOW_ENDS = Date.UTC(2027, 0, 1, 5, 0, 0); // 1 January 2027, 12:00 midnight in Jamaica (UTC-5)
+  function over() { return Date.now() >= SNOW_ENDS; }
+  if (over()) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   var canvas = document.createElement('canvas');
@@ -87,7 +91,15 @@
   }
 
   var last = 0, t = 0;
+  // midnight on 1 January passed while the page was open: fade the snow away and stop
+  function finish() {
+    window.removeEventListener('resize', resize);
+    canvas.style.transition = 'opacity 2s ease';
+    canvas.style.opacity = '0';
+    window.setTimeout(function () { if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }, 2100);
+  }
   function frame(now) {
+    if (over()) { finish(); return; }
     // while the opening video or a booking, quote or review page covers the
     // screen, rest instead of drawing
     if (document.documentElement.classList.contains('intro-lock') || document.querySelector('.quote-page.is-open')) {

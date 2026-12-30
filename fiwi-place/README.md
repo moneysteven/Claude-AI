@@ -45,8 +45,10 @@ The browser-tab icon is the flame from the same artwork.
   rests while the opening video or a booking, quote, review or tour page
   is open,
   and is skipped for visitors whose device is set to reduce motion.
-- Seasonal: to take it down, delete the `<script src="js/snow.js">` line at
-  the bottom of `index.html`.
+- Seasonal: the owner asked for it to stop on 1 January 2027. From midnight
+  in Jamaica (`SNOW_ENDS` in `js/snow.js`) it no longer starts, and a page left
+  open over midnight fades it out. After that the `<script src="js/snow.js">`
+  line at the bottom of `index.html` can be deleted.
 - The opening bonfire ("Bonfire Coming Up", NYE 31.12.26) and its Upcoming
   Events card were taken down in December 2026 at the owner's request; they
   are in the git history if ever needed again.
