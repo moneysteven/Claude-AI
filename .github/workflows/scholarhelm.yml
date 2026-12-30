@@ -54,7 +54,9 @@ jobs:
   security:
     name: Database, API and browser tests (local Supabase, demo data)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 55: the browser suite (504 tests, one worker) had grown to about 38 of the 40 minutes before
+    # immersive Checkpoint 1 added its tests and the frosted surfaces; no test is skipped for time.
+    timeout-minutes: 55
     defaults:
       run:
         working-directory: scholarhelm
