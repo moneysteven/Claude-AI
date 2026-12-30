@@ -156,7 +156,7 @@ Apple needs a working sign-in (**App Review Information > Sign-in required**), a
 
 ## Privacy answers (drafts from what the app actually collects; for the attorney to check)
 
-Taken from the code and the draft privacy policy. The app has no advertising, no analytics, no crash reporting and no tracking, and never reads the phone's location.
+Taken from the code and the draft privacy policy. The app has no advertising, no analytics, no crash reporting and no tracking. It reads the phone's location in one place only: when a school admin taps "Use my location" on the school gate pin screen (decision 338, owner, Wednesday 30 December 2026), once, at that moment. It never reads it on opening, in the background or for anyone else, and keeps only the pin the admin then saves.
 
 **Apple "App Privacy"** (all **linked to the person**, **not used for tracking**, purpose **App Functionality**):
 
@@ -167,7 +167,8 @@ Taken from the code and the draft privacy policy. The app has no advertising, no
 | User Content: Photos or Videos | Homework hand-in files; absence-note photos only if the school switches them on (off now) |
 | Identifiers: User ID | The account id |
 | Identifiers: Device ID | The "Devices signed in" list (device names) |
-| Location: Precise Location | Only My Bus Zone, a point the parent chooses by hand on the map (optional). The app never reads GPS. [Attorney to confirm whether this counts] |
+| Location: Precise Location | My Bus Zone, a point the parent chooses by hand on the map (optional). And "Use my location" on the school gate pin screen: school admins only, only when they tap it, read once; only the gate pin they then save is kept (as the school's place on the map). Purpose: App Functionality. Not used for tracking. Optional [Attorney to confirm whether My Bus Zone counts] |
+| Location: Coarse Location | The same "Use my location" tap (the phone may give an approximate position first, or only that if precise location is off). School admins only, App Functionality, not used for tracking, optional |
 | Other Data | Students' school records: class, student number, date of birth, attendance, marks, homework, reports |
 | Usage Data: Product Interaction | The audit log of important actions (who did what, when), for security [Attorney to confirm] |
 
@@ -175,11 +176,12 @@ Not collected: health, financial info (fees are recorded by the school office; n
 
 **Google "Data safety":**
 
-- Collected: Personal info (name, email address, phone number, user IDs, other info: date of birth and school records); Messages (other in-app messages); Photos and videos (homework files, absence photos if switched on); Files and docs (homework hand-ins); Location (precise, optional: My Bus Zone, chosen by hand); App activity (other actions: the audit log); Device or other IDs.
+- Collected: Personal info (name, email address, phone number, user IDs, other info: date of birth and school records); Messages (other in-app messages); Photos and videos (homework files, absence photos if switched on); Files and docs (homework hand-ins); Location (approximate and precise, optional: My Bus Zone, chosen by hand; and "Use my location" on the school gate pin screen, school admins only, read once when they tap it, used for app functionality, not shared; only the saved gate pin is kept); App activity (other actions: the audit log); Device or other IDs.
 - Shared with third parties: **No** (Supabase stores it for us as a service provider). [Owner to confirm: never sold or used for advertising]
 - Encrypted in transit: **Yes**.
 - People can ask for their data to be deleted: **Yes**, in the app (Settings > Delete my account), and the web address is the privacy policy page.
-- Required or optional: the account is required; My Bus Zone, photos and push alerts are optional.
+- Required or optional: the account is required; My Bus Zone, "Use my location" (the gate pin can always be placed by dragging the map), photos and push alerts are optional.
+- Location in Data safety: collected **Yes** (approximate and precise), shared **No**, processed only while the app is open (no background location), optional, purpose **App functionality**.
 
 ## Screenshots
 
@@ -226,6 +228,6 @@ Lock-screen alerts on the website use web push. Inside the iPhone app web push i
 - `app/capacitor.config.ts`: app id, name, `webDir: dist`, launch screen, keyboard resize (`native`), status bar over the page.
 - `app/src/lib/native.ts`: sign-in return (`appUrlOpen` to `/sign-in?...`, only that page), status bar follows Day and Night (`StatusBar.setStyle`, light text at Night, dark text by Day and with high contrast), `html.sh-native` stops the page bouncing past its ends. The plugins load only inside the app.
 - `app/src/auth/oauthStart.ts`: inside the app, `signInWithOAuth` with `skipBrowserRedirect` and the browser sheet (`@capacitor/browser`).
-- iOS `Info.plist`: `CFBundleURLSchemes` `jm.scholarhelm.app`, `NSCameraUsageDescription`. No location keys (the app never asks for location). iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
-- Android: `CAMERA` and `INTERNET` only; the `jm.scholarhelm.app` link opens the app; no cloud backup or device transfer of app data (`allowBackup="false"`, `data_extraction_rules.xml`), so a sign-in is never copied to another phone.
-- `src/lib/native.test.ts` checks the app id matches in every file, the camera wording, and that nothing asks for location.
+- iOS `Info.plist`: `CFBundleURLSchemes` `jm.scholarhelm.app`, `NSCameraUsageDescription`, and `NSLocationWhenInUseUsageDescription` ("ScholarHelm uses your location only when a school admin taps Use my location to set the school gate pin.", decision 338). Only "when in use": no "always" key and no background location. iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
+- Android: `CAMERA`, `INTERNET`, and `ACCESS_COARSE_LOCATION` with `ACCESS_FINE_LOCATION` for "Use my location" on the gate pin screen (decision 338; no `ACCESS_BACKGROUND_LOCATION`, the GPS is marked not required); the `jm.scholarhelm.app` link opens the app; no cloud backup or device transfer of app data (`allowBackup="false"`, `data_extraction_rules.xml`), so a sign-in is never copied to another phone.
+- `src/lib/native.test.ts` checks the app id matches in every file, the camera and location wording, that there is no background location, and that the location is read only in `src/lib/myLocation.ts`, used only by the gate pin screen and only from the "Use my location" button's tap.

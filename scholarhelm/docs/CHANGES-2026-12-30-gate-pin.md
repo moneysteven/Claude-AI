@@ -14,9 +14,18 @@ Nothing else was changed: no other screen, sign-in, QR linking, map privacy or s
 - **Cancel** and the round back button go back to where you came from (School settings or the Map).
 - **The preview** (layer v39) has the same screen for the test admin: from School settings, and from Settings > School on the map when the school's pin is approximate (for example St. Ayres High, St. James). Saving there changes the preview only, until the page is reloaded.
 
-## Not added
+## Added later the same day: "Use my location"
 
-- **"Use my location"**: decision 287 says the app never reads the phone's location (camera only on the phones; no location permission on iPhone or Android, and the store privacy answers say the app never reads GPS). Adding it would need the phone permission words, a change to those answers and your yes. Say so if you want it.
+Your words: "Add location button" (decision 338; it is the one exception to decision 287, which said the app never reads the phone's location).
+
+- **Where**: on the School gate pin screen only, under the map, for school admins only. Pictures: `design/gate-pin/app-location-button.png`, `design/gate-pin/app-location-refused.png`, `design/gate-pin/preview-location-button.png`.
+- **What it does**: tap **Use my location** and the phone finds where you are (the button says "Finding your location…" for up to 15 seconds). The map moves there, so if you are standing at the gate the pin is on it. You can still drag the map to adjust, then tap **Save gate pin** as before. Nothing is saved until you tap Save.
+- **When the location is read**: only at the moment you tap the button, once. Never when the screen opens, never in the background, never for anyone who is not a school admin, and it is not kept: only the pin you save is kept, as before.
+- **If it can't be used**: location turned off for the app says "Location is turned off for ScholarHelm. You can still drag the map to the gate." A location outside Jamaica leaves the map where it was and says "The pin must be in Jamaica. Move the map back to your school gate." No signal or too slow says so in plain words too.
+- **The phones**: the iPhone now asks "ScholarHelm uses your location only when a school admin taps Use my location to set the school gate pin." (only "while using the app"). Android asks for approximate and precise location (never in the background). The app uses the phone's own location service through the browser engine; no new package.
+- **Store answers and the privacy policy**: `APP-STORES.md` now lists location (precise and approximate) for Apple and Google: used for app functionality, not for tracking, not shared, optional, school admins only. The draft privacy policy says the same. The attorney should check these with the rest.
+- **The preview** (layer v40) has the same button. It uses your browser's own location, so the browser may ask first; if you say no, it shows the same "Location is turned off" words.
+- **Tests**: `e2e/gate-pin.spec.ts` and `e2e/gate-pin-preview.spec.ts` now set a test location: a Kingston point moves the map and saving still works (then the demo pin is put back); a point in Miami is refused; location refused shows the words above; and the location is checked to be read only on the tap. `src/lib/myLocation.test.ts` (new) checks the one-time reading and each plain answer. `src/lib/native.test.ts` was changed (your new rule replaces the old one): the location may be read only in `src/lib/myLocation.ts`, used only by the gate pin screen, only from the button's tap; it still fails if anything else in the app reads the location, and it checks the iPhone and Android permission words and that there is no background location.
 
 ## Tests
 

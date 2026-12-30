@@ -1339,4 +1339,10 @@ Done in the real app and the preview (layer v38): decisions 330 to 334 in `OWNER
 
 The owner's words, exactly: "Build gate pin screen". This is the screen decision 334 was waiting for: a school admin sets the exact gate pin for their school, from School settings and from a "Set your school's exact gate pin" prompt on the Map when the pin is approximate or missing (that school's admins only). Saving uses the existing server function `set_school_pin` after "Confirm it's you"; afterwards the "Approximate location" note goes away. A point outside Jamaica is refused. Same screen in the preview (layer v39).
 
-Done: decision 337 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-30-gate-pin.md`; pictures in `design/gate-pin/`. "Use my location" was not added, because decision 287 (the app never reads the phone's location) still stands; the owner can ask for it.
+Done: decision 337 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-30-gate-pin.md`; pictures in `design/gate-pin/`. "Use my location" was not added at first, because decision 287 (the app never reads the phone's location) still stood; the owner then asked for it (below).
+
+## Owner, 30 December 2026: "Add location button"
+
+The owner's words, exactly: "Add location button". The owner chose this after being told it means asking for location permission on iPhone and Android and changing the store privacy answers. On the school gate pin screen only (school admins only): a "Use my location" button under the map. The phone's location is read once, only when the admin taps it, never on opening or in the background, and is not kept; the map moves there, the admin can still drag it, and saves as before. Outside Jamaica the map does not move and the screen says the pin must be in Jamaica; a refused or unavailable location says so in plain words. This is the one exception to decision 287. Same button in the preview (layer v40).
+
+Done: decision 338 in `OWNER-DECISIONS.md` (decision 287 now points to it); store answers in `APP-STORES.md`; the draft privacy policy; `CHANGES-2026-12-30-gate-pin.md`; pictures in `design/gate-pin/` (`app-location-button.png`, `app-location-refused.png`, `preview-location-button.png`).

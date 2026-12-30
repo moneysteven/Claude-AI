@@ -5,13 +5,17 @@
 // sign-in, a point inside Jamaica. It makes the pin exact (is_approx false), so the Map's
 // "Approximate location" note goes away for everyone at the school.
 // The map is the same engine and look as the Live Map and the route editor (MapLibre with the free
-// OpenFreeMap tiles, or the map bundled with the app when the tiles can't be reached). The app never
-// reads the phone's location (decision 287): the admin places the pin by hand.
+// OpenFreeMap tiles, or the map bundled with the app when the tiles can't be reached).
+// "Use my location" (owner, Wednesday 30 December 2026: "Add location button"; decision 338, the one
+// exception to decision 287): only when the admin taps it, the phone's position is read once
+// (src/lib/myLocation.ts) and the map moves there; the admin can still drag it, and saves as before.
+// It is never read on load or in the background, and only the pin the admin saves is kept. A position
+// outside Jamaica leaves the map where it is.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Map as MlMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Save } from 'lucide-react';
+import { LocateFixed, Save } from 'lucide-react';
 import { Alert, Button, Card, ErrorState, Loadable, PageHeader, SchoolGlyph, TextField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { useFreshCheck } from '../../auth/FreshCheck';
@@ -19,6 +23,8 @@ import { t } from '../../lib/i18n';
 import { useRpc } from '../../lib/useRpc';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { PAN_BOX, pinInJamaica, pinWords } from '../../lib/gatePin';
+import { readMyLocationOnce } from '../../lib/myLocation';
+import { prefersReducedMotion } from '../../lib/prefs';
 import { activeSchoolName } from '../../lib/schoolName';
 import { hasPin, type SchoolPlace } from '../bus/mapShared';
 import { PARISH_CODE, PARISH_NAME, insidePoint, offlineStyle, onlineStyle, palette, parishLabelPoints, tilesReachable, type OfflineData } from '../bus/mapStyle';
@@ -28,6 +34,13 @@ import './gatepin.css';
 
 type LL = [number, number]; // [lat, lng]
 type Result = { tone: 'success' | 'error'; text: string } | null;
+/** What "Use my location" says: finding, found, or why the map did not move. */
+type Locate = 'busy' | 'found' | 'refused' | 'unavailable' | 'timeout' | 'outside' | null;
+/** Lets the screen move the map (to the admin's location). */
+type MapApi = { moveTo(ll: LL): void };
+const LOCATE_WORDS = {
+  refused: 'gp.locateRefused', unavailable: 'gp.locateUnavailable', timeout: 'gp.locateTimeout', outside: 'gp.outside',
+} as const satisfies Record<Exclude<Locate, 'busy' | 'found' | null>, string>;
 
 /** The middle of Jamaica, only for framing the map when a school's parish outline can't be read. */
 const JAMAICA_MIDDLE: LL = [18.11, -77.3];
@@ -61,6 +74,8 @@ function GatePinForm({ place }: { place: SchoolPlace }) {
   const [label, setLabel] = useState(place.label ?? '');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>(null);
+  const [locate, setLocate] = useState<Locate>(null);
+  const mapApi = useRef<MapApi | null>(null);
   const parish = PARISH_NAME[place.parish] ?? place.parish;
   const outside = centre !== null && !pinInJamaica(centre[0], centre[1]);
 
@@ -76,6 +91,20 @@ function GatePinForm({ place }: { place: SchoolPlace }) {
     setApprox(false);
     setUnpinned(false);
     setResult({ tone: 'success', text: t('gp.saved') });
+  }
+
+  // Only ever called from the "Use my location" button's tap (src/lib/native.test.ts checks this).
+  async function locateMe() {
+    if (locate === 'busy') return;
+    setResult(null);
+    setLocate('busy');
+    const at = await readMyLocationOnce();
+    if (!at.ok) return setLocate(at.why);
+    if (!pinInJamaica(at.lat, at.lng)) return setLocate('outside');
+    const ll: LL = [Number(at.lat.toFixed(6)), Number(at.lng.toFixed(6))];
+    if (mapApi.current) mapApi.current.moveTo(ll);
+    else setCentre(ll);
+    setLocate('found');
   }
 
   function cancel() {
@@ -96,7 +125,20 @@ function GatePinForm({ place }: { place: SchoolPlace }) {
         <p className="sh-gp-status" data-testid="gp-nopin"><b>{t('bus.noPin')}.</b> {t('gp.noPinNote', { school: place.school_name, parish })}</p>
       )}
       <GatePinMap start={pinned ? [Number(place.lat), Number(place.lng)] : null} parish={place.parish} schoolName={place.school_name}
-        onMove={(ll) => { setCentre(ll); setResult(null); }} />
+        onMove={(ll) => { setCentre(ll); setResult(null); }} onDrag={() => setLocate((l) => (l === 'busy' ? l : null))} api={mapApi} />
+      <div className="space-y-2" data-testid="gp-locate-block">
+        <Button full variant="secondary" icon={LocateFixed} busy={locate === 'busy'} onClick={() => void locateMe()} data-testid="gp-locate">
+          {locate === 'busy' ? t('gp.locating') : t('gp.locate')}
+        </Button>
+        <p className="px-1 text-caption text-ink-600">{t('gp.locateHelp')}</p>
+        {locate === 'busy' && <p className="sr-only" role="status">{t('gp.locating')}</p>}
+        {locate === 'found' && (
+          <div data-testid="gp-located"><Alert tone="success" title={t('gp.locatedTitle')}>{t('gp.located')}</Alert></div>
+        )}
+        {locate && locate !== 'busy' && locate !== 'found' && (
+          <div data-testid="gp-locate-error" data-why={locate}><Alert tone="warning" title={t('gp.locateNotUsed')}>{t(LOCATE_WORDS[locate])}</Alert></div>
+        )}
+      </div>
       <Card>
         <div className="space-y-4">
           <div>
@@ -125,11 +167,14 @@ function parishMiddle(parishes: Record<string, [number, number][]> | null, paris
   return at ? [at[1], at[0]] : JAMAICA_MIDDLE;
 }
 
-function GatePinMap({ start, parish, schoolName, onMove }: { start: LL | null; parish: string; schoolName: string; onMove: (ll: LL) => void }) {
+function GatePinMap({ start, parish, schoolName, onMove, onDrag, api }:
+  { start: LL | null; parish: string; schoolName: string; onMove: (ll: LL) => void; onDrag: () => void; api: { current: MapApi | null } }) {
   const host = useRef<HTMLDivElement>(null);
   const labelCanvas = useRef<HTMLCanvasElement>(null);
   const moveRef = useRef(onMove);
   moveRef.current = onMove;
+  const dragRef = useRef(onDrag);
+  dragRef.current = onDrag;
   const [ready, setReady] = useState(false);
   const [noMap, setNoMap] = useState(false);
 
@@ -183,6 +228,16 @@ function GatePinMap({ start, parish, schoolName, onMove }: { start: LL | null; p
           const c = map?.getCenter();
           if (c) moveRef.current([Number(c.lat.toFixed(6)), Number(c.lng.toFixed(6))]);
         });
+        map.on('dragstart', () => dragRef.current());
+        // "Use my location": close in on the admin's position (at once with Reduce Motion).
+        const m = map;
+        api.current = {
+          moveTo: (ll) => {
+            const to = { center: [ll[1], ll[0]] as [number, number], zoom: Math.max(m.getZoom(), 18) };
+            if (prefersReducedMotion()) m.jumpTo(to);
+            else m.easeTo({ ...to, duration: 600 });
+          },
+        };
         map.once('load', () => { if (!cancelled) setReady(true); });
         (window as { __shGatePinMap?: MlMap }).__shGatePinMap = map; // for the browser tests
       } catch {
@@ -191,6 +246,7 @@ function GatePinMap({ start, parish, schoolName, onMove }: { start: LL | null; p
     })();
     return () => {
       cancelled = true;
+      api.current = null;
       map?.remove();
       delete (window as { __shGatePinMap?: MlMap }).__shGatePinMap;
     };

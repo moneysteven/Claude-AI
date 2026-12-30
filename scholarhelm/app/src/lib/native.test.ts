@@ -1,6 +1,7 @@
 // Checkpoint 8: the iPhone and Android app settings.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { APP_OAUTH_RETURN, APP_SCHEME, appLinkToPath, isNativeApp, oauthRedirectTo, publicSiteOrigin } from './native';
 
@@ -50,19 +51,25 @@ describe('the address on set-up slips', () => {
 });
 
 describe('what the app asks the phone for', () => {
-  it('asks for the camera in plain words, and never for location', () => {
+  it('asks for the camera and, for the gate pin only, location while in use, in plain words', () => {
     const plist = read('ios/App/App/Info.plist');
     expect(plist).toContain("<key>NSCameraUsageDescription</key>\n\t<string>ScholarHelm uses the camera only to scan a child's link code.</string>");
-    expect(plist).not.toMatch(/NSLocation/);
+    // Decision 338 (owner, 30 December 2026: "Add location button"): only "when in use", never always.
+    expect(plist).toContain('<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>ScholarHelm uses your location only when a school admin taps Use my location to set the school gate pin.</string>');
+    expect([...plist.matchAll(/<key>(NSLocation\w*)<\/key>/g)].map((m) => m[1])).toEqual(['NSLocationWhenInUseUsageDescription']);
+    expect(plist).not.toMatch(/UIBackgroundModes|<string>location<\/string>/);
     const manifest = read('android/app/src/main/AndroidManifest.xml');
     const perms = [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(perms).toEqual(['android.permission.CAMERA', 'android.permission.INTERNET']);
+    expect(perms).toEqual(['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.CAMERA', 'android.permission.INTERNET']);
+    expect(manifest).not.toMatch(/ACCESS_BACKGROUND_LOCATION|FOREGROUND_SERVICE/);
     expect(manifest).toContain('android:allowBackup="false"');
   });
 
-  it('asks for the phone location nowhere in the app code', () => {
-    // If the app ever asks for location, the iPhone and Android permission words must be added first.
-    const src = path.join(APP, 'src');
+  // Decision 287 said the app never reads the phone's location; decision 338 makes one exception:
+  // "Use my location" on the school gate pin screen. The location may be read only in
+  // src/lib/myLocation.ts, which only GatePin.tsx uses, and only from the button's tap.
+  const src = path.join(APP, 'src');
+  const appFiles = () => {
     const files: string[] = [];
     const walk = (d: string) => {
       for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -72,7 +79,50 @@ describe('what the app asks the phone for', () => {
       }
     };
     walk(src);
-    const asks = files.filter((f) => /navigator\.geolocation|GeolocateControl/.test(readFileSync(f, 'utf8')));
-    expect(asks).toEqual([]);
+    return files;
+  };
+  const rel = (f: string) => path.relative(src, f).split(path.sep).join('/');
+
+  it('reads the phone location only in the gate pin helper', () => {
+    const asks = appFiles().filter((f) => /navigator\.geolocation|\bgeolocation\b|GeolocateControl|@capacitor\/geolocation|watchPosition|getCurrentPosition/i.test(readFileSync(f, 'utf8')));
+    expect(asks.map(rel)).toEqual(['lib/myLocation.ts']);
+    const helper = readFileSync(path.join(src, 'lib/myLocation.ts'), 'utf8');
+    // One reading at a time, never followed.
+    expect(helper).not.toMatch(/watchPosition|setInterval|localStorage|sessionStorage|indexedDB|supabase|fetch\(/);
+    expect(helper.match(/getCurrentPosition\(/g)).toHaveLength(1);
+  });
+
+  it('uses the helper only on the gate pin screen, and only from the button', () => {
+    const users = appFiles().filter((f) => !f.endsWith(`${path.sep}myLocation.ts`) && /myLocation|readMyLocationOnce/.test(readFileSync(f, 'utf8')));
+    expect(users.map(rel)).toEqual(['screens/account/GatePin.tsx']);
+    const file = path.join(src, 'screens/account/GatePin.tsx');
+    const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const fnName = (n: ts.Node): string | null => {
+      if (ts.isFunctionDeclaration(n) && n.name) return n.name.text;
+      if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && ts.isVariableDeclaration(n.parent) && ts.isIdentifier(n.parent.name)) return n.parent.name.text;
+      return null;
+    };
+    const enclosing = (n: ts.Node): string[] => {
+      const out: string[] = [];
+      for (let p: ts.Node | undefined = n.parent; p; p = p.parent) { const nm = fnName(p); if (nm) out.push(nm); }
+      return out;
+    };
+    const calls: string[][] = [];
+    const handlerRefs: ts.Node[] = [];
+    const visit = (n: ts.Node) => {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'readMyLocationOnce') calls.push(enclosing(n));
+      if (ts.isIdentifier(n) && n.text === 'locateMe' && !(ts.isFunctionDeclaration(n.parent) && n.parent.name === n)) handlerRefs.push(n);
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+    // Called once, directly inside locateMe (not in an effect or on load).
+    expect(calls).toEqual([['locateMe', 'GatePinForm']]);
+    // locateMe is used only by a button's onClick.
+    expect(handlerRefs.length).toBe(1);
+    for (const r of handlerRefs) {
+      let p: ts.Node | undefined = r.parent;
+      while (p && !ts.isJsxAttribute(p)) p = p.parent;
+      expect(p && ts.isJsxAttribute(p) ? p.name.getText(sf) : null).toBe('onClick');
+    }
   });
 });

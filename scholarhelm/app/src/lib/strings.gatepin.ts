@@ -26,4 +26,14 @@ export const GATEPIN_EN = {
   'gp.notSaved': 'Not saved',
   'gp.outside': 'The pin must be in Jamaica. Move the map back to your school gate.',
   'gp.noPlace': "Your school's details could not be found. Try again later.",
+  // "Use my location" (owner, Wednesday 30 December 2026: "Add location button"; decision 338)
+  'gp.locate': 'Use my location',
+  'gp.locating': 'Finding your location…',
+  'gp.locateHelp': 'Stand at the school gate first. Your location is read only when you tap this, and only the pin you save is kept.',
+  'gp.locatedTitle': 'Map moved to your location',
+  'gp.located': 'Drag the map if the pin is not quite on the gate, then tap Save gate pin.',
+  'gp.locateNotUsed': 'Location not used',
+  'gp.locateRefused': 'Location is turned off for ScholarHelm. You can still drag the map to the gate.',
+  'gp.locateUnavailable': "Your location can't be found right now. Try again in a moment, or drag the map to the gate.",
+  'gp.locateTimeout': 'Finding your location took too long. Try again in a moment, or drag the map to the gate.',
 } as const;

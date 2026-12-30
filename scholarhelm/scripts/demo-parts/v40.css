@@ -1,0 +1,8 @@
+/* ======== V40 (owner, 30 December 2026): "Use my location" on the school gate pin ======== */
+/* The existing grey big button under the map, its footnote and the plain-words note. 8-point grid. */
+.v40 { display: grid; gap: 8px; margin: 0 0 16px; }
+.v40 .footnote { margin: 0; padding: 0 4px; font-size: 13px; line-height: 18px; }
+.v40 .v40-locate { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.v40 .v40-locate[disabled] { opacity: 0.7; }
+.v39-msg.warn { background: color-mix(in srgb, var(--orange) 14%, var(--card, #fff)); color: var(--label); }
+#v40-note:empty { display: none; }

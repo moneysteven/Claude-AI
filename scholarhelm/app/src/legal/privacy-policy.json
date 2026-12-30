@@ -26,6 +26,7 @@
         "Parents and guardians: which children you are linked to, and the consents you give.",
         "Messages and notices between families and the school.",
         "School bus: the bus position while it is on a route (removed after one day), and, if you choose to set one, My Bus Zone: a point and a distance you pick on the map, kept only to alert you when the bus is near.",
+        "School gate pin (school admins only): if a school admin taps Use my location on the gate pin screen, the phone's location is read once, at that moment, to move the map. It is not read at any other time, never in the background, and it is not kept. Only the pin the admin then saves is kept, as the school's place on the map.",
         "Devices: the phones and computers you are signed in on, a key for opening the app with Face ID or a fingerprint if you turn that on (the face or fingerprint itself never leaves your phone), and a push alert address if you allow alerts.",
         "Safety records: an audit log of important actions (who did what, and when), so the school can check that records were not changed wrongly."
       ],

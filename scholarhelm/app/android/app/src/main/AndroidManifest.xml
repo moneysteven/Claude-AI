@@ -45,9 +45,14 @@
     </application>
 
     <!-- Permissions: only what the app uses. The camera is used only to scan a
-         child's link code (QR); the app never asks for the phone's location. -->
+         child's link code (QR). Location is asked for only when a school admin taps
+         "Use my location" on the school gate pin screen (decision 338), read once
+         while the app is open; never in the background. -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 </manifest>

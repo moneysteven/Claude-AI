@@ -33,6 +33,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>ScholarHelm uses the camera only to scan a child's link code.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ScholarHelm uses your location only when a school admin taps Use my location to set the school gate pin.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

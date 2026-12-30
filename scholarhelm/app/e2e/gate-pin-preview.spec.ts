@@ -3,6 +3,8 @@
 //  - The school admin opens "School gate pin" from School settings, and from the school's map when
 //    its pin is approximate; drags the map, saves after "Confirm it's you"; the approximate note goes.
 //  - A family member and a teacher never see the prompt; a point outside Jamaica is refused.
+//  - "Use my location" (layer v40, decision 338): read only on the tap; the map moves to a Kingston
+//    point and saving still works; outside Jamaica and a refused location say so and leave the map.
 // With GP_SHOTS=1 it also takes the preview pictures for docs/design/gate-pin/.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -18,9 +20,20 @@ const ROLE_BUTTON = { parent: /^Parent/, student: /^Student/, teacher: /^Teacher
 const APPROX: [string, RegExp] = ['St. James', /St\. Ayres High/];
 const EXACT: [string, RegExp] = ['Westmoreland', /Little London High/];
 
-async function open(browser: Browser, role: keyof typeof ROLE_INDEX, school: [string, RegExp], scheme: 'light' | 'dark' = 'light') {
-  const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme });
+type Where = { latitude: number; longitude: number };
+async function open(browser: Browser, role: keyof typeof ROLE_INDEX, school: [string, RegExp], scheme: 'light' | 'dark' = 'light', where?: Where) {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme,
+    ...(where ? { geolocation: where, permissions: ['geolocation'] } : {}) });
   const page = await ctx.newPage();
+  // Counts every time the page asks for the location (it must only be on the button's tap).
+  await page.addInitScript(() => {
+    const geo = navigator.geolocation;
+    const w = window as unknown as { __shLocationReads: number };
+    w.__shLocationReads = 0;
+    const once = geo.getCurrentPosition.bind(geo);
+    geo.getCurrentPosition = (...a: Parameters<Geolocation['getCurrentPosition']>) => { w.__shLocationReads++; once(...a); };
+    geo.watchPosition = () => { w.__shLocationReads += 1000; return 0; };
+  });
   await page.route('https://tiles.openfreemap.org/**', (r) => r.abort('blockedbyclient'));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -56,6 +69,8 @@ async function openFromSettings(page: Page) {
   await page.waitForTimeout(900);
 }
 const coords = (page: Page) => page.locator('[data-v39-coords]');
+const locationReads = (page: Page) => page.evaluate(() => (window as unknown as { __shLocationReads: number }).__shLocationReads);
+const KINGSTON: Where = { latitude: 17.9714, longitude: -76.792 }; // downtown Kingston (a public place, not a school)
 
 test('preview: the admin opens the gate pin from School settings; Cancel goes back; a point outside Jamaica is refused', async ({ browser }) => {
   const { ctx, page, errors } = await open(browser, 'admin', EXACT);
@@ -163,6 +178,64 @@ test('preview: the gate pin screen at Night', async ({ browser }) => {
   await openFromSettings(page);
   await expect(page.getByTestId('v39-approx')).toBeVisible();
   await shot(page, 'screen-night');
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+test('preview: Use my location moves the map to the admin; saving still works; read only on the tap', async ({ browser }) => {
+  const { ctx, page, errors } = await open(browser, 'admin', EXACT, 'light', KINGSTON);
+  await openFromSettings(page);
+  const sc = (await v39(page, (w) => w.school()))!;
+  const start = `${sc.lat.toFixed(6)} north, ${Math.abs(sc.lng).toFixed(6)} west`;
+  await expect(coords(page)).toHaveText(start);
+  const button = page.getByRole('button', { name: 'Use my location' });
+  await expect(button).toBeVisible();
+  expect(await locationReads(page)).toBe(0);
+  await button.click();
+  await expect(coords(page)).toHaveText('17.971400 north, 76.792000 west');
+  await expect(page.getByTestId('v40-located')).toContainText('Map moved to your location');
+  expect(await locationReads(page)).toBe(1);
+  expect((await v39(page, (w) => w.school()))!.lat).toBe(sc.lat); // not saved yet
+  await page.getByTestId('v40-block').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(600);
+  await shot(page, 'location-button');
+
+  await page.locator('[data-v39-save]').click();
+  const sheet = page.locator('#au-fresh');
+  await expect(page.getByText("Confirm it's you").first()).toBeVisible();
+  await sheet.locator('[name=v]').fill(PASSWORD);
+  await sheet.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByTestId('v39-saved')).toContainText('Gate pin saved. Families now see the exact location.');
+  expect(await v39(page, (w) => w.school())).toMatchObject({ lat: 17.9714, lng: -76.792, approx: false });
+  expect(await locationReads(page)).toBe(1);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+test('preview: Use my location outside Jamaica, or refused, says so and leaves the map', async ({ browser }) => {
+  const { ctx, page, errors } = await open(browser, 'admin', EXACT, 'light', { latitude: 25.7617, longitude: -80.1918 }); // Miami
+  await openFromSettings(page);
+  const before = await coords(page).innerText();
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  const why = page.getByTestId('v40-error');
+  await expect(why).toHaveAttribute('data-why', 'outside');
+  await expect(why).toContainText('The pin must be in Jamaica. Move the map back to your school gate.');
+  await expect(coords(page)).toHaveText(before);
+
+  await ctx.clearPermissions();
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await expect(why).toHaveAttribute('data-why', 'refused');
+  await expect(why).toContainText('Location is turned off for ScholarHelm. You can still drag the map to the gate.');
+  await expect(coords(page)).toHaveText(before);
+  // Dragging still works, and clears the note.
+  const box = (await page.locator('#v39-map').boundingBox())!;
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(cx - 10 * i, cy - 6 * i);
+  await page.mouse.up();
+  await expect(coords(page)).not.toHaveText(before, { timeout: 5000 });
+  await expect(why).toHaveCount(0);
   expect(errors).toEqual([]);
   await ctx.close();
 });
