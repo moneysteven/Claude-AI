@@ -1,0 +1,27 @@
+/* ======== V41: the design pass (owner, 30 December 2026: "Start design pass") ========
+   The same pass as the real app's design pass block (app/src/styles.css), from the 27 December addendum:
+   one press, one card corner with a thin specular rim, 8-point insets. The type scale itself is moved
+   rule by rule by demo-v41-patches.py. High contrast (html.hc) and Reduce Motion are respected. */
+:root:root { --v41-rim: rgba(255, 255, 255, 0.75); --v41-press: 0.975; --v41-ease: cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"]) { --v41-rim: rgba(255, 255, 255, 0.14); } }
+:root:root[data-theme="dark"] { --v41-rim: rgba(255, 255, 255, 0.14); }
+
+/* One press: every button, pill and card you can tap gives a little (0.975) and comes back on Apple's
+   curve. Rows keep their grey press. */
+:where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row) { transition: scale 0.42s var(--v41-ease), transform 0.42s var(--v41-ease); }
+:where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row):active { scale: var(--v41-press); transition-duration: 0.12s; }
+.v36-hw-list > button.row[data-v36]:active { transform: scale(var(--v41-press)); transition-duration: 0.12s; }
+#v37-fab:active { scale: var(--v41-press); }
+@media (prefers-reduced-motion: reduce) { :where(button, [role="button"], a.btn, .btn), :where(button, [role="button"], a.btn, .btn):active { transition: none !important; scale: 1 !important; } }
+html[data-motion="reduce"] :where(button, [role="button"], a.btn, .btn), html[data-motion="reduce"] :where(button, [role="button"], a.btn, .btn):active { transition: none !important; scale: 1 !important; }
+
+/* One card corner (24) and the thin specular rim on every card, the hero card and the homework cards. */
+#view :is(.card:not(.v13-empty), .v13-card, .v13-kid, .v13-mini, .v13-task, .v13-list, .v13-les, .v13-day, .v13-hero),
+.v36-hw-list > button.row[data-v36] { border-radius: 24px !important; }
+#view :is(.card:not(.v13-empty), .v13-card, .v13-kid, .v13-mini, .v13-task, .v13-list),
+.v36-hw-list > button.row[data-v36] { border-color: var(--v41-rim) !important; }
+html.hc #view :is(.card, .v13-card, .v13-kid, .v13-mini, .v13-task, .v13-list), html.hc .v36-hw-list > button.row[data-v36] { border-color: currentColor !important; }
+
+/* 8-point insets on the main surfaces. */
+.v13-hero { padding: 24px !important; }
+.v36-hw-list { gap: 16px !important; }

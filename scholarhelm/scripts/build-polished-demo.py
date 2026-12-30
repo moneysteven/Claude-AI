@@ -927,8 +927,13 @@ exec(open(os.path.join(HERE, "demo-v39-patches.py"), encoding="utf-8").read())
 
 # ---- V40 (owner, 30 December 2026, "Add location button"; decision 338): "Use my location" under the
 # gate pin map, the school admin's only; the browser's location once, only on the tap. Runs after V39.
-# v40.css is the very last layer.
+# v40.css is the layer before v41.
 exec(open(os.path.join(HERE, "demo-v40-patches.py"), encoding="utf-8").read())
+
+# ---- V41 (owner, 30 December 2026, "Start design pass"; decision 339): the app-wide design pass of the
+# 27 December addendum: one four-role type scale in every stylesheet, one press, one card corner and rim.
+# Runs after V40. v41.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v41-patches.py"), encoding="utf-8").read())
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
