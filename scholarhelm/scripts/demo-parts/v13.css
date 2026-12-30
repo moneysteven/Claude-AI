@@ -55,7 +55,7 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 .v12-sec h2 { font-family: var(--v13-round); font-size: 22px; line-height: 28px; color: var(--v13-ink); letter-spacing: -.012em; }
 
 /* ---------- Chunky cards (C) everywhere: 20 px radius, 1.5 px outline, 3 px darker bottom edge ---------- */
-.card, .v12-list, .v12-agenda, .v12-quick, .v12-hero, .v12-selrow { background: var(--v13-card) !important; border: 1.5px solid var(--v13-line) !important; border-radius: 20px !important; box-shadow: 0 3px 0 var(--v13-line) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.card, .v12-list, .v12-agenda, .v12-quick, .v12-hero, .v12-selrow { background: var(--v13-card) !important; border: 1.5px solid var(--v13-line) !important; border-radius: 20px !important; box-shadow: 0 3px 0 var(--v13-line) !important; } /* immersive Checkpoint 1: the cards' frost is set in theme.css (the old "no glass" !important removed) */
 .card .card { box-shadow: none !important; border-radius: 14px !important; background: var(--v13-page) !important; }
 .tile, .pd-tile, .adm-stat, .stat, .brief { border-radius: 20px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .seg { background: var(--v13-fill) !important; border-radius: 12px !important; }

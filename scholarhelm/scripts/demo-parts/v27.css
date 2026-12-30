@@ -43,9 +43,9 @@ body.v27-onhome #view > .v21-notice-card { display: none !important; }
 .v27-track { fill: none; stroke: var(--v27-track); stroke-linecap: round; }
 .v27-fill { fill: none; stroke-linecap: round; }
 .v27-shine { fill: none; stroke: var(--ck2-shine); stroke-width: 1.6; stroke-linecap: round; }
-.v27-fillg { animation: v27-in 0.7s var(--ease, cubic-bezier(0.32, 0.72, 0, 1)) both; }
+.v27-fillg { animation: v27-in 0.7s var(--ease) both; }
 @keyframes v27-in { from { opacity: 0; } }
-.v27-orb { transition: transform 0.6s var(--ease, cubic-bezier(0.32, 0.72, 0, 1)); }
+.v27-orb { transition: transform 0.6s var(--ease); }
 .v27-orb-in { transform-box: fill-box; transform-origin: center; animation: v27-pop 0.6s var(--spring, cubic-bezier(0.34, 1.36, 0.64, 1)) 0.35s both; }
 @keyframes v27-pop { from { opacity: 0; transform: scale(0.6); } }
 .v27-orb-halo { fill: var(--v27-orb-halo); }
@@ -78,7 +78,7 @@ body.v27-onhome #view > .v21-notice-card { display: none !important; }
 .v27-line2 { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; text-align: center; font-size: 17px; line-height: 22px; color: var(--ck2-ink2); }
 .v27-line2 .v27-dot { margin-right: 7px; vertical-align: 0.05em; }
 .v27-action { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px; font: inherit; font-weight: 600; color: var(--ck2-emerald); background: none; border: 0; cursor: pointer; }
-.v27-swap { animation: v27-swap 0.42s var(--ease, cubic-bezier(0.32, 0.72, 0, 1)) both; }
+.v27-swap { animation: v27-swap 0.42s var(--ease) both; }
 @keyframes v27-swap { from { opacity: 0; transform: translateY(6px); } }
 .v27-quiet { display: inline-flex; align-self: center; align-items: center; gap: 2px; min-height: 44px; margin-top: 18px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 500; color: var(--ck2-ink2); background: none; border: 0; cursor: pointer; }
 

@@ -31,6 +31,6 @@
 .v39-prompt .footnote { margin: 8px 0 0; padding: 0; }
 .v39-prompt .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .v39-press { transition: scale 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.v39-press:active { scale: 0.975; transition-duration: 0.12s; }
+.v39-press:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
 @media (prefers-reduced-motion: reduce) { .v39-press, .v39-press:active { transition: none; scale: 1; } }
 html[data-motion="reduce"] .v39-press, html[data-motion="reduce"] .v39-press:active { transition: none; scale: 1; }

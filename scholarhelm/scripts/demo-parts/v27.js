@@ -134,7 +134,7 @@
         <svg class="v27-arc-svg" viewBox="0 0 ${V27_W} ${V27_H}" role="img" aria-label="${esc(label)}" data-arc="">
           ${ticks}<path d="${v27Path(0, 1, V27_R - V27_TRACK / 2 - 12)}" class="v27-guide"/>
           <path d="${v27Path(0, 1)}" class="v27-groove" stroke-width="${V27_TRACK + 1.5}"/><path d="${v27Path(0, 1)}" class="v27-track" stroke-width="${V27_TRACK - 3}" transform="translate(0 1)"/>
-          ${fill > 0.001 ? `<g class="v27-fillg" data-arc-fill="${fill.toFixed(3)}"><path d="${v27Path(0, fill)}" class="v27-fill" stroke-width="${V27_TRACK - 3}" style="stroke:${v27ToneFill(st.fillTone)}"/><path d="${v27Path(0, fill, V27_R - 2.5)}" class="v27-shine"/></g>` : ""}
+          ${fill > 0.001 ? `<g class="v27-fillg" data-arc-fill="${fill.toFixed(3)}"><path d="${v27Path(0, fill)}" class="v27-fill" stroke-width="${V27_TRACK - 3}" data-fill-tone="${st.fillTone}"/><path d="${v27Path(0, fill, V27_R - 2.5)}" class="v27-shine"/></g>` : ""}
           ${orb ? `<g class="v27-orb" style="transform:translate(${orb.x.toFixed(2)}px,${orb.y.toFixed(2)}px)" data-orb="${st.orb.toFixed(3)}"><g class="v27-orb-in"><circle r="27" class="v27-orb-halo"/><circle r="19" class="v27-orb-halo2"/><circle r="15.5" class="v27-orb-ring"/><circle cy="1.6" r="13" class="v27-orb-shadow"/><circle r="13" class="v27-orb-body"/><circle cx="2.5" cy="3.5" r="8.5" class="v27-orb-deep"/><circle cx="-4" cy="-4.6" r="4.6" class="v27-orb-shine"/></g></g>` : ""}
         </svg>
         ${orb && st.orbLabel ? `<span class="v27-orb-label" aria-hidden="true" data-orb-label="" style="transform:translate(calc(${v27U(orb.x)} - 50%), calc(${v27U(orb.y - 31)} - 50%))">${st.orbLabel}</span>` : ""}

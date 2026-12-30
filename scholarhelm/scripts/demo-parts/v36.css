@@ -19,7 +19,7 @@ body.v13-on #v36-ambient { display: block; }
 #v36-ambient[data-daypart="midday"] { --v36-sky: var(--v36-sky-midday); }
 #v36-ambient[data-daypart="afternoon"] { --v36-sky: var(--v36-sky-afternoon); }
 #v36-ambient[data-daypart="evening"] { --v36-sky: var(--v36-sky-evening); }
-body:has(.v27-sky, .maplibregl-canvas) #v36-ambient, html.hc #v36-ambient { display: none !important; }
+body:has(.maplibregl-canvas) #v36-ambient, html.hc #v36-ambient { display: none !important; }
 @media (prefers-reduced-transparency: reduce) { #v36-ambient { display: none !important; } }
 /* The bar at the top is clear, so the light runs up behind the school name. */
 html:not(.hc) body.v13-on #navbar { background: transparent !important; }
@@ -66,7 +66,7 @@ html.hc .v36-hw-list > button.row[data-v36] { border: 2px solid var(--ck2-ink) !
 html.hc .v36-hw-icon { box-shadow: inset 0 0 0 1px var(--ck2-ink); }
 /* A gentle staggered entrance the first time the list shows (Reduce Motion: at once). */
 @keyframes v36-rise { from { opacity: 0; transform: translateY(6px); } }
-.v36-hw-list > button.row[data-v36] { animation: v36-rise 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.v36-hw-list > button.row[data-v36] { animation: v36-rise 0.42s var(--ease) backwards; }
 .v36-hw-list > button.row[data-v36]:nth-child(2) { animation-delay: 45ms; }
 .v36-hw-list > button.row[data-v36]:nth-child(3) { animation-delay: 90ms; }
 .v36-hw-list > button.row[data-v36]:nth-child(n+4) { animation-delay: 135ms; }

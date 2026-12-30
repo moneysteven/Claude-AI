@@ -2,7 +2,7 @@
    Same design tokens as V26 to V30 (SF Pro, the 8-pt grid, the one glass, solid Green/Orange/Red),
    light and dark, safe areas and Reduce Motion. */
 .v31-press { transition: scale 0.42s cubic-bezier(0.34, 1.36, 0.64, 1); }
-.v31-press:active { scale: 0.975; transition-duration: 0.12s; }
+.v31-press:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
 .v31-code-body { display: grid; justify-items: center; gap: 16px; text-align: center; }
 .v31-intro { margin: 0; color: var(--ck2-ink2); }
 /* The QR is always black on white, in Night too, so every camera reads it. */

@@ -54,7 +54,7 @@
   const v29Word = (g, cls = "v29-word") => `<span class="${cls}" style="color:${g.ink}"><i style="background:${g.fill}" aria-hidden="true"></i>${g.word}</span>`;
   function v29Ring(avg, g) {
     const R = 112, C = 2 * Math.PI * R, p = Math.max(0, Math.min(100, avg));
-    return `<svg class="v29-ring" viewBox="0 0 264 264" aria-hidden="true">
+    return `<svg class="v29-ring" viewBox="0 0 264 264" aria-hidden="true" style="--v29-len:${((C * p) / 100).toFixed(1)}">
       <circle cx="132" cy="132" r="${R}" class="v29-groove" stroke-width="19"/>
       <circle cx="132" cy="132" r="${R}" class="v29-track" stroke-width="15"/>
       <circle cx="132" cy="132" r="${R}" class="v29-arc" data-v29-arc="" stroke-width="15" style="stroke:${g.fill};--v29-c:${C.toFixed(1)}" stroke-dasharray="${((C * p) / 100).toFixed(1)} ${C.toFixed(1)}"/>

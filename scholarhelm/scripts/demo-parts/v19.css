@@ -28,7 +28,7 @@ body, body.auth-screen { background: transparent !important; }
 body .card:not(.v13-hero):not(.pend-card.urgent),
 body .role-card {
   background: var(--v19-glass) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur); /* immersive Checkpoint 1: the one surface blur (theme.css) */
   border: 1px solid var(--v19-glass-edge) !important;
   box-shadow: var(--v19-glass-shadow) !important;
 }

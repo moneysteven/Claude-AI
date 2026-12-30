@@ -58,7 +58,7 @@ body.bz-on .bz { overflow: clip; }
 .bz .v28-map .mc.round, .bz .v28-map .scalebar, .bz .v28-map .map-note, .bz .map.bz-map.v28-map .stopdot, .bz .map.bz-map.v28-map.zoomed.m18-near .stoplbl, .bz .map.bz-map.v28-map .stoplbl { display: none !important; }
 .bz .v28-map .map-ctrl { top: calc(env(safe-area-inset-top) + 276px) !important; right: 18px !important; }
 .bz .v28-ctl[aria-pressed="true"] { color: var(--v28-emerald); }
-.bz .v28-ctl:active, .bz .v28-cta:active, .bz .v28-bus:active { transform: scale(0.975); }
+.bz .v28-ctl:active, .bz .v28-cta:active, .bz .v28-bus:active { transform: scale(var(--press-scale, 0.98)); }
 .bz .v28-ctl svg { width: 22px; height: 22px; }
 
 /* The child's bus: emerald, a white ring, soft ripple rings. */

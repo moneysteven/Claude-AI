@@ -5,7 +5,7 @@
   //  the delays go  4 rows go grey, buttons press to 0.97 and spring back  5 numbers count up once, rings and bars
   //  draw once  6 sheets slide up, the dim fades, swipe down to close  7 transform and opacity only  8 safe areas
   //  9 Reduce Motion (phone or Settings), live  10 nothing moves in the background.
-  const V24_EASE = "cubic-bezier(0.32, 0.72, 0, 1)", V24_SPRING = "cubic-bezier(0.34, 1.36, 0.64, 1)";
+  const V24_EASE = "cubic-bezier(0.22, 1, 0.36, 1)", V24_SPRING = "cubic-bezier(0.34, 1.36, 0.64, 1)";
   // A cubic-bezier as a function of progress (for counting numbers on the same curve as everything else).
   function v24Bezier(x1, y1, x2, y2) {
     const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
@@ -19,7 +19,7 @@
       return Y(s);
     };
   }
-  const v24EaseAt = v24Bezier(0.32, 0.72, 0, 1);
+  const v24EaseAt = v24Bezier(0.22, 1, 0.36, 1); // immersive Checkpoint 1: the owner's ease
   const v24MQ = matchMedia("(prefers-reduced-motion: reduce)");
   const v24Reduced = () => reduced || v24MQ.matches || document.documentElement.dataset.motion === "reduce";
   const V24_ROWS = ".row.tap, a.row, button.row, .pick .row, .convo, .sheet-btn, .ios-alert button, .pk-row, .v12-row, .v12-les, .v13-row, .v13-menu button, .kid-card, .home-bus, .pb-summary, .pd-tile, .ts2-row, .tday-row, #reg-list .reg2-row";

@@ -1,6 +1,6 @@
 /* V32 (owner, 28 December 2026): Bus settings, buses, GPS trackers and routes. Tokens only. */
-.v32-press { transition: transform .32s cubic-bezier(0.32, 0.72, 0, 1); }
-.v32-press:active { transform: scale(0.975); }
+.v32-press { transition: transform .32s var(--ease); }
+.v32-press:active { transform: scale(var(--press-scale, 0.98)); }
 @media (prefers-reduced-motion: reduce) { .v32-press, .v32-press:active { transition: none; transform: none; } }
 .v32-row .main { min-width: 0; }
 .v32-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--fill, rgba(120,120,128,.12)); color: var(--label); width: max-content; max-width: 100%; }

@@ -22,9 +22,9 @@
 .cal-d .dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
 .cal-d.has .dot { background: var(--green); }
 .cal-d:focus-visible { outline: none; } .cal-d:focus-visible .n { box-shadow: 0 0 0 2px var(--tint); }
-.cal-grid.slide-l { animation: calSlideL .38s cubic-bezier(.32,.72,0,1); }
-.cal-grid.slide-r { animation: calSlideR .38s cubic-bezier(.32,.72,0,1); }
-.cal-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top center; transition: grid-template-rows .55s cubic-bezier(.32,.72,0,1), opacity .35s ease, transform .55s cubic-bezier(.34,1.3,.64,1); }
+.cal-grid.slide-l { animation: calSlideL .38s var(--ease); }
+.cal-grid.slide-r { animation: calSlideR .38s var(--ease); }
+.cal-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top center; transition: grid-template-rows .55s var(--ease), opacity .35s ease, transform .55s cubic-bezier(.34,1.3,.64,1); }
 .cal-panel.open { grid-template-rows: 1fr; opacity: 1; transform: none; }
 .cal-panel-in { min-height: 0; overflow: hidden; transition: opacity .12s; }
 .cal-panel-in.swap { opacity: 0; }

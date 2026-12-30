@@ -9,7 +9,7 @@ html, body { background: var(--bg) !important; }
 .aurora { display: none !important; }
 
 /* Cards: flat, with a hairline instead of shadows. */
-.card { box-shadow: none !important; border: 1px solid var(--x11-line) !important; background: var(--card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.card { box-shadow: none !important; border: 1px solid var(--x11-line) !important; background: var(--card) !important; } /* immersive Checkpoint 1: the cards' frost is set in theme.css (the old "no glass" !important removed) */
 .card .card { border-color: var(--x11-line) !important; }
 
 /* Icon tiles: grey circles with ink icons, not a rainbow. */

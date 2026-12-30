@@ -10,7 +10,7 @@
   // Reduce Motion (phone or Settings) skips the movement; the back button stays.
   const Z = { t: 0, pend: null, stack: [], busy: false, last: null };
   // V24 (Stage 3, rule 1): the --ease curve (was cubic-bezier(.22,.9,.24,1)).
-  const Z_EASE = "cubic-bezier(0.32, 0.72, 0, 1)", Z_OPEN = 640, Z_CLOSE = 560;
+  const Z_EASE = "cubic-bezier(0.22, 1, 0.36, 1)", Z_OPEN = 640, Z_CLOSE = 560;
   const zOK = () => !reduced && typeof Element.prototype.animate === "function";
   // Where you are: the parts of the state that make a different screen.
   function zSig() {

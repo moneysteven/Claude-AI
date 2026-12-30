@@ -19,7 +19,7 @@ html.pk-lock, html.pk-lock body { overflow: hidden; }
   display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; outline: none;
   background: var(--lg-sheet, rgba(250, 250, 252, .86)); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
   box-shadow: inset 0 1px 0 var(--lg-hi, #fff), inset 0 0 0 .5px var(--lg-rim, rgba(255, 255, 255, .7)), 0 30px 80px -20px rgba(10, 20, 50, .45);
-  animation: pkUp .5s var(--spring, cubic-bezier(.34, 1.36, .64, 1)) both; transition: transform .35s var(--ease, cubic-bezier(.32, .72, 0, 1)); touch-action: none; }
+  animation: pkUp .5s var(--spring, cubic-bezier(.34, 1.36, .64, 1)) both; transition: transform .35s var(--ease); touch-action: none; }
 .pk-grab { padding: 8px 0 2px; display: flex; justify-content: center; cursor: grab; }
 .pk-grab span { width: 38px; height: 5px; border-radius: 3px; background: rgba(60, 60, 67, .3); }
 .pk-head { display: flex; align-items: center; gap: 12px; padding: 6px 20px 10px; }
@@ -31,7 +31,7 @@ html.pk-lock, html.pk-lock body { overflow: hidden; }
 .pk-list { list-style: none; margin: 0 12px 12px; padding: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
   border-radius: 18px; background: var(--card, rgba(255, 255, 255, .7)); -webkit-overflow-scrolling: touch; }
 .pk-row { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; font-size: 17px; cursor: pointer; position: relative; outline: none;
-  transition: background-color .2s; animation: pkRow .42s var(--ease, cubic-bezier(.32, .72, 0, 1)) both; }
+  transition: background-color .2s; animation: pkRow .42s var(--ease) both; }
 .pk-row + .pk-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--sep, rgba(60, 60, 67, .2)); }
 .pk-row span { flex: 1; min-width: 0; }
 .pk-row i { width: 20px; height: 20px; color: var(--tint); flex: none; }
@@ -45,7 +45,7 @@ html.pk-lock, html.pk-lock body { overflow: hidden; }
 .pk-row:nth-child(1) { animation-delay: 30ms; } .pk-row:nth-child(2) { animation-delay: 50ms; } .pk-row:nth-child(3) { animation-delay: 70ms; }
 .pk-row:nth-child(4) { animation-delay: 90ms; } .pk-row:nth-child(5) { animation-delay: 110ms; } .pk-row:nth-child(n+6) { animation-delay: 130ms; }
 .pk-out .pk-dim { animation: pkFade .3s ease reverse both; }
-.pk-out .pk-sheet { animation: pkDown .34s var(--ease, cubic-bezier(.32, .72, 0, 1)) both; }
+.pk-out .pk-sheet { animation: pkDown .34s var(--ease) both; }
 @keyframes pkFade { from { opacity: 0; } }
 @keyframes pkUp { from { transform: translateY(105%); } }
 @keyframes pkDown { to { transform: translateY(105%); } }

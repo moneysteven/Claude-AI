@@ -17,7 +17,7 @@
   position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100dvh - var(--sh-safe-top) - 16px); display: flex; flex-direction: column;
   border-radius: 28px 28px 0 0; background: var(--ck2-surface); color: var(--ck2-ink); box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.18);
   padding: 0 max(24px, var(--sh-safe-right)) calc(16px + var(--sh-safe-bottom)) max(24px, var(--sh-safe-left));
-  transform: translateY(100%); transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+  transform: translateY(100%); transition: transform 0.42s var(--ease);
 }
 @media (min-width: 640px) { #v37-sheet .v37-panel { left: 50%; right: auto; width: 448px; translate: -50% 0; } }
 #v37-sheet.show .v37-panel { transform: none; }

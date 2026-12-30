@@ -3,7 +3,7 @@
 # whole page. It never edits the owner's original file; it rewrites the built copy.
 #
 #  1. Only two curves (rule 1). Every transition and animation in every stylesheet uses
-#     var(--ease) = cubic-bezier(0.32, 0.72, 0, 1) for movement and fades, or var(--spring) =
+#     var(--ease) = cubic-bezier(0.22, 1, 0.36, 1) (immersive Checkpoint 1; was 0.32, 0.72, 0, 1) for movement and fades, or var(--spring) =
 #     cubic-bezier(0.34, 1.36, 0.64, 1) for small pops. A curve that overshoots (a y control
 #     point above 1) becomes the spring; every other curve, keyword (ease, ease-out, linear ...)
 #     or missing curve (the browser's default "ease") becomes --ease. Curve literals in the
@@ -187,7 +187,8 @@ rep("v24 CSS", "\n</style>\n\n<header", "\n" + _v24_css + "</style>\n\n<header")
 # Curve literals in the page's own scripts (inline styles and Web Animations): the canonical two.
 def _v24_js_curve(m):
     x1, y1, x2, y2 = [float(v) for v in m.group(1).split(",")]
-    return "cubic-bezier(0.34, 1.36, 0.64, 1)" if (y1 > 1 or y2 > 1) else "cubic-bezier(0.32, 0.72, 0, 1)"
+    # Immersive Checkpoint 1 (decision 341): the owner's ease replaced cubic-bezier(0.32, 0.72, 0, 1).
+    return "cubic-bezier(0.34, 1.36, 0.64, 1)" if (y1 > 1 or y2 > 1) else "cubic-bezier(0.22, 1, 0.36, 1)"
 _v24_js_n = [0]
 def _v24_scripts(m):
     head, body, tail = m.group(1), m.group(2), m.group(3)

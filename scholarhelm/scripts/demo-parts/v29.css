@@ -47,8 +47,8 @@ body.v29-onprog #view { padding-top: env(safe-area-inset-top, 0px) !important; }
 
 .v29-list { margin: 24px 0 0; padding: 0; list-style: none; }
 .v29-btn { display: grid; grid-template-columns: minmax(0, 1fr) 34% 60px 12px; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none;
-  font: inherit; text-align: left; color: var(--ck2-ink); border-radius: 16px; cursor: pointer; transition: scale 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
-.v29-btn:active { scale: 0.975; transition-duration: 0.12s; }
+  font: inherit; text-align: left; color: var(--ck2-ink); border-radius: 16px; cursor: pointer; transition: scale 0.42s var(--ease); }
+.v29-btn:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
 .v29-btn:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 2px; }
 .v29-btn > svg { color: var(--ck2-ink2); }
 .v29-name { min-width: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 20px; font-weight: 500; }
@@ -58,12 +58,13 @@ body.v29-onprog #view { padding-top: env(safe-area-inset-top, 0px) !important; }
 .v29-pct small { font-size: 12px; line-height: 16px; font-weight: 600; }
 
 /* First visit only: the ring draws with the spring, then the rows arrive 40 ms apart. Reduce Motion: none. */
-@keyframes v29-draw { from { stroke-dasharray: 0 var(--v29-c); } }
+/* Immersive Checkpoint 1 (decision 341): the ring draws in along its line (stroke-dashoffset), 800 ms on the owner's ease; one solid colour. */
+@keyframes v29-draw { from { stroke-dashoffset: var(--v29-len); } }
 @keyframes v29-row { from { opacity: 0; transform: translateY(8px); } }
 @keyframes v29-grow { from { transform: scaleX(0); } }
-.v29-enter .v29-arc, .v29-enter .v29-shine { animation: v29-draw 0.9s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
-.v29-enter .v29-row { animation: v29-row 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards; animation-delay: calc(420ms + var(--i, 0) * 40ms); }
-.v29-enter .v29-row .v29-track-bar i { animation: v29-grow 0.6s cubic-bezier(0.32, 0.72, 0, 1) backwards; animation-delay: calc(480ms + var(--i, 0) * 40ms); }
+.v29-enter .v29-arc, .v29-enter .v29-shine { animation: v29-draw 0.8s var(--ease) backwards; }
+.v29-enter .v29-row { animation: v29-row 0.42s var(--ease) backwards; animation-delay: calc(420ms + var(--i, 0) * 40ms); }
+.v29-enter .v29-row .v29-track-bar i { animation: v29-grow 0.6s var(--ease) backwards; animation-delay: calc(480ms + var(--i, 0) * 40ms); }
 html[data-motion="reduce"] .v29-prog *, html[data-motion="reduce"] .v29-subj * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .v29-prog *, .v29-subj * { animation: none !important; transition: none !important; } }
 

@@ -5,8 +5,9 @@
 
 
 
-/* One press: every button, pill and card you can tap gives a little (0.975) and comes back on Apple's
-   curve. Rows keep their grey press. */
+/* One press: every button, pill and card you can tap gives a little (0.98 since immersive Checkpoint 1,
+   decision 342; --v41-press follows --press-scale in theme.css) and comes back on the one curve. Rows keep
+   their grey press. */
 :where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row) { transition: scale 0.42s var(--v41-ease), transform 0.42s var(--v41-ease); }
 :where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row):active { scale: var(--v41-press); transition-duration: 0.12s; }
 .v36-hw-list > button.row[data-v36]:active { transform: scale(var(--v41-press)); transition-duration: 0.12s; }

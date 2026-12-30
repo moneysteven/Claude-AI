@@ -7,6 +7,7 @@
 import sys as _v42_sys
 if HERE not in _v42_sys.path:
     _v42_sys.path.insert(0, HERE)
+_v42_sys.dont_write_bytecode = True  # no __pycache__ folder left in scripts/
 from demo_theme_strip import strip_root_tokens as _v42_strip
 
 _v42_css = open(os.path.join(PARTS, "theme.css"), encoding="utf-8").read()

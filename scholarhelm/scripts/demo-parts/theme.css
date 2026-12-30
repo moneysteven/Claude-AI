@@ -22,6 +22,84 @@
    hero card, day arc, grade ring, crest medallion, motion).
    =================================================================== */
 
+/* ---------- Part 1: the owner's canonical tokens (immersive design, Checkpoint 1) ---------- */
+:where(:root) {
+  --canvas: #f7f3ea;             /* warm sunlit ivory */
+  --canvas-2: #f1e8d6;
+  --surface: rgba(255, 253, 248, 0.78);
+  --surface-solid: #fffdf8;      /* the same surface where glass is turned down */
+  --surface-blur: saturate(180%) blur(24px);
+  --rim: rgba(255, 255, 255, 0.88);
+  --ink: #1b1916;
+  --ink-2: #5c5549;
+  --ink-3: #8a8172;
+  --line: rgba(94, 78, 56, 0.11);
+  --emerald: #0f5c43;            /* Deep Jamaican Emerald: brand only, never a grade colour */
+  --emerald-deep: #0e3b2c;
+  --champagne: #c8a45d;          /* Warm Champagne Gold: brand only, never a grade colour */
+  /* The solid grading colours (never a gradient): Good, Watch, Support. */
+  --grade-good: #168a5f;
+  --grade-watch: #e07a16;
+  --grade-support: #d6362b;
+  /* Motion: the owner's two curves and one press. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --press-scale: 0.98;
+  --press-in: 120ms;
+  /* The hero card: warm deep-emerald glass with a soft champagne sheen (Day and Night). */
+  --hero-bg: linear-gradient(145deg, #103d2d, #154e3a 55%, #0d3326);
+  --hero-sheen: radial-gradient(120% 90% at 100% 0%, rgba(200, 164, 93, 0.26), rgba(200, 164, 93, 0) 58%);
+  --hero-edge: rgba(200, 164, 93, 0.35);
+  --hero-highlight: rgba(255, 248, 232, 0.16);
+  /* The light behind each role's screens. */
+  --amb-champagne: rgba(200, 164, 93, 0.20);
+  --amb-sunrise: rgba(246, 214, 160, 0.42);
+  --amb-emerald: rgba(15, 92, 67, 0.09);
+  --amb-sky: rgba(170, 204, 226, 0.26);
+  --amb-linen: rgba(241, 232, 214, 0.9);
+  --amb-stone: rgba(214, 205, 188, 0.42);
+  /* The signature pieces. */
+  --arc-glass: rgba(255, 253, 248, 0.62);
+  --arc-glass-edge: rgba(94, 78, 56, 0.16);
+  --orb-glow: rgba(200, 164, 93, 0.34);
+  --disc-stage: rgba(255, 253, 248, 0.7);
+  --disc-edge: rgba(255, 255, 255, 0.9);
+  --disc-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 -6px 14px rgba(94, 78, 56, 0.06) inset, 0 30px 60px -24px rgba(90, 66, 20, 0.30), 0 8px 18px -10px rgba(90, 66, 20, 0.18);
+  --crest-disc: rgba(255, 253, 248, 0.72);
+  --crest-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 22px 44px -18px rgba(90, 66, 20, 0.34), 0 4px 10px -4px rgba(90, 66, 20, 0.16);
+  --crest-sheen: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 248, 232, 0.55) 50%, rgba(255, 255, 255, 0) 70%);
+}
+:where(:root[data-theme="dark"]) {
+  --canvas: #0e1210;             /* warm deep slate-obsidian, never flat black */
+  --canvas-2: #131a16;
+  --surface: rgba(24, 30, 27, 0.78);
+  --surface-solid: #181e1b;
+  --rim: rgba(255, 248, 232, 0.10);
+  --ink: #f6f3ec;
+  --ink-2: rgba(240, 235, 224, 0.68);
+  --ink-3: rgba(240, 235, 224, 0.42);
+  --line: rgba(255, 248, 232, 0.09);
+  --grade-good: #30d158;
+  --grade-watch: #ff9f0a;
+  --grade-support: #ff453a;
+  --hero-highlight: rgba(255, 248, 232, 0.12);
+  --amb-champagne: rgba(200, 164, 93, 0.10);
+  --amb-sunrise: rgba(200, 164, 93, 0.07);
+  --amb-emerald: rgba(48, 160, 112, 0.10);
+  --amb-sky: rgba(96, 130, 170, 0.08);
+  --amb-linen: rgba(40, 46, 40, 0.5);
+  --amb-stone: rgba(120, 110, 90, 0.08);
+  --arc-glass: rgba(255, 248, 232, 0.07);
+  --arc-glass-edge: rgba(255, 248, 232, 0.14);
+  --orb-glow: rgba(200, 164, 93, 0.26);
+  --disc-stage: rgba(24, 30, 27, 0.72);
+  --disc-edge: rgba(255, 248, 232, 0.10);
+  --disc-shadow: 0 1px 0 rgba(255, 248, 232, 0.08) inset, 0 30px 60px -24px rgba(0, 0, 0, 0.7), 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+  --crest-disc: rgba(24, 30, 27, 0.72);
+  --crest-shadow: 0 1px 0 rgba(255, 248, 232, 0.10) inset, 0 22px 44px -18px rgba(0, 0, 0, 0.75), 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+  --crest-sheen: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 248, 232, 0.22) 50%, rgba(255, 255, 255, 0) 70%);
+}
+
 /* ---------- Part 2: every older layer's names (shared, Day, Night) ---------- */
 :where(:root) {
   --bg: var(--ck2-canvas);
@@ -33,7 +111,6 @@
   --ck2-gold-soft: #d9b25a;
   --ck2-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
   --ck2-tracking: clamp(-2.6px, -0.042em, -1.2px);
-  --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --font: var(--ck2-text);
   --font-round: var(--ck2-display);
   --frame: #1c1c1e;
@@ -53,7 +130,6 @@
   --sh-safe-right: max(env(safe-area-inset-right, 0px), var(--sh-test-safe-right, 0px));
   --sh-safe-top: max(env(safe-area-inset-top, 0px), var(--sh-test-safe-top, 0px));
   --sh-sheet: 0 10px 40px rgba(0, 0, 0, .22);
-  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
   --tint: var(--ck2-ink);
   --tint-soft: var(--ck2-fill);
   --v12-display: var(--ck2-display);
@@ -85,12 +161,12 @@
   --v14-fill: var(--ck2-fill);
   --v14-gold: var(--v16-text-secondary);
   --v14-gold-hero: var(--v23-hero-label);
-  --v14-gold-soft: var(--v23-hero-rim);
+  --v14-gold-soft: var(--hero-edge);
   --v14-hero-ink: #f6f3ec;
   --v14-ink: var(--ck2-ink);
   --v14-line: var(--ck2-hair);
   --v14-page: var(--ck2-canvas);
-  --v14-spring: cubic-bezier(.32, .72, 0, 1);
+  --v14-spring: var(--ease);
   --v14-sub: var(--v16-text-secondary);
   --v16-accent: var(--ck2-emerald);
   --v16-bar: color-mix(in srgb, var(--v23-page) 90%, transparent);
@@ -114,37 +190,37 @@
   --v23-quiet: var(--ck2-ink2);
   --v27-orb-deep: rgba(201, 151, 58, 0.45);
   --v27-orb-shine: rgba(255, 255, 255, 0.78);
-  --v41-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  --v41-press: 0.975;
+  --v41-ease: var(--ease);
+  --v41-press: var(--press-scale);
 }
 :where(:root:not([data-theme="dark"])) {
-  --ck2-canvas: #faf8f3;
-  --ck2-canvas-progress: #f8f5ee;
+  --ck2-canvas: var(--canvas);
+  --ck2-canvas-progress: var(--canvas);
   --ck2-capsule: rgba(13, 92, 67, 0.12);
   --ck2-capsule-edge: rgba(13, 92, 67, 0.10);
   --ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 22px 46px rgba(90, 66, 20, 0.14), 0 4px 10px rgba(70, 56, 24, 0.06);
-  --ck2-emerald: #0d5c43;
+  --ck2-emerald: var(--emerald);
   --ck2-fill: #f1ece2;
   --ck2-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 252, 244, 0.40));
   --ck2-glass-edge: rgba(255, 255, 255, 0.75);
   --ck2-glass-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.35), 0 18px 40px rgba(60, 44, 14, 0.18), 0 3px 8px rgba(60, 44, 14, 0.08);
-  --ck2-gold: #c9973a;
-  --ck2-good: #168a5f;
+  --ck2-gold: var(--champagne);
+  --ck2-good: var(--grade-good);
   --ck2-good-ink: #127a53;
-  --ck2-hair: rgba(60, 48, 20, 0.07);
-  --ck2-ink: #131614;
-  --ck2-ink2: #6b665b;
-  --ck2-ink3: #8a8272;
+  --ck2-hair: var(--line);
+  --ck2-ink: var(--ink);
+  --ck2-ink2: var(--ink-2);
+  --ck2-ink3: var(--ink-3);
   --ck2-on-emerald: #ffffff;
   --ck2-sage: #e7f0ec;
   --ck2-shine: rgba(255, 255, 255, 0.38);
   --ck2-sun-1: #f6dfb0;
   --ck2-sun-2: #fbf4e4;
-  --ck2-support: #d6362b;
+  --ck2-support: var(--grade-support);
   --ck2-support-ink: #c42f25;
-  --ck2-surface: #fffdf8;
+  --ck2-surface: var(--surface-solid);
   --ck2-track: #e9e1d2;
-  --ck2-watch: #e07a16;
+  --ck2-watch: var(--grade-watch);
   --ck2-watch-ink: #a8580c;
   --fill: rgba(15, 20, 25, 0.06);
   --fill2: rgba(15, 20, 25, 0.1);
@@ -201,8 +277,8 @@
   --v13-red-bg: #fdecea;
   --v13-redbar: #e5372c;
   --v13-track: #e6e8eb;
-  --v14-hero: #121417;
-  --v14-hero-sub: #b0a99c;
+  --v14-hero: var(--hero-sheen), var(--hero-bg);
+  --v14-hero-sub: #d7d2c4;
   --v14-shadow: 0 .5px 0 rgba(20, 22, 26, .04), 0 1px 2px rgba(20, 22, 26, .04), 0 10px 28px -14px rgba(20, 22, 26, .16);
   --v14-shadow-lift: 0 1px 2px rgba(20, 22, 26, .05), 0 18px 40px -16px rgba(20, 22, 26, .24);
   --v16-accent-hover: #095c44;
@@ -257,7 +333,7 @@
   --v27-tick: #e6d6ae;
   --v27-track: #efe8da;
   --v29-bar-track: #ebe4d6;
-  --v29-canvas: #f8f5ee;
+  --v29-canvas: var(--canvas);
   --v29-disc: #fbf8f1;
   --v29-disc-edge: rgba(255, 255, 255, 0.92);
   --v29-disc-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 8px rgba(120, 96, 50, 0.07), 0 30px 60px rgba(120, 90, 30, 0.13), 0 6px 14px rgba(120, 90, 30, 0.06);
@@ -304,8 +380,8 @@
   --x11-line: var(--v13-line);
 }
 :where(:root[data-theme="dark"]) {
-  --ck2-canvas: #0b0d0f;
-  --ck2-canvas-progress: #0b0d0f;
+  --ck2-canvas: var(--canvas);
+  --ck2-canvas-progress: var(--canvas);
   --ck2-capsule: rgba(52, 211, 153, 0.16);
   --ck2-capsule-edge: rgba(52, 211, 153, 0.14);
   --ck2-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 46px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3);
@@ -315,22 +391,22 @@
   --ck2-glass-edge: rgba(255, 255, 255, 0.12);
   --ck2-glass-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.04), inset 0 0 18px rgba(255, 255, 255, 0.03), 0 18px 40px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3);
   --ck2-gold: #d9b25a;
-  --ck2-good: #30d158;
+  --ck2-good: var(--grade-good);
   --ck2-good-ink: #30d158;
-  --ck2-hair: rgba(255, 255, 255, 0.08);
-  --ck2-ink: #f3f5f7;
-  --ck2-ink2: #8b949e;
-  --ck2-ink3: #8b949e;
-  --ck2-on-emerald: #0b0d0f;
+  --ck2-hair: var(--line);
+  --ck2-ink: var(--ink);
+  --ck2-ink2: var(--ink-2);
+  --ck2-ink3: var(--ink-3);
+  --ck2-on-emerald: var(--canvas);
   --ck2-sage: #15392b;
   --ck2-shine: rgba(255, 255, 255, 0.22);
-  --ck2-sun-1: #0b0d0f;
-  --ck2-sun-2: #0b0d0f;
-  --ck2-support: #ff453a;
+  --ck2-sun-1: var(--canvas);
+  --ck2-sun-2: var(--canvas);
+  --ck2-support: var(--grade-support);
   --ck2-support-ink: #ff453a;
-  --ck2-surface: #14171b;
+  --ck2-surface: var(--surface-solid);
   --ck2-track: #262b31;
-  --ck2-watch: #ff9f0a;
+  --ck2-watch: var(--grade-watch);
   --ck2-watch-ink: #ff9f0a;
   --fill: rgba(231, 233, 234, 0.1);
   --fill2: rgba(231, 233, 234, 0.14);
@@ -387,8 +463,8 @@
   --v13-red-bg: #2a1214;
   --v13-redbar: #ff5a52;
   --v13-track: #2a2d31;
-  --v14-hero: #1a1a1d;
-  --v14-hero-sub: #a8a398;
+  --v14-hero: var(--hero-sheen), var(--hero-bg);
+  --v14-hero-sub: #d7d2c4;
   --v14-shadow: 0 0 0 .5px rgba(255, 255, 255, .06);
   --v14-shadow-lift: 0 0 0 .5px rgba(255, 255, 255, .08), 0 18px 40px -16px rgba(0, 0, 0, .8);
   --v16-accent-hover: #62dba4;
@@ -429,7 +505,7 @@
   --v23-dash: rgba(255, 255, 255, .28);
   --v23-field-edge: #6b7278;
   --v27-arc-neutral: #6e7781;
-  --v27-card: #14171b;
+  --v27-card: var(--surface-solid);
   --v27-groove: #262a30;
   --v27-guide: rgba(255, 255, 255, 0.10);
   --v27-leaf: rgba(52, 211, 153, 0.04);
@@ -444,7 +520,7 @@
   --v27-tick: #4a4232;
   --v27-track: #1b1e23;
   --v29-bar-track: #23272d;
-  --v29-canvas: #0b0d0f;
+  --v29-canvas: var(--canvas);
   --v29-disc: #15181c;
   --v29-disc-edge: rgba(255, 255, 255, 0.10);
   --v29-disc-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.35), 0 30px 60px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
@@ -489,4 +565,108 @@
   --v36-sky-morning: rgba(217, 178, 90, 0.1);
   --v41-rim: rgba(255, 255, 255, 0.14);
   --x11-line: #2f3336;
+}
+
+/* ---------- Part 3: the warm immersive layer (immersive design, Checkpoint 1) ----------
+   Polish, not replace: no screen, tab, word or layout moves. Pure CSS; only transform and opacity ever
+   move; Reduce Motion (the phone or Settings) stops all of it; Data saver (html.lowdata), Reduce
+   Transparency and solid glass (html.lg-solid) turn the glass down; high contrast (html.hc) stays plain. */
+
+/* 1. Frosted warm surfaces: the cards are the warm surface at 78% with saturate(180%) blur(24px). The
+   surface tokens are set on the card itself, so the older layers' own background rules paint it. */
+body.v13-on :is(.card, .v13-task, .v13-mini, .v13-list, .v36-hw-list > button.row) {
+  --card: var(--surface); --v12-group: var(--surface); --v13-card: var(--surface); --v14-card: var(--surface); --v19-glass: var(--surface); --ck2-surface: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+}
+html:is(.hc, .lg-solid, .lowdata) body.v13-on :is(.card, .v13-task, .v13-mini, .v13-list, .v36-hw-list > button.row) {
+  --card: var(--card-solid); --v12-group: var(--card-solid); --v13-card: var(--card-solid); --v14-card: var(--card-solid); --v19-glass: var(--card-solid); --ck2-surface: var(--card-solid);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* 2. The living light behind each role's screens: soft radial washes, full width at every size, drifting a
+   little as the page scrolls (a scroll-linked transform; no script). */
+#v36-ambient { inset: -12vh -6vw; will-change: transform; }
+body.role-parent #v36-ambient { background:
+  radial-gradient(90% 55% at 50% -6%, var(--amb-sunrise), transparent 70%),
+  radial-gradient(60% 46% at 100% 6%, var(--amb-champagne), transparent 72%),
+  radial-gradient(58% 46% at 0% 96%, var(--amb-emerald), transparent 72%); }
+body.role-student #v36-ambient { background:
+  radial-gradient(80% 50% at 18% -4%, var(--amb-sky), transparent 70%),
+  radial-gradient(60% 46% at 100% 30%, var(--amb-emerald), transparent 72%),
+  radial-gradient(56% 44% at 0% 100%, var(--amb-champagne), transparent 72%); }
+body.role-teacher #v36-ambient { background:
+  radial-gradient(90% 60% at 50% -10%, var(--amb-linen), transparent 72%),
+  radial-gradient(64% 48% at 100% 2%, var(--amb-emerald), transparent 72%),
+  radial-gradient(60% 46% at 0% 92%, var(--amb-champagne), transparent 72%); }
+body.role-admin #v36-ambient { background:
+  radial-gradient(90% 56% at 50% -8%, var(--amb-stone), transparent 72%),
+  radial-gradient(56% 44% at 100% 4%, var(--amb-champagne), transparent 72%),
+  radial-gradient(60% 46% at 0% 96%, var(--amb-emerald), transparent 72%); }
+@supports (animation-timeline: scroll()) {
+  #v36-ambient { animation: theme-ambient-drift auto var(--ease) both; animation-timeline: scroll(root block); }
+}
+@keyframes theme-ambient-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -8vh, 0); } }
+/* The parent's Home sunlight melts into the canvas at its lower edge and, on a computer, at its sides
+   (the light behind carries on across the full width: no sharp line). */
+.v27-sky { -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent); mask-image: linear-gradient(180deg, #000 62%, transparent); }
+@media (min-width: 700px) {
+  .v27-sky {
+    -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, #000 62%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+/* 3. The hero card (Student, Teacher, School Admin Home): warm deep-emerald frosted glass with a soft
+   champagne sheen (--v14-hero above), a champagne hairline (--v14-gold-soft) and an inner top highlight.
+   Status words on it use lighter shades, so they read at AA (4.7:1 or better). */
+.v13-hero { --ck2-watch-ink: #ffbf73; --ck2-support-ink: #ff9b8f; }
+.v13-hero::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 var(--hero-highlight); }
+html.hc .v13-hero::before { content: none; }
+
+/* 4. The parent's day arc: a glass groove, the elapsed part solid brand emerald, and a champagne sun orb
+   that breathes gently at the current time. */
+html:not(.hc) .v27-groove { stroke: var(--arc-glass-edge); }
+html:not(.hc) .v27-track { stroke: var(--arc-glass); }
+.v27-fill { stroke: var(--ck2-emerald); }
+.v27-orb-body { fill: var(--champagne); }
+.v27-orb-halo { fill: var(--orb-glow); transform-box: fill-box; transform-origin: center; animation: theme-orb-breathe 3.6s var(--ease) infinite; }
+@keyframes theme-orb-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: 0.55; } }
+
+/* 5. Progress: the grade ring sits on a lifted frosted disc stage; it draws in along its line (v29.css),
+   its stroke always ONE solid grade colour. */
+html:not(.hc) .v29-disc { background: var(--disc-stage); border-color: var(--disc-edge); box-shadow: var(--disc-shadow);
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur); }
+
+/* 6. Welcome and Find your school: the exact logo floats on a glass crest medallion with a 6 s breathing
+   sheen. On Find your school the medallion sits above the title (the logo is --brand-icon, the same
+   picture as on Welcome). */
+.auth-hero .app-icon.brand { position: relative; box-shadow: 0 0 0 10px var(--crest-disc), 0 0 0 11px var(--rim), var(--crest-shadow); animation: theme-crest-float 6s var(--ease) infinite; overflow: hidden; }
+.auth-hero .app-icon.brand::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: var(--crest-sheen); background-size: 220% 100%; opacity: 0; animation: theme-crest-sheen 6s var(--ease) infinite; }
+body.lv-finding .largetitle::before { content: ""; display: block; width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 18px;
+  background: #000 var(--brand-icon) center / cover no-repeat; box-shadow: 0 0 0 8px var(--crest-disc), 0 0 0 9px var(--rim), var(--crest-shadow);
+  animation: theme-crest-float 6s var(--ease) infinite; }
+@keyframes theme-crest-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes theme-crest-sheen { 0%, 100% { opacity: 0; transform: translateX(-24%); } 50% { opacity: 1; transform: translateX(24%); } }
+
+/* 7. Hover lifts (a mouse only, never with Reduce Motion): a card you can tap rises 2 px. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) body.v13-on :is(button.card, button.v13-task, button.v13-mini):hover { transform: translateY(-2px); }
+  :root:not([data-motion="reduce"]) body.v13-on :is(button.card, button.v13-task, button.v13-mini) { transition: transform 0.42s var(--spring), scale 0.42s var(--ease); }
+}
+
+/* 8. Reduce Motion (the phone, or Settings; the preview sets data-motion for both): no drift, no
+   breathing orb, no sheen, no floating crest, and the ring shows complete at once. */
+:root[data-motion="reduce"] :is(#v36-ambient, .v27-orb-halo, .auth-hero .app-icon.brand, .v29-arc, .v29-shine),
+:root[data-motion="reduce"] .auth-hero .app-icon.brand::after,
+:root[data-motion="reduce"] body.lv-finding .largetitle::before { animation: none; }
+
+/* 9. Low power: Data saver turns the glass down (a light blur on a nearly solid surface); Reduce
+   Transparency makes it solid; no drift either way. */
+html.lowdata { --surface: rgba(255, 253, 248, 0.94); --surface-blur: blur(8px); }
+html.lowdata[data-theme="dark"] { --surface: rgba(24, 30, 27, 0.95); }
+html.lowdata #v36-ambient { animation: none; }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --surface: var(--surface-solid); --surface-blur: none; }
 }
