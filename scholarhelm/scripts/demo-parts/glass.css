@@ -3,13 +3,8 @@
    rim and a soft shadow. Cards stay mostly opaque (text contrast >= 4.5:1). In
    Chromium the tab bar, its lens and the scrolled header bend what is under them
    (SVG displacement, html.lg-svg). Without backdrop-filter everything is solid. */
-:root { --bg-solid: #f2f2f7; --card-solid: #ffffff; --card: rgba(255, 255, 255, .78);
-  --lg-fill: rgba(255, 255, 255, .56); --lg-sheet: rgba(250, 250, 252, .86); --lg-hi: rgba(255, 255, 255, .95); --lg-rim: rgba(255, 255, 255, .7);
-  --lg-line: rgba(15, 23, 42, .07); --lg-shadow: 0 10px 30px -10px rgba(15, 23, 42, .22), 0 2px 6px -2px rgba(15, 23, 42, .08); --lg-lens: rgba(255, 255, 255, .3); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg-solid: #000; --card-solid: #1c1c1e; --card: rgba(30, 30, 32, .8);
-  --lg-fill: rgba(44, 44, 48, .5); --lg-sheet: rgba(30, 30, 32, .86); --lg-hi: rgba(255, 255, 255, .2); --lg-rim: rgba(255, 255, 255, .12); --lg-line: rgba(0, 0, 0, .4); --lg-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7); --lg-lens: rgba(255, 255, 255, .12); } }
-:root[data-theme="dark"] { --bg-solid: #000; --card-solid: #1c1c1e; --card: rgba(30, 30, 32, .8);
-  --lg-fill: rgba(44, 44, 48, .5); --lg-sheet: rgba(30, 30, 32, .86); --lg-hi: rgba(255, 255, 255, .2); --lg-rim: rgba(255, 255, 255, .12); --lg-line: rgba(0, 0, 0, .4); --lg-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7); --lg-lens: rgba(255, 255, 255, .12); }
+
+
 html.lg-solid { --card: var(--card-solid); --lg-fill: color-mix(in srgb, var(--card-solid) 97%, transparent); --lg-sheet: var(--card-solid); }
 html.hc { --card: var(--card-solid); }
 /* The pastel wash behind everything, so the glass has something to show. */

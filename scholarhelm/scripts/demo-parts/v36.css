@@ -3,62 +3,8 @@
    a time-of-day sky band on Home, homework as its own glass cards with a subject tile and the solid
    due colours, and the school building badge with the school's own name in the top bar.
    High contrast (html.hc), Reduce Transparency and Reduce Motion are respected. */
-:root:root {
-  --v36-glow-emerald: rgba(13, 92, 67, 0.085);
-  --v36-glow-gold: rgba(201, 151, 58, 0.12);
-  --v36-glow-sky: rgba(120, 160, 190, 0.07);
-  --v36-sky-morning: rgba(246, 214, 160, 0.5);
-  --v36-sky-midday: rgba(190, 218, 236, 0.5);
-  --v36-sky-afternoon: rgba(243, 204, 156, 0.46);
-  --v36-sky-evening: rgba(214, 196, 214, 0.42);
-  --v36-rim: rgba(255, 255, 255, 0.9);
-  --v36-badge-rim: rgba(255, 255, 255, 0.28);
-  --v36-badge-shadow: rgba(13, 92, 67, 0.28);
-  --v36-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 28px -12px rgba(90, 66, 20, 0.2), 0 2px 6px rgba(70, 56, 24, 0.05);
-  --v36-marks: #6b4d12; --v36-marks-100: #f1dfb4;
-  --v36-attendance: #325a40; --v36-attendance-100: #d4e6d8;
-  --v36-learning: #27595c; --v36-learning-100: #cfe5e4;
-  --v36-messages: #7d422c; --v36-messages-100: #f3d6c8;
-  --v36-calendar: #5d503c; --v36-calendar-100: #e7dcc8;
-}
-@media (prefers-color-scheme: dark) {
-  :root:root:not([data-theme="light"]) {
-    --v36-glow-emerald: rgba(52, 211, 153, 0.075);
-    --v36-glow-gold: rgba(217, 178, 90, 0.055);
-    --v36-glow-sky: rgba(96, 130, 200, 0.06);
-    --v36-sky-morning: rgba(217, 178, 90, 0.1);
-    --v36-sky-midday: rgba(96, 150, 200, 0.12);
-    --v36-sky-afternoon: rgba(217, 150, 80, 0.1);
-    --v36-sky-evening: rgba(80, 96, 170, 0.16);
-    --v36-rim: rgba(255, 255, 255, 0.07);
-    --v36-badge-rim: rgba(255, 255, 255, 0.2);
-    --v36-badge-shadow: rgba(0, 0, 0, 0.5);
-    --v36-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3);
-    --v36-marks: #d8b46a; --v36-marks-100: #3b3018;
-    --v36-attendance: #8ec29e; --v36-attendance-100: #1e3326;
-    --v36-learning: #84c0c0; --v36-learning-100: #1a3335;
-    --v36-messages: #e19c7f; --v36-messages-100: #3d251b;
-    --v36-calendar: #c9b796; --v36-calendar-100: #332d22;
-  }
-}
-:root:root[data-theme="dark"] {
-  --v36-glow-emerald: rgba(52, 211, 153, 0.075);
-  --v36-glow-gold: rgba(217, 178, 90, 0.055);
-  --v36-glow-sky: rgba(96, 130, 200, 0.06);
-  --v36-sky-morning: rgba(217, 178, 90, 0.1);
-  --v36-sky-midday: rgba(96, 150, 200, 0.12);
-  --v36-sky-afternoon: rgba(217, 150, 80, 0.1);
-  --v36-sky-evening: rgba(80, 96, 170, 0.16);
-  --v36-rim: rgba(255, 255, 255, 0.07);
-  --v36-badge-rim: rgba(255, 255, 255, 0.2);
-  --v36-badge-shadow: rgba(0, 0, 0, 0.5);
-  --v36-item-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --v36-marks: #d8b46a; --v36-marks-100: #3b3018;
-  --v36-attendance: #8ec29e; --v36-attendance-100: #1e3326;
-  --v36-learning: #84c0c0; --v36-learning-100: #1a3335;
-  --v36-messages: #e19c7f; --v36-messages-100: #3d251b;
-  --v36-calendar: #c9b796; --v36-calendar-100: #332d22;
-}
+
+
 
 /* The light behind the screens: fixed, behind everything, never in the way of a tap. */
 #v36-ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict; display: none;

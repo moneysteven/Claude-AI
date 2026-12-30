@@ -8,12 +8,7 @@
    see most as layers that fade, and sets the screen, list, press and sheet
    motion. Code: scripts/demo-parts/v24.js.
    =================================================================== */
-:root {
-  --ease: cubic-bezier(0.32, 0.72, 0, 1);    /* movement and fades */
-  --spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* small pops: tab icon, checkmarks, badges */
-  --press: #d1d1d6;
-}
-:root[data-theme="dark"] { --press: #3a3a3c; }
+
 
 /* ---------- Rule 2 and 3: a new screen fades and rises 8 px over 0.3 s; going back it settles
    down 8 px instead (the reverse). The screen's parts (cards, groups) rise in order, 50 ms apart,

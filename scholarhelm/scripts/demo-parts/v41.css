@@ -2,9 +2,8 @@
    The same pass as the real app's design pass block (app/src/styles.css), from the 27 December addendum:
    one press, one card corner with a thin specular rim, 8-point insets. The type scale itself is moved
    rule by rule by demo-v41-patches.py. High contrast (html.hc) and Reduce Motion are respected. */
-:root:root { --v41-rim: rgba(255, 255, 255, 0.75); --v41-press: 0.975; --v41-ease: cubic-bezier(0.32, 0.72, 0, 1); }
-@media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"]) { --v41-rim: rgba(255, 255, 255, 0.14); } }
-:root:root[data-theme="dark"] { --v41-rim: rgba(255, 255, 255, 0.14); }
+
+
 
 /* One press: every button, pill and card you can tap gives a little (0.975) and comes back on Apple's
    curve. Rows keep their grey press. */

@@ -9,39 +9,9 @@
      lists with hairlines, frosted tab bar and top bar, press-to-dim,
      iOS segmented control and sheets.
    =================================================================== */
-:root {
-  --v14-page: #f4f2ee; --v14-card: #ffffff; --v14-ink: #14161a; --v14-sub: #5f6670; --v14-line: rgba(20, 22, 26, .09); --v14-fill: #ebe8e2;
-  --v14-gold: #7a5f33; --v14-gold-hero: #d2b483; --v14-gold-soft: rgba(168, 135, 90, .38);
-  --v14-hero: #121417; --v14-hero-ink: #f6f3ec; --v14-hero-sub: #b0a99c;
-  --v14-shadow: 0 .5px 0 rgba(20, 22, 26, .04), 0 1px 2px rgba(20, 22, 26, .04), 0 10px 28px -14px rgba(20, 22, 26, .16);
-  --v14-shadow-lift: 0 1px 2px rgba(20, 22, 26, .05), 0 18px 40px -16px rgba(20, 22, 26, .24);
-  --v14-bar: rgba(247, 245, 241, .78);
-  --v14-spring: cubic-bezier(.32, .72, 0, 1);
-  --v14-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Roboto, "Segoe UI", system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --v14-page: #000000; --v14-card: #141416; --v14-ink: #f2efe8; --v14-sub: #9a9fa6; --v14-line: rgba(255, 255, 255, .09); --v14-fill: #1f1f22;
-    --v14-gold: #d2b483; --v14-gold-soft: rgba(210, 180, 131, .35);
-    --v14-hero: #1a1a1d; --v14-hero-ink: #f6f3ec; --v14-hero-sub: #a8a398;
-    --v14-shadow: 0 0 0 .5px rgba(255, 255, 255, .06); --v14-shadow-lift: 0 0 0 .5px rgba(255, 255, 255, .08), 0 18px 40px -16px rgba(0, 0, 0, .8);
-    --v14-bar: rgba(18, 18, 20, .74);
-  }
-}
-:root[data-theme="dark"] {
-  --v14-page: #000000; --v14-card: #141416; --v14-ink: #f2efe8; --v14-sub: #9a9fa6; --v14-line: rgba(255, 255, 255, .09); --v14-fill: #1f1f22;
-  --v14-gold: #d2b483; --v14-gold-soft: rgba(210, 180, 131, .35);
-  --v14-hero: #1a1a1d; --v14-hero-ink: #f6f3ec; --v14-hero-sub: #a8a398;
-  --v14-shadow: 0 0 0 .5px rgba(255, 255, 255, .06); --v14-shadow-lift: 0 0 0 .5px rgba(255, 255, 255, .08), 0 18px 40px -16px rgba(0, 0, 0, .8);
-  --v14-bar: rgba(18, 18, 20, .74);
-}
+
+
 /* Feed the V13 tokens, so every V13 rule picks up the new finish. The hero stays dark in Night too (luxury: one deep card). */
-:root, :root[data-theme="dark"] {
-  --v13-page: var(--v14-page) !important; --v13-card: var(--v14-card) !important; --v13-ink: var(--v14-ink) !important; --v13-sub: var(--v14-sub) !important;
-  --v13-line: var(--v14-line) !important; --v13-fill: var(--v14-fill) !important; --v13-bar: var(--v14-bar) !important;
-  --v13-hero: var(--v14-hero) !important; --v13-hero-ink: var(--v14-hero-ink) !important; --v13-hero-sub: var(--v14-hero-sub) !important; --v13-hero-track: rgba(255, 255, 255, .14) !important;
-  --v13-hero-btn: #3ccf8e !important; --v13-hero-on: #0c1a13 !important; --v13-hero-red: #ff9b8f !important; --v13-hero-orange: #ffbf73 !important; --v13-hero-bar: #ff7a6e !important;
-}
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 
 /* ---------- iOS cards: no outline or chunky edge; soft shadow; 22 px continuous-looking corners ---------- */

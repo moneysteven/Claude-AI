@@ -7,38 +7,8 @@
    Type on this screen: Hero 44, Title 20/600, Body 16, Caption 13; an
    8 pt grid. Code: scripts/demo-parts/v29.js. The very last layer.
    =================================================================== */
-:root:root {
-  --v29-sky-1: #f6e6c2; --v29-sky-2: #faf3e3; --v29-canvas: #f8f5ee;
-  --v29-glow: rgba(255, 238, 200, 0.9); --v29-glow-edge: rgba(255, 238, 200, 0);
-  --v29-halo: rgba(242, 214, 150, 0.42); --v29-halo-edge: rgba(242, 214, 150, 0);
-  --v29-disc: #fbf8f1; --v29-disc-edge: rgba(255, 255, 255, 0.92);
-  --v29-disc-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 8px rgba(120, 96, 50, 0.07), 0 30px 60px rgba(120, 90, 30, 0.13), 0 6px 14px rgba(120, 90, 30, 0.06);
-  --v29-face: #fdfbf6; --v29-face-shadow: inset 0 6px 16px rgba(120, 96, 50, 0.10), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
-  --v29-groove: #e3d9c6; --v29-track: #efe8da; --v29-bar-track: #ebe4d6; --v29-shine: rgba(255, 255, 255, 0.38);
-  --v29-pill: rgba(255, 253, 248, 0.86); --v29-pill-edge: rgba(255, 255, 255, 0.9); --v29-pill-shadow: 0 6px 18px rgba(90, 66, 20, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --v29-spot: #fffaf0; --v29-spot-edge: rgba(255, 255, 255, 0.9);
-  --v29-sheet-tint: rgba(255, 246, 225, 0.55); --v29-row-weak: rgba(224, 122, 22, 0.07);
-}
-@media (prefers-color-scheme: dark) {
-  :root:root:not([data-theme="light"]) {
-    --v29-sky-1: #15130e; --v29-sky-2: #0d0e10; --v29-canvas: #0b0d0f; --v29-glow: rgba(217, 178, 90, 0.10); --v29-glow-edge: rgba(217, 178, 90, 0);
-    --v29-halo: rgba(217, 178, 90, 0.10); --v29-halo-edge: rgba(217, 178, 90, 0); --v29-disc: #15181c; --v29-disc-edge: rgba(255, 255, 255, 0.10);
-    --v29-disc-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.35), 0 30px 60px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
-    --v29-face: #111317; --v29-face-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-    --v29-groove: #0a0b0d; --v29-track: #22262c; --v29-bar-track: #23272d; --v29-shine: rgba(255, 255, 255, 0.22);
-    --v29-pill: rgba(30, 33, 38, 0.72); --v29-pill-edge: rgba(255, 255, 255, 0.12); --v29-pill-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    --v29-spot: #15181b; --v29-spot-edge: rgba(255, 255, 255, 0.10); --v29-sheet-tint: rgba(28, 31, 37, 0.55); --v29-row-weak: rgba(255, 159, 10, 0.08);
-  }
-}
-:root:root[data-theme="dark"] {
-  --v29-sky-1: #15130e; --v29-sky-2: #0d0e10; --v29-canvas: #0b0d0f; --v29-glow: rgba(217, 178, 90, 0.10); --v29-glow-edge: rgba(217, 178, 90, 0);
-  --v29-halo: rgba(217, 178, 90, 0.10); --v29-halo-edge: rgba(217, 178, 90, 0); --v29-disc: #15181c; --v29-disc-edge: rgba(255, 255, 255, 0.10);
-  --v29-disc-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.35), 0 30px 60px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
-  --v29-face: #111317; --v29-face-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  --v29-groove: #0a0b0d; --v29-track: #22262c; --v29-bar-track: #23272d; --v29-shine: rgba(255, 255, 255, 0.22);
-  --v29-pill: rgba(30, 33, 38, 0.72); --v29-pill-edge: rgba(255, 255, 255, 0.12); --v29-pill-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --v29-spot: #15181b; --v29-spot-edge: rgba(255, 255, 255, 0.10); --v29-sheet-tint: rgba(28, 31, 37, 0.55); --v29-row-weak: rgba(255, 159, 10, 0.08);
-}
+
+
 
 /* The parent's Progress tab: no top bar (the header sits on the backdrop), like Home. */
 body.v29-onprog #navbar { display: none !important; }

@@ -2,15 +2,8 @@
    V12 makeover (owner, 14 December 2026): calm, roomy, uncluttered.
    See docs/design/V12-MAKEOVER.md.
    =================================================================== */
-:root {
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Roboto, "Segoe UI", sans-serif;
-  --v12-group: #ffffff; --v12-page: #f5f5f7; --v12-line: #e5e5ea; --v12-press: rgba(0, 0, 0, 0.04);
-  --v12-r: #d92d20; --v12-o: #c46a00; --v12-g: #138a52;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --v12-group: #16181c; --v12-page: #000000; --v12-line: #2f3336; --v12-press: rgba(255, 255, 255, 0.06); --v12-r: #ff6b5e; --v12-o: #f0a040; --v12-g: #3ccf8e; }
-}
-:root[data-theme="dark"] { --v12-group: #16181c; --v12-page: #000000; --v12-line: #2f3336; --v12-press: rgba(255, 255, 255, 0.06); --v12-r: #ff6b5e; --v12-o: #f0a040; --v12-g: #3ccf8e; }
+
+
 
 /* A soft grey page with white groups, like iOS Settings and Reminders. */
 html, body { background: var(--v12-page) !important; }
@@ -135,9 +128,8 @@ body { font-family: var(--font) !important; letter-spacing: -0.005em; }
    V12.1 (owner's design guide, 14 December 2026): one accent for the
    main action, a display face for titles, calm entrances everywhere.
    =================================================================== */
-:root { --v12-accent: #0b6b4f; --v12-accent-ink: #ffffff; --v12-display: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; --v12-mono: ui-monospace, "SF Mono", Menlo, monospace; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --v12-accent: #3ccf8e; --v12-accent-ink: #00140c; } }
-:root[data-theme="dark"] { --v12-accent: #3ccf8e; --v12-accent-ink: #00140c; }
+
+
 
 /* The main action on a screen is the only coloured button. */
 .btn.filled, .btn.primary, button.filled { background: var(--v12-accent) !important; color: var(--v12-accent-ink) !important; border-color: transparent !important; }

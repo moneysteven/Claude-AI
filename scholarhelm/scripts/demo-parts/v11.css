@@ -3,31 +3,8 @@
    White or black, grey levels, hairlines, one quiet accent. Colour
    only where it means something: green done, orange due, red absent.
    =================================================================== */
-:root {
-  --bg: #ffffff; --bg-solid: #ffffff; --card: #ffffff; --card-solid: #ffffff; --card2: #f7f9f9;
-  --fill: rgba(15, 20, 25, 0.06); --fill2: rgba(15, 20, 25, 0.1);
-  --sep: #eff3f4; --label: #0f1419; --label2: #536471; --label3: #8b98a5;
-  --tint: #0f1419; --tint-soft: rgba(15, 20, 25, 0.06); --indigo: #536471;
-  --green: #00a36c; --green-ink: #00794f; --orange: #d97706; --orange-ink: #a85a00; --red: #e0245e;
-  --glass: rgba(255, 255, 255, 0.86); --glass-shadow: 0 1px 0 #eff3f4, 0 8px 24px rgba(15, 20, 25, 0.06);
-  --x11-line: #eff3f4;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #000000; --bg-solid: #000000; --card: #000000; --card-solid: #000000; --card2: #16181c;
-    --fill: rgba(231, 233, 234, 0.08); --fill2: rgba(231, 233, 234, 0.14);
-    --sep: #2f3336; --label: #e7e9ea; --label2: #71767b; --label3: #536471;
-    --tint: #e7e9ea; --tint-soft: rgba(231, 233, 234, 0.08);
-    --glass: rgba(0, 0, 0, 0.82); --glass-shadow: 0 -1px 0 #2f3336; --x11-line: #2f3336;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #000000; --bg-solid: #000000; --card: #000000; --card-solid: #000000; --card2: #16181c;
-  --fill: rgba(231, 233, 234, 0.08); --fill2: rgba(231, 233, 234, 0.14);
-  --sep: #2f3336; --label: #e7e9ea; --label2: #71767b; --label3: #536471;
-  --tint: #e7e9ea; --tint-soft: rgba(231, 233, 234, 0.08);
-  --glass: rgba(0, 0, 0, 0.82); --glass-shadow: 0 -1px 0 #2f3336; --x11-line: #2f3336;
-}
+
+
 html, body { background: var(--bg) !important; }
 .aurora { display: none !important; }
 

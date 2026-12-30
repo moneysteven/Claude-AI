@@ -166,9 +166,11 @@ def v24_styles(page):
     return re.sub(r"(<style[^>]*>)([\s\S]*?)(</style>)", one, page)
 
 
-# The two parts with their own tokens must define exactly the prompt's values.
-if "--ease: cubic-bezier(.32, .72, 0, 1); --spring: cubic-bezier(.34, 1.36, .64, 1);" not in html:
-    fail("[v24] the --ease and --spring tokens are not where expected (motion.css)")
+# The two curve tokens are set once, in the one token layer (theme.css, added by V42; immersive design
+# Checkpoint 1, decision 341), which must define them.
+_v24_theme = open(os.path.join(PARTS, "theme.css"), encoding="utf-8").read()
+if not re.search(r"--ease:\s*cubic-bezier\(", _v24_theme) or not re.search(r"--spring:\s*cubic-bezier\(0\.34, 1\.36, 0\.64, 1\)", _v24_theme):
+    fail("[v24] the --ease and --spring tokens are not where expected (theme.css)")
 
 html = v24_styles(html)
 log.append(f"v24 curves: {v24_stats['curves']} timing functions now --ease or --spring")

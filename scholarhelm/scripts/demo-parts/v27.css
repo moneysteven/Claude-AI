@@ -6,36 +6,8 @@
    orb are solid colours; the sunlight is the one gradient the prompt
    asks for. Code: scripts/demo-parts/v27.js. The very last layer.
    =================================================================== */
-:root:root {
-  --v27-sun-1: #f6dfb0;
-  --v27-sun-2: #fbf4e4;
-  --v27-ray: rgba(255, 255, 255, 0.42);
-  --v27-leaf: rgba(112, 146, 116, 0.13);
-  --v27-groove: #e2d8c4;
-  --v27-track: #efe8da;
-  --v27-tick: #e6d6ae;
-  --v27-guide: rgba(60, 48, 20, 0.16);
-  --v27-arc-neutral: #a99d86;
-  --v27-orb-halo: rgba(217, 178, 90, 0.20);
-  --v27-orb-halo2: rgba(255, 246, 220, 0.70);
-  --v27-orb-ring: #ffffff;
-  --v27-orb-shadow: rgba(90, 66, 20, 0.28);
-  --v27-orb-deep: rgba(201, 151, 58, 0.45);
-  --v27-orb-shine: rgba(255, 255, 255, 0.78);
-  --v27-card: #fffcf5;
-}
-@media (prefers-color-scheme: dark) {
-  :root:root:not([data-theme="light"]) {
-    --v27-sun-1: #1a1610; --v27-sun-2: #0f0f0f; --v27-ray: rgba(217, 178, 90, 0.05); --v27-leaf: rgba(52, 211, 153, 0.04);
-    --v27-groove: #262a30; --v27-track: #1b1e23; --v27-tick: #4a4232; --v27-guide: rgba(255, 255, 255, 0.10); --v27-arc-neutral: #6e7781;
-    --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b; --v27-strip-ink: #b8c2cc;
-  }
-}
-:root:root[data-theme="dark"] {
-  --v27-sun-1: #1a1610; --v27-sun-2: #0f0f0f; --v27-ray: rgba(217, 178, 90, 0.05); --v27-leaf: rgba(52, 211, 153, 0.04);
-  --v27-groove: #262a30; --v27-track: #1b1e23; --v27-tick: #4a4232; --v27-guide: rgba(255, 255, 255, 0.10); --v27-arc-neutral: #6e7781;
-  --v27-orb-halo: rgba(217, 178, 90, 0.16); --v27-orb-halo2: rgba(217, 178, 90, 0.10); --v27-orb-ring: #f3e6c4; --v27-orb-shadow: rgba(0, 0, 0, 0.45); --v27-card: #14171b; --v27-strip-ink: #b8c2cc;
-}
+
+
 
 /* The page: the two glass pills take the top bar's place on Home. */
 body.v27-onhome #navbar { display: none !important; }

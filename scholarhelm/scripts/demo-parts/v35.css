@@ -1,11 +1,5 @@
 /* V35: Checkpoint 7 (owner, 28 December 2026). The insets every screen reads (--sh-safe-*: the real
    inset on a phone, or the test value in the browser tests), Delete my account and the Privacy Policy. */
-:root {
-  --sh-safe-top: max(env(safe-area-inset-top, 0px), var(--sh-test-safe-top, 0px));
-  --sh-safe-right: max(env(safe-area-inset-right, 0px), var(--sh-test-safe-right, 0px));
-  --sh-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--sh-test-safe-bottom, 0px));
-  --sh-safe-left: max(env(safe-area-inset-left, 0px), var(--sh-test-safe-left, 0px));
-}
 .v35-policy-foot { margin: 4px 0 0; text-align: center; }
 .v35-policy-foot .link-btn, .v35-left { min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600; text-decoration: underline; }
 .v35-left { justify-self: start; padding-left: 0; }

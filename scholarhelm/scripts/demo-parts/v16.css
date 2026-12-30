@@ -17,44 +17,9 @@
      under a mouse. Status colours are unchanged and only mean status.
    The same palette as the app (docs/design/COLOUR-V16.md).
    =================================================================== */
-:root {
-  --v16-canvas: #f4f2ee; --v16-panel: #fffdfa; --v16-fill: #ebe8e2; --v16-bar: rgba(247, 245, 241, .78);
-  --v16-accent: #0b6b4f; --v16-accent-hover: #095c44; --v16-accent-muted: rgba(11, 107, 79, .16);
-  --v16-text-primary: #14161a; --v16-text-secondary: #5f6670;
-  --v16-marks: #835f16; --v16-marks-50: #f4ead3;
-  --v16-attendance: #3b6b4c; --v16-attendance-50: #e4ede5;
-  --v16-learning: #2d6669; --v16-learning-50: #e0ecec;
-  --v16-messages: #9a5236; --v16-messages-50: #f5e5dc;
-  --v16-calendar: #76664c; --v16-calendar-50: #eee7da;
-  --v16-hero-glow-gold: rgba(210, 180, 131, .16); --v16-hero-glow-sea: rgba(96, 160, 158, .12);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --v16-canvas: #0e100f; --v16-panel: #181a19; --v16-fill: #232524; --v16-bar: rgba(20, 22, 21, .74);
-    --v16-accent: #3ccf8e; --v16-accent-hover: #62dba4; --v16-accent-muted: rgba(60, 207, 142, .16);
-    --v16-text-primary: #f2efe8; --v16-text-secondary: #9a9fa6;
-    --v16-marks: #d8b46a; --v16-marks-50: #2a2416;
-    --v16-attendance: #8ec29e; --v16-attendance-50: #172419;
-    --v16-learning: #84c0c0; --v16-learning-50: #132426;
-    --v16-messages: #e19c7f; --v16-messages-50: #2c1c15;
-    --v16-calendar: #c9b796; --v16-calendar-50: #25221b;
-  }
-}
-:root[data-theme="dark"] {
-  --v16-canvas: #0e100f; --v16-panel: #181a19; --v16-fill: #232524; --v16-bar: rgba(20, 22, 21, .74);
-  --v16-accent: #3ccf8e; --v16-accent-hover: #62dba4; --v16-accent-muted: rgba(60, 207, 142, .16);
-  --v16-text-primary: #f2efe8; --v16-text-secondary: #9a9fa6;
-  --v16-marks: #d8b46a; --v16-marks-50: #2a2416;
-  --v16-attendance: #8ec29e; --v16-attendance-50: #172419;
-  --v16-learning: #84c0c0; --v16-learning-50: #132426;
-  --v16-messages: #e19c7f; --v16-messages-50: #2c1c15;
-  --v16-calendar: #c9b796; --v16-calendar-50: #25221b;
-}
+
+
 /* Feed the V14 tokens (which feed V13 and the older parts), so every rule picks up the new page and cards. */
-:root, :root[data-theme="dark"] {
-  --v14-page: var(--v16-canvas) !important; --v14-card: var(--v16-panel) !important; --v14-fill: var(--v16-fill) !important;
-  --v14-ink: var(--v16-text-primary) !important; --v14-sub: var(--v16-text-secondary) !important; --v14-bar: var(--v16-bar) !important;
-}
 
 /* ---------- One quiet hue per area ---------- */
 body[data-v16-area="marks"],

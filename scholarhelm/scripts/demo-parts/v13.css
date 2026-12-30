@@ -3,38 +3,8 @@
    Rules in docs/design/STEP2-MIX-BC.md; tokens copied from
    docs/design/mockups/build-step2a.mjs (Day and Night blocks).
    =================================================================== */
-:root {
-  --v13-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", Roboto, "Segoe UI", system-ui, sans-serif;
-  --v13-round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Inter", Roboto, system-ui, sans-serif;
-  --v13-page: #f2f2f7; --v13-card: #ffffff; --v13-bar: #f9f9fb; --v13-ink: #0f1419; --v13-sub: #536471; --v13-line: #dcdee2; --v13-fill: #eceef1;
-  --v13-accent: #0b6b4f; --v13-onaccent: #ffffff; --v13-accent-edge: #064a36;
-  --v13-red: #c0281e; --v13-redbar: #e5372c; --v13-orange: #a84a00; --v13-orange-bg: #fff1e0; --v13-red-bg: #fdecea; --v13-green: #1f7a3a; --v13-green-bg: #e6f4ea;
-  --v13-tabi: #5d6873; --v13-track: #e6e8eb; --v13-demo-bg: #fff4c2; --v13-demo-ink: #6b4f00;
-  --v13-hero: #0f1419; --v13-hero-ink: #ffffff; --v13-hero-sub: #aab4bd; --v13-hero-track: #2f3640; --v13-hero-red: #ff8a80; --v13-hero-orange: #ffb35c; --v13-hero-bar: #ff6b61; --v13-hero-btn: #3ccf8e; --v13-hero-on: #0f1419;
-  /* The app's own tokens follow, so every tab shares one palette. */
-  --bg: var(--v13-page); --bg-solid: var(--v13-page); --card: var(--v13-card); --card-solid: var(--v13-card); --card2: var(--v13-page);
-  --label: var(--v13-ink); --label2: var(--v13-sub); --label3: #616d78; --sep: var(--v13-line); --x11-line: var(--v13-line);
-  --v12-page: var(--v13-page); --v12-group: var(--v13-card); --v12-line: var(--v13-line); --v12-accent: var(--v13-accent); --v12-accent-ink: var(--v13-onaccent);
-  --v12-r: var(--v13-red); --v12-o: var(--v13-orange); --v12-g: var(--v13-green);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --v13-page: #000000; --v13-card: #16181c; --v13-bar: #0b0c0d; --v13-ink: #e7e9ea; --v13-sub: #8b98a5; --v13-line: #2f3336; --v13-fill: #202327;
-    --v13-accent: #3ccf8e; --v13-onaccent: #0f1419; --v13-accent-edge: #1f8a5b;
-    --v13-red: #ff6b6b; --v13-redbar: #ff5a52; --v13-orange: #ffad1f; --v13-orange-bg: #2a1f0a; --v13-red-bg: #2a1214; --v13-green: #3ccf8e; --v13-green-bg: #0f2a1d;
-    --v13-tabi: #8b98a5; --v13-track: #2a2d31; --v13-demo-bg: #2b2405; --v13-demo-ink: #f5c400;
-    --v13-hero: #ffffff; --v13-hero-ink: #0f1419; --v13-hero-sub: #536471; --v13-hero-track: #e6e8eb; --v13-hero-red: #c0281e; --v13-hero-orange: #a84a00; --v13-hero-bar: #e5372c; --v13-hero-btn: #0b6b4f; --v13-hero-on: #ffffff;
-    --label3: #7f8b97; --fill: rgba(231, 233, 234, 0.1);
-  }
-}
-:root[data-theme="dark"] {
-  --v13-page: #000000; --v13-card: #16181c; --v13-bar: #0b0c0d; --v13-ink: #e7e9ea; --v13-sub: #8b98a5; --v13-line: #2f3336; --v13-fill: #202327;
-  --v13-accent: #3ccf8e; --v13-onaccent: #0f1419; --v13-accent-edge: #1f8a5b;
-  --v13-red: #ff6b6b; --v13-redbar: #ff5a52; --v13-orange: #ffad1f; --v13-orange-bg: #2a1f0a; --v13-red-bg: #2a1214; --v13-green: #3ccf8e; --v13-green-bg: #0f2a1d;
-  --v13-tabi: #8b98a5; --v13-track: #2a2d31; --v13-demo-bg: #2b2405; --v13-demo-ink: #f5c400;
-  --v13-hero: #ffffff; --v13-hero-ink: #0f1419; --v13-hero-sub: #536471; --v13-hero-track: #e6e8eb; --v13-hero-red: #c0281e; --v13-hero-orange: #a84a00; --v13-hero-bar: #e5372c; --v13-hero-btn: #0b6b4f; --v13-hero-on: #ffffff;
-  --label3: #7f8b97; --fill: rgba(231, 233, 234, 0.1);
-}
+
+
 html, body { background: var(--v13-page) !important; }
 body { font-family: var(--v13-sans) !important; color: var(--v13-ink); }
 .v13-ic { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
@@ -255,6 +225,5 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 #view > .group > .group-head, #view > .life-sec > .group-head, #view > .group-head { padding-left: 4px !important; padding-right: 4px !important; }
 
 /* One green accent and a neutral palette: links, the calendar and the old blue accent go ink. */
-:root { --tint: var(--v13-ink) !important; --tint-soft: var(--v13-fill) !important; }
 .cal-today { background: var(--v13-fill) !important; }
 .cal-d.today.sel .n, .cal-d.sel .n { background: var(--v13-ink) !important; color: var(--v13-page) !important; }

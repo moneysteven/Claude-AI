@@ -17,35 +17,8 @@
    Layout, spacing, logo, the black hero with its gold rim, the demo
    label and the status colours are unchanged.
    =================================================================== */
-:root {
-  --v17-marks-100: #f1dfb4; --v17-marks-solid: #a3741c; --v17-marks-wash: #f8efdc;
-  --v17-attendance-100: #d4e6d8; --v17-attendance-solid: #3f7a54; --v17-attendance-wash: #ebf3ec;
-  --v17-learning-100: #cfe5e4; --v17-learning-solid: #2f7477; --v17-learning-wash: #e8f2f1;
-  --v17-messages-100: #f3d6c8; --v17-messages-solid: #b05f3e; --v17-messages-wash: #f9ebe4;
-  --v17-calendar-100: #e7dcc8; --v17-calendar-solid: #857257; --v17-calendar-wash: #f2ece1;
-  --v17-neutral-solid: #2c3036; --v17-on-solid: #ffffff;
-  --v17-wash-header: #e2ede8; --v17-accent-pill: #d3e8de;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --v17-marks-100: #3b3018; --v17-marks-solid: #926a22; --v17-marks-wash: #2a2416;
-    --v17-attendance-100: #1e3326; --v17-attendance-solid: #44805c; --v17-attendance-wash: #172419;
-    --v17-learning-100: #1a3335; --v17-learning-solid: #357a7d; --v17-learning-wash: #132426;
-    --v17-messages-100: #3d251b; --v17-messages-solid: #a95b3c; --v17-messages-wash: #2c1c15;
-    --v17-calendar-100: #332d22; --v17-calendar-solid: #7b6b52; --v17-calendar-wash: #25221b;
-    --v17-neutral-solid: #3a3e3d; --v17-on-solid: #fffaf2;
-    --v17-wash-header: #15211d; --v17-accent-pill: #18392a;
-  }
-}
-:root[data-theme="dark"] {
-  --v17-marks-100: #3b3018; --v17-marks-solid: #926a22; --v17-marks-wash: #2a2416;
-  --v17-attendance-100: #1e3326; --v17-attendance-solid: #44805c; --v17-attendance-wash: #172419;
-  --v17-learning-100: #1a3335; --v17-learning-solid: #357a7d; --v17-learning-wash: #132426;
-  --v17-messages-100: #3d251b; --v17-messages-solid: #a95b3c; --v17-messages-wash: #2c1c15;
-  --v17-calendar-100: #332d22; --v17-calendar-solid: #7b6b52; --v17-calendar-wash: #25221b;
-  --v17-neutral-solid: #3a3e3d; --v17-on-solid: #fffaf2;
-  --v17-wash-header: #15211d; --v17-accent-pill: #18392a;
-}
+
+
 
 /* ---------- The same areas as V16, with the new strengths ---------- */
 body[data-v16-area="marks"],

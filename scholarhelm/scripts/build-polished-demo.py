@@ -935,6 +935,12 @@ exec(open(os.path.join(HERE, "demo-v40-patches.py"), encoding="utf-8").read())
 # Runs after V40. v41.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v41-patches.py"), encoding="utf-8").read())
 
+# ---- V42 (owner prompt, 30 December 2026, immersive design Checkpoint 1; decision 341): one token layer.
+# Every root design token is stripped from the older layers and set once in theme.css, which also holds
+# the warm immersive layer (warm tinted surfaces, ambient light per role, the emerald hero card, the day
+# arc, the grade ring stage, the crest medallion, motion). Runs after V41. theme.css is the very last layer.
+exec(open(os.path.join(HERE, "demo-v42-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.
