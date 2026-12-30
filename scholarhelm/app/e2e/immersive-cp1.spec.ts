@@ -111,6 +111,7 @@ test('app: motion runs normally; the phone\'s Reduce Motion and the in-app setti
   await signInWithEmail(inApp.page, 'demo.parent@demohigh.example');
   await getThrough(inApp.page);
   await inApp.page.goto('/today');
+  await expect(inApp.page.locator('.sh-ambient')).toBeAttached({ timeout: 20_000 });
   await inApp.page.evaluate(() => { document.documentElement.dataset.motion = 'reduce'; });
   expect((await anims(inApp.page)).ambient).toBe('none');
   await inApp.ctx.close();
