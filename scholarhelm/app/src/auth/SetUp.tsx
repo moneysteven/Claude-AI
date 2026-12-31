@@ -8,8 +8,8 @@
 // for them, like everyone else (no school code and student number).
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { KeyRound } from 'lucide-react';
-import { Alert, Button, ButtonLink, PasswordField, TextField } from '../design';
+import { KeyRound, Lock, Mail } from 'lucide-react';
+import { Alert, ButtonLink, FloatField, FloatPasswordField, PillSubmit } from '../design';
 import { t } from '../lib/i18n';
 import { callFunction } from '../lib/supabase';
 import { passwordRefusal, quickRefusal, refusalText, type Refusal } from '../lib/password';
@@ -60,9 +60,17 @@ export default function SetUp() {
     else setError(t('setup.failed'));
   }
 
+  // The sign-in look: a message from the server shows under the field it is about (a weak password under
+  // the password, anything else under the set-up code), and clears as soon as the person types again.
+  const errorAt = error === t('setup.weak') ? 'pw' : 'code';
+  const typed = (field: string) => {
+    if (errs[field]) setErrs((x) => ({ ...x, [field]: '' }));
+    if (error) setError(null);
+  };
+
   if (done) {
     return (
-      <AuthLayout title={t('setup.doneTitle')}>
+      <AuthLayout glass title={t('setup.doneTitle')}>
         <div className="space-y-4" data-setup-done="">
           <Alert tone="success" title={t('setup.doneTitle')}>{t('setup.done')}</Alert>
           <ButtonLink to="/sign-in" full>{t('setup.signIn')}</ButtonLink>
@@ -72,19 +80,18 @@ export default function SetUp() {
   }
 
   return (
-    <AuthLayout title={t('setup.title')} intro={t('setup.intro')} onBack={() => navigate('/sign-in')}>
-      <form onSubmit={submit} noValidate className="space-y-4">
-        <TextField label={t('setup.email')} type="email" autoComplete="username" inputMode="email" value={email}
-          onChange={(e) => setEmail(e.target.value)} help={t('setup.emailHelp')} error={errs.email} />
-        <TextField label={t('setup.code')} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} value={code}
-          maxLength={14} onChange={(e) => setCode(e.target.value)} help={t('setup.codeHelp')} error={errs.code} />
-        <PasswordField label={t('setup.password')} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)}
-          help={t('password.rule')} error={errs.pw} />
+    <AuthLayout glass title={t('setup.title')} intro={t('setup.intro')} onBack={() => navigate('/sign-in')}>
+      <form onSubmit={submit} noValidate className="sh-si-form">
+        <FloatField label={t('setup.email')} icon={Mail} type="email" autoComplete="username" inputMode="email" value={email}
+          onChange={(e) => { setEmail(e.currentTarget.value); typed('email'); }} help={t('setup.emailHelp')} error={errs.email} />
+        <FloatField label={t('setup.code')} icon={KeyRound} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} value={code}
+          maxLength={14} onChange={(e) => { setCode(e.currentTarget.value); typed('code'); }} help={t('setup.codeHelp')} error={errs.code || (errorAt === 'code' ? error : null)} />
+        <FloatPasswordField label={t('setup.password')} icon={Lock} autoComplete="new-password" value={pw} onChange={(e) => { setPw(e.currentTarget.value); typed('pw'); }}
+          help={t('password.rule')} error={errs.pw || (errorAt === 'pw' ? error : null)} />
         <PasswordStrength password={pw} context={{}} />
-        <PasswordField label={t('setup.password2')} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={errs.pw2} />
-        {error && <Alert tone="error" title={t('setup.notDone')}>{error}</Alert>}
-        <Button type="submit" full icon={KeyRound} busy={busy}>{t('setup.save')}</Button>
-        <Link to="/sign-in">{t('setup.back')}</Link>
+        <FloatPasswordField label={t('setup.password2')} icon={Lock} autoComplete="new-password" value={pw2} onChange={(e) => { setPw2(e.currentTarget.value); typed('pw2'); }} error={errs.pw2} />
+        <PillSubmit busy={busy}>{t('setup.save')}</PillSubmit>
+        <div className="sh-si-links"><Link to="/sign-in" className="sh-si-link">{t('setup.back')}</Link></div>
       </form>
     </AuthLayout>
   );

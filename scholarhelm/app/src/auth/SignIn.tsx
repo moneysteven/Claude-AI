@@ -11,11 +11,19 @@
 // account with no school profile).
 // The remembered role only changes the wording on this screen: what a
 // person can see is decided by the server from their account, never by this.
+// The sign-in look (owner, Thursday 31 December 2026): only the look and the
+// animation changed. "Welcome back" on the ambient light, one Liquid Glass
+// card (Face ID / Passkey first when this device has it, Apple and Google,
+// "or use email", the fields with their labels inside), errors under the
+// field they belong to, a calm lockout banner with a countdown ring, the
+// emerald pill with a spinner and a tick, and the card zooming gently into
+// the app. Every check, call, wait, lock and message is as before.
 import { tap } from '../lib/haptics';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
-import { Alert, Button, PasswordField, TextField } from '../design';
+import { Building2, ChevronRight, CircleAlert, Fingerprint, GraduationCap, Lock, Mail, ScanFace, School, Users } from 'lucide-react';
+import { Alert, Button, FloatField, FloatPasswordField, GlassSwitchRow, LockCountdown, PillSubmit, TextField } from '../design';
+import { prefersReducedMotion } from '../lib/prefs';
 import { useRobotCheck } from './RobotCheck';
 import { passwordSignIn, supabase } from '../lib/supabase';
 import { formatTime } from '../lib/format';
@@ -122,6 +130,12 @@ export function SignIn() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [shared, setShared] = useState(isSharedDevice);
+  // The sign-in look: where a message shows, the lock's end for the countdown ring, the tick, autofill.
+  const [errorAt, setErrorAt] = useState<'form' | 'passkey' | 'sso'>('form');
+  const [lockUntil, setLockUntil] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
+  const [left, setLeft] = useState(false);
+  const [autofilled, setAutofilled] = useState<{ email?: boolean; password?: boolean }>({});
   const status = useAppStatus();
   const passwordRef = useRef<HTMLInputElement>(null);
   const { session, ready } = useAuth();
@@ -141,6 +155,7 @@ export function SignIn() {
     try { provider = sessionStorage.getItem(OAUTH_KEY); sessionStorage.removeItem(OAUTH_KEY); } catch { /* ignore */ }
     const why = oauthReturnError(window.location.search, window.location.hash, provider);
     if (why) {
+      setErrorAt('sso');
       setError(why);
       setEmailOpen(true);
       window.history.replaceState(window.history.state, '', window.location.pathname);
@@ -161,8 +176,9 @@ export function SignIn() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { zoom.current?.changed(`role:${role ?? ''}`, !role); }, [role]);
 
-  // Once signed in, go where the person was heading (only to a page inside this app).
-  if (ready && session) {
+  // Once signed in, go where the person was heading (only to a page inside this app). The sign-in
+  // look waits for the tick and the gentle zoom (600 ms at most) after a password sign-in.
+  if (ready && session && !busy && (!done || left)) {
     const from = (location.state as { from?: string } | null)?.from;
     const safe = from && from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/sign-in') ? from : '/today';
     return <Navigate to={safe} replace />;
@@ -206,6 +222,7 @@ export function SignIn() {
   }, []);
   const bioWord = biometricName();
   async function biometric() {
+    setErrorAt('passkey');
     setError(null);
     setBioBusy(true);
     setSharedDevice(false);
@@ -216,16 +233,28 @@ export function SignIn() {
       setError(t('auth.bioFailed', { method: capital(bioWord) }));
     }
   }
+  const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+  void bioWord;
+  const placedError = (where: 'passkey' | 'sso') => (error && errorAt === where ? (
+    <p className="sh-float-error" role="alert" data-field-error="">
+      <CircleAlert aria-hidden="true" className="sh-float-error-icon" />
+      <span>{error}</span>
+    </p>
+  ) : null);
   const bioButton = bioOk ? (
-    <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} onClick={() => void biometric()} disabled={bioBusy}>
-      {/iPhone|iPad|Macintosh/.test(navigator.userAgent)
-        ? <ScanFace aria-hidden="true" className="size-5" />
-        : <Fingerprint aria-hidden="true" className="size-5" />}
-      {bioBusy ? t('auth.checking') : t('auth.bio', { method: bioWord })}
-    </button>
+    <div>
+      <button type="button" className="sh-si-passkey" onClick={() => void biometric()} disabled={bioBusy} data-passkey="">
+        {apple
+          ? <ScanFace aria-hidden="true" className="size-6" />
+          : <Fingerprint aria-hidden="true" className="size-6" />}
+        {bioBusy ? t('auth.checking') : t(apple ? 'auth.passkeyFace' : 'auth.passkeyFinger')}
+      </button>
+      {placedError('passkey')}
+    </div>
   ) : null;
 
   async function oauth(provider: 'google' | 'apple') {
+    setErrorAt('sso');
     setError(null);
     setSharedDevice(false);
     try { sessionStorage.setItem(OAUTH_KEY, provider); } catch { /* ignore */ }
@@ -236,22 +265,25 @@ export function SignIn() {
   const ssoButtons = (
     <>
       {APPLE_ON && (
-        <button type="button" className={`${ssoBtn} bg-ink text-page`} onClick={() => void oauth('apple')} data-sso="apple">
+        <button type="button" className={`${ssoBtn} sh-si-sso bg-ink text-page`} onClick={() => void oauth('apple')} data-sso="apple">
           <AppleLogo /> {t('auth.apple')}
         </button>
       )}
       {GOOGLE_ON && (
-        <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} onClick={() => void oauth('google')} data-sso="google">
+        <button type="button" className={`${ssoBtn} sh-si-sso sh-si-sso-light text-ink`} onClick={() => void oauth('google')} data-sso="google">
           <GoogleG /> {t('auth.google')}
         </button>
       )}
+      {placedError('sso')}
     </>
   );
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setErrorAt('form');
     setError(null);
     setLocked(null);
+    setLockUntil(null);
     const errs: Record<string, string> = {};
     let loginEmail: string | null = null;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) errs.email = t('auth.errEmail');
@@ -280,12 +312,17 @@ export function SignIn() {
     if (r.ok) {
       void tap('signed-in'); // Checkpoint 2: a light haptic on sign-in success
       void recordRight(loginEmail);
+      // The sign-in look: the spinner becomes a tick, then the card zooms gently into the app.
+      setDone(true);
+      window.setTimeout(() => setLeft(true), prefersReducedMotion() ? 250 : 600);
     }
     else {
       const next = r.error === 'wrong' ? await recordWrong(loginEmail) : 0;
       setLocked(null);
       if (r.error === 'locked') {
         setLocked(r.until ? t('auth.locked', { time: formatTime(r.until) }) : t('auth.lockedSoon'));
+        const end = r.until ? Date.parse(r.until) : NaN;
+        setLockUntil(Number.isFinite(end) ? end : null);
       } else if (r.error === 'too_many') setError(t('auth.errTooMany'));
       else if (r.error === 'wrong') setError(`${t('auth.errWrong')}${next > 0 ? ` ${t('tries.wait', { time: waitWords(next) })}` : ''}`);
       else if (r.error === 'captcha') setError(t('auth.errCaptcha'));
@@ -306,58 +343,63 @@ export function SignIn() {
     setFieldError({});
   }
 
+  // An error clears as soon as the person types again (the lockout banner stays until the next try).
+  const typed = (field: 'email' | 'password') => {
+    if (fieldError[field]) setFieldError((f) => { const n = { ...f }; delete n[field]; return n; });
+    if (error && errorAt === 'form') setError(null);
+  };
+  const filled = (email.trim() !== '' || autofilled.email) && (password !== '' || autofilled.password);
+
   const form = (
-    <form onSubmit={submit} noValidate className="space-y-4 text-left">
-      <TextField
+    <form onSubmit={submit} noValidate className="sh-si-form text-left" data-si-form="">
+      <FloatField
         label={t('auth.emailLabel')}
+        icon={Mail}
         type="email"
         autoComplete="username"
         inputMode="email"
         placeholder={t('auth.emailPlaceholder')}
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => { setEmail(e.currentTarget.value); typed('email'); }}
+        onAutofill={() => setAutofilled((a) => ({ ...a, email: true }))}
         error={fieldError.email}
       />
-      <PasswordField
+      <FloatPasswordField
         ref={passwordRef}
         label={t('auth.password')}
+        icon={Lock}
         autoComplete="current-password"
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        error={fieldError.password}
+        onChange={(e) => { setPassword(e.currentTarget.value); typed('password'); }}
+        onAutofill={() => setAutofilled((a) => ({ ...a, password: true }))}
+        error={fieldError.password ?? (errorAt === 'form' ? error : null)}
       />
-      <div className="flex items-start gap-4 px-1">
-        <input id="shared-device" type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)}
-          className="mt-1 size-6 shrink-0 accent-helm" aria-describedby="shared-device-help" />
-        <div>
-          <label htmlFor="shared-device" className="font-semibold">{t('auth.shared')}</label>
-          <p id="shared-device-help" className="text-caption text-ink-600">
-            {t('auth.sharedHelp')}
-          </p>
-        </div>
-      </div>
-      {robot.element}
-      {error && <Alert tone="error" title={t('auth.notSignedIn')}>{error}</Alert>}
+      <GlassSwitchRow id="shared-device" label={t('auth.sharedSwitch')} srName={t('auth.shared')}
+        info={t('auth.sharedInfo')} infoLabel={t('auth.sharedInfoLabel')} checked={shared} onChange={setShared} />
       {locked && (
-        <Alert tone="warning" title={t('auth.lockedTitle')}>
-          <span data-locked="">{locked}</span> {t('auth.lockedHelp')}
-        </Alert>
+        <div className="sh-lock-banner" data-lock-banner="">
+          {lockUntil && <LockCountdown until={lockUntil} />}
+          <div role="status" className="min-w-0 flex-1">
+            <p className="font-semibold text-ink">{t('auth.lockedTitle')}</p>
+            <p className="mt-1 text-caption text-ink-600"><span data-locked="">{locked}</span> {t('auth.lockedHelp')}</p>
+          </div>
+        </div>
       )}
-      <Button type="submit" full icon={LogIn} busy={busy} className="min-h-12">
+      <PillSubmit busy={busy} done={done} disabled={!filled}>
         {t('auth.signInButton')}
-      </Button>
-      <p className="text-center text-caption">
-        <Link to="/forgot-password" className="inline-flex min-h-11 items-center">{t('auth.forgot')}</Link>
-      </p>
-      <p className="text-center text-caption">
-        <Link to="/set-up" className="inline-flex min-h-11 items-center">{t('setup.link')}</Link>
-      </p>
+      </PillSubmit>
+      {done && <p role="status" className="sr-only">{t('auth.signedInNow')}</p>}
+      {robot.element}
+      <div className="sh-si-links">
+        <Link to="/forgot-password" className="sh-si-link">{t('auth.forgot')}</Link>
+        <Link to="/set-up" className="sh-si-link">{t('auth.setUpLink')}</Link>
+      </div>
     </form>
   );
 
   if (!role) {
     return (
-      <AuthLayout bare title={t('auth.appName')} intro={t('auth.tagline')}>
+      <AuthLayout bare glass title={t('auth.appName')} intro={t('auth.tagline')}>
         {notice && (
           <div className="mb-4 text-left">
             <Alert tone="info" title={t('auth.signedOut')}>
@@ -391,8 +433,11 @@ export function SignIn() {
   }
 
   const roleName = t(`auth.role.${roleInfo.key}` as StringKey);
+  const divider = (words: string) => (
+    <div className="sh-si-or" role="separator" aria-label={words}><span aria-hidden="true">{words}</span></div>
+  );
   return (
-    <AuthLayout bare title={t('auth.signIn')} intro={t('auth.signInFor', { who: t(`auth.plural.${roleInfo.key}` as StringKey) })} onBack={changeRole}>
+    <AuthLayout bare glass leaving={done} title={t('auth.welcomeBack')} intro={t('auth.welcomeSub')} onBack={changeRole}>
       {notice && (
         <div className="mb-4 text-left">
           <Alert tone="info" title={t('auth.signedOut')}>
@@ -408,24 +453,28 @@ export function SignIn() {
         </button>
       </div>
 
-      <div className="mt-4 space-y-4">
+      {/* The sign-in look: everything in one Liquid Glass card. Face ID / Passkey first when this device has it. */}
+      <div className="sh-si-card mt-4 space-y-4" data-si-card="">
         {computer ? (
           <>
-            {/* Computer: the password form first, then Google and Apple, then Face ID or Windows Hello. */}
-            <div className="sh-card rounded-card border border-transparent bg-white p-4" data-first="password">{form}</div>
-            {ssoButtons}
+            {/* Computer: the email and password open at once (step 3), then Google and Apple below them. */}
             {bioButton}
+            {bioButton && divider(t('auth.orEmail'))}
+            <div data-first="password">{form}</div>
+            {divider(t('auth.or'))}
+            {ssoButtons}
           </>
         ) : (
           <>
             {/* Phone: Face ID or fingerprint first, then Apple, Google and email, the same for every role. Text-message codes stay hidden until switched on (docs/PHASES.md, step 2b). */}
             {bioButton}
             {ssoButtons}
-            <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} aria-expanded={emailOpen}
+            {divider(t('auth.orEmail'))}
+            <button type="button" className={`${ssoBtn} sh-si-sso sh-si-sso-light text-ink`} aria-expanded={emailOpen}
               onClick={() => setEmailOpen((o) => !o)}>
               <Mail aria-hidden="true" className="size-5" /> {t('auth.email')}
             </button>
-            {emailOpen && <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>}
+            {emailOpen && form}
             {SMS_ON && (
               <>
                 <div className="text-left">

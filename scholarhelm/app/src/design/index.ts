@@ -1,6 +1,7 @@
 // The design system: import every component from here.
 export { Button, ButtonLink, buttonClass, TextField, DateField, PasswordField, Toggle, Chip, ChipRow } from './controls';
 export type { ButtonProps } from './controls';
+export { FloatField, FloatPasswordField, PillSubmit, GlassSwitchRow, LockCountdown, AmbientBlobs } from './glass';
 export { Card, Alert, Badge, ListRow, Stat, PageHeader, Dialog, sheetClass } from './surfaces';
 export type { BadgeKind } from './surfaces';
 export { Skeleton, EmptyState, ErrorState, Loadable } from './states';
