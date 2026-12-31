@@ -30,6 +30,7 @@ import { useRpc } from '../../lib/useRpc';
 import { DEFAULT_SCALE, type GradeBand } from '../../lib/grades';
 import { SubjectSheet } from './SubjectSheet';
 import './progress.css';
+import { Avatar } from '../../design/Avatar';
 
 interface Kid { id: string; first_name: string; last_name: string }
 
@@ -197,10 +198,9 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
 
           {p.spotlight && (
             <figure className="sh-prog-spot" data-spotlight="">
-              <span className="sh-prog-av" aria-hidden="true">
-                {initials(p.spotlight.teacher) || 'T'}
-                <span className="sh-prog-badge"><Quote className="size-[11px]" strokeWidth={2.6} /></span>
-              </span>
+              <Avatar initials={initials(p.spotlight.teacher) || 'T'} size={56} tone="accent" ring className="sh-prog-av">
+                <span className="sh-prog-badge" data-centre="icon"><Quote className="size-[11px]" strokeWidth={2.6} /></span>
+              </Avatar>
               <span className="sr-only">{t('ck5.spotlight')}: </span>
               <span className="sh-prog-spot-text">
                 <blockquote>“{p.spotlight.text}”</blockquote>

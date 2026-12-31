@@ -1,0 +1,51 @@
+/* ======== V45: the alignment pass (owner, Thursday 31 December 2026; decisions 353 to 360) ========
+   Only centring and alignment: no colour, size of type, wording, layout or feature changes. The same rules
+   as the real app (app/src/styles.css, "The alignment pass"; app/src/design/Avatar.tsx). */
+
+/* 1. Every initials avatar (v45.js marks them .v45-av, puts the letters in .v45-cap and sets --v45-av to the
+   circle's size). A grid centres the letters both ways; line-height 1; tabular figures; the letters are 40%
+   of the circle; the text box is trimmed to the capitals (text-box: trim-both cap alphabetic), or nudged a
+   measured 0.5 px where an engine has no text-box. */
+html body .v45-av {
+  display: grid !important; place-items: center !important; line-height: 1 !important;
+  font-size: calc(var(--v45-av, 36px) * 0.4) !important; letter-spacing: 0 !important;
+  font-feature-settings: "tnum"; font-variant-numeric: tabular-nums;
+}
+html body .v45-av > .v45-cap { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
+@supports not (text-box: trim-both cap alphabetic) {
+  html body .v45-av > .v45-cap { transform: translateY(0.5px); }
+}
+/* The gold ring: a 2 px gap in the surface colour, then 2 px of gold, drawn with box-shadow, so it is even
+   all round and never moves the letters. */
+html body .v26-avatar-gold { box-shadow: 0 0 0 2px var(--ck2-surface), 0 0 0 4px var(--ck2-gold) !important; }
+
+/* 2. True centre for icons in circles and tiles: the small school building on the hero's tag. An older rule
+   for the shield drew it 18 x 21 inside its 18 x 18 tile, so it sat 1.5 px low and was cut at the foot; it
+   is the building's own 60% again, in the exact middle of the tile. */
+html body .v36-badge-sm { place-items: center; }
+html body .v36-badge-sm > svg, html body .v13-hero-tag .v36-badge-sm > svg { display: block; width: 60%; height: 60%; }
+/* Tab bar: when a label is wider than its tab (Attendance, Homework on a 360 px phone), the icon and the
+   label stay centred on the tab instead of starting at its left edge. */
+html body.v13-on #tabbar .tab { justify-content: center; }
+
+/* 3. Pills and chips: icon and text on one centre line, equal room left and right, 8 px from icon to text. */
+/* The family Home's header pills: 12 px room each side and 8 px to the name; the child's gold ring reaches
+   4 px past the circle, so that pill gives it 4 px more (16 px and 12 px), and the room you see is the same. */
+html body .v27-top { gap: 8px; padding: 6px 12px; }
+html body .v27-kid { padding-left: 16px; gap: 12px; }
+/* @Helm in the top bar: 8 px from the sparkle to "@Helm". */
+html body #v37-fab.v43-helm-pill { gap: 8px; }
+/* The child switcher: 16 px each side and 8 px from the name to the arrow. */
+html body.v13-on .v13-switch { gap: 8px; padding: 0 16px; }
+/* The day pill ("REGISTER NOT TAKEN YET"): the dot's soft halo reaches 0.22em past it and the capitals'
+   letter spacing leaves 0.13em after the last letter, so the room you see is equal at both ends and 8 px
+   from the dot to the words. */
+html body .v27-pill { gap: calc(8px + 0.22em); padding: 0.55em 0.97em 0.55em 1.32em; }
+html body .v27-pill:has(.v27-pill-time) { padding-right: calc(1.1em - 0.05em); }
+/* The map's parish tag: the words, trimmed to their capitals, on the tag's centre line
+   (v45.js puts them in .v45-cap); the tag keeps its height. */
+html body .v28-tag > .v45-cap { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
+
+/* The parent's Progress ring: the number, caption and band word sit together on the ring's centre
+   (measured: the stack's capitals-to-baseline box was 1.8 px low). */
+html body .v29-centre { translate: 0 -1.8px; }

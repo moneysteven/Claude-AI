@@ -678,7 +678,7 @@ export default function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPl
         <div className="sh-lm-toast sh-glass sh-lm-glass" role="status" data-testid="lm-toast">
           <BellRing aria-hidden="true" className="size-5 shrink-0" />
           <span>{toast}</span>
-          <button type="button" aria-label={t('lm.dismiss')} onClick={() => setToast(null)}><X aria-hidden="true" className="mx-auto size-5" /></button>
+          <button type="button" data-centre="icon" aria-label={t('lm.dismiss')} onClick={() => setToast(null)}><X aria-hidden="true" className="size-5" /></button>
         </div>
       )}
 

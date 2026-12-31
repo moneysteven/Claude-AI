@@ -29,7 +29,7 @@ export function TabBar({ tabs, activeIndex }: { tabs: NavItem[]; activeIndex: nu
                 <span aria-hidden="true" className="sh-tab-icon">
                   <tab.icon className="size-[24px]" strokeWidth={1.75} />
                 </span>
-                <span className="max-w-full truncate px-0.5">{tab.label}</span>
+                <span className="max-w-full truncate px-0.5 text-center">{tab.label}</span>
               </NavLink>
             </li>
           );

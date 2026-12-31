@@ -952,6 +952,10 @@ exec(open(os.path.join(HERE, "demo-v43-patches.py"), encoding="utf-8").read())
 # the layers before it; v44.css only styles the pill and the glyph.
 exec(open(os.path.join(HERE, "demo-v44-patches.py"), encoding="utf-8").read())
 
+# ---- V45 (owner, 31 December 2026): the alignment pass. One true centre for every initials avatar, icon in a
+# circle or tile, and pill (own files). Runs after V44; v45.css only centres and aligns.
+exec(open(os.path.join(HERE, "demo-v45-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

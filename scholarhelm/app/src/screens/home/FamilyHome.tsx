@@ -30,6 +30,7 @@ import { currentStage, type FamilySba } from '../academics/shared';
 import { DayArc } from './DayArc';
 import { FamilySheet } from './FamilySheet';
 import { HomeSky } from './HomeSky';
+import { Avatar } from '../../design/Avatar';
 
 type Mark = 'present' | 'late' | 'absent' | 'excused';
 
@@ -180,7 +181,7 @@ function ChildDay({ family }: { family: FamilyToday }) {
         <button type="button" className="sh-top-pill sh-glass sh-home-kid" data-child-pill=""
           aria-haspopup="dialog" onClick={() => setSheet(true)}>
           {/* The name read out holds the visible words (WCAG 2.5.3), with the full name and the hint around them. */}
-          <span className="sh-avatar-gold" aria-hidden="true">{initialsOf(kid.first_name, kid.last_name)}</span>
+          <Avatar initials={initialsOf(kid.first_name, kid.last_name)} size={32} tone="accent" ring />
           <span className="sr-only">{t('day.childPillName', { name: `${kid.first_name} ${kid.last_name}` })}</span>
           <span className="truncate">{pillText}</span>
           <span className="sr-only">{t('day.childPillHint')}</span>

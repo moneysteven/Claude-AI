@@ -12,6 +12,7 @@ import { t, tn } from '../../lib/i18n';
 import { tap } from '../../lib/haptics';
 import { initialsOf } from '../../lib/schoolDay';
 import type { Child } from './FamilyHome';
+import { Avatar } from '../../design/Avatar';
 
 function Row({ icon: Icon, title, onClick, current = false, data }:
   { icon?: LucideIcon; title: string; onClick: () => void; current?: boolean; data?: string }) {
@@ -52,7 +53,7 @@ export function FamilySheet({ open, onClose, kids, selected, unread }:
                     <button type="button" className="sh-sheet-row" data-switch-child={k.first_name} aria-pressed={on}
                       aria-label={on ? t('sheet.current', { name: k.first_name }) : t('sheet.switchTo', { name: k.first_name })}
                       onClick={() => pick(k.id)}>
-                      <span className="sh-avatar-gold" aria-hidden="true">{initialsOf(k.first_name, k.last_name)}</span>
+                      <Avatar initials={initialsOf(k.first_name, k.last_name)} size={32} tone="accent" ring />
                       <span className="min-w-0 flex-1 text-left" aria-hidden="true">
                         <span className="block truncate font-semibold">{k.first_name} {k.last_name}</span>
                         <span className="block truncate text-caption text-ink-600">{[k.class, k.school].filter(Boolean).join(' · ')}</span>

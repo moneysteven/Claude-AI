@@ -334,7 +334,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
         <section className="sh-map-card sh-glass sh-lm-glass" aria-label={t('map.busTitle')} data-testid="lm-bus-empty">
           <div className="sh-map-card-head">
             <h2 className="sh-lm-title">{t('map.busTitle')}</h2>
-            <button type="button" className="sh-map-close" aria-label={t('lm.dismiss')} onClick={() => setBusOpen(false)}><X aria-hidden="true" className="size-5" /></button>
+            <button type="button" className="sh-map-close" data-centre="icon" aria-label={t('lm.dismiss')} onClick={() => setBusOpen(false)}><X aria-hidden="true" className="size-5" /></button>
           </div>
           {schoolOff ? (
             <div data-testid="lm-school-off">

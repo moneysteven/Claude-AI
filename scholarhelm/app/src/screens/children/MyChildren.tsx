@@ -12,6 +12,7 @@ import { useRpc } from '../../lib/useRpc';
 import { initialsOf } from '../../lib/schoolDay';
 import { t } from '../../lib/i18n';
 import './children.css';
+import { Avatar } from '../../design/Avatar';
 
 export interface LinkedChild {
   link_id: string;
@@ -78,7 +79,7 @@ export default function MyChildren() {
                   <ul className="divide-y divide-line" aria-label={t('kids.title')}>
                     {kids.map((k) => (
                       <li key={k.link_id} className="sh-person-row" data-child-row={k.first_name}>
-                        <span className="sh-avatar-gold" aria-hidden="true">{initialsOf(k.first_name, k.last_name)}</span>
+                        <Avatar initials={initialsOf(k.first_name, k.last_name)} size={32} tone="accent" ring />
                         <span className="min-w-0 flex-1">
                           <span className="block text-row font-semibold text-ink">{k.first_name} {k.last_name}</span>
                           <span className="block text-caption text-ink-600">{[k.class, k.school].filter(Boolean).join(' · ')}</span>

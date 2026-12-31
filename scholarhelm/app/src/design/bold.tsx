@@ -36,11 +36,6 @@ export function Crest({ school, size = 28 }: { school: Pick<SchoolRef, 'name' | 
   );
 }
 
-/** Round initials, for the account button and children. */
-export function Initials({ name, className = '' }: { name: string; className?: string }) {
-  const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
-  return <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full bg-fill text-caption font-semibold tracking-wide text-ink ${className}`}>{letters}</span>;
-}
 
 /* ------------------------------------------------------------ greeting (C) */
 /** "Good morning, Marcia", centred in the rounded face, the date and the school underneath. */
@@ -253,7 +248,7 @@ export function Section({ title, count, action, children, id }: { title: string;
         <h2 id={hid} className="sh-title flex items-center gap-2">
           {title}
           {count != null && count > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 font-sans text-caption font-semibold text-ink">{count}</span>
+            <span data-centre="text" className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 font-sans text-caption font-semibold text-ink"><span className="sh-cap">{count}</span></span>
           )}
         </h2>
         {action && <div className="shrink-0 text-subhead font-semibold">{action}</div>}
@@ -273,7 +268,7 @@ const PILL: Record<PillTone, string> = {
   now: 'bg-accent text-on-accent',
 };
 export function StatusPill({ tone, children }: { tone: PillTone; children: ReactNode }) {
-  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold ${PILL[tone]}`}>{children}</span>;
+  return <span data-pill="" className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold ${PILL[tone]}`}>{children}</span>;
 }
 
 /** A chunky card for one thing to do: round-cornered icon, title, grey detail, a pill on the right. */
@@ -327,7 +322,7 @@ export function Ring({ pct, size = 76, kind = 'grade', children, stroke: strokeI
   }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = size / 2;
   return (
-    <span className="relative grid shrink-0 place-items-center" data-band={g?.band} data-ring-draw={draw ? '' : undefined}
+    <span className="relative grid shrink-0 place-items-center" data-ring="" data-band={g?.band} data-ring-draw={draw ? '' : undefined}
       style={{ width: size, height: size, ['--ring' as string]: g?.colour ?? 'transparent' }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="absolute inset-0">
         {track === 'recessed' && <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke + 4} className="sh-ring-groove" />}
@@ -401,7 +396,7 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress, 
         <span className="block text-meta text-ink-600">{meta}</span>
       </span>
       {done && (
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-ink-600" role="img" aria-label={t('timetable.finished')}>
+        <span data-centre="icon" className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-ink-600" role="img" aria-label={t('timetable.finished')}>
           <Check aria-hidden="true" className="size-4" />
         </span>
       )}
@@ -430,10 +425,11 @@ export function SwitcherPill({ label, value, options, onChange }:
   return (
     <span className="sh-switch relative inline-flex">
       <select aria-label={label} value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
-        className="sh-glass min-h-11 max-w-[11rem] cursor-pointer appearance-none truncate rounded-full pl-4 pr-9 text-body font-semibold text-ink">
+        className="sh-glass min-h-11 max-w-[11rem] cursor-pointer appearance-none truncate rounded-full pl-4 pr-10 text-body font-semibold text-ink">
         {options.map((o) => <option key={o.value} value={o.value}>{o.text}</option>)}
       </select>
-      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-ink" />
+      {/* The alignment pass (31 December 2026): 16 px each side and 8 px from the name to the arrow. */}
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-ink" />
     </span>
   );
 }

@@ -6,7 +6,7 @@
    the bell, never over the screen. A full 44pt target; the visible pill is 36 tall inside it. On the
    full-screen Map on phones it is a round glass button with the map's own buttons. */
 .sh-helm-pill {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 999px;
   color: var(--color-ink); font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); font-weight: 600; letter-spacing: -0.01em;
   white-space: nowrap; transition: scale 0.42s var(--spring);

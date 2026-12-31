@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Clock, Flag, Plus, Send } from 'lucide-react';
 import { Alert, Button, ButtonLink, Card, Dialog, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
-import { EmptyIllustrated, Initials, StatusPill } from '../../design/bold';
+import { EmptyIllustrated, StatusPill } from '../../design/bold';
+import { Avatar } from '../../design/Avatar';
 import { t } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatTime, relativeTime } from '../../lib/format';
@@ -57,7 +58,7 @@ export function MessagesHome() {
             {state.data.map((c) => (
               <li key={c.id}>
                 <Link to={`/messages/${c.id}`} className="sh-chunky flex min-h-20 items-center gap-4 px-4 py-4 text-ink no-underline hover:no-underline">
-                  <Initials name={c.with} className="size-11 text-subhead" />
+                  <Avatar name={c.with} size={44} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-4">
                       <span className="sh-display line-clamp-2 min-w-0 text-row leading-snug">{c.subject}</span>

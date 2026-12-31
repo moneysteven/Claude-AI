@@ -224,12 +224,12 @@ function Scanner({ onCode, onType, onClose }: { onCode: (code: string) => void; 
       <video ref={video} className="sh-scan-video" playsInline muted aria-hidden="true" data-scan-video="" />
       <div className="sh-scan-shade" aria-hidden="true" />
       <div className="sh-scan-top">
-        <button type="button" className="sh-scan-round sh-glass sh-press" onClick={onClose} aria-label={t('scan.close')} data-scan-close="">
+        <button type="button" className="sh-scan-round sh-glass sh-press" data-centre="icon" onClick={onClose} aria-label={t('scan.close')} data-scan-close="">
           <X aria-hidden="true" className="size-6" />
         </button>
         <h1 id="page-title" tabIndex={-1} className="sh-scan-title">{t('scan.title')}</h1>
         {canTorch ? (
-          <button type="button" className="sh-scan-round sh-glass sh-press" aria-pressed={torch} data-torch=""
+          <button type="button" className="sh-scan-round sh-glass sh-press" data-centre="icon" aria-pressed={torch} data-torch=""
             aria-label={torch ? t('scan.torchOff') : t('scan.torchOn')}
             onClick={() => { const next = !torch; void setTorch(stream.current, next).then((ok) => ok && setTorchOn(next)); }}>
             {torch ? <FlashlightOff aria-hidden="true" className="size-6" /> : <Flashlight aria-hidden="true" className="size-6" />}

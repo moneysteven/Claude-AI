@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
 import { BrandMark, SchoolBadge } from '../design';
-import { Initials } from '../design/bold';
+import { Avatar } from '../design/Avatar';
 import { activeSchoolName } from '../lib/schoolName';
 import { dayPart } from '../lib/life';
 import { nowMinutesJm } from '../lib/lessons';
@@ -189,7 +189,7 @@ export function AppShell() {
         <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-6 lg:px-8">
           {inner && <BackButton onBack={goBack} />}
           <Link to={account} className={`${inner ? 'hidden' : 'inline-flex'} min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden`}>
-            <Initials name={fullName} />
+            <Avatar name={fullName} size={36} />
             <span className="sr-only">{t('shell.account', { name: fullName })}</span>
           </Link>
           <Link to="/today" className="hidden min-h-11 items-center no-underline hover:no-underline lg:inline-flex" aria-label={t('shell.brandHome')}>
@@ -213,8 +213,8 @@ export function AppShell() {
           >
             <Bell aria-hidden="true" className="size-[22px]" />
             {unread > 0 && (
-              <span className="absolute right-1 top-1 min-w-5 rounded-full bg-danger px-1 text-center text-caption font-semibold leading-5 text-white" aria-hidden="true">
-                {unread > 9 ? '9+' : unread}
+              <span data-centre="text" className="absolute right-1 top-1 h-5 min-w-5 rounded-full bg-danger px-1 text-caption font-semibold text-white" aria-hidden="true">
+                <span className="sh-cap">{unread > 9 ? '9+' : unread}</span>
               </span>
             )}
           </Link>
@@ -239,7 +239,7 @@ export function AppShell() {
                 }
                 aria-current={on ? 'page' : undefined}
               >
-                <span aria-hidden="true" className={`grid size-9 place-items-center rounded-xl ${on ? 'bg-ink text-page' : 'bg-fill text-ink'}`}>
+                <span aria-hidden="true" data-centre="icon" className={`grid size-9 place-items-center rounded-xl ${on ? 'bg-ink text-page' : 'bg-fill text-ink'}`}>
                   <tab.icon className="size-5" />
                 </span>
                 {tab.label}
@@ -248,7 +248,7 @@ export function AppShell() {
           })}
           <div className="mt-auto space-y-1 border-t border-line pt-4">
             <Link to={account} className="flex min-h-12 items-center gap-4 rounded-2xl px-4 text-ink no-underline hover:bg-white hover:no-underline">
-              <Initials name={fullName} /> <span className="min-w-0 truncate font-semibold">{fullName}</span>
+              <Avatar name={fullName} size={36} /> <span className="min-w-0 truncate font-semibold">{fullName}</span>
             </Link>
             {many && (
               <Link to="/switch-role" className="flex min-h-12 items-center gap-4 rounded-2xl px-4 text-ink no-underline hover:bg-white hover:no-underline">
