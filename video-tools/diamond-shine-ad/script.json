@@ -1,0 +1,134 @@
+{
+ "title": "Diamond Shine - Hold Up, Jamaica! (2-Minute Billboard Ad, Final)",
+ "words": 273,
+ "est_seconds": 118,
+ "segments": [
+  {
+   "vo": "Hold up, hold up, Jamaica! Driver, this one's for you!",
+   "on_screen_text": "HOLD UP, DRIVER!",
+   "visual": "BROLL:fast low-angle tracking shot of a car speeding down a sunny Jamaican coastal road",
+   "seconds": 4
+  },
+  {
+   "vo": "Brakes squealing? Battery won't start? Headlight gone dim? Don't stress!",
+   "on_screen_text": "SOUND FAMILIAR?",
+   "visual": "BROLL:Black woman in the driver's seat turning the key on a sunny Jamaican street, the car will not start, she looks frustrated",
+   "seconds": 5
+  },
+  {
+   "vo": "See that big blue diamond? Remember it, driver, because that diamond means shine!",
+   "on_screen_text": "REMEMBER THE DIAMOND",
+   "visual": "AI_BILLBOARD",
+   "seconds": 6
+  },
+  {
+   "vo": "Diamond Shine Auto Parts, Accessories and Tires! Your car will thank you!",
+   "on_screen_text": "DIAMOND SHINE AUTO PARTS, ACCESSORIES & TIRES",
+   "visual": "TITLE_CARD",
+   "seconds": 5
+  },
+  {
+   "vo": "Need a part? Call now, eight seven six, eight six seven, three nine five one!",
+   "on_screen_text": "CALL 876-867-3951",
+   "visual": "PHONE_CARD",
+   "seconds": 7
+  },
+  {
+   "vo": "From the road up to the lights, let me run it down!",
+   "on_screen_text": "LET'S RUN IT DOWN",
+   "visual": "BROLL:smiling Black man driving with the window down along a palm-lined Jamaican road",
+   "seconds": 5
+  },
+  {
+   "vo": "Tires and rims! Grip the road tight and roll on rims that turn heads.",
+   "on_screen_text": "TIRES & RIMS",
+   "visual": "CROP_TIRE",
+   "seconds": 6
+  },
+  {
+   "vo": "Brakes! Discs, calipers and pads to help you stop safe and sure.",
+   "on_screen_text": "BRAKES & PADS",
+   "visual": "CROP_BRAKES",
+   "seconds": 5
+  },
+  {
+   "vo": "Rolling smooth, stopping strong. That is how your car should feel, every single day!",
+   "on_screen_text": "ROLL SMOOTH. STOP STRONG.",
+   "visual": "AI_PRODUCT",
+   "seconds": 6
+  },
+  {
+   "vo": "Engine oil! Keep that engine running smooth and sweet, mile after mile.",
+   "on_screen_text": "ENGINE OIL",
+   "visual": "CROP_OIL",
+   "seconds": 5
+  },
+  {
+   "vo": "Oil filters, to help keep that oil clean and your engine happy.",
+   "on_screen_text": "OIL FILTERS",
+   "visual": "CROP_FILTER",
+   "seconds": 5
+  },
+  {
+   "vo": "Spark plugs! For a strong spark and a smooth, easy start.",
+   "on_screen_text": "SPARK PLUGS",
+   "visual": "CROP_PLUGS",
+   "seconds": 5
+  },
+  {
+   "vo": "Alternators! Keep the power flowing, the battery charged, and the music playing!",
+   "on_screen_text": "ALTERNATORS",
+   "visual": "CROP_ALTERNATOR",
+   "seconds": 5
+  },
+  {
+   "vo": "Batteries! Turn the key with confidence and hear that engine wake up.",
+   "on_screen_text": "BATTERIES",
+   "visual": "CROP_BATTERY",
+   "seconds": 5
+  },
+  {
+   "vo": "Headlights! See clear at night, be seen, and look sharp doing it.",
+   "on_screen_text": "HEADLIGHTS",
+   "visual": "CROP_HEADLIGHT",
+   "seconds": 5
+  },
+  {
+   "vo": "And accessories, to give your ride that personal touch and a real diamond shine!",
+   "on_screen_text": "ACCESSORIES",
+   "visual": "BROLL:Black woman smiling as she admires her shiny polished car in bright Jamaican sunshine",
+   "seconds": 6
+  },
+  {
+   "vo": "Tires, brakes, oil, filters, plugs, alternators, batteries, headlights. Just call and ask!",
+   "on_screen_text": "JUST CALL AND ASK",
+   "visual": "BROLL:slow pan across rows of new tires and boxed car parts neatly stacked on shelves, no logos or brand names visible",
+   "seconds": 5
+  },
+  {
+   "vo": "Call Diamond Shine right now, eight seven six, eight six seven, three nine five one!",
+   "on_screen_text": "CALL 876-867-3951",
+   "visual": "PHONE_CARD",
+   "seconds": 7
+  },
+  {
+   "vo": "Don't wait for trouble. Diamond Shine Auto Parts, Accessories and Tires. Keeping you rolling, smooth and shining!",
+   "on_screen_text": "DON'T WAIT FOR TROUBLE",
+   "visual": "BROLL:happy Black family driving a clean car along a Jamaican coastal road at golden hour",
+   "seconds": 7
+  },
+  {
+   "vo": "One more time, write it down, eight seven six, eight six seven, three nine five one!",
+   "on_screen_text": "WRITE IT DOWN: 876-867-3951",
+   "visual": "PHONE_CARD",
+   "seconds": 7
+  },
+  {
+   "vo": "Call eight seven six, eight six seven, three nine five one. Diamond Shine! Shine on, Jamaica!",
+   "on_screen_text": "CALL 876-867-3951",
+   "visual": "END_CARD",
+   "seconds": 7
+  }
+ ],
+ "notes": "I picked Draft 1 (\"Hold up, Jamaica!\") as the base. Its radio-style energy suits a roadside billboard ad, and its hook is stronger. I grafted four things from Draft 2. (1) The problem lines \"Brakes squealing? Battery won't start? Headlight gone dim?\" sharpen the opening right after the hook. (2) An early phone call at segment 5 (about 20 seconds in), so viewers who drop off still hear the number; Draft 1 first said it only at about 95 seconds. (3) The accessories line \"that personal touch and a real diamond shine\", plus \"be seen\" in the headlight line. (4) \"Don't wait for trouble\" before the second full-name line.\n\nFixes: I changed Draft 1's \"Name it, ask for it!\" to \"Just call and ask!\", because \"name it\" hints that every part is in stock. I added \"no logos or brand names visible\" to the shelf B-roll. I cut the separate \"happy engine\" and \"good tires\" B-roll segments to make room for the early phone call and the problem hook.\n\nRule check, verified with a script (/tmp/claude-0/s/104509056260/scratchpad/script.py, which splits on whitespace, so a contraction counts as one word):\n- Words and time: 273 spoken words, 21 segments, 118 seconds total. At 150 wpm the speech takes about 109 seconds. Every segment stays at or under 2.5 words per second.\n- Hook: \"Hold up, hold up, Jamaica!\" lands in the first 2 seconds, over a fast car shot.\n- Phone number: spoken 4 times (segments 5, 18, 20, 21), always as exactly \"eight seven six, eight six seven, three nine five one\". It shows as 876-867-3951 on every phone card and the end card.\n- Full name: \"Diamond Shine Auto Parts, Accessories and Tires\" is spoken twice (segments 4 and 19).\n- Billboard coverage: blue diamond logo (segment 3), tire and alloy rim (7), brake disc, caliper and pads (8), engine oil (10), oil filter (11), spark plugs (12), alternator (13), battery (14), headlight (15), accessories (16).\n- Call to action: the last three segments are a call plus the full name, \"write it down\", and a final call on the end card.\n- No invented facts: no address, hours, prices, brands, warranties or guarantees, installation or delivery. The script never says where the shop is.\n- Paid clips: AI_BILLBOARD and AI_PRODUCT are each used once, in 6-second segments, so only two paid Higgsfield clips are needed.\n- Casting: B-roll with people shows Black people in Jamaican settings, and no mechanics working on cars, so nothing suggests an installation service."
+}
