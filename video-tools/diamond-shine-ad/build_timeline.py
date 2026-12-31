@@ -1,6 +1,9 @@
 import json, subprocess, numpy as np
 SP = "/tmp/claude-0/s/104509056260/scratchpad"; AD = f"{SP}/ad"
-VOICE = "am_michael"; GAP = 0.6; VO0 = 0.40; HOLD = 4.6
+import os
+SCREEN = os.environ.get("SCREEN") == "1"
+VOICE = "am_michael"; GAP = 0.6; VO0 = 2.75 if SCREEN else 0.40; HOLD = 5.8 if SCREEN else 4.6
+SUF = "_screen" if SCREEN else ""
 s = json.load(open(f"{AD}/script.json"))
 tim = json.load(open(f"{AD}/vo/vo_{VOICE}.json")); segs = tim["segments"] if isinstance(tim, dict) else tim
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{AD}/vo/vo_{VOICE}.wav", "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], capture_output=True).stdout
@@ -43,7 +46,7 @@ out = np.zeros(int(total * SR) + SR, np.float32)
 starts = []
 for (t0, x) in place:
     p = int(t0 * SR); out[p:p + len(x)] += x; starts.append(t0)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "pcm_s16le", f"{AD}/vo/vo_placed.wav"], input=out.tobytes(), check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "pcm_s16le", f"{AD}/vo/vo_placed{SUF}.wav"], input=out.tobytes(), check=True)
 def sentence_fracs(i):
     g = segs[i]; a, b_ = int(g["start"] * SR), int(g["end"] * SR); x = vo[a:b_]
     n = len(x) // 480; r = np.sqrt((x[:n * 480].reshape(n, 480) ** 2).mean(1)) + 1e-9; q = 20 * np.log10(r) < -45
@@ -60,7 +63,7 @@ c1, c2 = (fr1 + [0.34, 0.67])[:2] if len(fr1) >= 2 else (0.34, 0.67)
 P[1] = [(c1, {"visual": "CROP_BRAKES"}), (c2 - c1, {"visual": "CROP_BATTERY"}), (1 - c2, {"visual": "CROP_HEADLIGHT"})]
 scenes = []
 for i, g in enumerate(s["segments"]):
-    s0 = 0.0 if i == 0 else starts[i] - 0.18
+    s0 = ((VO0 - 0.35) if SCREEN else 0.0) if i == 0 else starts[i] - 0.18
     s1 = (starts[i + 1] - 0.18) if i + 1 < len(segs) else total
     txt = g["on_screen_text"]
     if txt.startswith("CALL 876") or txt.startswith("WRITE IT DOWN") or i == 3: txt = ""
@@ -72,8 +75,16 @@ for i, g in enumerate(s["segments"]):
         if t0 > s0: d.pop("sfx", None)
         if d["visual"] == "BROLL": d["broll"]["dur"] = round(e - t0 + 0.6, 2)
         scenes.append(d); t0 = e
-tl = {"total": round(total, 3), "vo_start": 0.0, "xfade": 0.22, "scenes": scenes, "music_lufs": -28.0}
-json.dump(tl, open(f"{AD}/tl.json", "w"), indent=1)
+if SCREEN:
+    # the advert plays on the billboard: printed sign first, screen switches on, printed sign + CALL TODAY at the end
+    for sc in scenes:
+        if sc["visual"] == "AI_BILLBOARD": sc.update({"visual": "ART", "sparkle": True, "nobrand": True, "text": ""})
+        elif sc["visual"] == "END_CARD": sc.update({"visual": "ART", "cta": True, "nobrand": True, "text": ""})
+    t_on = VO0 - 0.35
+    scenes[0]["power_on"] = True; scenes[0]["cut"] = True
+    scenes.insert(0, {"visual": "ART", "start": 0.0, "end": t_on, "nobrand": True, "text": ""})
+tl = {"total": round(total, 3), "vo_start": 0.0, "xfade": 0.22, "scenes": scenes, "music_lufs": -28.0, "audio": f"{AD}/out/mix{SUF}.wav"}
+json.dump(tl, open(f"{AD}/tl{SUF}.json", "w"), indent=1)
 print("total", round(total, 2), "scenes", len(scenes))
 for sc in scenes: print(f'{sc["start"]:6.2f}-{sc["end"]:6.2f} {sc["visual"]:16s} {sc.get("text","")}')
 missing = [sc["broll"]["file"] for sc in scenes if sc["visual"] == "BROLL" and not os.path.exists(sc["broll"]["file"])]

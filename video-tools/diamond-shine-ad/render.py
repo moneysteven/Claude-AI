@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 
 SP = "/tmp/claude-0/s/104509056260/scratchpad"
 AD = f"{SP}/ad"; G = f"{AD}/gfx"
-W, H, FPS = 1080, 1920, 30
+W, H, FPS = int(os.environ.get("AD_W", 1080)), int(os.environ.get("AD_H", 1920)), 30
 NAVY = (5, 16, 58); BLUE = (24, 96, 235); RED = (214, 26, 32); WHITE = (255, 255, 255); SILVER = (222, 230, 242); GOLD = (255, 206, 0)
 ANTON = f"{SP}/fonts/Anton-Regular.ttf"; MONT = f"{SP}/fonts/Montserrat[wght].ttf"
 _fc = {}

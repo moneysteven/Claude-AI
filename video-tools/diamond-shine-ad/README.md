@@ -14,3 +14,9 @@ Pipeline (all free except two Higgsfield clips, 3 credits each):
 
 Content rules used: no facts beyond the billboard (no address, hours, prices, brands, guarantees, installation or repairs),
 no stock mechanics presented as staff, no readable car-maker badges.
+
+## One-take version: the advert plays ON the billboard (client's request)
+- `SCREEN=1 python3 build_timeline.py` then `mix.py tl_screen.json vo/vo_placed_screen.wav ...` and `render_screen.py tl_screen.json OUT.mp4`.
+- The billboard photo (upscaled 2x) is the whole shot; the advert is drawn at the screen's shape (900x1016) and warped onto the
+  screen's four inner corners every frame. The sign shows its printed design first, the screen switches on, and it ends on the
+  printed design with CALL TODAY. The camera slowly pushes in and pulls back out. One continuous video, no parts.
