@@ -13,6 +13,16 @@ export const PARENT = 'demo.parent@demohigh.example';
 export const PRIMARY_PARENT = 'demo.primary.parent@demoprimary.example';
 
 /**
+ * True when today in Jamaica is not a school day at Demo High School (a weekend, a holiday or between
+ * terms). Stage 1 Checkpoint 1 (31 December 2026): on such a day Teacher Home shows "No school today"
+ * and no register to take, so tests that start from the register reach it from the Register tab instead.
+ */
+export function noSchoolToday(): boolean {
+  return sql(`select private.ck3_no_school((select id from public.schools where short_code = 'DHS' and is_demo),
+                (now() at time zone 'America/Jamaica')::date) is not null`) === 't';
+}
+
+/**
  * A past school day (a Wednesday, 30 to 200 days ago, in term, not a holiday) for Demo High
  * School. In the past, so the sign-in token still looks fresh to the browser's moved clock.
  * Seeded registers only cover the last three weeks, so the day starts with no register.

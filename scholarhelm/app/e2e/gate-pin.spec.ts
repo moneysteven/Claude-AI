@@ -161,7 +161,8 @@ test('admin: the Map asks for the exact gate pin; drag, confirm it is you, save;
   // The Map: no approximate note on the card or the pin, and no prompt.
   await page.goto('/bus');
   await expect(page.locator('[data-live-map]')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('lm-credits')).toBeVisible();
+  // Stage 1 Checkpoint 1 (owner, 31 December 2026): the credits sit in the "Map info" pill, one tap away.
+  await expect(page.locator('summary.sh-map-info-pill')).toBeVisible();
   await expect(page.getByTestId('lm-approx')).toHaveCount(0);
   await expect(page.getByTestId('lm-approx-pin')).toHaveCount(0);
   await expect(page.getByTestId('lm-gate-pin-prompt')).toHaveCount(0);

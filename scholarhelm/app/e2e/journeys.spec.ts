@@ -4,6 +4,7 @@
 // first page. Each step also checks that the focused control is on screen.
 // Run at computer size, where most keyboard users are.
 import { expect, test, type Page } from '@playwright/test';
+import { noSchoolToday } from './ck3-shared';
 import { PASSWORD, totp } from './helpers';
 
 test.use({
@@ -97,7 +98,14 @@ test.describe('journeys', () => {
   test('sign in and take the register with keyboard only', async ({ page }) => {
     await signInWithKeyboard(page, /^Teacher\b/, 'demo.teacher@demohigh.example');
     // The Today card says "Take the register", or "Change the register" (step 2b; "Register taken" before) once it is saved today.
-    await tabTo(page, { name: /^((take|change) the register|register taken)/i, role: /^(a|link)$/ });
+    if (noSchoolToday()) {
+      // Stage 1 Checkpoint 1: on a day with no school Home has no register to take; the Register tab, then 7A.
+      await tabTo(page, { name: /^Register$/, role: /^(a|link)$/ });
+      await page.keyboard.press('Enter');
+      await tabTo(page, { name: /^7A\b/, role: /^(a|link)$/ });
+    } else {
+      await tabTo(page, { name: /^((take|change) the register|register taken)/i, role: /^(a|link)$/ });
+    }
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-shell] #page-title')).toHaveText(/^Register /);
     // Mark the first pupil Absent with Space, see the count change, then

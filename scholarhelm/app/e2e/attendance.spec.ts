@@ -1,13 +1,21 @@
 // Register to parent and back: the teacher marks a pupil absent, the parent
 // sees it and sends a note, the teacher approves, the day becomes excused.
 import { expect, test } from '@playwright/test';
+import { noSchoolToday } from './ck3-shared';
 import { getThrough, signInWithEmail } from './helpers';
 
 test.describe.serial('attendance loop', () => {
   test('teacher takes the 7A register with Kemar absent', async ({ page }) => {
     await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
-    await page.getByRole('link', { name: /take the register/i }).click();
+    if (noSchoolToday()) {
+      // A day with no school: Home says so and offers no register; the Register tab still opens 7A.
+      await expect(page.locator('[data-no-school]').first()).toHaveText('No school today');
+      await page.goto('/register');
+      await page.getByRole('link', { name: /^7A\b/ }).click();
+    } else {
+      await page.getByRole('link', { name: /take the register/i }).click();
+    }
     await expect(page.locator('[data-shell] #page-title')).toHaveText('Register 7A');
     const kemar = page.getByRole('radiogroup', { name: /Kemar Demofamily/ });
     await kemar.getByRole('radio', { name: 'Absent' }).click();

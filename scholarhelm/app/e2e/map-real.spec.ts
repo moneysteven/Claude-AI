@@ -71,7 +71,8 @@ test.describe('Map tab: the real map of Jamaica (28 December 2026)', () => {
     await expect(page.getByRole('button', { name: 'Bus tracking' })).toHaveAttribute('aria-expanded', 'true');
     await page.getByTestId('lm-bus-empty').getByRole('button', { name: 'Close' }).click();
     await expect(page.getByTestId('lm-bus-empty')).toHaveCount(0);
-    await expect(page.getByTestId('lm-credits')).toBeVisible();
+    // Stage 1 Checkpoint 1 (owner, 31 December 2026): the credits sit in the "Map info" pill, one tap away.
+    await expect(page.locator('summary.sh-map-info-pill')).toBeVisible();
   });
 
   test('Recentre brings the map back to the school, flat and north up', async ({ page }) => {

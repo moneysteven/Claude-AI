@@ -1,6 +1,7 @@
 // Each demo role signs in and sees its own Today screen, and cannot open
 // another role's pages. Uses only the fake demo accounts.
 import { expect, test } from '@playwright/test';
+import { noSchoolToday } from './ck3-shared';
 import { chooseRole, enterCode, getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
 
 test.describe('sign in and Today, per role', () => {
@@ -43,8 +44,15 @@ test.describe('sign in and Today, per role', () => {
   test('teacher sees the form class register', async ({ page }) => {
     await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
-    await expect(page.getByRole('heading', { name: 'Form class 7A' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /(take|change) the register/i })).toBeVisible();
+    if (noSchoolToday()) {
+      // Stage 1 Checkpoint 1: a day with no school says so, with no register to take and no grade word.
+      await expect(page.locator('[data-no-school]').first()).toHaveText('No school today');
+      await expect(page.getByRole('link', { name: /(take|change) the register/i })).toHaveCount(0);
+      await expect(page.getByRole('main').getByText(/^Support$/)).toHaveCount(0);
+    } else {
+      await expect(page.getByRole('heading', { name: 'Form class 7A' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /(take|change) the register/i })).toBeVisible();
+    }
   });
 
   test('admin needs the authenticator code, then sees the school', async ({ page }) => {
