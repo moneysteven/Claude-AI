@@ -8426,6 +8426,218 @@ html body .v28-tag > .v45-cap { display: block; line-height: 1; text-box: trim-b
 /* The parent's Progress ring: the number, caption and band word sit together on the ring's centre
    (measured: the stack's capitals-to-baseline box was 1.8 px low). */
 html body .v29-centre { translate: 0 -1.8px; }
+/* V46, the sign-in look (owner, Thursday 31 December 2026). The same look as the real app ("The sign-in
+   look" in app/src/styles.css): the living light, the 3 s glow behind the app icon, one 28 pt Liquid Glass
+   card (blur 24 px, a thin white top rim, a soft deep shadow, 420 px at most) springing up in 450 ms, fields
+   with their labels inside (56 pt, 16 pt words, an emerald border and 4 px glow ring in 150 ms), errors under
+   their field in the Support red with a gentle 3-shake, the 56 pt emerald pill and two balanced links.
+   Reduce Motion: no drift, shake, spring or zoom; simple fades only. */
+:root {
+  --v46-blob-emerald: rgba(15, 92, 67, 0.24);
+  --v46-blob-champagne: rgba(200, 164, 93, 0.32);
+  --v46-blob-sage: rgba(124, 176, 146, 0.20);
+  --v46-card-shadow: 0 32px 64px -28px rgba(60, 44, 16, 0.34), 0 12px 24px -12px rgba(60, 44, 16, 0.14);
+  --v46-glow: rgba(200, 164, 93, 0.55);
+  --v46-accent: #0f5c43;
+  --v46-accent-hover: #0a4d38;
+  --v46-on-accent: #ffffff;
+  --v46-ring: rgba(15, 92, 67, 0.22);
+  --v46-error: #d6362b;
+  --v46-error-ring: rgba(214, 54, 43, 0.18);
+  --v46-field: #fffdf8;
+  --v46-field-edge: #8a8172;
+  --v46-ink: #1b1916;
+  --v46-ink-2: #5c5549;
+  --v46-track: #e9e1d2;
+  --v46-sheen: rgba(255, 255, 255, 0.34);
+  --v46-banner: rgba(200, 164, 93, 0.14);
+  --v46-caps-bg: #fbf0dc;
+  --v46-caps-ink: #8a4b06;
+}
+:root[data-theme="dark"] {
+  --v46-blob-emerald: rgba(48, 160, 112, 0.20);
+  --v46-blob-champagne: rgba(200, 164, 93, 0.16);
+  --v46-blob-sage: rgba(70, 120, 96, 0.18);
+  --v46-card-shadow: 0 32px 64px -24px rgba(0, 0, 0, 0.72), 0 12px 24px -12px rgba(0, 0, 0, 0.5);
+  --v46-glow: rgba(200, 164, 93, 0.30);
+  --v46-accent: #34d399;
+  --v46-accent-hover: #6ee0b5;
+  --v46-on-accent: #0b0d0f;
+  --v46-ring: rgba(52, 211, 153, 0.28);
+  --v46-error: #ff453a;
+  --v46-error-ring: rgba(255, 69, 58, 0.24);
+  --v46-field: #181e1b;
+  --v46-field-edge: rgba(240, 235, 224, 0.42);
+  --v46-ink: #f6f3ec;
+  --v46-ink-2: rgba(240, 235, 224, 0.68);
+  --v46-track: #262b31;
+  --v46-sheen: rgba(255, 255, 255, 0.26);
+  --v46-banner: rgba(200, 164, 93, 0.10);
+  --v46-caps-bg: #2a1f0a;
+  --v46-caps-ink: #ff9f0a;
+}
+
+/* 1. The living light (transform only, no blur filter, so a cheap Android keeps 60 fps). */
+#v46-ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; display: none; }
+body.v46-si #v46-ambient { display: block; }
+.v46-lean { position: absolute; inset: -48px; transition: transform 0.9s var(--ease); will-change: transform; }
+.v46-blob { position: absolute; display: block; border-radius: 50%; will-change: transform; }
+.v46-blob-a { width: 72vmax; height: 72vmax; left: -28vmax; top: -30vmax; background: radial-gradient(closest-side, var(--v46-blob-emerald), transparent); animation: v46-drift-a 26s var(--ease) infinite alternate; }
+.v46-blob-b { width: 64vmax; height: 64vmax; right: -26vmax; top: 6vh; background: radial-gradient(closest-side, var(--v46-blob-champagne), transparent); animation: v46-drift-b 32s var(--ease) infinite alternate; }
+.v46-blob-c { width: 58vmax; height: 58vmax; left: -10vmax; bottom: -32vmax; background: radial-gradient(closest-side, var(--v46-blob-sage), transparent); animation: v46-drift-c 38s var(--ease) infinite alternate; }
+@keyframes v46-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(12vmax, 8vmax, 0) scale(1.08); } }
+@keyframes v46-drift-b { from { transform: translate3d(0, 0, 0) scale(1.04); } to { transform: translate3d(-10vmax, 12vmax, 0) scale(0.96); } }
+@keyframes v46-drift-c { from { transform: translate3d(0, 0, 0) scale(0.98); } to { transform: translate3d(14vmax, -10vmax, 0) scale(1.06); } }
+/* The app icon with a 3 s breathing glow; "Welcome back" in SF Pro Display Bold. */
+.v46-hero { position: relative; }
+.v46-halo { grid-row: 1; grid-column: 1; align-self: center; justify-self: center; width: 150px; height: 150px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--v46-glow), transparent); animation: v46-breathe 3s var(--ease) infinite; }
+.v46-hero > .app-icon.brand { grid-row: 1; grid-column: 1; }
+@keyframes v46-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+body.v46-si .v46-hero h1 { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif !important; font-weight: 700 !important; font-size: 32px; line-height: 40px; letter-spacing: -0.8px !important; margin-top: 16px; }
+body.v46-si .v46-hero p { font-size: 15px; line-height: 20px; }
+
+/* 2. The one Liquid Glass card. */
+.v46-card { position: relative; max-width: 420px; margin: 16px auto 0; padding: 24px; border-radius: 28px; text-align: left; display: grid; gap: 16px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim), var(--v46-card-shadow);
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+  animation: v46-card-in 0.45s var(--spring) both; }
+@keyframes v46-card-in { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 429px) { .v46-card { padding: 24px 16px; } }
+.v46-card > .v30-sso { margin: 0; display: grid; gap: 12px; }
+.v46-card .sso-btn { border-radius: 999px; min-height: 48px; }
+.v46-card .sso-note { margin: 0; }
+.v46-card > .or { margin: 0; color: var(--v46-ink-2); font-size: 13px; font-weight: 500; }
+.v46-card > .v46-passkey-row { display: grid; gap: 12px; margin: 0; }
+.v46-card .v46-passkey { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; border-radius: 999px;
+  background: var(--surface) !important; color: var(--v46-ink) !important; border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim); font-weight: 600; }
+.v46-card .v46-passkey .icon { color: var(--v46-accent); width: 24px; height: 24px; }
+.v46-form.group { display: grid; gap: 16px; margin: 0; }
+
+/* 3. Fields with the label inside: it glides up and shrinks on focus or once there are words. */
+.v46-float.field { position: relative; display: block; margin: 0; padding: 0; }
+.v46-float .big-input { display: block; width: 100%; height: 56px; min-height: 56px; margin: 0; padding: 22px 16px 6px !important; border-radius: 16px !important;
+  background: var(--v46-field) !important; border: 1px solid var(--v46-field-edge) !important; color: var(--v46-ink) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; font-size: 16px !important; line-height: 24px; letter-spacing: 0 !important; text-align: left !important;
+  caret-color: var(--v46-accent); outline: none; transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease); }
+.v46-float.has-icon .big-input { padding-left: 48px !important; }
+.v46-float.has-eye .big-input { padding-right: 56px !important; }
+.v46-float .big-input:focus { border-color: var(--v46-accent) !important; box-shadow: inset 0 0 0 1px var(--v46-accent), 0 0 0 4px var(--v46-ring) !important; outline: none !important; }
+.v46-float.is-error .big-input { border-color: var(--v46-error) !important; box-shadow: inset 0 0 0 1px var(--v46-error) !important; }
+.v46-float.is-error .big-input:focus { box-shadow: inset 0 0 0 1px var(--v46-error), 0 0 0 4px var(--v46-error-ring) !important; }
+.v46-float .big-input::placeholder { color: transparent; transition: color 0.15s var(--ease); }
+.v46-float .big-input:focus::placeholder { color: var(--v46-ink-2); }
+.v46-float .field-label { position: absolute; left: 16px; top: 16px; z-index: 1; margin: 0 !important; max-width: calc(100% - 32px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--v46-ink-2) !important; font-size: 16px !important; line-height: 24px; text-transform: none !important; letter-spacing: 0 !important; pointer-events: none; transform-origin: left top;
+  transition: transform 0.15s var(--ease), color 0.15s var(--ease); }
+.v46-float.has-icon .field-label { left: 48px; max-width: calc(100% - 64px); }
+.v46-float.has-eye .field-label { max-width: calc(100% - 112px); }
+.v46-float:has(.big-input:focus) .field-label, .v46-float:has(.big-input:not(:placeholder-shown)) .field-label,
+.v46-float:has(.big-input:-webkit-autofill) .field-label { transform: translateY(-10px) scale(0.75); font-weight: 600; }
+.v46-float:has(.big-input:focus) .field-label { color: var(--v46-accent) !important; }
+.v46-float.is-error .field-label { color: var(--v46-error) !important; }
+.v46-ficon { position: absolute; left: 16px; top: 18px; z-index: 1; width: 20px; height: 20px; color: var(--v46-ink-2); pointer-events: none; transition: color 0.15s var(--ease); }
+.v46-float:has(.big-input:focus) .v46-ficon { color: var(--v46-accent); }
+.v46-float.is-error .v46-ficon { color: var(--v46-error); }
+.v46-float .au-pw-wrap { position: relative; display: block; }
+/* Autofill keeps the same look (no yellow or blue browser fill). */
+.v46-float .big-input:-webkit-autofill, .v46-float .big-input:-webkit-autofill:hover, .v46-float .big-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--v46-ink); -webkit-box-shadow: 0 0 0 1000px var(--v46-field) inset; caret-color: var(--v46-accent);
+  transition: background-color 600000s 0s, color 600000s 0s; animation: v46-autofill 0.01s; }
+@keyframes v46-autofill { from { opacity: 1; } to { opacity: 1; } }
+/* The eye: the slash draws itself in when the password shows. */
+.v46-float .v46-eyebtn { position: absolute; right: 6px; top: 6px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0;
+  border-radius: 12px; border: 0; background: transparent; color: var(--v46-ink-2) !important; transform: none !important; }
+.v46-eye { width: 22px; height: 22px; overflow: visible; }
+.v46-eye-slash, .v46-eye-gap { stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset 0.22s var(--ease); }
+.v46-eye-gap { stroke: var(--v46-field); stroke-width: 5; }
+.v46-eyebtn[aria-pressed="true"] :is(.v46-eye-slash, .v46-eye-gap) { stroke-dashoffset: 0; }
+.v46-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.v46-caps:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin: -8px 0 0; padding: 4px 10px; border-radius: 999px;
+  background: var(--v46-caps-bg); color: var(--v46-caps-ink); font-size: 13px; line-height: 18px; font-weight: 600; animation: v46-fade 0.15s var(--ease) both; }
+
+/* 4. Shared computer: an iOS switch (emerald when on), the label and a small "i". */
+.v46-shared-line { display: flex; align-items: center; gap: 4px; }
+.v46-shared-label { display: flex; flex: 1; align-items: center; min-height: 48px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--v46-ink); cursor: pointer; }
+.v46-info { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0 !important; border-radius: 999px; background: transparent !important; box-shadow: none !important; color: var(--v46-ink-2); }
+.v46-info[aria-expanded="true"] { color: var(--v46-accent); }
+.v46-infoicon { width: 18px; height: 18px; }
+.v46-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 51px !important; height: 31px !important; margin: 0; border-radius: 999px; border: 0;
+  background: var(--v46-track); cursor: pointer; transition: background-color 0.25s var(--ease); }
+.v46-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06); transition: transform 0.3s var(--spring); }
+.v46-switch:checked { background: var(--v46-accent); }
+.v46-switch:checked::before { transform: translateX(20px); }
+.v46-switch:focus-visible { outline: 3px solid var(--v46-accent); outline-offset: 2px; }
+.v46-shared-info { margin: 0 0 4px; padding: 0 4px; color: var(--v46-ink-2); font-size: 13px; line-height: 18px; animation: v46-fade 0.15s var(--ease) both; }
+
+/* 5. The message under its field, with a small alert icon, in the Support red; the field shakes 3 times. */
+.v46-src-error { display: none !important; }
+.v46-form.shake { animation: none !important; }
+.v46-err { display: flex; align-items: flex-start; gap: 6px; margin: -8px 0 0; padding: 0 4px; color: var(--v46-error); font-size: 13px; line-height: 18px; font-weight: 600; text-align: left; animation: v46-fade 0.15s var(--ease) both; }
+.v46-erricon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.v46-shake { animation: v46-shake 0.3s var(--ease); }
+@keyframes v46-shake { 0%, 100% { transform: translateX(0); } 17% { transform: translateX(-6px); } 33% { transform: translateX(6px); } 50% { transform: translateX(-6px); } 67% { transform: translateX(6px); } 83% { transform: translateX(-3px); } }
+@keyframes v46-fade { from { opacity: 0; } to { opacity: 1; } }
+/* The lock: a calm glass banner with a countdown ring. */
+.v46-lock { display: flex; align-items: flex-start; gap: 16px; padding: 16px; border-radius: 20px; background: var(--v46-banner); border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim); animation: v46-fade 0.2s var(--ease) both; text-align: left; }
+.v46-lock-count { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; width: 72px; }
+.v46-lock-count[hidden] { display: none; }
+.v46-lock-ring { width: 44px; height: 44px; transform: rotate(-90deg); }
+.v46-lock-track { fill: none; stroke: var(--v46-track); stroke-width: 3; }
+.v46-lock-fill { fill: none; stroke: var(--champagne); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.v46-lock-time { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--v46-ink); text-align: center; font-variant-numeric: tabular-nums; }
+.v46-lock-words { display: grid; gap: 4px; color: var(--v46-ink-2); font-size: 13px; line-height: 18px; }
+.v46-lock-words b { color: var(--v46-ink); font-size: 15px; line-height: 20px; }
+
+/* 6. The emerald pill: a sheen once, 0.97 when pressed, a spinner (same size), then a white tick. */
+.v46-form .v46-pill { position: relative; display: grid; place-items: center; width: 100%; height: 56px !important; min-height: 56px; padding: 0 24px; overflow: hidden; isolation: isolate;
+  border-radius: 999px !important; border: 0; background: var(--v46-accent) !important; color: var(--v46-on-accent) !important; font-size: 16px; font-weight: 600;
+  transition: transform 0.42s var(--spring), opacity 0.2s var(--ease), background-color 0.2s var(--ease); }
+.v46-pill > * { grid-area: 1 / 1; }
+.v46-pill::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, var(--v46-sheen) 50%, transparent 70%); transform: translateX(-120%); animation: v46-sheen 1.1s var(--ease) 0.5s 1 both; }
+@keyframes v46-sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+.v46-form .v46-pill:hover:not(:disabled) { background: var(--v46-accent-hover) !important; }
+.v46-form .v46-pill:active:not(:disabled) { transform: scale(0.97); transition-duration: 0.12s; }
+.v46-form .v46-pill[data-state="idle"]:disabled { opacity: 0.5; cursor: not-allowed; }
+.v46-form .v46-pill:is([data-state="busy"], [data-state="done"]):disabled { opacity: 1; cursor: progress; }
+.v46-pill-label { transition: opacity 0.18s var(--ease); }
+.v46-pill-spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0; transition: opacity 0.18s var(--ease); animation: v46-spin 0.8s linear infinite; }
+@keyframes v46-spin { to { transform: rotate(360deg); } }
+.v46-pill-tick { width: 26px; height: 26px; opacity: 0; stroke-dasharray: 24; stroke-dashoffset: 24; }
+.v46-pill:not([data-state="idle"]) .v46-pill-label { opacity: 0; }
+.v46-pill[data-state="busy"] .v46-pill-spin { opacity: 1; }
+.v46-pill[data-state="done"] .v46-pill-tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.25s var(--ease), opacity 0.1s; }
+.v46-leaving .v46-card { animation: v46-card-out 0.32s var(--ease) 0.26s both; }
+.v46-leaving > :not(.v46-card) { transition: opacity 0.32s var(--ease) 0.26s; opacity: 0; }
+@keyframes v46-card-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.04); } }
+
+/* 7. Two balanced links on one line (stacked under 360 px), emerald, with an underline that slides in. */
+.v46-links.au-links { display: grid; grid-template-columns: repeat(2, auto); justify-content: space-evenly; gap: 4px; }
+@media (max-width: 359px) { .v46-links.au-links { grid-template-columns: 1fr; } }
+.v46-links .link-btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 2px; text-wrap: balance; color: var(--v46-accent) !important; font-size: 14px; font-weight: 600; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 50% calc(50% + 0.8em) / 0% 1.5px; transition: background-size 0.25s var(--ease); }
+.v46-links .link-btn:hover, .v46-links .link-btn:focus-visible { background-size: 80% 1.5px; }
+
+/* High contrast: solid, black edges, no light. */
+html.hc #v46-ambient, html.hc .v46-halo { display: none; }
+html.hc .v46-card { background: var(--card-solid, #ffffff); border: 2px solid currentColor; box-shadow: none; }
+/* Data saver: the light stays still. */
+html.lowdata :is(.v46-blob, .v46-halo) { animation: none; }
+/* 8. Reduce Motion: no drift, breathing, shake, spring, sheen or zoom; simple fades only. */
+@media (prefers-reduced-motion: reduce) {
+  .v46-blob, .v46-halo, .v46-shake, .v46-pill::after { animation: none !important; }
+  .v46-card { animation: v46-fade 0.45s var(--ease) both; }
+  .v46-leaving .v46-card { animation: v46-fade-out 0.2s var(--ease) both; }
+  .v46-lean { transition: none; transform: none !important; }
+}
+:root[data-motion="reduce"] :is(.v46-blob, .v46-halo, .v46-shake), :root[data-motion="reduce"] .v46-pill::after { animation: none !important; }
+:root[data-motion="reduce"] .v46-card { animation: v46-fade 0.45s var(--ease) both !important; animation-duration: 0.45s !important; }
+:root[data-motion="reduce"] .v46-leaving .v46-card { animation: v46-fade-out 0.2s var(--ease) both !important; animation-duration: 0.2s !important; }
+:root[data-motion="reduce"] .v46-lean { transition: none; transform: none !important; }
+:root[data-motion="reduce"] .v46-pill:active { transform: none !important; }
+@keyframes v46-fade-out { from { opacity: 1; } to { opacity: 0; } }
 </style>
 
 <header class="navbar" id="navbar">
@@ -26227,6 +26439,319 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(sync); } };
     new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
     addEventListener("resize", later);
+    sync();
+  })();
+  /* V46, the sign-in look (owner, Thursday 31 December 2026: "Redesign ONLY the look and animation of the
+     ScholarHelm JA sign-in screen (and the matching Forgot password and Set up your account screens)").
+     The same look as the real app (app/src/design/glass.tsx, "The sign-in look" in app/src/styles.css).
+     Nothing about signing in changes: the V21 forms, checks, waits, the lock after 5 wrong passwords, the
+     authenticator step and every message are untouched; this layer only dresses the screens they draw:
+       - a slow living light (emerald and champagne blobs, transform only) that leans toward the pointer or
+         the phone's tilt where the browser gives it without asking (never on an iPhone);
+       - the app icon with a 3 s breathing glow, "Welcome back" and "Sign in to follow your school day";
+       - one 28 pt Liquid Glass card that springs up (450 ms), Face ID / Passkey first when this phone has
+         it, then Apple and Google and a thin "or use email" divider;
+       - fields with their labels inside, an envelope, lock or key icon, an emerald focus ring, the eye that
+         morphs to an eye with a slash, a "Caps Lock is on." pill, autofill in the same colours;
+       - "Shared computer - don't stay signed in" as an iOS switch with a small "i";
+       - the message under the field it belongs to (Support red, a gentle 3-shake) that clears as soon as you
+         type, and the lock as a calm banner with a countdown ring ("Try again in 14:32");
+       - the emerald pill (disabled until both boxes have words, a sheen once, a spinner, then a tick, and
+         the card zooms gently into the app: 600 ms in all; a plain fade with Reduce Motion);
+       - "Forgot your password?" and "Set up your account" as two balanced links. */
+  (() => {
+    const FORMS = ["au-signin", "au-forgot", "au-setup", "au-choose", "au-reset"];
+    const svg = (body, cls) => `<svg class="${cls}" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+    const ICON = {
+      mail: svg('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>', "v46-ficon"),
+      lock: svg('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', "v46-ficon"),
+      key: svg('<path d="M2.6 18.4A2 2 0 0 0 2 19.8V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.2a2 2 0 0 0 1.4-.6l.8-.8a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>', "v46-ficon"),
+      alert: svg('<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>', "v46-erricon"),
+      info: svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', "v46-infoicon"),
+      eye: svg('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/><path class="v46-eye-gap" d="m3 3 18 18"/><path class="v46-eye-slash" d="m3 3 18 18"/>', "v46-eye"),
+    };
+    const reduce = () => document.documentElement.dataset.motion === "reduce" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const lite = () => document.documentElement.classList.contains("lowdata");
+    let uid = 0;
+    const id = (p) => `v46-${p}-${++uid}`;
+
+    // ---- The living light, behind every sign-in screen (shown while body.v46-si is set).
+    const amb = document.createElement("div");
+    amb.id = "v46-ambient";
+    amb.setAttribute("aria-hidden", "true");
+    amb.innerHTML = '<div class="v46-lean"><i class="v46-blob v46-blob-a"></i><i class="v46-blob v46-blob-b"></i><i class="v46-blob v46-blob-c"></i></div>';
+    document.body.appendChild(amb);
+    const lean = amb.firstElementChild;
+    let lx = 0, ly = 0, leanQ = 0;
+    const leanNow = () => { leanQ = 0; lean.style.transform = reduce() || lite() ? "" : `translate3d(${(lx * 24).toFixed(1)}px, ${(ly * 24).toFixed(1)}px, 0)`; };
+    const leanLater = () => { if (!leanQ && document.body.classList.contains("v46-si")) leanQ = requestAnimationFrame(leanNow); };
+    addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; lx = e.clientX / innerWidth - 0.5; ly = e.clientY / innerHeight - 0.5; leanLater(); }, { passive: true });
+    // An iPhone asks before it gives the tilt: never ask here, just leave the tilt out.
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== "function" && window.matchMedia && matchMedia("(pointer: coarse)").matches) {
+      addEventListener("deviceorientation", (e) => {
+        if (e.gamma == null || e.beta == null) return;
+        lx = Math.max(-1, Math.min(1, e.gamma / 45)) * 0.5; ly = Math.max(-1, Math.min(1, (e.beta - 45) / 45)) * 0.5; leanLater();
+      }, { passive: true });
+    }
+
+    // ---- Which field a message belongs to. Anything we cannot place goes under the password (sign-in).
+    const LOCKED = /^Account locked for 15 minutes/;
+    function fieldFor(form, msg) {
+      const by = (n) => form.querySelector(`input[name="${n}"]`);
+      if (form.id === "au-signin") return /email address/i.test(msg) ? by("email") : by("pw");
+      if (form.id === "au-forgot") return by("email");
+      if (form.id === "au-setup") return /email doesn't match/i.test(msg) ? by("email") : by("code");
+      if (form.id === "au-reset" && /code isn't right/i.test(msg)) return by("code") || by("pw");
+      return /don't match/i.test(msg) ? by("pw2") || by("pw") : by("pw");
+    }
+    const fieldBox = (input) => input && input.closest(".v46-float");
+    function clearErrors(form) {
+      form.querySelectorAll(".v46-err").forEach((p) => p.remove());
+      form.querySelectorAll(".v46-float.is-error").forEach((f) => f.classList.remove("is-error"));
+      form.querySelectorAll("input[aria-invalid]").forEach((i) => { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); });
+    }
+    function shake(el) {
+      if (!el || reduce()) return;
+      el.classList.remove("v46-shake"); void el.offsetWidth; el.classList.add("v46-shake");
+    }
+    // The lock: a calm banner with a ring that empties as the 15 minutes run out.
+    function lockUntil(form) {
+      try {
+        const email = String((form.querySelector('input[name="email"]') || {}).value || "").trim().toLowerCase();
+        const f = (JSON.parse(localStorage.getItem("sc-v21-fails")) || {})["pw:" + email];
+        return f && f.until > Date.now() ? f.until : 0;
+      } catch (_) { return 0; }
+    }
+    let lockTimer = 0;
+    function showLock(form, msg) {
+      let b = form.querySelector(".v46-lock");
+      if (!b) {
+        b = document.createElement("div");
+        b.className = "v46-lock";
+        b.innerHTML = '<div class="v46-lock-count" hidden><svg aria-hidden="true" viewBox="0 0 36 36" class="v46-lock-ring"><circle cx="18" cy="18" r="15" class="v46-lock-track"/><circle cx="18" cy="18" r="15" class="v46-lock-fill"/></svg><span role="timer" class="v46-lock-time"></span></div><div class="v46-lock-words" role="status"><b>Account locked for 15 minutes</b><span></span></div>';
+        const pill = form.querySelector(".v46-pill");
+        form.insertBefore(b, pill || null);
+      }
+      b.querySelector(".v46-lock-words span").textContent = msg.replace(LOCKED, "").replace(/^,\s*/, "Locked ").trim();
+      const until = lockUntil(form), C = 2 * Math.PI * 15;
+      const tick = () => {
+        const left = until - Date.now(), box = b.querySelector(".v46-lock-count");
+        if (!b.isConnected || left <= 0) { clearInterval(lockTimer); if (box) box.hidden = true; return; }
+        const s = Math.ceil(left / 1000);
+        box.hidden = false;
+        b.querySelector(".v46-lock-time").textContent = `Try again in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+        const fill = b.querySelector(".v46-lock-fill");
+        fill.style.strokeDasharray = String(C); fill.style.strokeDashoffset = String(C * (1 - Math.min(1, left / 900e3)));
+      };
+      clearInterval(lockTimer);
+      if (until) { tick(); lockTimer = setInterval(tick, 1000); }
+    }
+    // A message from V21 (#au-error) is shown under its field instead.
+    function placeError(form) {
+      const box = form.querySelector("#au-error");
+      const msg = box ? box.textContent.trim() : "";
+      form.classList.remove("shake");
+      clearErrors(form);
+      const lock = form.querySelector(".v46-lock");
+      if (!msg) return;
+      if (LOCKED.test(msg)) { showLock(form, msg); return; }
+      if (lock) lock.remove();
+      const input = fieldFor(form, msg), f = fieldBox(input);
+      if (!f) return;
+      const p = document.createElement("p");
+      p.className = "v46-err"; p.id = id("err"); p.setAttribute("role", "alert");
+      p.innerHTML = ICON.alert + "<span></span>";
+      p.lastChild.textContent = msg;
+      (f.closest(".v46-pwrow") || f).after(p);
+      f.classList.add("is-error");
+      input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", p.id);
+      shake(f);
+    }
+
+    // ---- Dressing one form.
+    function dressField(label) {
+      if (label.classList.contains("v46-float")) return;
+      const input = label.querySelector("input"), span = label.querySelector(".field-label");
+      if (!input || !span) return;
+      label.classList.add("v46-float");
+      span.id = span.id || id("label");
+      input.setAttribute("aria-labelledby", span.id);
+      if (!input.getAttribute("placeholder")) input.setAttribute("placeholder", " ");
+      const kind = input.type === "email" || input.name === "email" ? "mail" : input.name === "code" ? "key" : /^pw|^old/.test(input.name) ? "lock" : "";
+      if (kind) { label.insertAdjacentHTML("afterbegin", ICON[kind]); label.classList.add("has-icon"); }
+      const wrap = label.querySelector(".au-pw-wrap");
+      (wrap || label).insertBefore(span, input.nextSibling);
+      if (wrap) label.classList.add("has-eye");
+    }
+    function dressEye(b) {
+      const on = b.getAttribute("aria-pressed") === "true";
+      if (b.querySelector(".v46-eye") && b.dataset.v46On === String(on)) return;
+      b.dataset.v46On = String(on);
+      b.classList.add("v46-eyebtn");
+      b.setAttribute("aria-label", on ? "Hide password" : "Show password");
+      b.innerHTML = ICON.eye + `<span class="v46-sr">${on ? "Hide" : "Show"}</span>`;
+    }
+    function dressShared(form) {
+      const lab = form.querySelector("label.au-check");
+      const box = lab && lab.querySelector('input[name="shared"]');
+      if (!box || lab.dataset.v46) return;
+      lab.dataset.v46 = "1";
+      const row = document.createElement("div"), info = id("shared");
+      row.className = "v46-shared";
+      lab.after(row);
+      lab.className = "v46-shared-label";
+      box.id = box.id || id("sw");
+      lab.htmlFor = box.id;
+      lab.textContent = "";
+      lab.innerHTML = '<span>Shared computer \u2013 don\u2019t stay signed in</span><span class="v46-sr">. Shared computer, don\u2019t save</span>';
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "v46-info"; btn.setAttribute("aria-label", "About shared computers");
+      btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", info); btn.innerHTML = ICON.info;
+      box.className = "v46-switch"; box.setAttribute("role", "switch"); box.setAttribute("aria-describedby", info);
+      const line = document.createElement("div");
+      line.className = "v46-shared-line";
+      line.append(lab, btn, box);
+      const p = document.createElement("p");
+      p.id = info; p.className = "v46-shared-info"; p.hidden = true;
+      p.textContent = "Nothing is saved on this computer, and you are signed out when you close the browser.";
+      row.append(line, p);
+      btn.addEventListener("click", () => { const open = p.hidden; p.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
+    }
+    function dressPill(form) {
+      const b = form.querySelector('button[type="submit"]');
+      if (!b || b.classList.contains("v46-pill")) return;
+      b.classList.add("v46-pill"); b.dataset.state = "idle";
+      const words = b.textContent.trim();
+      b.innerHTML = '<span class="v46-pill-label"></span><span class="v46-pill-spin" aria-hidden="true"></span>' +
+        '<svg class="v46-pill-tick" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>';
+      b.firstChild.textContent = words === "Sign In" ? "Sign in" : words;
+    }
+    // Disabled until both boxes have words (or the browser filled them in).
+    function gate(form) {
+      if (form.id !== "au-signin") return;
+      const b = form.querySelector(".v46-pill"); if (!b || b.dataset.state !== "idle") return;
+      const has = (n) => { const i = form.querySelector(`input[name="${n}"]`); return !!i && (i.value !== "" || i.matches(":-webkit-autofill")); };
+      b.disabled = !(has("email") && has("pw"));
+    }
+    function dressAuth(auth) {
+      const form = FORMS.map((f) => auth.querySelector("#" + f)).find(Boolean);
+      if (!form) return false;
+      const hero = auth.querySelector(".auth-hero");
+      if (hero && !hero.dataset.v46) {
+        hero.dataset.v46 = "1";
+        hero.classList.add("v46-hero");
+        const icon = hero.querySelector(".app-icon.brand");
+        if (icon) icon.insertAdjacentHTML("beforebegin", '<span class="v46-halo" aria-hidden="true"></span>');
+        const h1 = hero.querySelector("h1"), p = hero.querySelector("p");
+        if (form.id === "au-signin" && h1 && /^Sign In$/i.test(h1.textContent.trim())) {
+          h1.textContent = "Welcome back";
+          if (p) p.textContent = "Sign in to follow your school day";
+        }
+      }
+      // One Liquid Glass card: Face ID / Passkey first, then Apple and Google, "or use email", the form.
+      if (!auth.querySelector(":scope > .v46-card")) {
+        const card = document.createElement("div");
+        card.className = "v46-card";
+        const bio = auth.querySelector(":scope > .bio-quick, :scope > .bio-btn");
+        const bioOr = bio && bio.nextElementSibling && bio.nextElementSibling.classList.contains("or") ? bio.nextElementSibling : null;
+        const sso = auth.querySelector(":scope > .v30-sso"), or = auth.querySelector(":scope > .v30-or");
+        form.before(card);
+        for (const el of [bio, sso, or, form]) if (el) card.appendChild(el);
+        if (bioOr) bioOr.remove();
+        if (bio) {
+          bio.classList.add("v46-passkey-row");
+          (bio.matches(".bio-btn") ? [bio] : [...bio.querySelectorAll(".bio-btn")]).forEach((b) => {
+            b.classList.add("v46-passkey");
+            const who = (b.textContent.match(/·\s*(.+)$/) || [])[1];
+            const words = [...b.childNodes].filter((n) => n.nodeType === 3);
+            words.forEach((n) => n.remove());
+            b.insertAdjacentText("beforeend", `Sign in with ${/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "Face ID" : "fingerprint"} / Passkey${who ? ` \u00b7 ${who.trim()}` : ""}`);
+          });
+          if (!or && sso) sso.after(Object.assign(document.createElement("div"), { className: "or v30-or", innerHTML: "<span>or use email</span>" }));
+          else if (!sso) bio.after(Object.assign(document.createElement("div"), { className: "or v30-or", innerHTML: "<span>or use email</span>" }));
+        }
+        const orSpan = card.querySelector(".v30-or span");
+        if (orSpan) orSpan.textContent = "or use email";
+      }
+      form.classList.add("v46-form");
+      form.querySelectorAll("label.field").forEach(dressField);
+      form.querySelectorAll(".au-show").forEach(dressEye);
+      form.querySelectorAll(".au-pw").forEach((l) => l.classList.add("v46-pwrow"));
+      const caps = auth.querySelector("#au-caps"); if (caps) caps.classList.add("v46-caps");
+      dressShared(form);
+      dressPill(form);
+      const links = auth.querySelector(".au-links"); if (links) links.classList.add("v46-links");
+      const err = form.querySelector("#au-error");
+      if (err && !err.dataset.v46) {
+        err.dataset.v46 = "1";
+        err.classList.add("v46-src-error");
+        err.removeAttribute("role"); // the message is announced once, under its field
+        new MutationObserver(() => placeError(form)).observe(err, { childList: true, characterData: true, subtree: true });
+        if (err.textContent.trim()) placeError(form);
+      }
+      gate(form);
+      return true;
+    }
+    let queued = false;
+    const sync = () => {
+      queued = false;
+      let on = false;
+      for (const a of document.querySelectorAll("#view .auth")) if (dressAuth(a)) on = true;
+      document.body.classList.toggle("v46-si", on);
+      // The eye's words are put back by V21 on each tap: dress it again at once.
+      document.querySelectorAll(".v46-form .au-show").forEach(dressEye);
+    };
+    new MutationObserver((list) => {
+      // Before the next paint: the eye and the new screen are dressed with no flash.
+      if (!queued) { queued = true; queueMicrotask(sync); }
+      void list;
+    }).observe(document.getElementById("view") || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+
+    // Typing clears the message under that field (the lock banner stays until the next try).
+    document.addEventListener("input", (e) => {
+      const form = e.target.closest && e.target.closest(".v46-form"); if (!form) return;
+      const err = form.querySelector("#au-error");
+      if (err && err.textContent && !LOCKED.test(err.textContent.trim())) err.textContent = "";
+      else clearErrors(form);
+      gate(form);
+    }, true);
+    document.addEventListener("animationstart", (e) => { if (e.animationName === "v46-autofill") { const f = e.target.closest(".v46-form"); if (f) gate(f); } }, true);
+
+    // The pill: a short spinner while V21 checks, then (when the details are right) the tick and the card
+    // zooming gently into the app. The real check is V21's own submit handler, run after the animation.
+    // On the window, in the capture phase: it runs before V21's own submit handler on the document.
+    let passing = false;
+    window.addEventListener("submit", (e) => {
+      const form = e.target;
+      if (passing || !form || !form.classList || !form.classList.contains("v46-form")) return;
+      const pill = form.querySelector(".v46-pill");
+      if (!pill || pill.dataset.state !== "idle") { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      let good = false;
+      if (form.id === "au-signin") {
+        try {
+          const v = Object.fromEntries(new FormData(form).entries()), hit = auFind(form.dataset.role, v.email);
+          good = !!hit && /^\S+@\S+\.\S+$/.test(v.email || "") && !!v.pw && auPwOk(hit, v.pw) && !auLock("pw:" + auNorm(v.email));
+        } catch (_) { good = false; }
+      }
+      const run = () => {
+        pill.dataset.state = "idle"; pill.disabled = false;
+        passing = true;
+        try { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); } finally { passing = false; }
+        if (form.isConnected) gate(form);
+      };
+      pill.dataset.state = "busy"; pill.disabled = true; pill.setAttribute("aria-busy", "true");
+      const fast = reduce();
+      setTimeout(() => {
+        pill.removeAttribute("aria-busy");
+        if (!good) return run();
+        pill.dataset.state = "done";
+        const card = form.closest(".v46-card");
+        if (card) card.closest(".auth").classList.add("v46-leaving");
+        setTimeout(run, fast ? 250 : 600);
+      }, fast ? 300 : 700);
+    }, true);
+
     sync();
   })();
   const h = (location.hash || "").slice(1);
