@@ -207,6 +207,9 @@ var __audit = {
     return document.getAnimations().every((a) => {
       const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
       if (t && t.iterations === Infinity) return true;
+      // A scroll-linked animation (the ambient light's drift, immersive Checkpoint 1) follows the scroll
+      // position, not the clock: it is "running" for as long as the page is open, and never finishes.
+      if (a.timeline && typeof DocumentTimeline !== 'undefined' && !(a.timeline instanceof DocumentTimeline)) return true;
       return a.playState !== 'running';
     });
   },
