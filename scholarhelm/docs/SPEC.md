@@ -1691,3 +1691,17 @@ The owner's prompt, exactly as sent (four stages in order; inside each stage, st
 > Add tests and evals for: the avatar states and Reduce Motion fallback, the customisation save, reset and admin lock, nickname filtering, the immersive open/close, voice mode captions, the multi-step "Confirm all" (nothing runs before Confirm), photo-to-checklist, watches (create, fire, delete, limit), and RLS isolation for every new ability. Run all tests, evals and GitHub checks. Show iPhone and desktop screenshots of: the top bar with the avatar, each avatar state, the Customise screen, immersive mode, voice mode, a multi-step checklist card and a watch notification. Then stop and wait for "next".
 
 Stage 1, Checkpoint 1 (fix every broken UI, layout and console bug, items 1 to 9) done on Thursday 31 December 2026: decisions 344 to 351 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-s1-cp1.md`; pictures in `design/s1-cp1/`; the preview's layer v43 (`scripts/demo-parts/v43.js`, `v43.css`, `scripts/demo-v43-patches.py`). The name "@Helm" stays until Stage 3 renames it. Checkpoint 2 is not started.
+
+## Owner, 31 December 2026: "Do an alignment pass across the WHOLE app"
+
+The owner's request, exactly as sent:
+
+> Do an alignment pass across the WHOLE app. Do not change colours, layout, wording or features, only centring and alignment.
+> 1. Initials avatars (e.g. "SW"): make one shared Avatar component used everywhere. Centre the initials perfectly both ways with display:grid; place-items:center; line-height:1; and font-feature-settings "tnum", plus optical vertical correction for SF Pro caps (use text-box-trim / leading-trim where supported; otherwise a measured 0.5 px nudge). Size the text at 40% of the circle. The gold ring must be perfectly even all round: draw it with box-shadow 0 0 0 2px gold plus a 2px gap, not a border that shifts the content.
+> 2. Apply the same "true centre" rule to every icon inside a circle or tile (school building icon, tab bar icons, quick-action buttons, badges, notification dots and counts, status pills, the grade ring number, checkmarks, toggle knobs and close buttons).
+> 3. Pills and chips: text and icon vertically centred, equal left and right padding, and icon-to-text gap 8 pt everywhere. Header pills (school and child) are equal height and line up on the same centre line. Long names truncate with "…" but stay vertically centred.
+> 4. Headings, greetings, empty states, the "Demo data – not real" pill and single-action buttons are centred horizontally where they are meant to be centred; lists and paragraphs stay left-aligned for readability.
+> 5. Add a visual test that screenshots iPhone (390x844), small Android (360x740) and desktop (1440x900) for all 4 roles and fails if any avatar, icon or pill content is more than 1 px off centre.
+> 6. Show me before and after screenshots of the header, the tab bar, Home and Settings for each role, then stop.
+
+Done on Thursday 31 December 2026: decisions 353 to 360 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-alignment.md`; pictures in `design/alignment/`; preview layer v45.

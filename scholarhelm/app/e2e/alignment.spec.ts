@@ -11,7 +11,7 @@
 //  3. every pill and chip: icon and text vertically centred, equal room left and right, 8 px from an icon
 //     to its text (the header cap pill keeps its locked 6 px, decision 352); the header pills on the
 //     family Home equal height on one centre line, and the top bar's controls on one centre line;
-//  4. the "Demo data – not real" pill and the greeting centred across the screen.
+//  4. the "Demo data – not real" pill, the greeting, empty states and single-action buttons centred.
 // Anything more than 1 px off fails, with the thing named.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -45,6 +45,9 @@ export const APP_CENTRES: Target[] = [
   { name: 'bell', sel: '.sh-topbar a[href="/notifications"]', content: 'icon' },
   { name: '"Demo data – not real" pill across the screen', sel: '.sh-demo-wrap', content: { child: '[data-demo-pill]' }, axes: 'x' },
   { name: 'greeting', sel: 'h1.sh-greeting-title, h1[data-day-head]', content: 'text', axes: 'x' },
+  { name: 'empty state title', sel: '[data-empty]', content: { child: ':scope > p' }, axes: 'x' },
+  { name: 'empty state drawing', sel: '[data-empty]', content: { child: ':scope > svg' }, axes: 'x' },
+  { name: 'single-action button', sel: '.sh-hero-btn:not(:has(svg))', content: 'text', axes: 'x' },
 ];
 export const APP_PILLS: PillTarget[] = [
   { name: 'header pill', sel: '.sh-top-pill' },

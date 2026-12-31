@@ -423,13 +423,13 @@ export function SwitcherPill({ label, value, options, onChange }:
   // The native select is the pill itself (visible and focusable), so phones show their own picker
   // and keyboard focus lands on something the person can see.
   return (
-    <span className="sh-switch relative inline-flex">
+    <span className="sh-switch relative inline-flex min-w-0">
       <select aria-label={label} value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
-        className="sh-glass min-h-11 max-w-[11rem] cursor-pointer appearance-none truncate rounded-full pl-4 pr-10 text-body font-semibold text-ink">
+        className="sh-glass min-h-11 w-full min-w-0 max-w-[11rem] cursor-pointer appearance-none truncate rounded-full pl-3 pr-9 text-body font-semibold text-ink">
         {options.map((o) => <option key={o.value} value={o.value}>{o.text}</option>)}
       </select>
-      {/* The alignment pass (31 December 2026): 16 px each side and 8 px from the name to the arrow. */}
-      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-ink" />
+      {/* The alignment pass (31 December 2026): 12 px each side and 8 px from the name to the arrow. */}
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink" />
     </span>
   );
 }

@@ -35,8 +35,8 @@ html body .v27-top { gap: 8px; padding: 6px 12px; }
 html body .v27-kid { padding-left: 16px; gap: 12px; }
 /* @Helm in the top bar: 8 px from the sparkle to "@Helm". */
 html body #v37-fab.v43-helm-pill { gap: 8px; }
-/* The child switcher: 16 px each side and 8 px from the name to the arrow. */
-html body.v13-on .v13-switch { gap: 8px; padding: 0 16px; }
+/* The child switcher: 12 px each side and 8 px from the name to the arrow. */
+html body.v13-on .v13-switch { gap: 8px; padding: 0 12px; }
 /* The day pill ("REGISTER NOT TAKEN YET"): the dot's soft halo reaches 0.22em past it and the capitals'
    letter spacing leaves 0.13em after the last letter, so the room you see is equal at both ends and 8 px
    from the dot to the words. */
