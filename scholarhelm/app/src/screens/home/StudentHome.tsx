@@ -15,8 +15,11 @@ import { t, tn } from '../../lib/i18n';
 import { lessonState, minutesLeft, nowAndNext, nowMinutesJm, progressOf } from '../../lib/lessons';
 import { subjectIcon } from '../../lib/subjects';
 import { useRpc } from '../../lib/useRpc';
+import { isNoSchool, noSchoolWords } from '../../lib/termState';
+import { useTermState } from '../../lib/useTermState';
 import { currentStage, type FamilySba } from '../academics/shared';
 import { duePill } from './pills';
+import { NoSchoolHero } from './NoSchool';
 
 interface StudentToday {
   today: string;
@@ -30,8 +33,10 @@ interface StudyKid { student_id: string; lists: { id: string; subject: string; t
 interface MeritKid { student_id: string; term: string | null; total: number }
 
 export function StudentHome() {
-  const { ctx } = useAuth();
+  const { ctx, active } = useAuth();
   const state = useRpc<StudentToday>('home_student');
+  // The one shared term state: on a holiday or between terms, no live class (item 2, 31 December 2026).
+  const term = useTermState(active?.school?.id);
   const sba = useRpc<SbaKid[]>('sba_family');
   const study = useRpc<StudyKid[]>('study_family');
   const merits = useRpc<MeritKid[]>('merits_family');
@@ -42,6 +47,7 @@ export function StudentHome() {
         date={`${formatDay(d?.today ?? todayJm())}${d?.student?.class ? ` · ${d.student.class}` : ''}`} />
       <Loadable state={state}>
         {(d) => {
+          const off = isNoSchool(term.data);
           const isToday = d.today === todayJm();
           const nowMin = nowMinutesJm();
           const { now, next } = isToday ? nowAndNext(d.lessons, nowMin) : { now: null, next: d.lessons[0] ?? null };
@@ -59,7 +65,7 @@ export function StudentHome() {
           return (
             <div className="space-y-8" data-home="">
               <div className="space-y-6">
-                <Hero title={t('student.heroTitle')}
+                {off && term.data ? <NoSchoolHero day={term.data} aside={d.student?.class ?? undefined} /> : <Hero title={t('student.heroTitle')}
                   label={lesson ? <HeroNowLabel pill={now ? t('timetable.now') : t('timetable.next')} times={t('timetable.range', { from: formatTime(lesson.starts_at), to: formatTime(lesson.ends_at) })} /> : t('student.noMoreLessons')}>
                   {lesson ? (
                     <HeroLesson subject={lesson.subject}
@@ -72,7 +78,7 @@ export function StudentHome() {
                       <p className="sh-hero-sub mb-1 text-subhead">{t('student.restOfDay')}</p>
                     </>
                   )}
-                </Hero>
+                </Hero>}
                 <QuickActions items={[
                   { to: '/homework', label: t('quick.homework'), icon: BookOpen },
                   { to: '/marks', label: t('quick.grades'), icon: ChartColumn },
@@ -118,7 +124,9 @@ export function StudentHome() {
               )}
 
               <Section title={t('student.lessonsToday')}>
-                {d.lessons.length === 0 ? (
+                {off ? (
+                  <EmptyIllustrated kind="no-lessons" title={t('day.head.noSchool')}>{[noSchoolWords(term.data)?.why, noSchoolWords(term.data)?.back].filter(Boolean).join(' · ')}</EmptyIllustrated>
+                ) : d.lessons.length === 0 ? (
                   <EmptyIllustrated kind="no-lessons" title={t('empty.noLessons')}>{t('student.noLessonsBody')}</EmptyIllustrated>
                 ) : (
                   <ol className="space-y-4">

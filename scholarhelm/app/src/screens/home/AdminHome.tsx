@@ -15,8 +15,11 @@ import { formatDay, greeting, relativeTime, todayJm } from '../../lib/format';
 import { t, tn } from '../../lib/i18n';
 import { registrationColour } from '../../lib/gradeColour';
 import { useRpc } from '../../lib/useRpc';
+import { isNoSchool } from '../../lib/termState';
+import { useTermState } from '../../lib/useTermState';
 import type { WarningStudent } from '../academics/EarlyWarning';
 import { WarningList } from './WarningList';
+import { NoSchoolHero } from './NoSchool';
 
 interface AdminToday {
   today: string;
@@ -37,11 +40,12 @@ interface AdminToday {
   last_broadcast: { id: string; title: string; sent_at: string } | null;
 }
 
-function Tile({ label, value, tone, reg, to }: { label: string; value: string; tone?: 'warn' | 'good'; reg?: 'absent' | 'late'; to: string }) {
+function Tile({ label, value, tone, reg, to }: { label: string; value: string; tone?: 'good'; reg?: 'absent' | 'late'; to: string }) {
   // V17: the tile takes the attendance wash; a number with no status takes the area's deeper shade.
   // Checkpoint 5: Absent and Late counts take the registration colours from the one shared function.
   const r = reg ? registrationColour(reg) : null;
-  const colour = r ? '' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'sh-area-num';
+  // A register count still to come is a reminder, not a grade: neutral, never the Watch orange (31 Dec 2026).
+  const colour = r ? '' : tone === 'good' ? 'text-good' : 'sh-area-num';
   return (
     <Link to={to} data-area="attendance" className="sh-chunky sh-area-card flex min-h-[88px] flex-col justify-between px-4 py-4 text-ink no-underline hover:no-underline">
       <span className="text-caption text-ink-600">{label}</span>
@@ -54,6 +58,9 @@ export function AdminHome({ school }: { school: string | null }) {
   const { ctx, active } = useAuth();
   const state = useRpc<AdminToday>(school ? 'home_admin' : null, { p_school: school });
   const warn = useRpc<{ students: WarningStudent[]; threshold: number }>(school ? 'early_warning' : null, { p_school: school ?? '' });
+  // The one shared term state: on a holiday or between terms, "No school today" and no registers to
+  // chase (item 2, 31 December 2026).
+  const term = useTermState(school);
   const d0 = state.data;
   return (
     <>
@@ -62,7 +69,8 @@ export function AdminHome({ school }: { school: string | null }) {
         {(d) => {
           const marked = d.present + d.late + d.absent + d.excused;
           const rate = marked ? ((d.present + d.late) / marked) * 100 : null;
-          const missing = d.classes_without_register;
+          const off = isNoSchool(term.data);
+          const missing = off ? [] : d.classes_without_register;
           const target = active?.settings?.attendance_alert_percent ?? null;
           const waiting = [
             { to: '/register', n: missing.length, icon: ClipboardList, title: tn('admin.registersMissing', missing.length), detail: missing.map((c) => c.name).join(', '), pill: 'waiting' as const },
@@ -75,19 +83,24 @@ export function AdminHome({ school }: { school: string | null }) {
           return (
             <div className="space-y-8" data-home="">
               <div className="space-y-6">
-                <Hero title={t('admin.hereToday')} label={t('admin.hereToday')} aside={t('admin.onRoll', { n: d.students })}>
+                {off && term.data ? (
+                  <NoSchoolHero day={term.data} aside={t('admin.onRoll', { n: d.students })}>
+                    <HeroButton to="/attendance" icon={Users}>{t('admin.seeAttendance')}</HeroButton>
+                  </NoSchoolHero>
+                ) : <Hero title={t('admin.hereToday')} label={t('admin.hereToday')} aside={t('admin.onRoll', { n: d.students })}>
                   {rate == null ? <p className="sh-display mb-1 mt-4 text-huge">{t('admin.waiting')}</p> : <HeroNumber value={Math.round(rate * 10) / 10} unit="%" />}
                   <p className="sh-hero-sub text-subhead">
                     {marked ? t('admin.marked', { here: d.present + d.late, n: marked }) : t('admin.noRegisters')}
                     {' · '}{t('admin.registersOf', { taken: d.registers_taken, n: d.classes })}
                   </p>
-                  <HeroBar pct={rate ?? 0} target={target} kind="attendance" label={t('admin.hereToday')} />
+                  {/* No registers yet: no bar, so no grade word (Support) on a register reminder (31 Dec 2026). */}
+                  {rate != null && <HeroBar pct={rate} target={target} kind="attendance" label={t('admin.hereToday')} />}
                   {missing.length > 0 ? (
                     <HeroButton to="/register" icon={ClipboardList}>{tn('admin.chase', missing.length)}</HeroButton>
                   ) : (
                     <HeroButton to="/attendance" icon={Users}>{t('admin.seeAttendance')}</HeroButton>
                   )}
-                </Hero>
+                </Hero>}
                 <QuickActions items={[
                   { to: '/people', label: t('quick.invite'), icon: UserPlus },
                   { to: '/register', label: t('quick.classes'), icon: Users },
@@ -113,7 +126,7 @@ export function AdminHome({ school }: { school: string | null }) {
                 <div className="grid grid-cols-3 gap-4">
                   <Tile to="/attendance" label={t('admin.absent')} value={String(d.absent)} reg={d.absent ? 'absent' : undefined} />
                   <Tile to="/attendance" label={t('admin.late')} value={String(d.late)} reg={d.late ? 'late' : undefined} />
-                  <Tile to="/register" label={t('admin.registersTaken')} value={`${d.registers_taken}/${d.classes}`} tone={d.registers_taken < d.classes ? 'warn' : 'good'} />
+                  <Tile to="/register" label={t('admin.registersTaken')} value={`${d.registers_taken}/${d.classes}`} tone={!off && d.registers_taken >= d.classes ? 'good' : undefined} />
                 </div>
               </Section>
 

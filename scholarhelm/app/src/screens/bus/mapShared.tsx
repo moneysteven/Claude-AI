@@ -1,5 +1,7 @@
 // Shared by the Map tab (LiveMap.tsx) and the bus map kept for later
 // (BusLiveMap.tsx): the person's own schools and the two-school switch.
+import type { ReactNode } from 'react';
+import { Info } from 'lucide-react';
 import { t } from '../../lib/i18n';
 
 /** A school the signed-in person belongs to, with its pin (my_school_places: only their own schools). */
@@ -28,5 +30,22 @@ export function Switcher({ rows, current, onPick }: { rows: SchoolPlace[]; curre
         <button key={r.school_id} role="tab" type="button" aria-selected={r.school_id === current} onClick={() => onPick(r.school_id)}>{r.school_name}</button>
       ))}
     </div>
+  );
+}
+
+/**
+ * The map's credits in a tidy "Map info" pill (Stage 1 Checkpoint 1, 31 December 2026): one tap opens
+ * the full OpenStreetMap, OpenFreeMap and geoBoundaries credits the licences ask for, a second tap
+ * closes them. A plain HTML details box, so it works with a keyboard and a screen reader.
+ */
+export function MapInfo({ children }: { children: ReactNode }) {
+  return (
+    <details className="sh-map-info" data-map-info="">
+      <summary className="sh-map-info-pill">
+        <Info aria-hidden="true" className="size-4" />
+        <span>{t('map.infoPill')}</span>
+      </summary>
+      <p className="sh-lm-credits" data-testid="lm-credits">{children}</p>
+    </details>
   );
 }

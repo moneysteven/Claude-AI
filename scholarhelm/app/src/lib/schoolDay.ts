@@ -11,9 +11,9 @@
 //     school today (weekend, holiday, between terms) and times not set.
 // The colour of each state comes from the shared registration colour
 // (gradeColour.ts), always with its word.
-import { formatDay } from './format';
 import { t } from './i18n';
 import type { Registration } from './gradeColour';
+import { noSchoolWords } from './termState';
 
 const TZ = 'America/Jamaica';
 
@@ -159,9 +159,10 @@ export function dayState(day: FamilyDay, now: Date): DayState {
   };
 
   if (!day.school_day) {
-    const why = day.reason === 'weekend' ? t('day.weekend') : day.reason === 'term_break' ? t('day.termBreak') : (day.reason_name ?? t('day.head.noSchool'));
-    return { ...base, kind: 'no_school', tone: 'neutral', pill: t('day.pill.noSchool'), headline: t('day.head.noSchool'), line1: why,
-      line2: day.next_school_day ? t('day.backOn', { date: formatDay(day.next_school_day) }) : '', window: null };
+    // The same words as every other Home screen (the one shared term state, lib/termState.ts).
+    const w = noSchoolWords(day)!;
+    return { ...base, kind: 'no_school', tone: 'neutral', pill: t('day.pill.noSchool'), headline: w.headline, line1: w.why,
+      line2: w.back, window: null };
   }
 
   const frac = win ? arcFraction(n, win.start, win.end) : 0;

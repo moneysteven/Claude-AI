@@ -36,7 +36,7 @@ import {
 } from './mapStyle';
 import { drawLabels, type Label, type ParishLabel } from './mapLabels';
 import { FlatMap } from './flatMap';
-import { hasPin, Switcher, type SchoolPlace } from './mapShared';
+import { hasPin, MapInfo, Switcher, type SchoolPlace } from './mapShared';
 import './livemap.css';
 
 export { hasPin, type SchoolPlace };
@@ -326,6 +326,8 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
           aria-pressed={busOpen} onClick={() => { void tap('tab'); setBusOpen((o) => !o); }}>
           <Bus aria-hidden="true" className="size-5" />
         </button>
+        {/* The full-screen map has no top bar on phones: @Helm docks here, with the map's own buttons. */}
+        <div data-helm-slot="map" className="empty:hidden" />
       </div>
 
       {busOpen ? (
@@ -355,7 +357,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
           {place.is_approx && <p className="sh-lm-cap mt-2" data-testid="lm-approx"><b>{t('bus.approx')}.</b> {t('bus.approxBody', { school: place.school_name })}</p>}
           <GatePinPrompt place={place} className="mt-2" />
           {place.is_demo_pin && <p className="sh-lm-cap mt-1">{t('bus.demoPin')}</p>}
-          <p className="sh-lm-credits" data-testid="lm-credits">{credits.join(' · ')}</p>
+          <MapInfo>{credits.join(' · ')}</MapInfo>
         </section>
       )}
     </div>

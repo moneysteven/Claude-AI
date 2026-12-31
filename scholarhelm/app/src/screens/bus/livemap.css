@@ -172,3 +172,15 @@ html[data-motion="reduce"] .sh-lm-press:active { transform: none; }
 
 /* 30 December 2026: the school admin's "Set your school's exact gate pin" in the map card (admins of that school only). */
 .sh-lm-cta.sh-lm-gp { margin-top: 8px; min-height: 48px; font-size: var(--type-body-sm); }
+
+/* "Map info" (Stage 1 Checkpoint 1, 31 December 2026): the credits fold into a small glass pill;
+   one tap shows them in full, as the OpenStreetMap, OpenFreeMap and geoBoundaries licences ask. */
+.sh-map-info { margin-top: 8px; }
+.sh-map-info-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; margin-left: -4px; border-radius: 999px;
+  list-style: none; cursor: pointer; color: var(--color-ink-600); font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600;
+}
+.sh-map-info-pill::-webkit-details-marker { display: none; }
+.sh-map-info-pill:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.sh-map-info[open] .sh-map-info-pill { color: var(--color-ink); }
+.sh-map-info .sh-lm-credits { margin-top: 0; }

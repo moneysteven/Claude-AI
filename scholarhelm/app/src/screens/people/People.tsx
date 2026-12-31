@@ -3,6 +3,7 @@
 // someone a new one-time set-up code when they forget their password.
 // Owner, 27 December 2026: a student with no sign-in email yet says so,
 // with "Add email" (students sign in with an email like everyone else).
+import { andListOfLine } from '../../lib/andList';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { FileUp, GraduationCap, KeyRound, MailPlus, Search, UserPlus, UserRound, Users } from 'lucide-react';
@@ -35,7 +36,7 @@ export function personDetail(kind: PeopleKind, p: Person): string {
     return `${p.detail ?? ''} · ${n === 0 ? 'no parent linked' : n === 1 ? '1 parent linked' : `${n} parents linked`}`;
   }
   if (kind === 'staff') return [p.detail, p.extra].filter(Boolean).join(' · ');
-  return [p.detail ? `Parent of ${p.detail}` : null, p.extra].filter(Boolean).join(' · ');
+  return [p.detail ? `Parent of ${andListOfLine(p.detail)}` : null, p.extra].filter(Boolean).join(' · ');
 }
 
 export default function People() {

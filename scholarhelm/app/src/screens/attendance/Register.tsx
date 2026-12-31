@@ -12,6 +12,9 @@ import { AbsenceNotesReview } from './AbsenceNotes';
 import { displayName, exceptionsFrom, MARK_LABEL, pupilsOfClass, type Mark, type Pupil } from './data';
 import { t } from '../../lib/i18n';
 import { registrationColour } from '../../lib/gradeColour';
+import { isNoSchool, registerReminder } from '../../lib/termState';
+import { useTermState } from '../../lib/useTermState';
+import { NoSchoolNote } from '../home/NoSchool';
 import {
   discardRegisterSave, keyFor, pendingFor, readPending, retryRegisterSave, saveRegister, startRegisterSaves,
   subscribeRegisterSaves, type SaveOutcome,
@@ -45,10 +48,14 @@ export function RegisterHome() {
   }, [isAdmin, school]);
 
   const classes = isAdmin ? all : teacher.data?.form_classes ?? null;
+  // The one shared term state: on a holiday or between terms, "No school today", no "To do" (31 Dec 2026).
+  const term = useTermState(school);
+  const off = isNoSchool(term.data);
   return (
     <>
       <PageHeader title={t('sRegister.register')} subtitle={formatDay(todayJm())} />
       <div className="space-y-4">
+        <NoSchoolNote day={term.data} />
         <Card title={isAdmin ? 'All classes' : 'Your form class'}>
           {teacher.error ? <ErrorState message={teacher.error} onRetry={teacher.reload} /> : !classes ? <Skeleton lines={2} /> : classes.length === 0 ? (
             <EmptyState icon={Users} title={t('sRegister.noFormClass')}>{t('sRegister.youAreNotA')}</EmptyState>
@@ -56,9 +63,9 @@ export function RegisterHome() {
             <div className="divide-y divide-line">
               {classes.map((c) => (
                 <ListRow key={c.id} to={`/register/${c.id}`} icon={ClipboardCheck} title={c.name}
-                  detail={c.register ? `Taken at ${formatTime(c.register.taken_at)}` : 'Not taken yet'}
+                  detail={c.register ? `Taken at ${formatTime(c.register.taken_at)}` : registerReminder(term.data, false)}
                   trailing={pending.has(c.id) ? <Badge kind="warning">{t('reg.pendingBadge')}</Badge>
-                    : c.register ? <Badge kind="approved">{t('pill.done')}</Badge> : <Badge kind="warning">{t('sRegister.toDo')}</Badge>} />
+                    : c.register ? <Badge kind="approved">{t('pill.done')}</Badge> : off ? undefined : <Badge kind="warning">{t('sRegister.toDo')}</Badge>} />
               ))}
             </div>
           )}
@@ -76,7 +83,8 @@ type SaveView = { kind: 'idle' } | { kind: 'saving' } | SaveOutcome;
 /** /register/:classId */
 export function TakeRegister() {
   const { classId = '' } = useParams();
-  const { session } = useAuth();
+  const { session, active } = useAuth();
+  const term = useTermState(active?.school?.id);
   const uid = session?.user.id ?? '';
   const today = todayJm();
   const saveKey = keyFor(uid, { p_class_id: classId, p_date: today, p_session: 'day' });
@@ -184,6 +192,7 @@ export function TakeRegister() {
   return (
     <>
       <PageHeader title={`Register ${className}`} subtitle={`${formatDay(today)}${existing ? ` · taken at ${formatTime(existing.taken_at)}` : ''}`} />
+      {isNoSchool(term.data) && <div className="mb-4"><NoSchoolNote day={term.data} /></div>}
       <p className="mb-4 text-ink-600">{t('sRegister.everyoneStartsAsPresent')}</p>
       {pupils.length === 0 ? (
         <EmptyState icon={Users} title={t('sRegister.noPupilsInThis')} />

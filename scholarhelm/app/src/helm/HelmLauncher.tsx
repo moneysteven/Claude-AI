@@ -1,11 +1,18 @@
-// @Helm (29 December 2026): the small floating glass "@Helm" button on every main screen, and
+// @Helm (29 December 2026): the small glass "@Helm" button on every main screen, and
 // "@Helm" typed in any notes or message box. Both open the @Helm sheet, which loads only when
 // first opened, so no screen opens any slower. Mounted beside the frame in App.tsx.
+//
+// Stage 1 Checkpoint 1 (owner's all-in-one prompt, 31 December 2026): the button is no longer
+// floating over the screen. It is a compact frosted pill in the top bar ([data-helm-slot="bar"],
+// AppShell.tsx), next to the bell, so it never covers a grade word, a quick action, a chevron or
+// the map's credits. On the full-screen Map on phones (no top bar there) it docks as a round glass
+// button with the map's own buttons ([data-helm-slot="map"], LiveMap.tsx).
 //
 // The button shows only when the server says @Helm is open to this person here (helm_status):
 // not for an under-13 student, not when the school admin has switched it off for the school or
 // the role, and not for a real school until the attorney has approved real data.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Sparkles } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
@@ -67,6 +74,31 @@ export function HelmLauncher() {
   }, [available]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  // Where the button sits: the top bar's slot; on the family Home (its own top pills, no bar) the
+  // slot between those pills; on the full-screen map (no top bar on phones) the map's slot; on a screen
+  // with no top bar at all (the parent's Progress on phones) the top right of the page. Followed as screens change.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!available) { setSlot(null); return; }
+    let raf = 0;
+    const pick = () => {
+      raf = 0;
+      const shown = (el: Element | null) => !!el && el.isConnected && (el.parentElement?.getClientRects().length ?? 0) > 0;
+      const map = document.querySelector<HTMLElement>('[data-helm-slot="map"]');
+      const bar = document.querySelector<HTMLElement>('[data-helm-slot="bar"]');
+      const home = document.querySelector<HTMLElement>('[data-helm-slot="home"]');
+      const page = document.querySelector<HTMLElement>('[data-helm-slot="page"]');
+      const next = shown(bar) ? bar : shown(home) ? home : shown(map) ? map : shown(page) ? page : null;
+      setSlot((cur) => (cur === next ? cur : next));
+    };
+    const soon = () => { if (!raf) raf = requestAnimationFrame(pick); };
+    pick();
+    const watch = new MutationObserver(soon);
+    watch.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', soon);
+    return () => { watch.disconnect(); window.removeEventListener('resize', soon); if (raf) cancelAnimationFrame(raf); };
+  }, [available, location.pathname]);
   const say = (text: string) => {
     setToast(text);
     window.clearTimeout(toastTimer.current);
@@ -78,12 +110,13 @@ export function HelmLauncher() {
   const main = isTabRoot(location.pathname, tabs);
   return (
     <>
-      {main && !open && (
-        <button type="button" data-helm-button="" onClick={() => openHelm()} aria-label={t('helm.open')}
-          className="sh-helm-fab sh-glass">
+      {main && !open && slot && createPortal(
+        <button type="button" data-helm-button="" data-helm-place={slot.dataset.helmSlot} onClick={() => openHelm()} aria-label={t('helm.open')}
+          className="sh-helm-pill sh-glass">
           <Sparkles aria-hidden="true" className="size-[18px]" strokeWidth={2} />
-          <span>{t('helm.name')}</span>
-        </button>
+          <span className="sh-helm-word">{t('helm.name')}</span>
+        </button>,
+        slot,
       )}
       {toast && <p role="status" className="sh-helm-toast sh-glass">{toast}</p>}
       {loaded && (

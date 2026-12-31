@@ -50,7 +50,7 @@ import {
   OFFLINE_CREDITS, PARISH_CODE, PARISH_NAME, TILE_CREDIT, offlineStyle, onlineStyle, palette, tilesReachable, token, type OfflineData,
 } from './mapStyle';
 import { drawLabels, type Label } from './mapLabels';
-import { Switcher, type SchoolPlace } from './mapShared';
+import { MapInfo, Switcher, type SchoolPlace } from './mapShared';
 import './livemap.css';
 
 // ---------------------------------------------------------------- data shapes
@@ -780,10 +780,10 @@ export default function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPl
           <Switcher rows={rows} current={place.school_id} onPick={onPick} />
           {place.is_approx && <p className="sh-lm-cap mt-4"><b>{t('bus.approx')}.</b> {t('bus.approxBody', { school: place.school_name })}</p>}
           {place.is_demo_pin && <p className="sh-lm-cap mt-2">{t('bus.demoPin')}</p>}
-          <p className="sh-lm-credits" data-testid="lm-credits">
+          <MapInfo>
             {online ? `${TILE_CREDIT} · ` : `${t('lm.offline')} · `}{OFFLINE_CREDITS.join(' · ')}
             {mode === 'polling' && ` · ${t('lm.feedPolling')}`}
-          </p>
+          </MapInfo>
         </div>
       </section>
     </div>

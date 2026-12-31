@@ -2,18 +2,24 @@
    sheet, and the toast after a draft is placed. Colours are tokens (styles.css), so Day, Night
    and high contrast follow; 8-point grid; 44pt targets; no movement with Reduce Motion. */
 
-/* The button: right side, just above the dock (phones), clear of the home indicator. */
-.sh-helm-fab {
-  position: fixed; z-index: 30; right: max(16px, var(--sh-safe-right));
-  bottom: calc(var(--sh-safe-bottom) + 96px);
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 16px;
-  border-radius: 999px; color: var(--color-ink); font-size: var(--type-body-sm); font-weight: 600; letter-spacing: -0.01em;
-  transition: scale 0.42s var(--spring);
+/* The button (Stage 1 Checkpoint 1, 31 December 2026): a compact frosted pill in the top bar, next to
+   the bell, never over the screen. A full 44pt target; the visible pill is 36 tall inside it. On the
+   full-screen Map on phones it is a round glass button with the map's own buttons. */
+.sh-helm-pill {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 999px;
+  color: var(--color-ink); font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); font-weight: 600; letter-spacing: -0.01em;
+  white-space: nowrap; transition: scale 0.42s var(--spring);
 }
-.sh-helm-fab svg { color: var(--color-accent); }
-.sh-helm-fab:active { scale: 0.96; transition-duration: 0.12s; }
-.sh-helm-fab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
-@media (min-width: 1024px) { .sh-helm-fab { bottom: calc(var(--sh-safe-bottom) + 24px); right: max(24px, var(--sh-safe-right)); } }
+.sh-helm-pill svg { color: var(--color-accent); flex-shrink: 0; }
+.sh-helm-pill:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
+.sh-helm-pill:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+/* The family Home has its own top pills (school and child): there the button is a round glass icon between them. */
+:is([data-helm-slot="map"], [data-helm-slot="home"], [data-helm-slot="page"]) .sh-helm-pill { width: 48px; height: 48px; padding: 0; }
+:is([data-helm-slot="map"], [data-helm-slot="home"], [data-helm-slot="page"]) .sh-helm-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.sh-helm-page-slot { position: absolute; z-index: 20; top: calc(var(--sh-safe-top) + 4px); right: max(16px, var(--sh-safe-right)); }
+[data-helm-slot="page"] .sh-helm-pill { width: 44px; height: 44px; }
 
 .sh-helm-toast {
   position: fixed; z-index: 60; left: 50%; translate: -50% 0; top: calc(var(--sh-safe-top) + 64px);
@@ -61,6 +67,6 @@
 
 html[data-contrast="high"] :is(.sh-helm-chip, .sh-helm-answer, .sh-helm-note, .sh-helm-source) { background: var(--color-white); border: 2px solid var(--color-black); color: var(--color-black); }
 
-@media (prefers-reduced-motion: reduce) { .sh-helm-fab, .sh-helm-fab:active { transition: none; scale: 1; } .sh-helm-thinking::after { animation: none; width: 1.5em; } }
-html[data-motion="reduce"] :is(.sh-helm-fab, .sh-helm-fab:active) { transition: none; scale: 1; }
+@media (prefers-reduced-motion: reduce) { .sh-helm-pill, .sh-helm-pill:active { transition: none; scale: 1; } .sh-helm-thinking::after { animation: none; width: 1.5em; } }
+html[data-motion="reduce"] :is(.sh-helm-pill, .sh-helm-pill:active) { transition: none; scale: 1; }
 html[data-motion="reduce"] .sh-helm-thinking::after { animation: none; width: 1.5em; }

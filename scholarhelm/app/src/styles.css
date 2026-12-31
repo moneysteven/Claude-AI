@@ -1735,3 +1735,18 @@ html:is([data-lite="on"], [data-power="low"]) {
   :root { --surface: var(--surface-solid); --surface-blur: none; }
 }
 html:is([data-lite="on"], [data-power="low"]) .sh-ambient { animation: none; }
+
+/* Stage 1 Checkpoint 1 (31 December 2026): the Watch word on the grey grade pill (fill #F1ECE2) was
+   4.39:1 with #A8580C, under AA. On the pill only it is one step deeper, #9A500B (5.1:1). The solid dot
+   keeps the owner's #E07A16; Night and the hero card keep their own shades. */
+.sh-grade-pill {
+  --color-grade-watch-ink: #9a500b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) .sh-grade-pill {
+    --color-grade-watch-ink: #ff9f0a;
+  }
+}
+:root:not([data-contrast="high"]) .sh-hero-card .sh-grade-pill {
+  --color-grade-watch-ink: #ffbf73;
+}

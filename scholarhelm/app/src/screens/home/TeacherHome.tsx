@@ -17,8 +17,11 @@ import { t, tn } from '../../lib/i18n';
 import { lessonState, minutesLeft, nowAndNext, nowMinutesJm, progressOf } from '../../lib/lessons';
 import { subjectIcon } from '../../lib/subjects';
 import { useRpc } from '../../lib/useRpc';
+import { isNoSchool, noSchoolWords, registerReminder } from '../../lib/termState';
+import { useTermState } from '../../lib/useTermState';
 import type { WarningStudent } from '../academics/EarlyWarning';
 import { WarningList } from './WarningList';
+import { NoSchoolHero } from './NoSchool';
 
 interface TeacherToday {
   today: string;
@@ -32,23 +35,29 @@ export function TeacherHome({ school }: { school: string | null }) {
   const { ctx } = useAuth();
   const state = useRpc<TeacherToday>(school ? 'home_teacher' : null, { p_school: school });
   const warn = useRpc<{ students: WarningStudent[]; threshold: number }>(school ? 'early_warning' : null, { p_school: school ?? '' });
+  // The one shared term state: on a holiday or between terms, "No school today" and no register
+  // reminder (item 2, 31 December 2026).
+  const term = useTermState(school);
   const d = state.data;
   return (
     <>
       <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''} date={formatDay(d?.today ?? todayJm())} />
       <Loadable state={state}>
         {(d) => {
+          const off = isNoSchool(term.data);
           const isToday = d.today === todayJm();
           const nowMin = nowMinutesJm();
           const { now, next } = isToday ? nowAndNext(d.lessons, nowMin) : { now: null, next: d.lessons[0] ?? null };
           const lesson = now ?? next;
-          const pending = d.form_classes.find((c) => !c.register) ?? null;
-          const others = d.form_classes.filter((c) => c !== pending);
+          const pending = off ? null : d.form_classes.find((c) => !c.register) ?? null;
+          const others = off ? [] : d.form_classes.filter((c) => c !== pending);
           const waiting = d.absence_notes_waiting + d.unread;
           return (
             <div className="space-y-8" data-home="">
               <div className="space-y-6">
-                {pending ? (
+                {off && term.data ? (
+                  <NoSchoolHero day={term.data} aside={t('teacher.registerToday')} />
+                ) : pending ? (
                   <Hero heading title={t('teacher.formClass', { name: pending.name })} label={t('teacher.formClass', { name: pending.name })} aside={t('teacher.registerToday')}>
                     <HeroNumber value={pending.pupils} />
                     <p className="sh-hero-sub mb-6 text-subhead">{t('teacher.heroPupils')}</p>
@@ -113,7 +122,9 @@ export function TeacherHome({ school }: { school: string | null }) {
               </Section>
 
               <Section title={t('teacher.today')} action={<Link to="/timetable" className="inline-flex min-h-11 items-center text-ink no-underline">{t('quick.timetable')}</Link>}>
-                {d.lessons.length === 0 ? (
+                {off ? (
+                  <EmptyIllustrated kind="no-lessons" title={registerReminder(term.data, false)}>{[noSchoolWords(term.data)?.why, noSchoolWords(term.data)?.back].filter(Boolean).join(' · ')}</EmptyIllustrated>
+                ) : d.lessons.length === 0 ? (
                   <EmptyIllustrated kind="no-lessons" title={t('empty.noLessons')}>{t('teacher.noLessonsBody')}</EmptyIllustrated>
                 ) : (
                   <ol className="space-y-4">

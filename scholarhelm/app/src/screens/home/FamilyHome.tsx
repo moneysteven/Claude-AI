@@ -18,6 +18,7 @@ import { StatusPill, TaskCard } from '../../design/bold';
 import { SchoolGlyph } from '../../design/SchoolBadge';
 import { formatDay, todayJm } from '../../lib/format';
 import { useSelectedChild } from '../../lib/child';
+import { andList } from '../../lib/andList';
 import { t, tn } from '../../lib/i18n';
 import { supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
@@ -175,6 +176,7 @@ function ChildDay({ family }: { family: FamilyToday }) {
           <span className="sr-only">{t('day.schoolPillLabel', { school })}</span>
           <span className="truncate" aria-hidden="true" data-school-name="">{school}</span>
         </p>
+        <div data-helm-slot="home" className="flex shrink-0 items-center empty:hidden" />
         <button type="button" className="sh-top-pill sh-glass sh-home-kid" data-child-pill=""
           aria-haspopup="dialog" onClick={() => setSheet(true)}>
           {/* The name read out holds the visible words (WCAG 2.5.3), with the full name and the hint around them. */}
@@ -219,7 +221,7 @@ function ChildDay({ family }: { family: FamilyToday }) {
           ))}
           {todo.hw.map((h) => {
             const p = duePill(h.due_on, family.today, h.done);
-            return <TaskCard key={h.id} icon={NotebookPen} title={h.title} detail={`${h.kids.join(t('common.and'))} · ${h.subject}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />;
+            return <TaskCard key={h.id} icon={NotebookPen} title={h.title} detail={`${andList(h.kids)} · ${h.subject}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />;
           })}
           {todo.stages.map(({ kid: k, sba: s, stage, n }) => {
             const p = duePill(stage.due_on, family.today, false);

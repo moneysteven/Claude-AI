@@ -173,7 +173,7 @@ export function AppShell() {
   const schoolName = activeSchoolName(active, t('shell.ministryView'));
 
   return (
-    <div className={`isolate min-h-dvh pb-28 lg:pb-0 ${inner ? 'sh-has-back' : ''}`} data-shell=""
+    <div className={`relative isolate min-h-dvh pb-28 lg:pb-0 ${inner ? 'sh-has-back' : ''}`} data-shell=""
       data-sky={active.role === 'parent' && location.pathname === '/today' ? '' : undefined}
       data-fullmap={location.pathname === '/bus' && !inner ? '' : undefined}
       data-progress-page={active.role === 'parent' && location.pathname === '/marks' ? '' : undefined}>
@@ -203,6 +203,9 @@ export function AppShell() {
               <span className="hidden text-caption text-ink-600 lg:inline">· {ROLE_LABEL[active.role]}</span>
             </span>
           </div>
+          {/* Stage 1 Checkpoint 1 (31 December 2026): the @Helm pill sits here, in the top bar, so it never
+              covers a screen (helm/HelmLauncher.tsx renders into this slot). */}
+          <div data-helm-slot="bar" className="flex shrink-0 items-center empty:hidden" />
           <Link
             to="/notifications"
             className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink hover:bg-fill"
@@ -217,6 +220,9 @@ export function AppShell() {
           </Link>
         </div>
       </header>
+      {/* A screen that hides the top bar on phones (the parent's Progress): the @Helm button sits at the
+          top right of the page instead, and scrolls away with it. */}
+      <div data-helm-slot="page" className="sh-helm-page-slot empty:hidden" />
 
       <div className="sh-shell-row mx-auto flex max-w-6xl">
         <nav aria-label={t('shell.mainNav')} className="sticky top-[60px] hidden h-[calc(100dvh-60px)] w-64 shrink-0 flex-col gap-1 px-4 pb-4 pt-4 lg:flex">
