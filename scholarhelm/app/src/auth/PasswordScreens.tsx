@@ -4,8 +4,8 @@
 // can use this to find out who is registered.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { KeyRound, Send } from 'lucide-react';
-import { Alert, Button, PasswordField, Skeleton, TextField } from '../design';
+import { KeyRound, Lock, Mail } from 'lucide-react';
+import { Alert, Button, FloatField, FloatPasswordField, PasswordField, PillSubmit, Skeleton } from '../design';
 import { checkPassword, passwordRefusal, quickRefusal, refusalText, type PasswordContext, type Refusal } from '../lib/password';
 import { t } from '../lib/i18n';
 import { useFreshCheck } from './FreshCheck';
@@ -57,24 +57,25 @@ export function ForgotPassword() {
   }
 
   return (
-    <AuthLayout title={t('reset.title')} intro={t('reset.intro')} onBack={() => navigate('/sign-in')}>
+    <AuthLayout glass title={t('reset.title')} intro={t('reset.intro')} onBack={() => navigate('/sign-in')}>
       {sent ? (
         <div className="space-y-4" data-reset-sent="">
           <Alert tone="success" title={t('reset.sentTitle')}>
             {t('reset.sent')} {t('reset.sentMore')}
           </Alert>
-          <Link to="/sign-in">{t('reset.back')}</Link>
+          <div className="sh-si-links"><Link to="/sign-in" className="sh-si-link">{t('reset.back')}</Link></div>
         </div>
       ) : (
-        <form onSubmit={submit} noValidate className="space-y-4">
-          <TextField label={t('reset.email')} type="email" autoComplete="username" inputMode="email" value={email}
-            onChange={(e) => setEmail(e.target.value)} error={error} />
-          {robot.element}
-          <Button type="submit" full icon={Send} busy={busy}>
+        <form onSubmit={submit} noValidate className="sh-si-form">
+          {/* The sign-in look: the message clears as soon as the person types again. */}
+          <FloatField label={t('reset.email')} icon={Mail} type="email" autoComplete="username" inputMode="email" value={email}
+            onChange={(e) => { setEmail(e.currentTarget.value); if (error) setError(null); }} error={error} />
+          <PillSubmit busy={busy}>
             {t('reset.send')}
-          </Button>
+          </PillSubmit>
+          {robot.element}
           <p className="text-caption text-ink-600">{t('reset.students')}</p>
-          <Link to="/sign-in">{t('reset.back')}</Link>
+          <div className="sh-si-links"><Link to="/sign-in" className="sh-si-link">{t('reset.back')}</Link></div>
         </form>
       )}
     </AuthLayout>
@@ -111,7 +112,7 @@ export function usePasswordContext(): PasswordContext {
 }
 
 /** Choose a new password. Used after the reset link and from Settings. */
-export function NewPasswordForm({ onDone }: { onDone: () => void }) {
+export function NewPasswordForm({ onDone, glass = false }: { onDone: () => void; glass?: boolean }) {
   const context = usePasswordContext();
   const fresh = useFreshCheck();
   const [pw, setPw] = useState('');
@@ -150,6 +151,25 @@ export function NewPasswordForm({ onDone }: { onDone: () => void }) {
     onDone();
   }
 
+  if (glass) {
+    // The sign-in look (the page the reset email opens): the message under the field it is about.
+    return (
+      <>
+      <form onSubmit={submit} noValidate className="sh-si-form">
+        <FloatPasswordField label={t('sPasswordScreens.newPassword')} icon={Lock} autoComplete="new-password" value={pw}
+          onChange={(e) => { setPw(e.currentTarget.value); if (errs.pw || error) { setErrs((x) => ({ ...x, pw: '' })); setError(null); } }}
+          help={t('password.rule')} error={errs.pw || error} />
+        <PasswordStrength password={pw} context={context} />
+        <FloatPasswordField label={t('setup.password2')} icon={Lock} autoComplete="new-password" value={pw2}
+          onChange={(e) => { setPw2(e.currentTarget.value); if (errs.pw2) setErrs((x) => ({ ...x, pw2: '' })); }} error={errs.pw2} />
+        <PillSubmit busy={busy}>
+          {t('sPasswordScreens.saveNewPassword')}
+        </PillSubmit>
+      </form>
+      {fresh.dialog}
+      </>
+    );
+  }
   return (
     <>
     <form onSubmit={submit} noValidate className="space-y-4">
@@ -219,14 +239,14 @@ export function ResetPassword() {
 
   if (stage.at === 'checking') {
     return (
-      <AuthLayout title={t('reset.newTitle')}>
+      <AuthLayout glass title={t('reset.newTitle')}>
         <Skeleton lines={2} label={t('reset.checking')} />
       </AuthLayout>
     );
   }
   if (stage.at === 'bad' || (!session && stage.at !== 'done')) {
     return (
-      <AuthLayout title={t('reset.badTitle')}>
+      <AuthLayout glass title={t('reset.badTitle')}>
         <div className="space-y-4" data-reset-bad="">
           <Alert tone="warning" title={t('reset.bad')}>{t('reset.badMore')}</Alert>
           <Link to="/forgot-password">{t('reset.newLink')}</Link>
@@ -236,7 +256,7 @@ export function ResetPassword() {
   }
   if (stage.at === 'code') {
     return (
-      <AuthLayout title={t('reset.newTitle')} intro={t('reset.codeIntro')}>
+      <AuthLayout glass title={t('reset.newTitle')} intro={t('reset.codeIntro')}>
         <CodeForm factorId={stage.factorId} trust={false} submitLabel={t('reset.codeButton')}
           onVerified={async () => setStage({ at: 'form' })} />
         <p className="mt-6 text-caption text-ink-600">{t('reset.codeLost')}</p>
@@ -244,7 +264,7 @@ export function ResetPassword() {
     );
   }
   return (
-    <AuthLayout title={t('reset.newTitle')}>
+    <AuthLayout glass title={t('reset.newTitle')}>
       {stage.at === 'done' ? (
         <div className="space-y-4" data-reset-done="">
           <Alert tone="success" title={t('reset.doneTitle')}>{t('reset.done')}</Alert>
@@ -253,7 +273,7 @@ export function ResetPassword() {
           </Button>
         </div>
       ) : (
-        <NewPasswordForm onDone={() => void saved()} />
+        <NewPasswordForm glass onDone={() => void saved()} />
       )}
     </AuthLayout>
   );

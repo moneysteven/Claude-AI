@@ -1,0 +1,212 @@
+/* V46, the sign-in look (owner, Thursday 31 December 2026). The same look as the real app ("The sign-in
+   look" in app/src/styles.css): the living light, the 3 s glow behind the app icon, one 28 pt Liquid Glass
+   card (blur 24 px, a thin white top rim, a soft deep shadow, 420 px at most) springing up in 450 ms, fields
+   with their labels inside (56 pt, 16 pt words, an emerald border and 4 px glow ring in 150 ms), errors under
+   their field in the Support red with a gentle 3-shake, the 56 pt emerald pill and two balanced links.
+   Reduce Motion: no drift, shake, spring or zoom; simple fades only. */
+:root {
+  --v46-blob-emerald: rgba(15, 92, 67, 0.24);
+  --v46-blob-champagne: rgba(200, 164, 93, 0.32);
+  --v46-blob-sage: rgba(124, 176, 146, 0.20);
+  --v46-card-shadow: 0 32px 64px -28px rgba(60, 44, 16, 0.34), 0 12px 24px -12px rgba(60, 44, 16, 0.14);
+  --v46-glow: rgba(200, 164, 93, 0.55);
+  --v46-accent: #0f5c43;
+  --v46-accent-hover: #0a4d38;
+  --v46-on-accent: #ffffff;
+  --v46-ring: rgba(15, 92, 67, 0.22);
+  --v46-error: #d6362b;
+  --v46-error-ring: rgba(214, 54, 43, 0.18);
+  --v46-field: #fffdf8;
+  --v46-field-edge: #8a8172;
+  --v46-ink: #1b1916;
+  --v46-ink-2: #5c5549;
+  --v46-track: #e9e1d2;
+  --v46-sheen: rgba(255, 255, 255, 0.34);
+  --v46-banner: rgba(200, 164, 93, 0.14);
+  --v46-caps-bg: #fbf0dc;
+  --v46-caps-ink: #8a4b06;
+}
+:root[data-theme="dark"] {
+  --v46-blob-emerald: rgba(48, 160, 112, 0.20);
+  --v46-blob-champagne: rgba(200, 164, 93, 0.16);
+  --v46-blob-sage: rgba(70, 120, 96, 0.18);
+  --v46-card-shadow: 0 32px 64px -24px rgba(0, 0, 0, 0.72), 0 12px 24px -12px rgba(0, 0, 0, 0.5);
+  --v46-glow: rgba(200, 164, 93, 0.30);
+  --v46-accent: #34d399;
+  --v46-accent-hover: #6ee0b5;
+  --v46-on-accent: #0b0d0f;
+  --v46-ring: rgba(52, 211, 153, 0.28);
+  --v46-error: #ff453a;
+  --v46-error-ring: rgba(255, 69, 58, 0.24);
+  --v46-field: #181e1b;
+  --v46-field-edge: rgba(240, 235, 224, 0.42);
+  --v46-ink: #f6f3ec;
+  --v46-ink-2: rgba(240, 235, 224, 0.68);
+  --v46-track: #262b31;
+  --v46-sheen: rgba(255, 255, 255, 0.26);
+  --v46-banner: rgba(200, 164, 93, 0.10);
+  --v46-caps-bg: #2a1f0a;
+  --v46-caps-ink: #ff9f0a;
+}
+
+/* 1. The living light (transform only, no blur filter, so a cheap Android keeps 60 fps). */
+#v46-ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; display: none; }
+body.v46-si #v46-ambient { display: block; }
+.v46-lean { position: absolute; inset: -48px; transition: transform 0.9s var(--ease); will-change: transform; }
+.v46-blob { position: absolute; display: block; border-radius: 50%; will-change: transform; }
+.v46-blob-a { width: 72vmax; height: 72vmax; left: -28vmax; top: -30vmax; background: radial-gradient(closest-side, var(--v46-blob-emerald), transparent); animation: v46-drift-a 26s var(--ease) infinite alternate; }
+.v46-blob-b { width: 64vmax; height: 64vmax; right: -26vmax; top: 6vh; background: radial-gradient(closest-side, var(--v46-blob-champagne), transparent); animation: v46-drift-b 32s var(--ease) infinite alternate; }
+.v46-blob-c { width: 58vmax; height: 58vmax; left: -10vmax; bottom: -32vmax; background: radial-gradient(closest-side, var(--v46-blob-sage), transparent); animation: v46-drift-c 38s var(--ease) infinite alternate; }
+@keyframes v46-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(12vmax, 8vmax, 0) scale(1.08); } }
+@keyframes v46-drift-b { from { transform: translate3d(0, 0, 0) scale(1.04); } to { transform: translate3d(-10vmax, 12vmax, 0) scale(0.96); } }
+@keyframes v46-drift-c { from { transform: translate3d(0, 0, 0) scale(0.98); } to { transform: translate3d(14vmax, -10vmax, 0) scale(1.06); } }
+/* The app icon with a 3 s breathing glow; "Welcome back" in SF Pro Display Bold. */
+.v46-hero { position: relative; }
+.v46-halo { grid-row: 1; grid-column: 1; align-self: center; justify-self: center; width: 150px; height: 150px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--v46-glow), transparent); animation: v46-breathe 3s var(--ease) infinite; }
+.v46-hero > .app-icon.brand { grid-row: 1; grid-column: 1; }
+@keyframes v46-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+body.v46-si .v46-hero h1 { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif !important; font-weight: 700 !important; font-size: 32px; line-height: 40px; letter-spacing: -0.8px !important; margin-top: 16px; }
+body.v46-si .v46-hero p { font-size: 15px; line-height: 20px; }
+
+/* 2. The one Liquid Glass card. */
+.v46-card { position: relative; max-width: 420px; margin: 16px auto 0; padding: 24px; border-radius: 28px; text-align: left; display: grid; gap: 16px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim), var(--v46-card-shadow);
+  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+  animation: v46-card-in 0.45s var(--spring) both; }
+@keyframes v46-card-in { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 429px) { .v46-card { padding: 24px 16px; } }
+.v46-card > .v30-sso { margin: 0; display: grid; gap: 12px; }
+.v46-card .sso-btn { border-radius: 999px; min-height: 48px; }
+.v46-card .sso-note { margin: 0; }
+.v46-card > .or { margin: 0; color: var(--v46-ink-2); font-size: 13px; font-weight: 500; }
+.v46-card > .v46-passkey-row { display: grid; gap: 12px; margin: 0; }
+.v46-card .v46-passkey { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; border-radius: 999px;
+  background: var(--surface) !important; color: var(--v46-ink) !important; border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim); font-weight: 600; }
+.v46-card .v46-passkey .icon { color: var(--v46-accent); width: 24px; height: 24px; }
+.v46-form.group { display: grid; gap: 16px; margin: 0; }
+
+/* 3. Fields with the label inside: it glides up and shrinks on focus or once there are words. */
+.v46-float.field { position: relative; display: block; margin: 0; padding: 0; }
+.v46-float .big-input { display: block; width: 100%; height: 56px; min-height: 56px; margin: 0; padding: 22px 16px 6px !important; border-radius: 16px !important;
+  background: var(--v46-field) !important; border: 1px solid var(--v46-field-edge) !important; color: var(--v46-ink) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; font-size: 16px !important; line-height: 24px; letter-spacing: 0 !important; text-align: left !important;
+  caret-color: var(--v46-accent); outline: none; transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease); }
+.v46-float.has-icon .big-input { padding-left: 48px !important; }
+.v46-float.has-eye .big-input { padding-right: 56px !important; }
+.v46-float .big-input:focus { border-color: var(--v46-accent) !important; box-shadow: inset 0 0 0 1px var(--v46-accent), 0 0 0 4px var(--v46-ring) !important; outline: none !important; }
+.v46-float.is-error .big-input { border-color: var(--v46-error) !important; box-shadow: inset 0 0 0 1px var(--v46-error) !important; }
+.v46-float.is-error .big-input:focus { box-shadow: inset 0 0 0 1px var(--v46-error), 0 0 0 4px var(--v46-error-ring) !important; }
+.v46-float .big-input::placeholder { color: transparent; transition: color 0.15s var(--ease); }
+.v46-float .big-input:focus::placeholder { color: var(--v46-ink-2); }
+.v46-float .field-label { position: absolute; left: 16px; top: 16px; z-index: 1; margin: 0 !important; max-width: calc(100% - 32px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--v46-ink-2) !important; font-size: 16px !important; line-height: 24px; text-transform: none !important; letter-spacing: 0 !important; pointer-events: none; transform-origin: left top;
+  transition: transform 0.15s var(--ease), color 0.15s var(--ease); }
+.v46-float.has-icon .field-label { left: 48px; max-width: calc(100% - 64px); }
+.v46-float.has-eye .field-label { max-width: calc(100% - 112px); }
+.v46-float:has(.big-input:focus) .field-label, .v46-float:has(.big-input:not(:placeholder-shown)) .field-label,
+.v46-float:has(.big-input:-webkit-autofill) .field-label { transform: translateY(-10px) scale(0.75); font-weight: 600; }
+.v46-float:has(.big-input:focus) .field-label { color: var(--v46-accent) !important; }
+.v46-float.is-error .field-label { color: var(--v46-error) !important; }
+.v46-ficon { position: absolute; left: 16px; top: 18px; z-index: 1; width: 20px; height: 20px; color: var(--v46-ink-2); pointer-events: none; transition: color 0.15s var(--ease); }
+.v46-float:has(.big-input:focus) .v46-ficon { color: var(--v46-accent); }
+.v46-float.is-error .v46-ficon { color: var(--v46-error); }
+.v46-float .au-pw-wrap { position: relative; display: block; }
+/* Autofill keeps the same look (no yellow or blue browser fill). */
+.v46-float .big-input:-webkit-autofill, .v46-float .big-input:-webkit-autofill:hover, .v46-float .big-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--v46-ink); -webkit-box-shadow: 0 0 0 1000px var(--v46-field) inset; caret-color: var(--v46-accent);
+  transition: background-color 600000s 0s, color 600000s 0s; animation: v46-autofill 0.01s; }
+@keyframes v46-autofill { from { opacity: 1; } to { opacity: 1; } }
+/* The eye: the slash draws itself in when the password shows. */
+.v46-float .v46-eyebtn { position: absolute; right: 6px; top: 6px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0;
+  border-radius: 12px; border: 0; background: transparent; color: var(--v46-ink-2) !important; transform: none !important; }
+.v46-eye { width: 22px; height: 22px; overflow: visible; }
+.v46-eye-slash, .v46-eye-gap { stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset 0.22s var(--ease); }
+.v46-eye-gap { stroke: var(--v46-field); stroke-width: 5; }
+.v46-eyebtn[aria-pressed="true"] :is(.v46-eye-slash, .v46-eye-gap) { stroke-dashoffset: 0; }
+.v46-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.v46-caps:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin: -8px 0 0; padding: 4px 10px; border-radius: 999px;
+  background: var(--v46-caps-bg); color: var(--v46-caps-ink); font-size: 13px; line-height: 18px; font-weight: 600; animation: v46-fade 0.15s var(--ease) both; }
+
+/* 4. Shared computer: an iOS switch (emerald when on), the label and a small "i". */
+.v46-shared-line { display: flex; align-items: center; gap: 4px; }
+.v46-shared-label { display: flex; flex: 1; align-items: center; min-height: 48px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--v46-ink); cursor: pointer; }
+.v46-info { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0 !important; border-radius: 999px; background: transparent !important; box-shadow: none !important; color: var(--v46-ink-2); }
+.v46-info[aria-expanded="true"] { color: var(--v46-accent); }
+.v46-infoicon { width: 18px; height: 18px; }
+.v46-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 51px !important; height: 31px !important; margin: 0; border-radius: 999px; border: 0;
+  background: var(--v46-track); cursor: pointer; transition: background-color 0.25s var(--ease); }
+.v46-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06); transition: transform 0.3s var(--spring); }
+.v46-switch:checked { background: var(--v46-accent); }
+.v46-switch:checked::before { transform: translateX(20px); }
+.v46-switch:focus-visible { outline: 3px solid var(--v46-accent); outline-offset: 2px; }
+.v46-shared-info { margin: 0 0 4px; padding: 0 4px; color: var(--v46-ink-2); font-size: 13px; line-height: 18px; animation: v46-fade 0.15s var(--ease) both; }
+
+/* 5. The message under its field, with a small alert icon, in the Support red; the field shakes 3 times. */
+.v46-src-error { display: none !important; }
+.v46-form.shake { animation: none !important; }
+.v46-err { display: flex; align-items: flex-start; gap: 6px; margin: -8px 0 0; padding: 0 4px; color: var(--v46-error); font-size: 13px; line-height: 18px; font-weight: 600; text-align: left; animation: v46-fade 0.15s var(--ease) both; }
+.v46-erricon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.v46-shake { animation: v46-shake 0.3s var(--ease); }
+@keyframes v46-shake { 0%, 100% { transform: translateX(0); } 17% { transform: translateX(-6px); } 33% { transform: translateX(6px); } 50% { transform: translateX(-6px); } 67% { transform: translateX(6px); } 83% { transform: translateX(-3px); } }
+@keyframes v46-fade { from { opacity: 0; } to { opacity: 1; } }
+/* The lock: a calm glass banner with a countdown ring. */
+.v46-lock { display: flex; align-items: flex-start; gap: 16px; padding: 16px; border-radius: 20px; background: var(--v46-banner); border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--rim); animation: v46-fade 0.2s var(--ease) both; text-align: left; }
+.v46-lock-count { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; width: 72px; }
+.v46-lock-count[hidden] { display: none; }
+.v46-lock-ring { width: 44px; height: 44px; transform: rotate(-90deg); }
+.v46-lock-track { fill: none; stroke: var(--v46-track); stroke-width: 3; }
+.v46-lock-fill { fill: none; stroke: var(--champagne); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.v46-lock-time { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--v46-ink); text-align: center; font-variant-numeric: tabular-nums; }
+.v46-lock-words { display: grid; gap: 4px; color: var(--v46-ink-2); font-size: 13px; line-height: 18px; }
+.v46-lock-words b { color: var(--v46-ink); font-size: 15px; line-height: 20px; }
+
+/* 6. The emerald pill: a sheen once, 0.97 when pressed, a spinner (same size), then a white tick. */
+.v46-form .v46-pill { position: relative; display: grid; place-items: center; width: 100%; height: 56px !important; min-height: 56px; padding: 0 24px; overflow: hidden; isolation: isolate;
+  border-radius: 999px !important; border: 0; background: var(--v46-accent) !important; color: var(--v46-on-accent) !important; font-size: 16px; font-weight: 600;
+  transition: transform 0.42s var(--spring), opacity 0.2s var(--ease), background-color 0.2s var(--ease); }
+.v46-pill > * { grid-area: 1 / 1; }
+.v46-pill::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, var(--v46-sheen) 50%, transparent 70%); transform: translateX(-120%); animation: v46-sheen 1.1s var(--ease) 0.5s 1 both; }
+@keyframes v46-sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+.v46-form .v46-pill:hover:not(:disabled) { background: var(--v46-accent-hover) !important; }
+.v46-form .v46-pill:active:not(:disabled) { transform: scale(0.97); transition-duration: 0.12s; }
+.v46-form .v46-pill[data-state="idle"]:disabled { opacity: 0.5; cursor: not-allowed; }
+.v46-form .v46-pill:is([data-state="busy"], [data-state="done"]):disabled { opacity: 1; cursor: progress; }
+.v46-pill-label { transition: opacity 0.18s var(--ease); }
+.v46-pill-spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0; transition: opacity 0.18s var(--ease); animation: v46-spin 0.8s linear infinite; }
+@keyframes v46-spin { to { transform: rotate(360deg); } }
+.v46-pill-tick { width: 26px; height: 26px; opacity: 0; stroke-dasharray: 24; stroke-dashoffset: 24; }
+.v46-pill:not([data-state="idle"]) .v46-pill-label { opacity: 0; }
+.v46-pill[data-state="busy"] .v46-pill-spin { opacity: 1; }
+.v46-pill[data-state="done"] .v46-pill-tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.25s var(--ease), opacity 0.1s; }
+.v46-leaving .v46-card { animation: v46-card-out 0.32s var(--ease) 0.26s both; }
+.v46-leaving > :not(.v46-card) { transition: opacity 0.32s var(--ease) 0.26s; opacity: 0; }
+@keyframes v46-card-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.04); } }
+
+/* 7. Two balanced links on one line (stacked under 360 px), emerald, with an underline that slides in. */
+.v46-links.au-links { display: grid; grid-template-columns: repeat(2, auto); justify-content: space-evenly; gap: 4px; }
+@media (max-width: 359px) { .v46-links.au-links { grid-template-columns: 1fr; } }
+.v46-links .link-btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 2px; text-wrap: balance; color: var(--v46-accent) !important; font-size: 14px; font-weight: 600; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 50% calc(50% + 0.8em) / 0% 1.5px; transition: background-size 0.25s var(--ease); }
+.v46-links .link-btn:hover, .v46-links .link-btn:focus-visible { background-size: 80% 1.5px; }
+
+/* High contrast: solid, black edges, no light. */
+html.hc #v46-ambient, html.hc .v46-halo { display: none; }
+html.hc .v46-card { background: var(--card-solid, #ffffff); border: 2px solid currentColor; box-shadow: none; }
+/* Data saver: the light stays still. */
+html.lowdata :is(.v46-blob, .v46-halo) { animation: none; }
+/* 8. Reduce Motion: no drift, breathing, shake, spring, sheen or zoom; simple fades only. */
+@media (prefers-reduced-motion: reduce) {
+  .v46-blob, .v46-halo, .v46-shake, .v46-pill::after { animation: none !important; }
+  .v46-card { animation: v46-fade 0.45s var(--ease) both; }
+  .v46-leaving .v46-card { animation: v46-fade-out 0.2s var(--ease) both; }
+  .v46-lean { transition: none; transform: none !important; }
+}
+:root[data-motion="reduce"] :is(.v46-blob, .v46-halo, .v46-shake), :root[data-motion="reduce"] .v46-pill::after { animation: none !important; }
+:root[data-motion="reduce"] .v46-card { animation: v46-fade 0.45s var(--ease) both !important; animation-duration: 0.45s !important; }
+:root[data-motion="reduce"] .v46-leaving .v46-card { animation: v46-fade-out 0.2s var(--ease) both !important; animation-duration: 0.2s !important; }
+:root[data-motion="reduce"] .v46-lean { transition: none; transform: none !important; }
+:root[data-motion="reduce"] .v46-pill:active { transform: none !important; }
+@keyframes v46-fade-out { from { opacity: 1; } to { opacity: 0; } }

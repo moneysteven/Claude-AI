@@ -125,7 +125,7 @@ export function useRobotCheck(action: 'sign_in' | 'reset' | 'confirm'): RobotChe
   }, []);
 
   const element = SITE_KEY ? (
-    <div data-turnstile="" className="space-y-1">
+    <div data-turnstile="" className="sh-turnstile space-y-1">
       <div ref={setBox} className="min-h-[65px]" aria-label={t('captcha.label')} role="group" />
       {failed && <p className="text-caption text-danger" role="alert">{t('captcha.failed')}</p>}
     </div>

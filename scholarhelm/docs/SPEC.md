@@ -1705,3 +1705,28 @@ The owner's request, exactly as sent:
 > 6. Show me before and after screenshots of the header, the tab bar, Home and Settings for each role, then stop.
 
 Done on Thursday 31 December 2026: decisions 353 to 360 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-alignment.md`; pictures in `design/alignment/`; preview layer v45.
+
+
+## Sign-in look (owner, Thursday 31 December 2026)
+
+> Redesign ONLY the look and animation of the ScholarHelm JA sign-in screen (and the matching Forgot password and Set up your account screens). Do NOT change the sign-in flow or security: keep email + password, passkeys (Face ID / fingerprint), "Shared computer, don't save", Cloudflare Turnstile, lockout after 5 wrong passwords in 15 minutes, TOTP for staff/admins, stay signed in until Sign out, and the existing error logic and wording. Match the new warm immersive app design (ivory glass in light mode, warm charcoal glass in dark mode, emerald + champagne gold accents, SF Pro, 8-point grid, solid colours).
+>
+> 1. BACKGROUND: a slow, living ambient background (soft emerald and champagne light blobs drifting behind frosted glass, GPU-safe, gently follows the pointer or phone tilt) with the ScholarHelm app icon floating at the top with a soft shadow and a subtle 3s breathing glow. The "Welcome back" title in SF Pro Display Bold and a small subtitle "Sign in to follow your school day".
+>
+> 2. CARD: everything sits in one rounded 28 pt Liquid Glass card (blur 24 px, thin white top rim, soft deep shadow), max width 420 px, centred, which springs up and fades in on load (450 ms). Passkey button first: "Sign in with Face ID / Passkey" glass button with a face or fingerprint icon. Then a thin "or use email" divider.
+>
+> 3. FIELDS: left-aligned floating labels inside the fields (the label sits as the placeholder and glides up and shrinks when you focus or type). An envelope icon in Email and a lock icon in Password. On focus: the border turns emerald with a soft 4 px emerald glow ring that fades in (150 ms). Password: replace the "Show" text with an eye icon that morphs to eye-slash, plus a "Caps Lock is on" hint when detected. Autofill keeps the same styling (no yellow/blue browser fill). Fields 56 pt tall, 16 pt text (no iOS zoom).
+>
+> 4. SHARED COMPUTER: replace the plain white checkbox with an iOS-style switch, the label "Shared computer – don't stay signed in", and a small info "i" that explains it in one line.
+>
+> 5. ERRORS: no centred red sentence floating in the middle. Show the error right under the field it belongs to, with a small alert icon, in the Support red #D6362B (dark #FF453A), and the field border turns red with a gentle 3-shake (6 px, 300 ms). It clears as soon as the user starts typing. Lockout shows a calm glass banner with a countdown ring ("Try again in 14:32").
+>
+> 6. SIGN IN BUTTON: full-width emerald pill, 56 pt, with a subtle sheen that sweeps across once on load. Press: scales to 0.97. While checking: the text fades out to a spinner inside the button (button keeps its size). Success: the spinner becomes a white tick, then the card gently zooms and fades into the app (600 ms total). Disabled until both fields have content.
+>
+> 7. LINKS: "Forgot your password?" and "Set up your account" become two balanced text buttons on one line (stack on screens under 360 px), emerald, with an underline that slides in on hover/focus. Turnstile sits quietly under the button and is themed to match.
+>
+> 8. ACCESSIBILITY + PERFORMANCE: full keyboard support, visible focus rings, VoiceOver labels, errors announced with aria-live, contrast AA in both modes, Reduce Motion = no drifting background, shake or zoom (simple fades only), and 60 fps on a cheap Android.
+>
+> Show iPhone and desktop screenshots in light and dark mode for: empty, focused, error, lockout, loading and success, plus a short recording of the full sign-in animation. Run all auth tests (they must still pass unchanged), then stop.
+
+Done on Thursday 31 December 2026: decision 361 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-signin-look.md`; pictures and recordings in `design/signin-look/`; preview layer v46; checks `app/e2e/signin-look.spec.ts` and `signin-look-preview.spec.ts`.

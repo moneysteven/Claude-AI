@@ -571,6 +571,12 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 359 | The centring tests | `app/e2e/alignment.spec.ts` (app) and `alignment-preview.spec.ts` (preview): every tab of each role, and Settings, at 390 x 844, 360 x 740 and 1440 x 900, with a picture of each. They fail on more than 1 px off centre. Text is measured where the letters are drawn (the exact baseline and the capital height of the same font), so the capital-trim and the nudge are judged as they look; icons on their own square; the method is in `app/e2e/align-measure.ts` | Owner's request, item 5, 31 Dec 2026; method Claude | Owner (a different tolerance) |
 | 360 | Before and after pictures | `design/alignment/`: header (and computer header), tab bar, Home and Settings for each role, app and preview, before and after, two pixels per point, with side-by-side `compare-*.png` sheets. App pictures are of today (a holiday); preview pictures of a Term 2 school day | Owner's request, item 6, 31 Dec 2026 | Owner |
 
+## Sign-in look
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 361 | The sign-in look | Sign-in, Forgot password and Set up your account: one Liquid Glass card on a slow emerald and champagne light, floating app icon, labels inside 56 pt boxes, messages under their box, lock shown as a calm panel with a countdown ring, a 56 pt emerald button with spinner then tick. Flow, security and wording unchanged. Reduce Motion and Lite mode: fades only. Details in `CHANGES-2026-12-31-signin-look.md`. | Owner, Thursday 31 December 2026 | `src/auth/AuthLayout.tsx`, `src/design/glass.tsx`, preview `demo-parts/v46.*` |
+
 ## N+1 pass, 29 December 2026
 
 Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.

@@ -956,6 +956,10 @@ exec(open(os.path.join(HERE, "demo-v44-patches.py"), encoding="utf-8").read())
 # circle or tile, and pill (own files). Runs after V44; v45.css only centres and aligns.
 exec(open(os.path.join(HERE, "demo-v45-patches.py"), encoding="utf-8").read())
 
+# ---- V46 (owner, 31 December 2026): the sign-in look. Only the look and animation of the sign-in, Forgot
+# password and Set up your account screens (own files); the V21 sign-in itself is unchanged. Runs after V45.
+exec(open(os.path.join(HERE, "demo-v46-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.
