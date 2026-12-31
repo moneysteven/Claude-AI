@@ -23,3 +23,10 @@ Fireworks and confetti are drawn by the script at the bottom of `poster.html` (s
   and `person-night.png` (him, with a gentle night grade and a warm rim light).
 - Fireworks are rendered in `real.html` with real physics (3D shell bursts, gravity and drag, long-exposure trails,
   white-hot cores, glitter, smoke haze and bloom), so they look photographed rather than drawn.
+
+## Real-photo version (latest): two slides
+
+- `new-year-2027-photo-part1.jpg` / `-part2.jpg` (send both, in order; PNGs are 1620x2880).
+- `photo-card.html#1` and `#2`; export both with `node render-card.js`.
+- Backgrounds are real fireworks photographs from Unsplash (free to use, see `real-photos/SOURCES.md`);
+  his photo is used exactly as supplied (`photo-original.png`), as a framed print. Nothing is cut out or faked.
