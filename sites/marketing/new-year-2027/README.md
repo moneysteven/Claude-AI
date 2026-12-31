@@ -12,3 +12,14 @@ Fireworks and confetti are drawn by the script at the bottom of `poster.html` (s
 `photo.jpg` is the supplied photo, enlarged 2x and lightly sharpened; `logo.png` is the Sealand Foods logo from the flyer.
 
 `poster-v1.html` is the first (midnight and gold) version, kept for reference.
+
+## Realistic version (current): two slides
+
+- `happy-new-year-2027-part1.jpg` / `-part2.jpg` (send both, in order; PNGs are full quality, 2160x3840 each).
+- `real.html#1` and `real.html#2` are the two slides; `node render-real.js` exports both.
+- The night scene is built from the real photo, with no AI credits:
+  `person.png` / `person-mask.png` (cut-out made on this machine with Google's MediaPipe selfie segmenter),
+  `make_plates.py` → `city-night.png` (the city behind him, night-graded and out of focus with light bokeh)
+  and `person-night.png` (him, with a gentle night grade and a warm rim light).
+- Fireworks are rendered in `real.html` with real physics (3D shell bursts, gravity and drag, long-exposure trails,
+  white-hot cores, glitter, smoke haze and bloom), so they look photographed rather than drawn.
