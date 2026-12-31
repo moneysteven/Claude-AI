@@ -244,7 +244,12 @@
   };
   function v13StudentHome(k, name) {
     let hero;
-    if (k.schoolId === "dhs") {
+    // Stage 1 Checkpoint 1 (31 December 2026): on a holiday or between terms, the break, not a lesson
+    // (the one shared term state, shTermState in v43.js).
+    const ts = typeof shTermState === "function" ? shTermState() : null;
+    if (ts && !ts.school) {
+      hero = v13Hero({ label: esc(ts.why), tag: cname(k.classId), num: "No school today", cls: "v13-lesson v43-break", status: esc(ts.back), btn: ["calendar", "See the school calendar", `data-tool="calsync"`] });
+    } else if (k.schoolId === "dhs") {
       const u = v13NowNext(k.classId), l = u.cur || u.nx, n = jmMins();
       if (l) {
         hero = v13LessonHero(u.cur, u.nx, "", ["calendar", "See my day", `data-go="timetable" data-ttmode="week"`]);
@@ -279,9 +284,15 @@
     const [, , form] = meTeacher(), kids = S.students.filter((k) => k.classId === form.id), marked = kids.filter((k) => S.attendance[k.id]).length;
     const u = v13NowNext(null, myTeachDay), n = jmMins();
     let hero;
-    if (!marked && u.live) {
+    // Stage 1 Checkpoint 1 (31 December 2026): a day with no school says so (shTermState in v43.js), and the
+    // register reminder is neutral: no bar, so no grade word (Support) and no grade colour.
+    const ts = typeof shTermState === "function" ? shTermState() : null;
+    if (ts && !ts.school) {
+      hero = v13Hero({ label: `Form class ${esc(form.name)} · ${esc(ts.why)}`, tag: form.grade ? `Grade ${form.grade}` : "", num: "No school today", cls: "v13-lesson v43-break",
+        status: esc(ts.back), btn: ["calendar", "See the school calendar", `data-tool="calsync"`] });
+    } else if (!marked && u.live) {
       hero = v13Hero({ label: `Form class ${esc(form.name)} · register`, tag: form.grade ? `Grade ${form.grade}` : "", num: String(kids.length), n: kids.length, unit: " students",
-        status: `Not taken yet · usually by 8:15 am`, tone: "o", bar: 0, btn: ["clipboard", "Take the register", `data-scroll="#reg-anchor"`] });
+        status: `Not taken yet · usually by 8:15 am`, btn: ["clipboard", "Take the register", `data-scroll="#reg-anchor"`] });
     } else if (u.cur || u.nx) {
       hero = v13LessonHero(u.cur, u.nx);
     } else {
@@ -319,7 +330,9 @@
         bar: p, mark: 90, barTone: p >= 90 ? "g" : "", btn: ["clipboard", "See who is absent", `data-go="people" data-pmode="attendance"`] });
     } else {
       const term = kids.length ? Math.round(kids.reduce((s, k) => s + attPct(k), 0) / kids.length) : 0;
-      hero = v13Hero({ label: "Attendance this term", tag: v13School(), num: String(term), n: term, unit: "%", status: `No registers in yet today · 0 of ${cls.length} taken`, tone: "o",
+      // The register reminder is neutral (Stage 1 Checkpoint 1); on a day with no school it says so.
+      const ts = typeof shTermState === "function" ? shTermState() : null;
+      hero = v13Hero({ label: "Attendance this term", tag: v13School(), num: String(term), n: term, unit: "%", status: ts && !ts.school ? `No school today · ${esc(ts.why)}` : `No registers in yet today · 0 of ${cls.length} taken`,
         bar: term, mark: 90, barTone: term >= 90 ? "g" : "", btn: ["clipboard", "See today's registers", `data-go="people" data-pmode="attendance"`] });
     }
     // Needs doing: the briefing's open items, the waiting cards and the Today list, as chunky cards.

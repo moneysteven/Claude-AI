@@ -91,7 +91,7 @@ body.v13-on #navbar.v14-scrolled {
 .seg-thumb { border-radius: 7px !important; background: var(--v14-card) !important; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04) !important; transition: transform .4s var(--v14-spring) !important; }
 .seg button { font-size: 13px !important; font-weight: 500 !important; color: var(--v14-ink) !important; }
 .seg button[aria-checked="true"] { font-weight: 600 !important; }
-.switch:checked { background: #34c759 !important; }
+.switch:checked { background: var(--grade-good) !important; }
 :root[data-theme="dark"] .switch:checked { background: #30d158 !important; }
 
 /* ---------- Sheets: rounded top, grabber, frosted bar ---------- */

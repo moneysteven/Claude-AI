@@ -51,7 +51,7 @@ rep("map18 water and park names", '        ${shields.map((sh) =>', '        ${ma
 
 # ---- Buttons: a north arrow (the map always has north up) above "my route" and zoom.
 rep("map18 north arrow", '<button class="mc round" data-mc="route" aria-label="Show my route">${I.locate}</button>',
-    '<span class="m18-north" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 7.5 13h9z" fill="#ff3b30"/><path d="M12 21l4.5-8h-9z" fill="currentColor" opacity=".45"/></svg><b>N</b></span>'
+    '<span class="m18-north" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 7.5 13h9z" fill="#D6362B"/><path d="M12 21l4.5-8h-9z" fill="currentColor" opacity=".45"/></svg><b>N</b></span>'
     '<button class="mc round" data-mc="route" aria-label="Show my route">${I.locate}</button>')
 
 # ---- Labels that would overlap one already shown are left out (re-checked when the map stops).

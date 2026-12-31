@@ -49,7 +49,7 @@ body.z-moving #view.view.enter > *, body.z-moving #view.view.enter .card.list > 
 }
 
 /* ---------- Switches: the green fades in under the knob (opacity), the knob slides (transform). */
-.switch::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #34c759; opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
+.switch::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grade-good); opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
 :root[data-theme="dark"] .switch::before { background: #30d158; }
 .switch:checked::before { opacity: 1; }
 html:root .switch.switch:checked, html:root[data-theme="dark"] .switch.switch:checked { background: var(--fill2) !important; }

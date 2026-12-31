@@ -941,6 +941,12 @@ exec(open(os.path.join(HERE, "demo-v41-patches.py"), encoding="utf-8").read())
 # arc, the grade ring stage, the crest medallion, motion). Runs after V41. theme.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v42-patches.py"), encoding="utf-8").read())
 
+# ---------------------------------------------------------------------------
+# V43: Stage 1 Checkpoint 1 of the owner's all-in-one prompt (31 December 2026): the @Helm pill in the top
+# bar, one shared term state, Admin Home order, Settings, Map info, Register order, the Grades subject card,
+# the locked grade colours, staff downloads off. Runs after V42; v43.css goes just before theme.css.
+exec(open(os.path.join(HERE, "demo-v43-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

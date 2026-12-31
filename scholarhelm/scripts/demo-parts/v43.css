@@ -1,0 +1,87 @@
+/* ======== V43: Stage 1, Checkpoint 1 of the owner's all-in-one prompt (Thursday 31 December 2026) ========
+   The look of the fixes in v43.js. Colours and surfaces are tokens from theme.css (Day and Night follow);
+   8-point grid; 44 pt targets; nothing moves with Reduce Motion. */
+
+/* 1. @Helm: a compact frosted pill in the top bar, beside the search and bell, never over the screen.
+   (v37.js places the button by its inline "bottom"; the pill is in the bar's own row instead.) */
+#v37-fab.v43-helm-pill {
+  position: relative !important; inset: auto !important; z-index: auto;
+  grid-column: 5; grid-row: 1; justify-self: end; align-self: center;
+  min-height: 44px; min-width: 44px; padding: 0 12px; gap: 6px;
+  font-size: 15px; line-height: 20px; white-space: nowrap;
+  box-shadow: none;
+}
+#v37-fab.v43-helm-pill svg { flex-shrink: 0; }
+#v37-fab.v43-helm-pill.v43-helm-icon { width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+#v37-fab.v43-helm-pill.v43-helm-icon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.v13-on.v43-helm .v36-school { grid-column: 3 / span 2; }
+@media (min-width: 1024px) { #v37-fab.v43-helm-pill { bottom: auto !important; right: auto !important; } }
+
+/* 2. A day with no school: the hero's words, and the Register's note (neutral colours, no reminder). */
+.v13-hero.v43-break .v13-hero-num { font-size: 36px !important; line-height: 40px !important; letter-spacing: -.02em !important; }
+.v43-noschool { display: grid; gap: 4px; margin: 0 0 16px; }
+.v43-noschool b { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ck2-ink); }
+.v43-noschool span { font-size: 15px; line-height: 20px; color: var(--ink-2); }
+
+/* 4. Admin Home: the four tools sit under the hero and quick actions. */
+.v13-home .v21-adm.v43-adm-tools { margin-top: 24px; }
+@media (min-width: 900px) { .v13-b > .v21-adm.v43-adm-tools:first-child { margin-top: 0; } }
+/* 4. The privacy notice: one compact banner with Read and a dismiss button. */
+.v43-pn { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; contain: inline-size; display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 4px 4px 4px 16px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
+.v43-pn[hidden] { display: none; }
+.v43-pn-read { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.v43-pn-read b { font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+.v43-pn-read span { min-width: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v43-pn-x { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; }
+.v43-pn-read:focus-visible, .v43-pn-x:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 2px; }
+
+/* 5. Settings: the school row keeps "Change" on the right; the name and parish shrink or wrap on their own side. */
+#view .lv-set-card .row { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; }
+#view .lv-set-card .row > .main { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; align-items: flex-start; }
+#view .lv-set-card .row > .main .title, #view .lv-set-card .row > .main .detail { overflow-wrap: anywhere; text-align: left; }
+#view .lv-set-card .row > .btn { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+#view .lv-set-card .row > .lv-crest { flex: 0 0 auto; }
+/* 5. The "Demo data – not real" pill is never clipped: room above it, and nothing covers it. */
+body:not(.role-none) .navbar .demo-pill { position: relative; z-index: 1; margin-top: 4px; margin-bottom: 4px; overflow: visible; }
+
+/* 6. Map: the scale bar sits below the school pill, on a small glass chip, so its distance always shows. */
+.bz.v33 .map.bz-map .scalebar { top: calc(var(--sh-safe-top) + 168px) !important; left: max(16px, var(--sh-safe-left)) !important;
+  padding: 4px 8px; border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 12px; line-height: 16px;
+  -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
+.bz.v33 .map.bz-map .scalebar i { border-color: currentColor; }
+.bz.v33 .map.bz-map .scalebar span:empty { display: none; }
+/* 6. Map info: the credits fold into one small pill; one tap shows them in full. */
+.v43-mapinfo { margin-top: 8px; }
+.v43-mapinfo-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; margin-left: -4px; border-radius: 999px;
+  list-style: none; cursor: pointer; color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 600; }
+.v43-mapinfo-pill::-webkit-details-marker { display: none; }
+.v43-mapinfo-pill:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 2px; }
+.v43-mapinfo[open] .v43-mapinfo-pill { color: var(--ink); }
+.v43-mapinfo .v33-credit { margin: 0; }
+
+/* 7. Teacher Grades: subject on the left, the solid ring on the right, the A to F strip underneath. */
+.v43-gb { display: grid; gap: 16px; }
+.v43-gb-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.v43-gb-info { display: grid; gap: 4px; min-width: 0; }
+.v43-gb-sub { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.4px; color: var(--ink); }
+.v43-gb-who { font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.v43-gb-avg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.v43-gb-avg small { font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.v43-gb-word { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 600; }
+.v43-gb-word i { width: 8px; height: 8px; border-radius: 50%; }
+.v43-gb-ring { position: relative; flex: 0 0 72px; width: 72px; height: 72px; display: grid; place-items: center; }
+.v43-gb-ring svg { position: absolute; inset: 0; }
+.v43-gb-track { fill: none; stroke: var(--line); stroke-width: 8; }
+.v43-gb-bar { fill: none; stroke-width: 8; stroke-linecap: round; }
+.v43-gb-ring b { position: relative; font-size: 16px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.v43-gb-ring b small { font-size: 12px; }
+.v43-gb .v43-gb-dist { margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+
+/* 9. Staff downloads are off for launch: a calm note where the button was. */
+.v43-dl-off { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; background: var(--fill, rgba(120, 110, 90, 0.12));
+  color: var(--ink-2); font-size: 13px; line-height: 18px; font-weight: 600; }
+@media (min-width: 900px) { #view > .v43-pn { max-width: 1040px; margin-left: auto; margin-right: auto; } }
+#view .v27-headrow > #v37-fab.v43-helm-pill { flex: 0 0 auto; width: 48px; height: 48px; }
+/* A screen with no top bar and no top pills (the parent's Progress): top right of the page, scrolling with it. */
+body > #v37-fab.v43-helm-pill.v43-helm-top { position: absolute !important; top: calc(var(--sh-safe-top, 0px) + 4px) !important; right: max(16px, var(--sh-safe-right, 0px)) !important; left: auto !important; bottom: auto !important; z-index: 5; }
