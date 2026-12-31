@@ -1,5 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--paper); color-scheme: light; accent-color: var(--ink); scrollbar-color: #BDB09F transparent; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar) + 24px); }
+html { background: var(--paper); color-scheme: only light; accent-color: var(--ink); scrollbar-color: var(--thumb) transparent; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar) + 24px); }
 body {
   margin: 0; min-height: 100svh; display: flex; flex-direction: column;
   color: var(--ink);
@@ -25,7 +25,7 @@ button { cursor: pointer; }
 ::placeholder { color: var(--muted); opacity: 1; }
 ::selection { background: rgb(200 176 138 / .45); }
 /* Browsers tint filled-in fields blue; keep them on the palette */
-:is(input, select, textarea):autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 99px #F6EFE2; }
+:is(input, select, textarea):autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 99px var(--fill); }
 select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F2A25' stroke-width='1.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 16px center !important; background-size: 20px !important; padding-right: 44px !important; text-overflow: ellipsis; }
 /* Order references and account numbers: 0 is slashed, so it is never read as O */
 .code { font-family: var(--font-code); font-weight: 500; font-variant-numeric: slashed-zero; letter-spacing: 0; overflow-wrap: anywhere; }

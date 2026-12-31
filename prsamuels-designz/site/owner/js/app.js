@@ -8,6 +8,7 @@ import { calm, curve } from '../../assets/js/ui/motion.js';
 import { setupSheet } from '../../assets/js/ui/sheet.js';
 import { getSettings } from '../../assets/js/core/settings.js';
 import { read } from '../../assets/js/core/storage.js';
+import { initTheme, readySwitches } from '../../assets/js/ui/theme.js';
 import { arrival, askReset, connected, demo, live, loadAll, S, setPassword, signIn, signOut, start, tidy } from './data.js';
 import { ask, go, icon, latest, to, toast } from './ui.js';
 import home from './screens/home.js';
@@ -65,7 +66,7 @@ function glide() {
 
 function shell() {
   const link = ([id, label, ic]) => `<a href="${to(id)}" data-nav="${id}">${icon(ic)}<span>${label}</span><b data-badge="${id}" hidden></b></a>`;
-  const crown = $('.wordmark').outerHTML, extra = `<a href="index.html" target="_blank" rel="noopener">${icon('eye')}<span>View website</span></a><button type="button" data-out>${icon('out')}<span>${connected ? 'Sign out' : 'Close dashboard'}</span></button>`;
+  const crown = $('.wordmark').outerHTML, extra = `<div class="theme-row"><span>Dark mode</span><button class="theme-switch glass" type="button" role="switch" data-theme-switch aria-label="Dark mode" aria-checked="false" hidden><i class="knob" aria-hidden="true"></i>${icon('sun')}${icon('moon')}<i class="theme-dot" aria-hidden="true"></i></button></div><a href="index.html" target="_blank" rel="noopener">${icon('eye')}<span>View website</span></a><button type="button" data-out>${icon('out')}<span>${connected ? 'Sign out' : 'Close dashboard'}</span></button>`;
   const label = connected ? '' : '<p class="demo"><strong>Demo mode</strong><span>Saved in this browser only</span></p>';
   document.body.innerHTML = `<div class="silk" aria-hidden="true"></div><a class="skip" href="owner/#main">Skip to content</a>
     <aside class="side glass">${crown}<nav aria-label="Dashboard"><i class="glow" aria-hidden="true"></i>${NAV.map(link).join('')}</nav>${label}<div class="side-foot">${extra}</div></aside>
@@ -111,7 +112,7 @@ function notify(o, r) {
 }
 async function open() {
   try { await loadAll(); } catch (err) { console.warn(err); $('.door').innerHTML = `<h1>The shop could not be loaded</h1><p>Check your connection, then try again.</p><button class="btn" type="button">Try again</button>`; $('.door button').addEventListener('click', () => location.reload()); return; }
-  shell();
+  shell(); readySwitches();
 }
 
 /* ---------- The door: sign in, or get back in ---------- */
@@ -138,7 +139,7 @@ function forgot() {
   $('.door [data-back]')?.addEventListener('click', () => enter());
 }
 
-initGlass();
+initGlass(); initTheme();
 initFolds();
 initControls();
 const inside = await start().catch(() => false);

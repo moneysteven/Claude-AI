@@ -12,6 +12,7 @@ import { initControls } from './ui/controls.js';
 import { initFolds } from './ui/accordion.js';
 import { initPapers } from './ui/papers.js';
 import { initGuard } from './ui/guard.js';
+import { initTheme } from './ui/theme.js';
 
 const PAGES = {
   index: () => import('./pages/home.js'),
@@ -53,6 +54,7 @@ document.querySelector('.skip').addEventListener('click', (e) => {
 });
 
 initGuard();
+initTheme();
 initLoader();
 initGlass();
 initFolds();

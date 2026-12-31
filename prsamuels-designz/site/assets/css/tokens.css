@@ -23,6 +23,19 @@
   --good: #55624C;         --good-soft: #E5E7DA;    /* deep sage: done, paid */
   --wait: #755723;         --wait-soft: #F0E4CC;    /* ochre: waiting on someone */
 
+  --alert-deep: #6E3527;
+  --fill: #F1EBE0;         --fill-soft: #F5F0E6;    /* form fields, and the same under the pointer */
+  --wall-low: #DCD3C5;     --note: #453B33;
+  --mat: #EEE8DF;          /* the linen mat a chart lies on */
+  --track: #8F8375;        --thumb: #BDB09F;        /* a switch that is off, the scrollbar */
+  --smoke-1: #554A40;      --smoke-2: #342D27;      /* smoky glass without the blur */
+  /* The same shades as channels, for see-through layers: rgb(var(--hi-rgb) / .6) */
+  --hi-rgb: 255 253 249;   --lo-rgb: 251 246 237;   /* raised surfaces, top and bottom */
+  --paper-rgb: 247 244 238; --linen-rgb: 238 232 223; --wall-rgb: 230 223 212; --line-rgb: 214 204 190;
+  --on-rgb: 255 253 249;   /* the highlight on whatever is chosen */
+  --shade-rgb: 84 66 44;   --veil-rgb: 66 52 36;    /* shadows, and the veil behind a sheet */
+  --shine: 1;              /* how bright the light along a glass edge is */
+
   --font-script: 'Caveat', 'Segoe Script', cursive; /* the logo only */
   --font-head: 'Fraunces', Georgia, serif;
   --font-body: 'Hanken Grotesk', system-ui, sans-serif;
@@ -40,14 +53,14 @@
   --r: 18px;
   --r-lg: 28px;
   --pill: 999px;
-  --lift: 0 2px 6px rgb(84 66 44 / .06), 0 26px 60px -28px rgb(84 66 44 / .4);
+  --lift: 0 2px 6px rgb(var(--shade-rgb) / .06), 0 26px 60px -28px rgb(var(--shade-rgb) / .4);
 
   --ring: 2px solid var(--ink);
-  /* Shadows are always the wall's own brown: rgb(84 66 44 / x). */
+  /* Shadows are always the wall's own brown: rgb(var(--shade-rgb) / x). */
 
   /* Eased fades: use as linear-gradient(to top, var(--fade-paper)) and so on. */
   --fade-mask: rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.987) 8.1%, rgb(0 0 0 / 0.951) 15.5%, rgb(0 0 0 / 0.896) 22.5%, rgb(0 0 0 / 0.825) 29%, rgb(0 0 0 / 0.741) 35.3%, rgb(0 0 0 / 0.648) 41.2%, rgb(0 0 0 / 0.55) 47.1%, rgb(0 0 0 / 0.45) 52.9%, rgb(0 0 0 / 0.352) 58.8%, rgb(0 0 0 / 0.259) 64.7%, rgb(0 0 0 / 0.175) 71%, rgb(0 0 0 / 0.104) 77.5%, rgb(0 0 0 / 0.049) 84.5%, rgb(0 0 0 / 0.013) 91.9%, rgb(0 0 0 / 0) 100%;
-  --fade-paper: rgb(247 244 238 / 1) 0%, rgb(247 244 238 / 0.987) 8.1%, rgb(247 244 238 / 0.951) 15.5%, rgb(247 244 238 / 0.896) 22.5%, rgb(247 244 238 / 0.825) 29%, rgb(247 244 238 / 0.741) 35.3%, rgb(247 244 238 / 0.648) 41.2%, rgb(247 244 238 / 0.55) 47.1%, rgb(247 244 238 / 0.45) 52.9%, rgb(247 244 238 / 0.352) 58.8%, rgb(247 244 238 / 0.259) 64.7%, rgb(247 244 238 / 0.175) 71%, rgb(247 244 238 / 0.104) 77.5%, rgb(247 244 238 / 0.049) 84.5%, rgb(247 244 238 / 0.013) 91.9%, rgb(247 244 238 / 0) 100%;
+  --fade-paper: rgb(var(--paper-rgb) / 1) 0%, rgb(var(--paper-rgb) / 0.987) 8.1%, rgb(var(--paper-rgb) / 0.951) 15.5%, rgb(var(--paper-rgb) / 0.896) 22.5%, rgb(var(--paper-rgb) / 0.825) 29%, rgb(var(--paper-rgb) / 0.741) 35.3%, rgb(var(--paper-rgb) / 0.648) 41.2%, rgb(var(--paper-rgb) / 0.55) 47.1%, rgb(var(--paper-rgb) / 0.45) 52.9%, rgb(var(--paper-rgb) / 0.352) 58.8%, rgb(var(--paper-rgb) / 0.259) 64.7%, rgb(var(--paper-rgb) / 0.175) 71%, rgb(var(--paper-rgb) / 0.104) 77.5%, rgb(var(--paper-rgb) / 0.049) 84.5%, rgb(var(--paper-rgb) / 0.013) 91.9%, rgb(var(--paper-rgb) / 0) 100%;
 
   /* The one motion system. ui/motion.js reads the same curves for scripts. */
   --ease-out: cubic-bezier(.22, .8, .3, 1);
@@ -63,3 +76,42 @@
   --tabbar: 0px;
 }
 @media (max-width: 767px) { :root { --bar: 76px; --tabbar: calc(82px + env(safe-area-inset-bottom)); } }
+
+/* ---------- Dark: the same palette after sunset ----------
+   Warm charcoal, never black. theme.js puts .dark on <html> before the first
+   paint. Printing always uses the light colours. */
+@media screen {
+  html.dark {
+    color-scheme: only dark;
+    --paper: #221D19;        --linen: #2E2823;        --wall: #38312A;        --line: #51473D;
+    --ink: #F3ECE1;          --ink-soft: #DDD3C5;     --muted: #B8AB9A;       --muted-deep: #C6BAAA;
+    --sage: #A3B39C;         --gold-deep: #D9C09A;    --field-line: #9A8D7E;
+    --alert: #EBAE9B;        --alert-soft: #47302A;   --alert-deep: #F3C5B7;
+    --good: #BCCAB0;         --good-soft: #353B2F;
+    --wait: #E3C189;         --wait-soft: #443820;
+    --fill: #332C26;         --fill-soft: #3B332C;    --wall-low: #2B2520;    --note: #E9DFCF;
+    --mat: #3A332D;
+    --track: #6F6457;        --thumb: #6F6457;        --smoke-1: #F2E9DB;     --smoke-2: #DCCFBA;
+    --hi-rgb: 62 54 46;      --lo-rgb: 48 41 35;
+    --paper-rgb: 34 29 25;   --linen-rgb: 58 50 43;   --wall-rgb: 48 42 36;   --line-rgb: 92 82 71;
+    --on-rgb: 98 86 74;      --shade-rgb: 9 6 3;      --veil-rgb: 10 7 4;      --shine: .13;
+    --smoke-fill: linear-gradient(180deg, rgb(244 236 223 / .95), rgb(220 207 186 / .93));
+    --smoke-rim: inset 0 1px 0 rgb(255 252 246 / .8), inset 0 0 0 1px rgb(255 240 218 / .2), inset 0 -10px 16px -12px rgb(160 130 90 / .4);
+  }
+  /* White charts, dimmed a little, with the soft light of the laminate over
+     them. Colour-dodge brightens the chart and leaves the mat as it is. */
+  html.dark img:is([src*='previews/'], [src^='blob:'], [src^='data:image']) { filter: brightness(.9); }
+  html.dark .preview { isolation: isolate; }
+  html.dark .preview::after { background: linear-gradient(118deg, rgb(30 28 25), rgb(22 20 18) 12%, rgb(8 7 6) 24%, #000 34% 66%, rgb(10 9 8) 80%, rgb(20 18 16)); mix-blend-mode: color-dodge; }
+  html.dark .preview.wall::after, html.dark .quick-media { box-shadow: inset 0 0 0 1px rgb(255 236 208 / .14); }
+  html.dark .tile { background: #E1DDD6; box-shadow: 0 0 0 5px var(--mat), 0 0 0 6px rgb(255 236 208 / .17), 4px 8px 9px rgb(var(--shade-rgb) / .3), 13px 24px 30px -10px rgb(var(--shade-rgb) / .7); }
+  html.dark .tile::after { opacity: .3; }
+  /* The silk picture and the plain wooden floor, seen in low light */
+  html.dark body:not([data-page='index'])::before, html.dark .silk, html.dark .home-silk::before { background-color: #4A4037; background-blend-mode: multiply; }
+  html.dark .stage picture img { filter: brightness(.42) saturate(.9); }
+  html.dark .journey-still .still-end img, html.dark.journey-still .still-end img { filter: brightness(.62); }
+  html.dark .stage-wall::before { opacity: .16; }
+  html.dark .floor { filter: brightness(.42); }
+  html.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3ECE1' stroke-width='1.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
+  html.dark .glass::after { mix-blend-mode: normal; background: radial-gradient(140px circle at var(--gx, 50%) var(--gy, 0%), rgb(255 236 208 / .16), rgb(255 236 208 / .1) 30%, rgb(255 236 208 / .03) 52%, rgb(255 236 208 / 0) 70%); }
+}

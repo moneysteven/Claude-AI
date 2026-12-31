@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M19.800 14.200A8 8 0 0 1 9.800 4.200a8 8 0 1 0 10 10Z"/></symbol>
 <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
 <symbol id="cart" viewBox="0 0 24 24"><path d="M2.5 4h2.6l2.3 11h10.4l2.3-7.8H6"/><circle cx="8.8" cy="19.2" r="1.4"/><circle cx="16.6" cy="19.2" r="1.4"/></symbol>
 <symbol id="home" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7 8.5 7M5.8 9.4V20h12.4V9.4M10 20v-5.5h4V20"/></symbol>

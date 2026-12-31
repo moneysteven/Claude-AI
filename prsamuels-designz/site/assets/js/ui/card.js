@@ -8,16 +8,17 @@ import { flyToCart } from './fly.js';
 import { icon } from './icon.js';
 import { setupSheet } from './sheet.js';
 
-const DIM = { front: [518, 800], small: [259, 400], wall: [600, 660] };
+const DIM = { front: [518, 800], small: [259, 400] };
 export const productUrl = (p) => `product.html?id=${encodeURIComponent(p.id)}`;
 export const sampleTag = (p) => (p.sample ? '<span class="sample">Sample</span>' : '');
 
-/* The clear layer above the image takes long-presses and drags. */
+/* 'wall' is the chart lying on its linen mat; the mat is drawn by the page, so
+   it follows the theme. The clear layer above the image takes long-presses and drags. */
 export function preview(p, kind = 'wall', { eager = false } = {}) {
-  let [w, h] = DIM[kind];
-  if (p.wide && kind !== 'wall') [w, h] = [h, w];
-  const alt = `Preview of ${p.title}${kind === 'wall' ? ', hung on a classroom wall' : ''}`;
-  return `<span class="preview ${kind}${p.wide ? ' wide' : ''}"><img src="${esc(pic(p.previews[kind]))}" alt="${esc(alt)}" width="${w}" height="${h}" draggable="false" decoding="async"${eager ? '' : ' loading="lazy"'}></span>`;
+  const file = kind === 'wall' ? 'front' : kind;
+  let [w, h] = DIM[file];
+  if (p.wide) [w, h] = [h, w];
+  return `<span class="preview ${kind}${p.wide ? ' wide' : ''}"><img src="${esc(pic(p.previews[file]))}" alt="Preview of ${esc(p.title)}" width="${w}" height="${h}" draggable="false" decoding="async"${eager ? '' : ' loading="lazy"'}></span>`;
 }
 
 export const statusTag = (p) => (p.status === 'soldout' || p.status === 'made' ? `<span class="sample ${p.status}">${icon(p.status === 'soldout' ? 'ban' : 'clock')}${STATUS[p.status]}</span>` : '');

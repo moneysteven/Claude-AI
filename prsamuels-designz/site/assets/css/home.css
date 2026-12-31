@@ -9,19 +9,20 @@
 .grade-row a { display: block; height: 262px; overflow: hidden; padding: 20px 14px 0; border-radius: var(--r-lg); color: var(--ink); text-align: center; text-decoration: none; transition: transform var(--t-move) var(--ease-out); }
 .grade-row b { display: block; font: 300 3rem/1 var(--font-head); }
 .grade-row span { display: block; margin-top: 6px; font-weight: 500; font-size: .9375rem; line-height: 1.25; min-height: 2.5em; }
-.grade-row img { width: 78%; height: auto; margin: 6px auto 0; border-radius: 9px; box-shadow: 0 10px 22px -10px rgb(84 66 44 / .5); transition: transform var(--t-move) var(--ease-out); }
+.grade-row img { width: 78%; height: auto; margin: 6px auto 0; border-radius: 9px; box-shadow: 0 10px 22px -10px rgb(var(--shade-rgb) / .5); transition: transform var(--t-move) var(--ease-out); }
 .grade-row img.wide { width: 96%; margin-top: 24px; }
 @media (hover: hover) { .grade-row a:hover { transform: translateY(-8px); } .grade-row a:hover img { transform: translateY(-10px); } }
 @media (max-width: 1099px) {
   .grade-row { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); padding-block: 30px 40px; scrollbar-width: none; }
   .grade-row li, .reveal-on .grade-row li[data-reveal], .reveal-on .grade-row li[data-reveal].in { flex: 0 0 140px; scroll-snap-align: start; transform: none; }
 }
+.rail .card-media { padding: 0; background: none; box-shadow: none; } .rail .card-media .preview { border-radius: 26px; }
 .part-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .part-head div { display: flex; gap: 10px; }
 .part-head .round[disabled] { opacity: .4; }
 .rail { display: flex; margin-top: 18px; padding: 26px calc(50vw - 150px) 46px; overflow-x: auto; scroll-snap-type: x mandatory; perspective: 1300px; scrollbar-width: none; }
 .rail > li { position: relative; flex: 0 0 300px; padding-inline: 14px; scroll-snap-align: center; transform-style: preserve-3d; }
-.rail > li > div { height: 100%; padding: 12px 12px 8px; border-radius: 38px; background: linear-gradient(180deg, #FFFDF9, #F9F4EB); box-shadow: inset 0 1px 0 #fff, var(--lift); will-change: transform; }
+.rail > li > div { height: 100%; padding: 12px 12px 8px; border-radius: 38px; background: linear-gradient(180deg, rgb(var(--hi-rgb)), rgb(var(--lo-rgb))); box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--shine)), var(--lift); will-change: transform; }
 .rail .card h3 { padding-inline: 6px; } .rail .card-place, .rail .card-buy { padding-inline: 6px; }
 .rail .card .btn { padding-inline: 12px 16px; }
 .bundles ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px; margin-top: 32px; }

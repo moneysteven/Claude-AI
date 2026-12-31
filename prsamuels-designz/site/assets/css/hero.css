@@ -36,7 +36,7 @@
 
 .sample-note { position: absolute; z-index: 4; right: var(--gutter); bottom: 32px; color: var(--muted-deep); font-size: .8125rem; }
 .ring { position: absolute; z-index: 5; left: var(--gutter); bottom: 28px; width: 26px; height: 26px; }
-.ring circle { fill: none; stroke: rgb(84 66 44 / .2); stroke-width: 2; }
+.ring circle { fill: none; stroke: rgb(var(--shade-rgb) / .2); stroke-width: 2; }
 .ring .ring-fill { stroke: var(--ink); stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 300ms var(--ease-out); }
 
 @media (max-width: 767px), (max-aspect-ratio: 1/1) {

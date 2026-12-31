@@ -36,9 +36,9 @@ export default function product() {
   document.title = `${p.title} | PRSamuels Designz`;
   title.textContent = p.title;
   const img = root.querySelector('img');
-  const wall = pic(p.previews.wall);
-  if (!img.src.endsWith(wall)) img.src = wall;
-  img.alt = `Preview of ${p.title}, hung on a classroom wall`;
+  const face = pic(p.previews.front);
+  if (!img.src.endsWith(face)) img.src = face;
+  img.alt = `Preview of ${p.title}`;
   const extra = amount(getSettings().pricing.personalization);
   root.querySelector('.product-info').insertAdjacentHTML('beforeend', `
     <p>${sampleTag(p)}${statusTag(p)} ${esc(placeOf(p))}</p>
@@ -70,7 +70,7 @@ export default function product() {
     root.querySelector('.thumbs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-photo]');
       if (!b) return;
-      img.src = pic(p.photos[b.dataset.photo].wall); front = p.photos[b.dataset.photo].front;
+      front = p.photos[b.dataset.photo].front; img.src = pic(front);
       root.querySelectorAll('.thumbs button').forEach((x) => (x === b ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current')));
     });
   }

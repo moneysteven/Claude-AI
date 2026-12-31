@@ -25,7 +25,7 @@
 .check { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 /* The box and words stay on the column's edge; the highlight reaches past them */
 .check::before { content: ''; position: absolute; z-index: -1; inset: 1px -12px; border-radius: var(--pill); transition: background-color var(--t-ui); }
-@media (hover: hover) { .check:hover::before { background: rgb(238 232 223 / .9); } }
+@media (hover: hover) { .check:hover::before { background: rgb(var(--linen-rgb) / .9); } }
 .check:has(:checked)::before { background: rgb(200 176 138 / .22); }
 .check input { position: absolute; opacity: 0; width: 24px; height: 24px; margin: 0; }
 .tick { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border: 1px solid var(--field-line); border-radius: 9px; background: var(--paper); transition: background-color 160ms; }

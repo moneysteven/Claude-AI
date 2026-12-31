@@ -8,6 +8,7 @@ import { sections } from './home-sections.js';
 import { getSettings } from '../core/settings.js';
 import { money } from '../core/format.js';
 import { T } from '../ui/motion.js';
+import { isDark } from '../ui/theme.js';
 
 const html = document.documentElement;
 const $ = (s) => document.querySelector(s);
@@ -115,11 +116,15 @@ async function start(onSlow) {
     const pictures = arcOf(phone);
     const cores = navigator.hardwareConcurrency || 4;
     world = await createGallery({
-      canvas, phone, pictures, space, onSlow, loop: gsap.ticker, fixedTier: forced !== null,
+      canvas, phone, pictures, space, onSlow, dark: isDark(), loop: gsap.ticker, fixedTier: forced !== null,
       tier: forced !== null ? Number(forced) : html.classList.contains('lite') ? 0 : cores >= 6 ? 2 : 1,
       onProgress: (n) => progress(.3 + n * .7),
     });
   } catch (err) { stop(); throw err; }
+
+  const dusk = (e) => world?.dusk(e.detail.dark);
+  addEventListener('themechange', dusk); undo.push(() => removeEventListener('themechange', dusk));
+  world.dusk(isDark()); // it may have changed while the pictures loaded
 
   const turn = $('.turn-band button'), spin = () => world?.turn();
   turn.addEventListener('click', spin); undo.push(() => turn.removeEventListener('click', spin));

@@ -68,12 +68,13 @@ function studio(renderer) {
 }
 
 /* space(): room taken by the words, measured from the page. */
-export async function createGallery({ canvas, phone, tier, pictures, space, onProgress = () => {}, onSlow = () => {}, fixedTier = false, loop, backdrop = false }) {
+export async function createGallery({ canvas, phone, tier, pictures, space, onProgress = () => {}, onSlow = () => {}, fixedTier = false, dark = false, loop, backdrop = false }) {
   const mode = phone ? 'phone' : 'desk', ids = pictures, middle = (ids.length - 1) / 2, pose = POSES[mode];
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace; // no film look: charts keep their true colours
   renderer.autoClear = false;
-  const silk = createSilk(renderer), scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .1, 60);
+  const silk = createSilk(renderer); silk.dusk(dark);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .1, 60);
   scene.add(camera);
   const gloss = studio(renderer);
 
@@ -277,6 +278,7 @@ export async function createGallery({ canvas, phone, tier, pictures, space, onPr
     start() { running = true; sync(); },
     enter() { entered = 0; },
     turn() { spinSpeed = 7.4; },
+    dusk(dark) { silk.dusk(dark); draw(now, clock, 0); },
     refit: arrange,
     stop() { running = false; sync(); },
     still(p, time = 2.4) { now = target = p; draw(p, time, .016); },

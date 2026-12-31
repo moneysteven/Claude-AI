@@ -47,7 +47,7 @@ const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
 const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms', 'legal'], order: ['forms'], custom: ['forms', 'legal'], schools: ['forms', 'legal'], cart: ['forms'], wall: ['wall'], privacy: ['legal'], terms: ['legal'], 'delivery-returns': ['legal'], copyright: ['legal'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'ui/form', 'ui/guard', 'core/orders', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'ui/form', 'ui/guard', 'ui/theme', 'core/orders', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
 const PREFETCH = '{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}';
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
@@ -73,6 +73,7 @@ const header = (page) => `
     <span class="sr-only" role="status"></span>
   </form>
   <div class="bar-links">
+    <button class="theme-switch glass" data-lens type="button" role="switch" data-theme-switch aria-label="Dark mode" aria-checked="false" hidden><i class="knob" aria-hidden="true"></i>${icon('sun')}${icon('moon')}<i class="theme-dot" aria-hidden="true"></i></button>
     <button class="round glass search-open" data-lens type="button" aria-label="Search" aria-expanded="false">${icon('search')}</button>
     <a class="round glass cart" data-lens href="cart.html" data-cart-link aria-label="Cart"${here_(page === 'cart')}>${cartIcon}</a>
     <button class="round glass" data-lens type="button" data-open-browse aria-label="Browse and more" aria-haspopup="dialog" hidden>${icon('menu')}</button>
@@ -171,7 +172,8 @@ ${base && page !== '404' && page !== 'product' ? `<link rel="canonical" href="${
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${['tokens', 'base', 'glass', 'layout', 'components', 'controls', 'cards', ...(CSS[page] || []), 'motion', 'guard'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
 <link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
-${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/boot.js"></script>
+${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/theme.js"></script>
+<script src="assets/js/boot.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
 <script type="speculationrules">${PREFETCH}</script>

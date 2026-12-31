@@ -3,11 +3,11 @@
    ui/glass.js adds the light that follows the pointer and, in browsers that can
    do it, a real bend at the edges. Everything else gets the frosted version. */
 :root {
-  --glass-fill: linear-gradient(180deg, rgb(255 253 249 / .62), rgb(255 251 244 / .36));
+  --glass-fill: linear-gradient(180deg, rgb(var(--hi-rgb) / .62), rgb(var(--hi-rgb) / .36));
   --glass-blur: blur(16px) saturate(1.7);
-  --glass-rim: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .5), inset 0 -10px 18px -12px rgb(255 255 255 / .75), inset 0 -1px 0 rgb(200 176 138 / .22);
-  --glass-drop: 0 1px 2px rgb(84 66 44 / .1), 0 6px 14px -6px rgb(84 66 44 / .16), 0 22px 44px -20px rgb(84 66 44 / .34);
-  --smoke-fill: linear-gradient(180deg, rgb(74 64 55 / .86), rgb(43 37 32 / .9));
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / calc(.95 * var(--shine))), inset 0 0 0 1px rgb(255 255 255 / calc(.5 * var(--shine))), inset 0 -10px 18px -12px rgb(255 255 255 / calc(.75 * var(--shine))), inset 0 -1px 0 rgb(200 176 138 / .22);
+  --glass-drop: 0 1px 2px rgb(var(--shade-rgb) / .1), 0 6px 14px -6px rgb(var(--shade-rgb) / .16), 0 22px 44px -20px rgb(var(--shade-rgb) / .34);
+  --smoke-fill: linear-gradient(180deg, rgb(74 64 55 / .86), rgb(43 37 32 / .9)); /* dark: see the end of tokens.css */
   --smoke-rim: inset 0 1px 0 rgb(255 244 226 / .42), inset 0 0 0 1px rgb(255 240 218 / .13), inset 0 -10px 16px -12px rgb(255 232 200 / .4);
 }
 .glass, .smoke { position: relative; isolation: isolate; background: var(--glass-fill); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--lens, ) var(--glass-blur); box-shadow: var(--glass-rim), var(--glass-drop); }
@@ -22,10 +22,24 @@
 
 .round { display: inline-grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; color: var(--ink); text-decoration: none; }
 
+/* Light and dark. A pill with a sliding knob on wide screens, one round button on phones. */
+.theme-switch { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: space-between; flex: none; width: 88px; height: 52px; padding: 0 14px; border: 0; border-radius: var(--pill); color: var(--ink); cursor: pointer; }
+.theme-switch[hidden] { display: none; }
+.theme-switch .icon { position: relative; z-index: 2; width: 22px; height: 22px; opacity: .6; transition: opacity var(--t-ui); }
+.theme-switch .knob { position: absolute; z-index: 0; top: 5px; left: 5px; width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(180deg, rgb(var(--on-rgb)), rgb(var(--on-rgb) / .8)); box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--shine)), 0 1px 2px rgb(var(--shade-rgb) / .14), 0 6px 14px -6px rgb(var(--shade-rgb) / .4); transition: transform var(--t-move) var(--ease-out); }
+.dark .theme-switch .knob { transform: translateX(36px); }
+.theme-switch .icon:first-of-type, .dark .theme-switch .icon + .icon { opacity: 1; } .dark .theme-switch .icon:first-of-type { opacity: .6; }
+.theme-dot { position: absolute; top: calc(50% - 1px); left: calc(50% - 1px); width: 2px; height: 2px; }
+@media (max-width: 1023px) {
+  .bar .theme-switch { width: 52px; }
+  .bar .theme-switch { justify-content: center; padding: 0; } .bar .theme-switch .knob { display: none; }
+  .bar .theme-switch .icon { position: absolute; transition: opacity var(--t-ui), transform var(--t-move) var(--ease-out); } .bar .theme-switch .icon + .icon, .dark .bar .theme-switch .icon:first-of-type { opacity: 0; transform: rotate(-60deg) scale(.6); } .dark .bar .theme-switch .icon + .icon { opacity: 1; transform: none; }
+}
+
 /* Slower phones: the same glass without the live blur (set by boot.js or the 3D scene) */
 .lite :is(.glass, .btn, .quick, .suggest):not(.smoke) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.lite .glass { background: linear-gradient(180deg, rgb(255 253 249 / .9), rgb(251 246 237 / .84)); }
-.lite .smoke { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, #554A40, #342D27); }
+.lite .glass { background: linear-gradient(180deg, rgb(var(--hi-rgb) / .9), rgb(var(--lo-rgb) / .84)); }
+.lite .smoke { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, var(--smoke-1), var(--smoke-2)); }
 
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--paper); backdrop-filter: none; } .smoke { background: var(--ink); backdrop-filter: none; } }
 @media (forced-colors: active) { .glass, .smoke { border: 1px solid; } }

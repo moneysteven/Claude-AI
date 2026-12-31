@@ -6,6 +6,10 @@
 ::view-transition-group(site-header), ::view-transition-group(tab-bar) { animation-duration: 0s; z-index: 2; }
 ::view-transition-old(site-header), ::view-transition-old(tab-bar) { display: none; }
 ::view-transition-new(site-header), ::view-transition-new(tab-bar) { animation: none; }
+/* Light and dark: only the new page moves, as a growing circle (ui/theme.js). */
+.theming *:not(.theme-dot) { view-transition-name: none !important; }
+.theming::view-transition-old(root), .theming::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theming::view-transition-group(theme-dot), .theming::view-transition-image-pair(theme-dot) { animation: none; opacity: 0; }
 ::view-transition-group(tab-mark) { z-index: 3; animation-duration: var(--t-move); animation-timing-function: var(--ease-out); }
 ::view-transition-group(seg-mark) { animation-duration: var(--t-move); animation-timing-function: var(--ease-out); }
 ::view-transition-group(chart-hero) { z-index: 1; animation-duration: var(--t-panel); animation-timing-function: var(--ease-out); }
@@ -44,6 +48,8 @@
   .fade-pages main { animation: fade-in 200ms both !important; }
   ::view-transition-old(root) { animation: none; opacity: 0; }
   ::view-transition-new(root) { animation: fade-in 200ms both; }
+  .theming::view-transition-old(root) { opacity: 1; }
+  .theming::view-transition-new(root) { animation: fade-in 200ms ease-out both; }
   ::view-transition-group(*) { animation-duration: 1ms; }
   .reveal-on [data-reveal] { transform: none; }
 }

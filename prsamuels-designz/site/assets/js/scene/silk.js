@@ -37,12 +37,15 @@ void main() {
 
 const finish = `
 precision highp float;
-varying vec2 at; uniform sampler2D map; uniform float aspect, low; uniform vec3 paper; uniform vec4 calm;
+varying vec2 at; uniform sampler2D map; uniform float aspect, low; uniform vec3 paper, hush; uniform vec4 calm; uniform float night;
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 void main() {
   vec3 c = texture2D(map, at).rgb;
+  // After sunset: the same folds in warm charcoal, lit softly along the tops.
+  float lit = smoothstep(.62, 1., dot(c, vec3(.3, .55, .15)));
+  c = mix(c, mix(vec3(.105, .088, .074), vec3(.335, .29, .24), lit * lit) * mix(vec3(1.), c / max(c.r, .01), .5), night);
   vec2 q = (at - vec2(.5, calm.x)) * vec2(aspect, 1.) / vec2(calm.y, calm.z);
-  c = mix(c, vec3(.965, .945, .912), calm.w * exp(-dot(q, q)));
+  c = mix(c, hush, calm.w * exp(-dot(q, q)));
   c = mix(c, paper, low * smoothstep(.2, 0., at.y));
   gl_FragColor = vec4(c + (grain(gl_FragCoord.xy) - .5) / 160., 1.);
 }`;
@@ -56,8 +59,11 @@ export function createSilk(renderer) {
     return { scene, u: uniforms, mesh };
   };
   const a = make(cloth, { time: { value: 0 }, aspect: { value: 1 }, scroll: { value: 0 }, hand: { value: new T.Vector2() } });
-  const b = make(finish, { map: { value: target.texture }, aspect: { value: 1 }, low: { value: 0 }, paper: { value: new T.Vector3(.9686, .9569, .9333) }, calm: { value: new T.Vector4(.75, .6, .2, .5) } });
+  const b = make(finish, { map: { value: target.texture }, aspect: { value: 1 }, low: { value: 0 }, paper: { value: new T.Vector3() }, hush: { value: new T.Vector3() }, night: { value: 0 }, calm: { value: new T.Vector4(.75, .6, .2, .5) } });
+  const dusk = (dark) => { b.u.night.value = dark ? 1 : 0; b.u.paper.value.set(...(dark ? [.1333, .1137, .098] : [.9686, .9569, .9333])); b.u.hush.value.set(...(dark ? [.15, .128, .108] : [.965, .945, .912])); };
+  dusk(false);
   return {
+    dusk,
     cloth: a.u, finish: b.u, scenes: [a.scene, b.scene], eye,
     size(aspect, px) { target.setSize(Math.round(px * Math.max(1, aspect)), Math.round(px / Math.min(1, aspect))); a.u.aspect.value = b.u.aspect.value = aspect; },
     draw() { renderer.setRenderTarget(target); renderer.render(a.scene, eye); renderer.setRenderTarget(null); renderer.render(b.scene, eye); },
