@@ -1,0 +1,24 @@
+
+ok 1 - school day › a term-time Wednesday is a school day
+ok 2 - school day › no next day is given on a school day
+ok 3 - school day › 31 December is not a school day
+ok 4 - school day › 31 December is between terms
+ok 5 - school day › the next school day is the first day of Term 2
+ok 6 - school day › Christmas Day is a public holiday
+ok 7 - school day › the holiday is named
+ok 8 - school day › a Saturday is the weekend
+ok 9 - school day › a school holiday on the calendar counts
+
+ok 10 - school day › a student of the school can ask
+
+ok 11 - school day › a parent at the school can ask
+
+ok 12 - school day › the school admin can ask
+
+ok 13 - school day › another school's admin is refused
+
+ok 14 - school day › a teacher is refused at another school
+ok 15 - school day › a date more than a year away is refused
+
+ok 16 - school day › signed-out visitors cannot call it
+1..16
