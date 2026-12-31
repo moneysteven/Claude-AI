@@ -1545,18 +1545,17 @@ a.credit-ig:hover { transform: scale(1.08); }
   position: absolute; right: 18px; bottom: calc(100% + 16px);
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 42px; padding: 9px 18px 9px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.75); border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: 0 10px 26px rgba(20, 14, 8, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px;
+  background: var(--flame);                      /* orange, like the Book Now buttons */
+  box-shadow: 0 10px 26px -8px rgba(239, 127, 40, 0.75), 0 6px 18px rgba(20, 14, 8, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   font-family: var(--font-label); font-weight: 600; font-size: 12.5px;
-  letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink);
+  letter-spacing: 0.12em; text-transform: uppercase; color: #22150a;
   cursor: pointer; white-space: nowrap;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
-.widget-viewing svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ember); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.widget-viewing:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 14px 30px rgba(20, 14, 8, 0.32); }
-.widget-viewing:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.widget-viewing svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.widget-viewing:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 16px 32px -10px rgba(239, 127, 40, 0.8), 0 8px 22px rgba(20, 14, 8, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.widget-viewing:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 719px) {
   /* phones: the dots move left (in line with the left-aligned headline) and the button
      takes the right end of that row, just above the box */
