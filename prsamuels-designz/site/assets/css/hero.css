@@ -71,6 +71,7 @@
 .journey-still .stage canvas, .journey-still .ring, .journey-still .turn-band { display: none; }
 .journey-still .still-start { display: none; }
 .journey-still .still-end { display: block; inset: 0 0 auto; height: 100svh; }
+html:not(.dark) .still-end.night, .dark .still-end:not(.night) { display: none; }
 .journey-still .still-end img { position: static; height: 100%; }
 .journey-still .band { position: relative; inset: auto; width: auto; visibility: visible; transform: none; text-align: left; }
 .journey-still .cap { opacity: 1; }

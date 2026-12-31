@@ -109,7 +109,7 @@
   /* The silk picture and the plain wooden floor, seen in low light */
   html.dark body:not([data-page='index'])::before, html.dark .silk, html.dark .home-silk::before { background-color: #4A4037; background-blend-mode: multiply; }
   html.dark .stage picture img { filter: brightness(.42) saturate(.9); }
-  html.dark .journey-still .still-end img, html.dark.journey-still .still-end img { filter: brightness(.62); }
+  html.dark .stage .still-end img { filter: none; }
   html.dark .stage-wall::before { opacity: .16; }
   html.dark .floor { filter: brightness(.42); }
   html.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3ECE1' stroke-width='1.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
