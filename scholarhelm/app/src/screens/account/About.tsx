@@ -9,7 +9,7 @@ export default function About() {
       <PageHeader title={t('sAbout.about')} />
       <Card>
         <div className="space-y-4">
-          <BrandMark />
+          <BrandMark photo />
           <p>{t('sAbout.attendanceHomeworkMessagesAnd')}</p>
           <p>{t('sAbout.madeByStevenLewis')}</p>
           <p className="text-caption text-ink-600">{t('sAbout.version')} {import.meta.env.VITE_APP_VERSION ?? '0.4.0'} · {status?.live_mode ? 'Live' : 'Demo mode: fake data only'}</p>

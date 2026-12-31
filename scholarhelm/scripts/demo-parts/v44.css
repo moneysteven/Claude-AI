@@ -1,0 +1,17 @@
+/* V44, the "ScholarHelm JA" pill and its cap glyph (owner, 31 December 2026). The pill fits snugly round the
+   name (and the cap, when it shows) with 12 px at each side, as tall as the Settings button beside it. The
+   cap is 20 x 20, 6 px before the name and centred on it, with no tile, box or border: #1C1C1E by Day,
+   white by Night. It is hidden on screens that already show the big app icon. No motion. */
+html body #navbar .nav-school.v44-brand { display: inline-flex !important; align-items: center; gap: 6px; height: 44px; line-height: 42px; padding: 0 12px !important; max-width: none; flex: 0 1 auto; -webkit-line-clamp: unset; }
+html body #navbar .nav-school.v44-brand::before { display: none !important; content: none !important; }
+#navbar .v44-cap { display: none; flex: none; width: 20px; height: 20px; color: #1C1C1E; }
+:root[data-theme="dark"] #navbar .v44-cap { color: #FFFFFF; }
+#navbar .nav-school.v44-cap-on .v44-cap { display: block; }
+/* On a phone the row is a little tighter while the pill reads "ScholarHelm JA", so the name stays whole
+   from 375 px (it was cut at 375 px before); with the cap showing the demo label is also set as it is
+   under 360 px. */
+@media (max-width: 430px) {
+  html body.auth-screen #navbar .navbar-inner:has(.v44-brand) { gap: 6px; padding-inline: 12px !important; }
+  html body.auth-screen #navbar .navbar-inner:has(.v44-brand) .nav-right { gap: 6px; }
+  html body.auth-screen #navbar .navbar-inner:has(.v44-cap-on) .nav-right .demo-pill { padding: 0 9px !important; font-size: 11.5px !important; }
+}

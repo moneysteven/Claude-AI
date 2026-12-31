@@ -233,6 +233,7 @@
   --emerald: #0f5c43;            /* Deep Jamaican Emerald */
   --emerald-deep: #0e3b2c;
   --champagne: #c8a45d;          /* Warm Champagne Gold */
+  --cap-ink: #1c1c1e;            /* the cap glyph before the name in the top bar (CapGlyph); white by Night */
   /* The hero card: warm deep-emerald glass with a soft champagne sheen, in Day and Night. */
   --hero-bg: linear-gradient(145deg, #103d2d, #154e3a 55%, #0d3326);
   --hero-sheen: radial-gradient(120% 90% at 100% 0%, rgba(200, 164, 93, 0.26), rgba(200, 164, 93, 0) 58%);
@@ -336,6 +337,7 @@ html[data-contrast="high"] {
   :root:not([data-contrast="high"]) {
     color-scheme: dark;
     --color-white: #181e1b;     /* the warm Night surface, solid */
+    --cap-ink: #ffffff;         /* the top-bar cap glyph by Night */
     --color-helm: #f3f5f7;
     --color-helm-dark: #ffffff;
     --color-tint: #8b98a5;
