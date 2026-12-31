@@ -110,8 +110,11 @@ test.describe('sign-in look (app)', () => {
     await expect.poll(() => label.evaluate((e) => getComputedStyle(e).transform)).toMatch(/^matrix\(0\.75, 0, 0, 0\.75/);
     // The 4 px emerald glow ring (150 ms) and the emerald border.
     await page.waitForTimeout(250);
-    const ring = await box(page, 'Email').evaluate((e) => ({ shadow: getComputedStyle(e).boxShadow, border: getComputedStyle(e).borderTopColor, accent: getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() }));
+    // (It is drawn on a layer that only fades: no colour or shadow is animated.)
+    const ring = await box(page, 'Email').evaluate((e) => ({ shadow: getComputedStyle(e, '::after').boxShadow, shown: getComputedStyle(e, '::after').opacity, border: getComputedStyle(e).borderTopColor }));
+    expect(ring.shadow).toMatch(/rgb\(15, 92, 67\) 0px 0px 0px 2px inset/);
     expect(ring.shadow).toMatch(/0px 0px 0px 4px/);
+    expect(ring.shown).toBe('1');
     expect(ring.border).toBe('rgb(15, 92, 67)');
     await field.fill(PARENT);
     await page.getByLabel('Password', { exact: true }).focus();
@@ -129,12 +132,12 @@ test.describe('sign-in look (app)', () => {
     await pw.fill('secret words');
     const eye = page.getByRole('button', { name: 'Show password' });
     await expect(eye.locator('svg.sh-eye')).toBeVisible();
-    expect(await eye.locator('.sh-eye-slash').evaluate((e) => getComputedStyle(e).strokeDashoffset)).toBe('26px');
+    expect(await eye.locator('.sh-eye-slash').evaluate((e) => [getComputedStyle(e).opacity, getComputedStyle(e).transform])).toEqual(['0', 'matrix(0, 0, 0, 0, 0, 0)']);
     await eye.click();
     await expect(pw).toHaveAttribute('type', 'text');
     const hide = page.getByRole('button', { name: 'Hide password' });
     await expect(hide).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => hide.locator('.sh-eye-slash').evaluate((e) => getComputedStyle(e).strokeDashoffset)).toBe('0px');
+    await expect.poll(() => hide.locator('.sh-eye-slash').evaluate((e) => [getComputedStyle(e).opacity, getComputedStyle(e).transform])).toEqual(['1', 'none']);
     // No "Show" word drawn on screen any more (it is kept for screen readers only).
     expect(await hide.locator('.sr-only').evaluate((e) => (e as HTMLElement).getBoundingClientRect().width)).toBeLessThanOrEqual(1);
     await pw.focus();
@@ -153,11 +156,12 @@ test.describe('sign-in look (app)', () => {
     await expect(sw).toBeVisible();
     expect(await sw.evaluate((e) => (e as HTMLInputElement).type)).toBe('checkbox');
     await expect(page.getByText("Shared computer – don't stay signed in", { exact: true })).toBeVisible();
-    const off = await sw.evaluate((e) => getComputedStyle(e).backgroundColor);
+    // Emerald when on: the emerald layer fades in over the grey track.
+    const layer = () => sw.evaluate((e) => [getComputedStyle(e, '::after').backgroundColor, getComputedStyle(e, '::after').opacity]);
+    expect(await layer()).toEqual(['rgb(15, 92, 67)', '0']);
     await page.locator('label[for="shared-device"]').click();
     await expect(sw).toBeChecked();
-    await expect.poll(() => sw.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(15, 92, 67)'); // emerald when on
-    expect(off).not.toBe('rgb(15, 92, 67)');
+    await expect.poll(layer).toEqual(['rgb(15, 92, 67)', '1']);
     const info = page.getByRole('button', { name: 'About shared computers' });
     const line = page.locator('#shared-device-help');
     await expect(line).toBeHidden();
@@ -394,6 +398,7 @@ test.describe('sign-in look pictures (app)', () => {
         await o.page.getByLabel('Password', { exact: true }).fill(PASSWORD);
         // The picture is taken with the animations slowed to a fifth and then held, once the tick is drawn and
         // before the card zooms away (the move into the app waits for the picture).
+        await o.page.waitForTimeout(400); // the labels finish gliding up first
         const cdp = await o.ctx.newCDPSession(o.page);
         await cdp.send('Animation.enable');
         await o.page.evaluate(() => { const st = window.setTimeout.bind(window); (window as unknown as { setTimeout: typeof setTimeout }).setTimeout = ((f: () => void, ms?: number) => st(f, ms === 600 ? 8000 : ms)) as typeof setTimeout; });

@@ -1883,24 +1883,27 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 /* 3. Fields with the label inside: the label sits as the placeholder and glides up and shrinks on focus
    or once there are words (or the browser's autofill). */
 .sh-float-box { position: relative; display: flex; align-items: center; min-height: 56px; border-radius: 16px;
-  background: var(--color-white); border: 1px solid var(--color-ink-500);
-  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease); }
-.sh-float-box:focus-within { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent), 0 0 0 4px var(--si-ring); }
+  background: var(--color-white); border: 1px solid var(--color-ink-500); }
+/* The emerald edge and its soft 4 px glow ring are drawn on a layer that fades in (150 ms): only opacity moves. */
+.sh-float-box::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: inset 0 0 0 2px var(--color-accent), 0 0 0 4px var(--si-ring); transition: opacity 0.15s var(--ease); }
+.sh-float-box:focus-within::after { opacity: 1; }
+.sh-float-box:focus-within { border-color: var(--color-accent); }
 .sh-float-box.is-error { border-color: var(--color-grade-support); box-shadow: inset 0 0 0 1px var(--color-grade-support); }
-.sh-float-box.is-error:focus-within { box-shadow: inset 0 0 0 1px var(--color-grade-support), 0 0 0 4px var(--si-error-ring); }
+.sh-float-box.is-error::after { box-shadow: inset 0 0 0 2px var(--color-grade-support), 0 0 0 4px var(--si-error-ring); }
 .sh-float-input { flex: 1; min-width: 0; height: 54px; padding: 22px 16px 6px; border: 0; border-radius: 15px; background: transparent;
   color: var(--color-ink); font-size: 16px; line-height: 24px; caret-color: var(--color-accent); }
 .sh-float-input:focus, .sh-float-input:focus-visible { outline: none; }
 .has-icon > .sh-float-input { padding-left: 48px; }
 .has-trailing > .sh-float-input { padding-right: 4px; }
-.sh-float-input::placeholder { color: transparent; transition: color 0.15s var(--ease); }
+.sh-float-input::placeholder { color: transparent; }
 .sh-float-input:focus::placeholder { color: var(--color-ink-600); }
-.sh-float-icon { position: absolute; left: 16px; top: 18px; width: 20px; height: 20px; color: var(--color-ink-600); pointer-events: none; z-index: 1; transition: color 0.15s var(--ease); }
+.sh-float-icon { position: absolute; left: 16px; top: 18px; width: 20px; height: 20px; color: var(--color-ink-600); pointer-events: none; z-index: 1; }
 .sh-float-box:focus-within > .sh-float-icon { color: var(--color-accent); }
 .sh-float-box.is-error > .sh-float-icon { color: var(--color-grade-support); }
 .sh-float-label { position: absolute; left: 16px; top: 16px; z-index: 1; max-width: calc(100% - 32px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   color: var(--color-ink-600); font-size: 16px; line-height: 24px; pointer-events: none; transform-origin: left top;
-  transition: transform 0.15s var(--ease), color 0.15s var(--ease); }
+  transition: transform 0.15s var(--ease); }
 .has-icon > .sh-float-label { left: 48px; max-width: calc(100% - 64px); }
 .has-trailing > .sh-float-label { max-width: calc(100% - 112px); }
 .sh-float-input:focus + .sh-float-label, .sh-float-input:not(:placeholder-shown) + .sh-float-label,
@@ -1910,7 +1913,7 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 /* Autofill keeps the same look (no yellow or blue browser fill). The animation tells the screen. */
 .sh-float-input:-webkit-autofill, .sh-float-input:-webkit-autofill:hover, .sh-float-input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--color-ink); -webkit-box-shadow: 0 0 0 1000px var(--color-white) inset; box-shadow: 0 0 0 1000px var(--color-white) inset;
-  caret-color: var(--color-accent); transition: background-color 600000s 0s, color 600000s 0s; animation: sh-autofill-start 0.01s; }
+  caret-color: var(--color-accent); animation: sh-autofill-start 0.01s; }
 .sh-float-input:not(:-webkit-autofill) { animation: sh-autofill-end 0.01s; }
 @keyframes sh-autofill-start { from { opacity: 1; } to { opacity: 1; } }
 @keyframes sh-autofill-end { from { opacity: 1; } to { opacity: 1; } }
@@ -1926,9 +1929,9 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 .sh-eye-btn { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 6px; flex: none; border-radius: 12px; color: var(--color-ink-600); }
 .sh-eye-btn:hover { color: var(--color-ink); }
 .sh-eye { width: 22px; height: 22px; overflow: visible; }
-.sh-eye-slash, .sh-eye-gap { stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset 0.22s var(--ease); }
+.sh-eye-slash, .sh-eye-gap { transform-box: fill-box; transform-origin: 0 0; transform: scale(0); opacity: 0; transition: transform 0.22s var(--ease), opacity 0.22s var(--ease); }
 .sh-eye-gap { stroke: var(--color-white); stroke-width: 5; }
-.sh-eye-btn[aria-pressed="true"] :is(.sh-eye-slash, .sh-eye-gap) { stroke-dashoffset: 0; }
+.sh-eye-btn[aria-pressed="true"] :is(.sh-eye-slash, .sh-eye-gap) { transform: none; opacity: 1; }
 .sh-caps { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 10px; border-radius: 999px;
   background: var(--color-warn-50); color: var(--color-warn); font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; animation: sh-si-fade 0.15s var(--ease) both; }
 
@@ -1937,10 +1940,12 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 .sh-info-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--color-ink-600); }
 .sh-info-btn[aria-expanded="true"] { color: var(--color-accent); }
 .sh-glass-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 51px; height: 31px; margin: 0; border-radius: 999px;
-  background: var(--color-track); cursor: pointer; transition: background-color 0.25s var(--ease); }
-.sh-glass-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--color-knob);
+  background: var(--color-track); cursor: pointer; isolation: isolate; }
+/* Emerald when on: a layer that fades in (only opacity moves), under the knob. */
+.sh-glass-switch::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--color-accent); opacity: 0; transition: opacity 0.25s var(--ease); }
+.sh-glass-switch:checked::after { opacity: 1; }
+.sh-glass-switch::before { content: ""; position: absolute; z-index: 1; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--color-knob);
   box-shadow: 0 3px 8px var(--color-seg-shadow), 0 3px 1px var(--color-shadow-a); transition: transform 0.3s var(--spring); }
-.sh-glass-switch:checked { background: var(--color-accent); }
 .sh-glass-switch:checked::before { transform: translateX(20px); }
 .sh-switch-info { margin: 0 0 4px; padding: 0 4px; color: var(--color-ink-600); font-size: var(--type-caption); line-height: var(--type-caption-lh); animation: sh-si-fade 0.15s var(--ease) both; }
 
@@ -1950,14 +1955,14 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 .sh-lock-count { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; width: 72px; }
 .sh-lock-ring { width: 44px; height: 44px; transform: rotate(-90deg); }
 .sh-lock-ring-track { fill: none; stroke: var(--color-track); stroke-width: 3; }
-.sh-lock-ring-fill { fill: none; stroke: var(--color-gold-accent); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.sh-lock-ring-fill { fill: none; stroke: var(--color-gold-accent); stroke-width: 3; stroke-linecap: round; }
 .sh-lock-time { font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); font-weight: 600; color: var(--color-ink); text-align: center; font-variant-numeric: tabular-nums; }
 
 /* 6. Sign in: the full-width emerald pill, 56 pt. A sheen sweeps across once on load; 0.97 when pressed;
    the words fade out to a spinner (same size); the spinner becomes a white tick. */
 .sh-pill { position: relative; display: grid; place-items: center; width: 100%; min-height: 56px; padding: 0 24px; overflow: hidden; isolation: isolate;
   border-radius: 999px; border: 0; background: var(--color-accent); color: var(--color-on-accent); font-size: var(--type-body); line-height: var(--type-body-lh); font-weight: 600;
-  box-shadow: var(--shadow-card); transition: transform var(--press-out) var(--spring), opacity 0.2s var(--ease), background-color 0.2s var(--ease); }
+  box-shadow: var(--shadow-card); transition: transform var(--press-out) var(--spring), opacity 0.2s var(--ease); }
 .sh-pill > * { grid-area: 1 / 1; }
 .sh-pill::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(105deg, transparent 30%, var(--si-sheen) 50%, transparent 70%); transform: translateX(-120%);
@@ -1969,12 +1974,12 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 .sh-pill[data-state="idle"]:disabled { opacity: 0.5; }
 .sh-pill-label { transition: opacity 0.18s var(--ease); }
 .sh-pill-spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0;
-  transition: opacity 0.18s var(--ease); animation: sh-pill-spin 0.8s linear infinite; }
+  transition: opacity 0.18s var(--ease); animation: sh-pill-spin 0.9s var(--ease) infinite; }
 @keyframes sh-pill-spin { to { transform: rotate(360deg); } }
-.sh-pill-tick { width: 26px; height: 26px; opacity: 0; stroke-dasharray: 24; stroke-dashoffset: 24; }
+.sh-pill-tick { width: 26px; height: 26px; opacity: 0; transform: scale(0.4); }
 .sh-pill:not([data-state="idle"]) .sh-pill-label { opacity: 0; }
 .sh-pill[data-state="busy"] .sh-pill-spin { opacity: 1; }
-.sh-pill[data-state="done"] .sh-pill-tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.25s var(--ease), opacity 0.1s; }
+.sh-pill[data-state="done"] .sh-pill-tick { opacity: 1; transform: none; transition: transform 0.25s var(--spring), opacity 0.12s var(--ease); }
 /* Success: the card zooms gently and fades into the app (600 ms in all, with the tick). */
 [data-leaving] .sh-si-card { animation: sh-si-card-out 0.32s var(--ease) 0.26s both; }
 [data-leaving] :is(.sh-auth-wash, main > p, main > div > :not(.sh-si-card)) { transition: opacity 0.32s var(--ease) 0.26s; opacity: 0; }
@@ -1985,10 +1990,12 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 .sh-si-links { display: grid; grid-template-columns: repeat(2, auto); justify-content: space-evenly; gap: 4px; }
 .sh-si-links:has(> :only-child) { grid-template-columns: 1fr; }
 @media (max-width: 359px) { .sh-si-links { grid-template-columns: 1fr; } }
-.sh-si-link { display: flex; min-height: 44px; align-items: center; justify-content: center; text-align: center; padding: 0 2px; text-wrap: balance;
-  color: var(--color-accent); font-size: 0.875rem; line-height: var(--type-body-sm-lh); font-weight: 600; text-decoration: none;
-  background: linear-gradient(currentColor, currentColor) no-repeat 50% calc(50% + 0.8em) / 0% 1.5px; transition: background-size 0.25s var(--ease); }
-.sh-si-link:hover, .sh-si-link:focus-visible { background-size: 80% 1.5px; text-decoration: none; }
+.sh-si-link { position: relative; display: flex; min-height: 44px; align-items: center; justify-content: center; text-align: center; padding: 0 2px; text-wrap: balance;
+  color: var(--color-accent); font-size: 0.875rem; line-height: var(--type-body-sm-lh); font-weight: 600; text-decoration: none; }
+.sh-si-link::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 8px; height: 1.5px; border-radius: 1px; background: currentColor;
+  transform: scaleX(0); transition: transform 0.25s var(--ease); }
+.sh-si-link:hover, .sh-si-link:focus-visible { text-decoration: none; }
+.sh-si-link:hover::after, .sh-si-link:focus-visible::after { transform: scaleX(1); }
 .sh-turnstile { display: flex; flex-direction: column; align-items: center; opacity: 0.92; }
 [data-si-look] .sh-turnstile > [role="group"] { width: 100%; display: flex; justify-content: center; }
 
