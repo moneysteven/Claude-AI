@@ -64,6 +64,10 @@ Results on this computer:
   - every preview spec, journeys and ui.
 - The "every screen at six sizes" check runs on GitHub, where it is the authority.
 
+Two fixes to how the tests run, with no test skipped:
+- **The six-size screen check waited too long.** It waits for the movement on each screen to settle. The new drifting light follows the scroll rather than the clock, so it never "finishes", and the check waited its full 3 seconds on every screen. That doubled the run from about 7 to 15 minutes per size. A movement that follows the scroll now counts as settled (`e2e/audit-probe.js`). Clock movements are checked as before.
+- **The browser test job on GitHub now has 55 minutes instead of 40.** It already took about 38 of the 40 minutes before this checkpoint. With the new tests it ran out of time, with no failures.
+
 ## Pictures (`design/immersive-cp1/`)
 
 - `before-*`: taken from the code before any change.
