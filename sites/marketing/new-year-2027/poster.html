@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Happy New Year 2027: Christopher Lewis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@600;700;800&family=Lora:ital,wght@0,400;0,500;1,500;1,600&display=swap">
+<style>
+  /* New Year 2027: midnight & plum with champagne gold. 1080 x 1920 (9:16) */
+  :root{
+    --night:#090D24; --indigo:#1C1748; --plum:#3B1240; --ivory:#F7F0DF; --muted:#D8CDB6; --rose:#F4A7B9;
+    --gold:linear-gradient(180deg,#FFF6CF 0%,#F6D06A 32%,#C9922F 58%,#FFE9A6 78%,#B47A1D 100%);
+    --gold-flat:#F2C55C;
+    --script:"Great Vibes",cursive; --display:"Cinzel",Georgia,serif; --serif:"Lora",Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;background:var(--night);-webkit-font-smoothing:antialiased}
+  .poster{position:relative;width:1080px;height:1920px;overflow:hidden;color:var(--ivory);font-family:var(--serif);
+    background:radial-gradient(80% 45% at 70% 8%,rgba(92,63,170,.55),transparent 70%),
+               radial-gradient(70% 40% at 0% 55%,rgba(59,18,64,.75),transparent 70%),
+               radial-gradient(90% 40% at 100% 100%,rgba(90,20,70,.6),transparent 70%),
+               linear-gradient(180deg,#141038 0%,var(--night) 45%,#120A26 100%)}
+  canvas#sky{position:absolute;inset:0;width:1080px;height:1920px;z-index:0}
+  /* thin double gold border */
+  .border{position:absolute;inset:24px;border:1.5px solid rgba(242,197,92,.55);border-radius:6px;pointer-events:none}
+  .border::after{content:"";position:absolute;inset:8px;border:1px solid rgba(242,197,92,.25);border-radius:3px}
+  .wrap{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;padding:70px 78px 54px}
+
+  /* header: arched photo + the year */
+  .top{display:grid;grid-template-columns:410px 1fr;gap:34px;align-items:center;width:100%}
+  .arch{position:relative;width:410px;height:550px;padding:7px;border-radius:206px 206px 26px 26px;background:var(--gold);
+    box-shadow:0 0 0 1px rgba(255,236,170,.4),0 0 60px rgba(242,197,92,.35),0 30px 60px rgba(0,0,0,.55)}
+  .arch::before{content:"";position:absolute;inset:7px;border-radius:199px 199px 20px 20px;box-shadow:inset 0 0 0 5px var(--night),inset 0 0 0 7px rgba(255,233,166,.85);z-index:2;pointer-events:none}
+  .arch img{width:100%;height:100%;object-fit:cover;object-position:37% 30%;border-radius:199px 199px 20px 20px;display:block}
+  .star{position:absolute;width:44px;height:44px;z-index:3;filter:drop-shadow(0 0 8px rgba(255,230,150,.9))}
+  .star.s1{top:-14px;right:30px}.star.s2{bottom:70px;left:-18px;width:32px;height:32px}.star.s3{top:140px;right:-16px;width:26px;height:26px}
+  .head{text-align:center}
+  .happy{font:400 128px/0.8 var(--script);background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 14px rgba(242,197,92,.35));padding:0 10px 8px}
+  .newyear{margin-top:8px;font:700 54px/1 var(--display);letter-spacing:.16em;color:var(--ivory);text-shadow:0 2px 18px rgba(0,0,0,.5)}
+  .year{margin-top:4px;font:800 188px/0.95 var(--display);letter-spacing:-.01em;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 28px rgba(242,197,92,.45)) drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+  .farewell{margin-top:12px;font:italic 500 25px/1.3 var(--serif);color:var(--rose);letter-spacing:.02em}
+  .farewell b{font-weight:600;color:var(--muted)}
+
+  /* ornament divider */
+  .orn{display:flex;align-items:center;gap:16px;width:72%;margin:34px 0 26px}
+  .orn::before,.orn::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,transparent,var(--gold-flat))}
+  .orn::after{background:linear-gradient(90deg,var(--gold-flat),transparent)}
+  .orn svg{width:34px;height:34px;filter:drop-shadow(0 0 6px rgba(255,230,150,.8))}
+
+  /* the message */
+  .msg{max-width:920px;text-align:center}
+  .msg p{font:400 31px/1.45 var(--serif);color:var(--ivory);text-wrap:pretty}
+  .msg p+p{margin-top:18px}
+  .msg .dropcap{font:700 1.5em/1 var(--display);background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:2px}
+  .msg .close{font:italic 500 33px/1.45 var(--serif);color:#FFE7A8;margin-top:22px}
+  .msg .close strong{display:block;margin-top:10px;font:700 46px/1.1 var(--display);font-style:normal;letter-spacing:.06em;
+    background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(242,197,92,.35))}
+  .emoji{font-family:"Noto Color Emoji","Apple Color Emoji",sans-serif;font-style:normal;-webkit-text-fill-color:initial;color:initial;background:none;
+    font-size:40px;letter-spacing:.12em;display:block;margin-top:14px;filter:none}
+
+  /* signature + logo */
+  .sign{margin-top:20px;display:flex;align-items:center;justify-content:center;gap:18px}
+  .sign .heart{font:400 38px/1 "Noto Color Emoji",sans-serif}
+  .sign span.name{font:400 90px/1 var(--script);background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;padding:6px 8px 14px;
+    filter:drop-shadow(0 3px 12px rgba(242,197,92,.35))}
+  .foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .foot .line{width:420px;height:1px;background:linear-gradient(90deg,transparent,rgba(242,197,92,.7),transparent)}
+  .foot img{width:290px;height:auto;display:block;mix-blend-mode:lighten}
+</style>
+</head>
+<body>
+<main class="poster">
+  <canvas id="sky" width="2160" height="3840" aria-hidden="true"></canvas>
+  <div class="border" aria-hidden="true"></div>
+  <div class="wrap">
+    <section class="top">
+      <div class="arch">
+        <img src="photo.jpg" alt="Christopher Lewis in a navy suit on a rooftop overlooking the city">
+        <svg class="star s1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.6 6.3 5.7 11.4 12 12-6.3.6-11.4 5.7-12 12-.6-6.3-5.7-11.4-12-12C6.3 11.4 11.4 6.3 12 0z" fill="#FFE9A6"/></svg>
+        <svg class="star s2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.6 6.3 5.7 11.4 12 12-6.3.6-11.4 5.7-12 12-.6-6.3-5.7-11.4-12-12C6.3 11.4 11.4 6.3 12 0z" fill="#FFF6CF"/></svg>
+        <svg class="star s3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.6 6.3 5.7 11.4 12 12-6.3.6-11.4 5.7-12 12-.6-6.3-5.7-11.4-12-12C6.3 11.4 11.4 6.3 12 0z" fill="#F6D06A"/></svg>
+      </div>
+      <div class="head">
+        <div class="happy">Happy</div>
+        <div class="newyear">NEW YEAR</div>
+        <div class="year">2027</div>
+        <p class="farewell"><b>Farewell 2026</b> · Welcome 2027</p>
+      </div>
+    </section>
+
+    <div class="orn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 0c.6 6.3 5.7 11.4 12 12-6.3.6-11.4 5.7-12 12-.6-6.3-5.7-11.4-12-12C6.3 11.4 11.4 6.3 12 0z" fill="#F6D06A"/></svg></div>
+
+    <div class="msg">
+      <p><span class="dropcap">A</span>s we say goodbye to 2026 and welcome the beginning of a brand-new year, 2027, I want to take this opportunity to wish you all that you may not have accomplished in the past year will come to fruition in this new one.</p>
+      <p>May 2027 bring you renewed hope, greater opportunities, continued progress, good health, an abundance of happiness, peace, prosperity, and success in all that you do.</p>
+      <p>May God's richest blessings surround you and your loved ones throughout the year. May He guide your steps, strengthen you through every challenge, open doors of opportunity, and grant you the grace to see your dreams and aspirations become reality.</p>
+      <p class="close">Wishing you and your family a truly blessed, prosperous, and fulfilling
+        <strong>HAPPY NEW YEAR 2027!</strong>
+        <span class="emoji">🎉🥂🙏❤️</span></p>
+    </div>
+
+    <div class="sign"><span class="heart">❤️</span><span class="name">Christopher Lewis</span><span class="heart">❤️</span></div>
+
+    <div class="foot">
+      <div class="line" aria-hidden="true"></div>
+      <img src="logo.png" alt="Sealand Foods International Co. Ltd. Fresh from the ocean and the land to the pan.">
+    </div>
+  </div>
+</main>
+<script>
+// Fireworks, bokeh and confetti, drawn once (seeded, so every export looks the same)
+(function () {
+  const c = document.getElementById('sky'), x = c.getContext('2d'); x.scale(2, 2);
+  let seed = 2027; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // soft gold bokeh
+  for (let i = 0; i < 46; i++) {
+    const px = r() * 1080, py = r() * 1920, rad = 6 + r() * 26, a = .05 + r() * .12;
+    const g = x.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, `rgba(255,224,150,${a})`); g.addColorStop(1, 'rgba(255,224,150,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, rad, 0, 6.283); x.fill();
+  }
+  // fireworks
+  const burst = (cx, cy, R, rays, col, alpha) => {
+    for (let i = 0; i < rays; i++) {
+      const ang = (i / rays) * 6.283 + r() * .08, len = R * (.6 + r() * .4), inner = R * .18;
+      const x1 = cx + Math.cos(ang) * inner, y1 = cy + Math.sin(ang) * inner, x2 = cx + Math.cos(ang) * len, y2 = cy + Math.sin(ang) * len;
+      const g = x.createLinearGradient(x1, y1, x2, y2);
+      g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${alpha})`);
+      x.strokeStyle = g; x.lineWidth = 1.6; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+      x.fillStyle = `rgba(${col},${alpha})`; x.beginPath(); x.arc(x2, y2, 1.8 + r() * 1.4, 0, 6.283); x.fill();
+      if (r() > .5) { x.fillStyle = `rgba(255,255,255,${alpha * .8})`; x.beginPath(); x.arc(cx + Math.cos(ang) * len * 1.08, cy + Math.sin(ang) * len * 1.08, 1.2, 0, 6.283); x.fill(); }
+    }
+    const glow = x.createRadialGradient(cx, cy, 0, cx, cy, R * .5); glow.addColorStop(0, `rgba(${col},${alpha * .35})`); glow.addColorStop(1, `rgba(${col},0)`);
+    x.fillStyle = glow; x.beginPath(); x.arc(cx, cy, R * .5, 0, 6.283); x.fill();
+  };
+  burst(905, 170, 150, 64, '255,214,120', .75);   // gold, top right behind the year
+  burst(690, 95, 80, 40, '244,167,185', .7);      // rose
+  burst(150, 115, 95, 48, '255,240,200', .65);    // champagne, top left
+  burst(1060, 1230, 110, 52, '244,167,185', .26); // faint, right edge
+  burst(20, 1540, 120, 56, '255,214,120', .28);   // faint, left edge
+  burst(940, 1740, 95, 48, '255,240,200', .45);   // bottom right
+  burst(130, 1790, 80, 40, '244,167,185', .5);    // bottom left
+  // confetti and streamers, kept to the edges and the top band
+  const cols = ['#F6D06A', '#FFE9A6', '#F4A7B9', '#FFFFFF', '#C9922F', '#9EC9FF'];
+  for (let i = 0; i < 170; i++) {
+    let px = r() * 1080, py = r() * 1920;
+    const edge = px < 70 || px > 1010 || py < 90 || py > 1830 || (py < 700 && r() > .55);
+    if (!edge) continue;
+    x.save(); x.translate(px, py); x.rotate(r() * 6.283); x.globalAlpha = .5 + r() * .45; x.fillStyle = cols[(r() * cols.length) | 0];
+    if (r() > .6) { x.beginPath(); x.arc(0, 0, 2 + r() * 2.5, 0, 6.283); x.fill(); }
+    else x.fillRect(-5, -2, 9 + r() * 5, 3.5 + r() * 2);
+    x.restore();
+  }
+  for (let i = 0; i < 9; i++) {      // curly streamers
+    const sx = r() * 1080, sy = r() < .5 ? r() * 220 : 1700 + r() * 200; if (sx > 160 && sx < 920 && sy > 200 && sy < 1700) continue;
+    x.strokeStyle = cols[(r() * 3) | 0]; x.globalAlpha = .55; x.lineWidth = 2.2; x.beginPath(); x.moveTo(sx, sy);
+    for (let k = 1; k < 7; k++) x.quadraticCurveTo(sx + k * 12 - 6, sy + k * 14 + (k % 2 ? 14 : -14), sx + k * 12, sy + k * 14);
+    x.stroke(); x.globalAlpha = 1;
+  }
+})();
+</script>
+</body>
+</html>
