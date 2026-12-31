@@ -33,7 +33,7 @@
 @media (max-width: 1023px) {
   .bar .theme-switch { width: 52px; }
   .bar .theme-switch { justify-content: center; padding: 0; } .bar .theme-switch .knob { display: none; }
-  .bar .theme-switch .icon { position: absolute; transition: opacity var(--t-ui), transform var(--t-move) var(--ease-out); } .bar .theme-switch .icon + .icon, .dark .bar .theme-switch .icon:first-of-type { opacity: 0; transform: rotate(-60deg) scale(.6); } .dark .bar .theme-switch .icon + .icon { opacity: 1; transform: none; }
+  .bar .theme-switch .icon { position: absolute; transition: opacity var(--t-ui), transform var(--t-move) var(--ease-out); } .bar .theme-switch .icon:first-of-type, .dark .bar .theme-switch .icon + .icon { opacity: 0; transform: rotate(-60deg) scale(.6); } .bar .theme-switch .icon + .icon, .dark .bar .theme-switch .icon:first-of-type { opacity: 1; transform: none; } /* one icon: the theme a tap will bring */
 }
 
 /* Slower phones: the same glass without the live blur (set by boot.js or the 3D scene) */
