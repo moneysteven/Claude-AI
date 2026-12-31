@@ -1,12 +1,12 @@
   /* V45, the alignment pass (owner, Thursday 31 December 2026). Every initials avatar in the preview gets the
      same true centre as the real app's shared Avatar (app/src/design/Avatar.tsx): the letters go in their
      own span (.v45-cap) so the text box can be trimmed to the capitals, the circle is marked .v45-av, and
-     --v45-av carries the circle's size so the letters are 40% of it (v45.css). The map's parish tag gets its
-     words in a span the same way. Screens set these words with textContent, so the marks are put back
+     --v45-av carries the circle's size so the letters are 40% of it (v45.css). The map's parish tag, the chips, the
+     "Now" tag and the small counts get their words in a span the same way. Screens set these words with textContent, so the marks are put back
      whenever the page changes. Nothing else is touched. */
   (() => {
     const AVATARS = ".v27-av, .v29-av, .avatar, .v12-av, .set-av, .role-btn.me-btn:not(.gear)";
-    const TAGS = ".v28-tag";
+    const TAGS = ".v28-tag, button.chip, .v13-now, .v13-count";
     const wrap = (el) => {
       for (const n of [...el.childNodes]) {
         if (n.nodeType === 3 && n.textContent.trim()) {

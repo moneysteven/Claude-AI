@@ -265,3 +265,15 @@ export function alignAudit(args: { targets: Target[]; pills: PillTarget[]; rows:
   }
   return { centres, pills: pillCount, rows: rowCount, misses };
 }
+
+/** Runs in the page before it loads (ALIGN_FONT): every element in the given font, to check the centring
+ *  holds in a font other than the one installed (the trims use each font's own capital height). */
+export function fontOverride(family: string) {
+  const put = () => {
+    const st = document.createElement('style');
+    st.textContent = `*, *::before, *::after { font-family: "${family}" !important; }`;
+    document.documentElement.appendChild(st);
+  };
+  if (document.documentElement) put();
+  else document.addEventListener('DOMContentLoaded', put);
+}

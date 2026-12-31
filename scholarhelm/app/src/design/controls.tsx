@@ -203,7 +203,7 @@ export function Chip({ selected, children, onClick, ...rest }:
       }`}
       {...rest}
     >
-      {children}
+      <span>{children}</span>
     </button>
   );
 }

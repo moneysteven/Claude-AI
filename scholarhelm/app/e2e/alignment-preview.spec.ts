@@ -17,7 +17,11 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { alignAudit, type PillTarget, type RowTarget, type Target } from './align-measure';
+import { alignAudit, fontOverride, type PillTarget, type RowTarget, type Target } from './align-measure';
+
+// ALIGN_FONT="DejaVu Sans" runs the same checks with every screen in another installed font, to show the
+// centring does not depend on one font's measurements (the trims use each font's own capital height).
+const FONT = process.env.ALIGN_FONT;
 
 const FILE = `file://${path.resolve(import.meta.dirname, '../../docs/design/ScholarHelm-JA-demo.html')}`;
 const KEEP = process.env.ALIGN_SPEC_SHOTS === '1';
@@ -61,6 +65,7 @@ async function open(browser: Browser, role: Role, size: Size) {
   const [width, height] = SIZES[size];
   const mobile = width < 800;
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, colorScheme: 'light', reducedMotion: 'reduce' });
+  if (FONT) await ctx.addInitScript(fontOverride, FONT);
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(SCHOOL_DAY));
   await page.route('https://tiles.openfreemap.org/**', (r) => r.abort('blockedbyclient'));

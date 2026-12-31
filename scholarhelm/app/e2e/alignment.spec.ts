@@ -16,7 +16,11 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { alignAudit, type PillTarget, type RowTarget, type Target } from './align-measure';
+import { alignAudit, fontOverride, type PillTarget, type RowTarget, type Target } from './align-measure';
+
+// ALIGN_FONT="DejaVu Sans" runs the same checks with every screen in another installed font, to show the
+// centring does not depend on one font's measurements (the trims use each font's own capital height).
+const FONT = process.env.ALIGN_FONT;
 import { DEMO_STUDENT, getThrough, signInWithEmail } from './helpers';
 
 const KEEP = process.env.ALIGN_SPEC_SHOTS === '1';
@@ -69,6 +73,7 @@ async function context(browser: Browser, size: Size, state?: Awaited<ReturnType<
   const mobile = width < 800;
   const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width, height }, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, colorScheme: 'light', reducedMotion: 'reduce', storageState: state });
   await ctx.route(/tiles\.openfreemap\.org|\.pbf(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
+  if (FONT) await ctx.addInitScript(fontOverride, FONT);
   return ctx;
 }
 

@@ -49,3 +49,14 @@ html body .v28-tag > .v45-cap { display: block; line-height: 1; text-box: trim-b
 /* The parent's Progress ring: the number, caption and band word sit together on the ring's centre
    (measured: the stack's capitals-to-baseline box was 1.8 px low). */
 html body .v29-centre { translate: 0 -1.8px; }
+
+/* Pill and chip words are trimmed to their capitals, so they sit on the centre line in any font (v45.js puts
+   a chip's own words in .v45-cap). Every pill keeps its height. A word cut with "…" is clipped only across,
+   so letters below the line still show. */
+html body :is(.v27-top > .v27-trunc, #v37-fab.v43-helm-pill > span, .v13-switch > span, .chip > .v45-cap, .v27-pill > :is(.v27-pill-word, .v27-pill-short, .v27-pill-time)) { text-box: trim-both cap alphabetic; }
+html body .v27-top > .v27-trunc { min-width: 0; overflow-x: clip; overflow-y: visible; }
+html body .chip > .v45-cap { display: block; line-height: inherit; }
+/* The "Now" tag and the small counts: their words trimmed to the capitals and centred; each keeps its
+   size (the tag stays 22 px tall). */
+html body .v13-now { display: inline-grid; place-items: center; height: 22px; box-sizing: border-box; }
+html body :is(.v13-now, .v13-count) > .v45-cap { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
