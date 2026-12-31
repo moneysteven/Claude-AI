@@ -134,7 +134,7 @@ def headline(fr, text, t, y=330, size=128):
     if not text: return
     p = back(t / 0.45); a = ease(t / 0.3)
     words = text.split(); lines = [text]
-    if font(ANTON, size).getlength(text) > 960 and len(words) > 1:
+    if font(ANTON, size).getlength(text) > W - 120 and len(words) > 1:
         best = None
         for i in range(1, len(words)):
             a1, b1 = " ".join(words[:i]), " ".join(words[i:]); m = max(font(ANTON, size).getlength(a1), font(ANTON, size).getlength(b1))
@@ -142,7 +142,7 @@ def headline(fr, text, t, y=330, size=128):
         lines = best[1]
     yy = y
     for ln in lines:
-        im = text_img(ln, size, WHITE, glow=(30, 110, 255))
+        im = text_img(ln, size, WHITE, glow=(30, 110, 255), max_w=W - 100)
         place(fr, im, W / 2, yy + (1 - p) * 60, 0.85 + 0.15 * p, a); yy += im.height - 30
 
 # ------------------------------------------------------------------ persistent brand elements
