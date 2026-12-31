@@ -941,6 +941,11 @@ exec(open(os.path.join(HERE, "demo-v41-patches.py"), encoding="utf-8").read())
 # arc, the grade ring stage, the crest medallion, motion). Runs after V41. theme.css is the very last layer.
 exec(open(os.path.join(HERE, "demo-v42-patches.py"), encoding="utf-8").read())
 
+# ---- V44 (owner, 31 December 2026): a plain graduation cap glyph before "ScholarHelm JA" in the top bar
+# pill, hidden on screens that already show the big app icon; the pill fits snugly (own files). Runs after
+# the layers before it; v44.css only styles the pill and the glyph.
+exec(open(os.path.join(HERE, "demo-v44-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.
