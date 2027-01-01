@@ -6,6 +6,7 @@
 //   s3 › part 3: an action is a confirm card first; nothing is saved until Confirm; Confirm runs the app's
 //     own function as the person and returns a receipt; another person cannot confirm it; Cancel
 //   s3 › part 4: another child by id or name, another class: a locked card; a parent's switch for a child
+//   s3 › part 6: a similar document question is answered from the shared cache; a trace is written for each
 //
 // Run with:  ./scripts/test-api.sh   (it reads the local keys for you)
 // Needs psql on PATH, the demo loaded and the Edge Functions served. HELM_URL can point at a
@@ -89,6 +90,7 @@ function putBack() {
   sql(`delete from public.notifications where created_at >= '${started}'`);
   sql(`delete from public.helm_reminders where created_at >= '${started}'`);
   sql(`delete from public.helm_actions where created_at >= '${started}'`);
+  sql(`delete from public.helm_cache where created_at >= '${started}'`);
   sql(`delete from public.helm_child_settings where updated_at >= '${started}'`);
 }
 const decide = (token, role, body) => call(HELM, { method: 'POST', token, body: { school_id: SCHOOL, role, ...body } });
@@ -167,6 +169,23 @@ try {
   const otherSet = await rpc('helm_child_set', { p_student: stranger, p_off: true }, parent);
   check(otherSet.status === 403, 's3 › part 4: but not for someone else\'s child', show(otherSet));
   await rpc('helm_child_set', { p_student: kemarId, p_off: false }, parent);
+
+  // ---------------- Part 6: cost control ----------------
+  sql(`delete from public.helm_cache where school_id = '${SCHOOL}'`);
+  const c1 = await ask(parent, 'parent', 'What time do the school gates open?');
+  const c2 = await ask(otherParent, 'parent', 'what time do gates open');
+  check(c1.json?.route === 'rules' && c2.json?.route === 'cache' && c2.json?.answer === c1.json?.answer,
+    's3 › part 6: a similar question from another parent is answered from the cache', `${c1.json?.route} / ${c2.json?.route}`);
+  const personal = await ask(parent, 'parent', 'How is Jaheim doing?');
+  check(personal.json?.route === 'rules' && sql(`select count(*) from public.helm_cache where school_id = '${SCHOOL}'`) === '1',
+    's3 › part 6: a personal answer is never cached', show(personal));
+  const traced = sql(`select count(*) from public.helm_traces t join public.helm_questions q on q.id = t.question_id where q.created_at >= '${started}'`);
+  check(Number(traced) >= 3, 's3 › part 6: every question leaves a trace', traced);
+  const masked = sql(`select masked_question from public.helm_traces t join public.helm_questions q on q.id = t.question_id where q.question_text = 'How is Jaheim doing?' and q.created_at >= '${started}' limit 1`);
+  check(masked === 'How is [name] doing?', 's3 › part 7: names are masked in the trace', masked);
+  const docChange = await rpc('helm_doc_save', { p_school: SCHOOL, p_doc: null, p_title: 'Cache test (DEMO)', p_kind: 'other', p_body: 'Temporary.' }, admin);
+  check(sql(`select count(*) from public.helm_cache where school_id = '${SCHOOL}'`) === '0', 's3 › part 6: changing a document clears the cache', show(docChange));
+  sql(`delete from public.helm_docs where title = 'Cache test (DEMO)'`);
 } finally {
   putBack();
 }

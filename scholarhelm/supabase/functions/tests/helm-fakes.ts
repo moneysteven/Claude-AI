@@ -105,7 +105,7 @@ export const FEES = [{ statement: { balance: 10000, charged: 22000, paid: 12000,
 /** 8:02 am in Jamaica on Friday 1 January 2027. */
 export const NOW = new Date('2027-01-01T13:02:00Z');
 
-export interface SetupOptions {
+export interface SetupOptions { cacheSecret?: string; prices?: import('../helm/router.ts').Prices; cache?: Map<string, { answer: unknown; sig: string }>; budget?: string;
   answers?: Record<string, RpcResult<unknown> | ((args: Record<string, unknown>) => RpcResult<unknown>)>;
   provider?: ProviderConfig;
   fetchFn?: typeof fetch;
@@ -147,6 +147,11 @@ export function setup(opts: SetupOptions = {}) {
     set_bus_tracking: ok({ tracking_on: false }), set_my_bus_zone: ok({}), helm_reminder_add: ok({ id: 'r' }),
     give_merit: ok('merit-id'), post_notice: ok('notice-id'), submit_register: ok({ version: 1 }),
     helm_safeguarding_alert: ok(null),
+    // Part 6: the shared cache (a Map standing in for helm_cache), the budget and the trace.
+    helm_cache_get: (a) => ok(opts.cache?.get(`${a.p_school}|${a.p_role}|${a.p_key}`) ?? null),
+    helm_cache_put: (a) => { opts.cache?.set(`${a.p_school}|${a.p_role}|${a.p_key}`, { answer: a.p_answer, sig: String(a.p_sig) }); return ok(null); },
+    helm_budget: ok({ state: opts.budget ?? 'ok' }),
+    helm_trace_write: ok('77777777-2222-4333-8444-555555555555'),
     path_watchlist: ok({ line: 85, term: { name: 'Christmas term' }, students: [{ name: 'Dwayne Examplar', class: '7A', percent: 66.7, band: 'below' }] }),
     ...opts.answers,
   };
@@ -169,6 +174,8 @@ export function setup(opts: SetupOptions = {}) {
     fetchFn: opts.fetchFn,
     today: () => opts.today ?? '2027-01-01',
     now: () => NOW,
+    cacheSecret: opts.cacheSecret,
+    prices: opts.prices,
   });
   return { handle, calls, rests, actions };
 }

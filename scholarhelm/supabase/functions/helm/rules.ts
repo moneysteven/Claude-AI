@@ -27,6 +27,8 @@ export interface Answer {
   locked?: 'child' | 'class' | 'school' | 'family';
   // Stage 3, Part 5: the safeguarding answer (the school's contacts were shown, the admin alerted).
   safeguarding?: boolean;
+  // Part 6: the answer came from the cache (saved from the school's documents).
+  cached?: boolean;
 }
 
 /** A field the person fills in on the confirm card (a typed name for a permission slip, a reason). */

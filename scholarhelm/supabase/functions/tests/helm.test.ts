@@ -112,7 +112,8 @@ Deno.test('helm › session: every read uses the person\'s own token, and only r
   }
   assert(s.calls.every((c) => c.token === TOKEN), 'every database call carries the person\'s token');
   assert(s.rests.every((c) => c.token === TOKEN), 'every table read carries the person\'s token');
-  const other = s.calls.filter((c) => c.fn !== 'helm_begin' && c.fn !== 'helm_finish' && !READS.has(c.fn)).map((c) => c.fn);
+  // (helm_trace_write, Stage 3 Part 7, is Helm AI's own log of the question, like helm_begin and helm_finish.)
+  const other = s.calls.filter((c) => !['helm_begin', 'helm_finish', 'helm_trace_write'].includes(c.fn) && !READS.has(c.fn)).map((c) => c.fn);
   assertEquals(other, [], 'no function that writes school records is ever called');
 });
 

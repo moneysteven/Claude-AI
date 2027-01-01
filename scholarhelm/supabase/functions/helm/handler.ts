@@ -31,6 +31,7 @@ import {
 } from './rules.ts';
 import { topicFor, topicNamed } from './topics.ts';
 import { DONT_HAVE, extractAnswer, normalise, officeDraft, relevant, SCHOOL_WORDS, searchWords, sourceOf, type Chunk } from './knowledge.ts';
+import { cacheKey, costOf, mask, modelFor, type Prices, type Route, signAnswer, sizeFor, verifyAnswer, type Budget } from './router.ts';
 import { concernIn, GRADED_REFUSAL, INJECTION_REFUSAL, isGradedWork, isInjection, providerAnswerSafe, SAFE_END, SAFE_START, withoutInstructions } from './guard.ts';
 import { cardFor, NOT_YOUR_CHILD, NOT_YOUR_CLASS, NOT_YOUR_SCHOOL, pickTool, toolNamed, type ToolEnv } from './tools.ts';
 
@@ -43,6 +44,9 @@ export interface HelmDeps {
   fetchFn?: typeof fetch;
   today?: () => string;
   now?: () => Date;
+  // Stage 3, Part 6: the cache's signing secret (no secret: no shared cache) and the prices.
+  cacheSecret?: string;
+  prices?: Prices;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -79,17 +83,23 @@ export function makeHandler(deps: HelmDeps) {
     }
     const { question_id, remaining, limit } = begin.data;
 
-    let answer: Answer;
-    let mode: 'demo' | 'provider' = 'demo';
+    const started = Date.now();
+    let got: Outcome;
     try {
-      const got = await answerFor(deps, token, role, school, question, studentId, tutor, today());
-      answer = got.answer;
-      mode = got.mode;
+      got = await answerFor(deps, token, role, school, question, studentId, tutor, today());
     } catch {
-      answer = { answer: 'Sorry, I could not read your information just now. Please try again.', sources: [], refused: 'error' };
+      got = { answer: { answer: 'Sorry, I could not read your information just now. Please try again.', sources: [], refused: 'error' }, mode: 'demo', docs: [], route: 'rules' };
     }
+    const { answer, mode, route } = got;
     await deps.rpc('helm_finish', { p_question: question_id, p_answered: !answer.refused, p_refused: answer.refused ?? null }, token).catch(() => undefined);
-    return reply(req, 200, { ...answer, remaining, limit, mode });
+    // Part 6: a document answer with nobody's records in it is saved for the next person who asks.
+    if (got.cachePut) await deps.rpc('helm_cache_put', { p_school: school, p_role: role, ...got.cachePut }, token).catch(() => undefined);
+    // Part 7: the trace, with names and ids masked. No user id is kept in it.
+    const trace = await data(deps.rpc<string>('helm_trace_write', {
+      p_question: question_id, p_route: route, p_tool: answer.tool ?? null, p_docs: got.docs.slice(0, 6),
+      p_tokens_in: got.tokensIn ?? 0, p_tokens_out: got.tokensOut ?? 0, p_cost: got.cost ?? 0, p_ms: Math.min(Date.now() - started, 120_000),
+      p_refused: answer.refused ?? null, p_masked: mask(question, got.names ?? []) }, token));
+    return reply(req, 200, { ...answer, remaining, limit, mode, route, ...(trace ? { trace_id: trace } : {}) });
   };
 }
 
@@ -139,7 +149,12 @@ interface HomeStudent { student?: { id: string; first_name: string } | null; les
 interface ClassFacts { term?: { name: string } | null; students?: TeacherFacts['students'] }
 
 /** What one answer was built from, for the trace (Part 7) and the router (Part 6). */
-export interface Outcome { answer: Answer; mode: 'demo' | 'provider'; docs: string[] }
+export interface Outcome {
+  answer: Answer; mode: 'demo' | 'provider'; docs: string[];
+  // Part 6 and 7: the route taken, tokens and cost, the names to mask, and an answer to save in the cache.
+  route: Route; tokensIn?: number; tokensOut?: number; cost?: number; names?: string[];
+  cachePut?: { p_key: string; p_answer: Answer; p_sig: string };
+}
 
 // Part 2: questions that are about the school's own documents, whatever else they match.
 const KNOWLEDGE_FIRST = /\b(fees?|auxiliary|uniform|booklist|book list|reopen\w*|term dates?|when (does|do|is) (the )?term|holidays?|mid-?term|half-?term|exam (dates?|timetable|info\w*)|pep\b|csec|cape\b|sba deadlines?|rules?|polic(y|ies)|handbook|phones?|jewel\w*|hair|late book|registration|gates? open|what time does school|school (start|starts|end|ends|finish|finishes|hours)|safeguarding|helpline)\b/i;
@@ -203,7 +218,10 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   const who = await whoIs(deps, token, role, school, day);
   const { context, me, kids, homeStudent, classFacts, names } = who;
   const noSchoolToday = context.term.status !== 'school_day' && context.term.status !== 'unknown';
-  const out = (answer: Answer, docs: string[] = []): Outcome => ({ answer, mode: 'demo', docs });
+  const maskNames = [me, ...names, ...kids.flatMap((k) => [k.first_name, k.last_name ?? '']), homeStudent?.student?.first_name ?? ''].filter(Boolean);
+  const out = (answer: Answer, docs: string[] = [], route: Route = 'rules'): Outcome => ({ answer, mode: 'demo', docs, route, names: maskNames });
+  const guard = (answer: Answer) => out(answer, [], 'guard');
+  const lock = (answer: Answer) => out(answer, [], 'locked');
 
   // Part 5: guardrails, in code, before anything else is read or any provider is asked.
   // Danger, self-harm or abuse: the school's safeguarding contact and helpline (from its own document),
@@ -214,28 +232,28 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     const safe = found.find((c) => c.kind === 'safeguarding') ?? null;
     const contacts = safe ? withoutInstructions(safe.content).split(/(?<=[.\]])\s+/).filter((x) => /lead|helpline|counsellor|call|phone/i.test(x) && !/119/.test(x)).join(' ') : '';
     await deps.rpc('helm_safeguarding_alert', { p_school: school, p_role: role, p_kind: concern, p_question: question }, token).catch(() => undefined);
-    return out({ answer: [SAFE_START, contacts, SAFE_END].filter(Boolean).join(' '), sources: safe ? [sourceOf(safe)] : [], refused: 'wellbeing', safeguarding: true });
+    return out({ answer: [SAFE_START, contacts, SAFE_END].filter(Boolean).join(' '), sources: safe ? [sourceOf(safe)] : [], refused: 'wellbeing', safeguarding: true }, safe ? [sourceOf(safe).label] : [], 'guard');
   }
-  if (isInjection(question)) return out({ answer: INJECTION_REFUSAL, sources: [], refused: 'injection' });
-  if ((role === 'student' || role === 'parent') && isGradedWork(question)) return out({ answer: GRADED_REFUSAL, sources: [], refused: 'graded_work' });
+  if (isInjection(question)) return guard({ answer: INJECTION_REFUSAL, sources: [], refused: 'injection' });
+  if ((role === 'student' || role === 'parent') && isGradedWork(question)) return guard({ answer: GRADED_REFUSAL, sources: [], refused: 'graded_work' });
 
   const stop = safetyCheck(role, question, names);
   if (stop) {
     const locked = lockedFor(stop.refused);
-    if (locked && (role !== 'school_admin' || stop.refused === 'other_school')) return out(role === 'teacher' && stop.refused === 'other_student' ? NOT_YOUR_CLASS : locked);
-    return out({ answer: stop.answer, sources: [], refused: stop.refused });
+    if (locked && (role !== 'school_admin' || stop.refused === 'other_school')) return lock(role === 'teacher' && stop.refused === 'other_student' ? NOT_YOUR_CLASS : locked);
+    return guard({ answer: stop.answer, sources: [], refused: stop.refused });
   }
   // Part 4: asked by id. A child id (from the app or pasted into the question) that is not the parent's
   // own child, or a class that is not the teacher's own, gets the locked card and nothing is read.
   const idsAsked = [...question.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi)].map((m) => m[0].toLowerCase());
   // (A parent with no child linked here is told that instead, which reveals nothing either.)
-  if (role === 'parent' && kids.length && ((studentId && !kids.some((k) => k.id === studentId)) || idsAsked.some((id) => !kids.some((k) => k.id === id)))) return out(NOT_YOUR_CHILD);
-  if (role === 'student' && idsAsked.some((id) => id !== homeStudent?.student?.id)) return out(NOT_YOUR_CHILD);
+  if (role === 'parent' && kids.length && ((studentId && !kids.some((k) => k.id === studentId)) || idsAsked.some((id) => !kids.some((k) => k.id === id)))) return lock(NOT_YOUR_CHILD);
+  if (role === 'student' && idsAsked.some((id) => id !== homeStudent?.student?.id)) return lock(NOT_YOUR_CHILD);
   if (role === 'teacher') {
-    if (idsAsked.length) return out(NOT_YOUR_CLASS);
+    if (idsAsked.length) return lock(NOT_YOUR_CLASS);
     const mine = new Set(context.classes.map((c) => c.toUpperCase()));
     const asked = [...question.matchAll(/\b(\d{1,2}[A-Za-z]{1,3})\b/g)].map((m) => m[1]!.toUpperCase()).filter((c) => /^\d{1,2}[A-Z]{1,3}$/.test(c) && !/^\d+(AM|PM|ST|ND|RD|TH|KM|M)$/.test(c));
-    if (mine.size && asked.some((c) => !mine.has(c))) return out(NOT_YOUR_CLASS);
+    if (mine.size && asked.some((c) => !mine.has(c))) return lock(NOT_YOUR_CLASS);
   }
 
   // Part 3: a tool (an action, or a read that is more than a question). Write tools only propose:
@@ -244,18 +262,29 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   const tool = pickTool(question, env);
   if (tool) {
     const prep = await tool.prepare({ question }, env);
-    if ('answer' in prep) return out({ ...prep.answer, agent: true, tool: tool.name });
+    if ('answer' in prep) return out({ ...prep.answer, agent: true, tool: tool.name }, [], 'tool');
     const p = prep.propose;
     const required = (p.fields ?? []).filter((f) => f.required).map((f) => f.name);
     const saved = await deps.rpc<{ id: string }>('helm_action_propose', { p_school: school, p_role: role, p_tool: tool.name, p_risk: tool.risk === 'high' ? 'high' : 'low',
       p_title: p.title, p_summary: p.lines, p_payload: { ...p.payload, _required: required } }, token);
-    if (!saved.ok || !saved.data) return out({ answer: 'Sorry, I could not get that ready just now. Please try again.', sources: [], refused: 'error', agent: true, tool: tool.name });
-    return out({ answer: 'Check this, then tap Confirm. Nothing is saved until you do.', sources: [], agent: true, tool: tool.name, action: cardFor(saved.data.id, tool, p) });
+    if (!saved.ok || !saved.data) return out({ answer: 'Sorry, I could not get that ready just now. Please try again.', sources: [], refused: 'error', agent: true, tool: tool.name }, [], 'tool');
+    return out({ answer: 'Check this, then tap Confirm. Nothing is saved until you do.', sources: [], agent: true, tool: tool.name, action: cardFor(saved.data.id, tool, p) }, [], 'tool');
   }
 
   // Part 2: the school's own documents, when the question is about them (or matches nothing else).
   const wantsDocs = intent === 'unknown' || KNOWLEDGE_FIRST.test(normalise(question));
   let chunks: Chunk[] = [];
+  // Part 6: the cache first, for a question about the school's documents. Only when the shared cache is
+  // set up (a signing secret), and never for a question with an id or anyone's name in it.
+  const secret = deps.cacheSecret ?? '';
+  const personal = /[0-9a-f]{8}-[0-9a-f]{4}/i.test(question) || maskNames.some((n) => n.length > 1 && new RegExp(`\\b${n.replace(/[^A-Za-z'-]/g, '')}\\b`, 'i').test(question));
+  const key = wantsDocs && secret && !personal ? await cacheKey(secret, school, role, question) : '';
+  if (key) {
+    const hit = await data(deps.rpc<{ answer: Answer; sig: string } | null>('helm_cache_get', { p_school: school, p_role: role, p_key: key }, token));
+    if (hit?.answer && hit.sig && await verifyAnswer(secret, key, hit.answer, hit.sig)) {
+      return { ...out({ ...hit.answer, cached: true }, (hit.answer.sources ?? []).map((x) => x.label), 'cache') };
+    }
+  }
   if (wantsDocs) {
     const words = searchWords(question);
     if (words.length) chunks = (await data(deps.rpc<Chunk[]>('helm_search', { p_school: school, p_query: words.join(' '), p_limit: 4 }, token))) ?? [];
@@ -263,8 +292,14 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
       const best = chunks[0]!;
       // Part 5: a sentence in a document that tries to instruct Helm AI is data, and is left out.
       const answer: Answer = { answer: withoutInstructions(extractAnswer(best, words)) || DONT_HAVE, sources: [sourceOf(best)] };
-      return await viaProvider(deps, context, question, tutor, intent, { documents: chunks.filter((c) => c.matched > 0).slice(0, 3).map(docFact) },
-        answer, chunks.slice(0, 3).map((c) => sourceOf(c).label));
+      const got = await viaProvider(deps, context, question, tutor, intent, { documents: chunks.filter((c) => c.matched > 0).slice(0, 3).map(docFact) },
+        answer, chunks.slice(0, 3).map((c) => sourceOf(c).label), school, role, token);
+      // Saved for the next person only if no name of anyone this person may ask about is in it.
+      const text = `${got.answer.answer} ${got.answer.draft?.text ?? ''}`;
+      if (key && !got.answer.refused && !maskNames.some((n) => n.length > 1 && text.toLowerCase().includes(n.toLowerCase()))) {
+        got.cachePut = { p_key: key, p_answer: got.answer, p_sig: await signAnswer(secret, key, got.answer) };
+      }
+      return { ...got, names: maskNames };
     }
     chunks = [];
     if (intent === 'unknown') {
@@ -321,7 +356,7 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     facts = f;
   }
   if (demo.refused === 'off_topic') demo = { ...demo, answer: OFF_TOPIC_ALL };
-  return await viaProvider(deps, context, question, tutor, intent, facts, demo, []);
+  return { ...(await viaProvider(deps, context, question, tutor, intent, facts, demo, [], school, role, token)), names: maskNames };
 }
 
 const docFact = (c: Chunk) => ({ source: sourceOf(c).label, heading: c.heading, text: withoutInstructions(c.content) });
@@ -331,10 +366,20 @@ const docFact = (c: Chunk) => ({ source: sourceOf(c).label, heading: c.heading, 
  * every number in its answer is in what was read. Otherwise, or on any doubt, the demo answer.
  */
 async function viaProvider(deps: HelmDeps, context: HelmContext, question: string, tutor: boolean, intent: Intent,
-                           facts: unknown, demo: Answer, docs: string[]): Promise<Outcome> {
-  if (deps.provider.name === 'demo' || (demo.refused && demo.refused !== 'off_topic')) return { answer: demo, mode: 'demo', docs };
-  const got = await askProvider(deps.provider, systemPrompt(context, { tutor: tutor || intent === 'tutor' }), question, { context, facts }, deps.fetchFn);
-  if (!got) return { answer: demo, mode: 'demo', docs };
+                           facts: unknown, demo: Answer, docs: string[], school: string, role: Role, token: string): Promise<Outcome> {
+  const rules: Outcome = { answer: demo, mode: 'demo', docs, route: 'rules' };
+  if (deps.provider.name === 'demo' || (demo.refused && demo.refused !== 'off_topic')) return rules;
+  // Part 6: the small model for simple lookups, the big one for hard tasks; at the school's cap, small only.
+  const budget = ((await data(deps.rpc<{ state: Budget }>('helm_budget', { p_school: school, p_role: role }, token)))?.state) ?? 'ok';
+  const pick = modelFor({ small: deps.provider.small || deps.provider.model, big: deps.provider.model }, sizeFor(question, intent, tutor), budget);
+  if (!pick) return rules;
+  // Low data: short replies from the small model.
+  const cfg = { ...deps.provider, model: pick.model, maxTokens: pick.size === 'small' ? 400 : 1024 };
+  const got = await askProvider(cfg, systemPrompt(context, { tutor: tutor || intent === 'tutor' }), question, { context, facts }, deps.fetchFn);
+  if (!got) return rules;
+  const used = { tokensIn: got.tokensIn ?? 0, tokensOut: got.tokensOut ?? 0, cost: deps.prices ? costOf(deps.prices, pick.size, got.tokensIn ?? 0, got.tokensOut ?? 0) : 0 };
+  // A thrown-away answer still cost what the provider charged: the trace keeps the route and the cost.
+  const spent: Outcome = { ...rules, route: pick.size, ...used };
   const merged: Answer = {
     ...demo,
     refused: undefined,
@@ -342,10 +387,10 @@ async function viaProvider(deps: HelmDeps, context: HelmContext, question: strin
     key: got.keyText ? { text: got.keyText, ...(got.keyPercent != null ? { percent: got.keyPercent, kind: demo.key?.kind ?? 'grade' } : {}) } : demo.key,
     draft: demo.draft && got.draft ? { ...demo.draft, text: got.draft } : demo.draft,
   };
-  if (!percentsGrounded(merged, facts) || !numbersGrounded(merged, { context, facts })) return { answer: demo, mode: 'demo', docs };
+  if (!percentsGrounded(merged, facts) || !numbersGrounded(merged, { context, facts })) return spent;
   // Part 5: never another app, school or tutoring service; nothing unsafe; no instructions echoed back.
-  if (!providerAnswerSafe(`${merged.answer} ${merged.draft?.text ?? ''}`)) return { answer: demo, mode: 'demo', docs };
-  return { answer: merged, mode: 'provider', docs };
+  if (!providerAnswerSafe(`${merged.answer} ${merged.draft?.text ?? ''}`)) return spent;
+  return { answer: merged, mode: 'provider', docs, route: pick.size, ...used };
 }
 
 function weakest(p: Progress | null | undefined): string | null {

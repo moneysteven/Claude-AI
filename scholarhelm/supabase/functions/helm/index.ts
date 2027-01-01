@@ -7,6 +7,7 @@
 import { env, reply, type RpcResult } from '../_shared/http.ts';
 import { makeHandler } from './handler.ts';
 import { providerConfig } from './provider.ts';
+import { pricesFrom } from './router.ts';
 
 const base = () => env('SUPABASE_URL');
 const anon = () => env('SUPABASE_ANON_KEY');
@@ -31,5 +32,6 @@ async function restAsPerson<T>(path: string, token: string): Promise<T | null> {
   return await res.json().catch(() => null) as T | null;
 }
 
-const handle = makeHandler({ rpc: rpcAsPerson, rest: restAsPerson, provider: providerConfig(env) });
+// Stage 3, Part 6: the cache's signing secret and the prices per 1,000 tokens (J$), from Supabase secrets.
+const handle = makeHandler({ rpc: rpcAsPerson, rest: restAsPerson, provider: providerConfig(env), cacheSecret: env('HELM_CACHE_KEY'), prices: pricesFrom(env) });
 Deno.serve((req) => handle(req).catch(() => reply(req, 500, { error: 'error' })));
