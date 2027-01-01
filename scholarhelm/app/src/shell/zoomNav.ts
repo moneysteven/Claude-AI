@@ -40,6 +40,8 @@ export type ZoomDecision =
   | { kind: 'none'; stack: ZoomEntry[] };
 
 export const STACK_MAX = 12;
+/** How many screens left behind are kept for the swipe back's peek. */
+export const PEEK_MAX = 6;
 export const OPEN_MS = 640;
 export const CLOSE_MS = 560;
 // Stage 3 (25 December 2026): the app's movement curve, --ease (src/lib/motion.ts).
@@ -220,6 +222,11 @@ export interface ZoomNav {
   changed(nextSig: string, nextIsRoot: boolean): void;
   /** True while a movement is on screen. */
   busy(): boolean;
+  /**
+   * A frozen copy of a screen as it was when it was left (for the swipe back's peek, decision 366), or
+   * null. A fresh copy each call; the caller owns it.
+   */
+  peekFor(sig: string): HTMLElement | null;
   dispose(): void;
 }
 
@@ -230,6 +237,8 @@ export function createZoomNav(host: ZoomHost, firstSig: string, opts: { popstate
   let running: { finish: () => void } | null = null;
   let gen = 0;
   const useScroll = opts.scroll !== false;
+  /** The screens left going forward, as they looked (at most PEEK_MAX), for the swipe back's peek. */
+  const peeks = new Map<string, HTMLElement>();
 
   function take(tap: Snapshot['tap']) {
     const page = host.page();
@@ -250,12 +259,20 @@ export function createZoomNav(host: ZoomHost, firstSig: string, opts: { popstate
     const el = t.closest(CARD);
     if (!el || !page.contains(el)) return;
     const r = el.getBoundingClientRect();
-    if (r.width * r.height < MIN_AREA || r.width < 44 || r.height < 40) return;
+    if (r.width * r.height < MIN_AREA || r.width < 44 || r.height < 40) {
+      // A small link still leaves a copy of the screen behind, for the swipe back's peek (no zoom).
+      if (el.tagName === 'A') take(null);
+      return;
+    }
     const radius = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16;
     take({ key: keyFor(el, page), rect: { top: r.top, left: r.left, width: r.width, height: r.height }, radius, scroll: window.scrollY });
   }
 
+  /** A swipe back already moved the screen off (edgeSwipe.ts): no second movement. */
+  const swiped = () => document.documentElement.hasAttribute('data-edge-back');
+
   function leaving() {
+    if (swiped()) return;
     if (!snap || performance.now() - snap.at > 120) take(null);
   }
 
@@ -277,9 +294,17 @@ export function createZoomNav(host: ZoomHost, firstSig: string, opts: { popstate
     snap = null;
     const d = decide(stack, prev, nextSig, s?.tap ?? null, nextIsRoot);
     stack = d.stack;
+    // Keep how the screen we left looked, so a swipe back can show it underneath (decision 366).
+    if (d.kind === 'close' || nextIsRoot) peeks.delete(nextSig);
+    if (nextIsRoot) peeks.clear();
+    else if (d.kind !== 'close' && s) {
+      peeks.delete(prev);
+      peeks.set(prev, s.copy.cloneNode(true) as HTMLElement);
+      while (peeks.size > PEEK_MAX) peeks.delete(peeks.keys().next().value as string);
+    }
     const page = host.page();
     const parent = host.layerParent();
-    const move = !!(s && page && parent && motionAllowed() && !page.querySelector('.sh-fullmap') && !s.copy.querySelector('.sh-fullmap'));
+    const move = !!(s && page && parent && motionAllowed() && !swiped() && !page.querySelector('.sh-fullmap') && !s.copy.querySelector('.sh-fullmap'));
     if (d.kind === 'close') {
       if (page) page.setAttribute('data-zoomed', '');
       closeInto(d.entry, move ? s!.copy : null, parent);
@@ -423,9 +448,14 @@ export function createZoomNav(host: ZoomHost, firstSig: string, opts: { popstate
     leaving,
     changed,
     busy: () => running !== null,
+    peekFor(want: string) {
+      const c = peeks.get(want);
+      return c ? (c.cloneNode(true) as HTMLElement) : null;
+    },
     dispose() {
       stop();
       snap = null;
+      peeks.clear();
       popWatchers.delete(self);
     },
   };

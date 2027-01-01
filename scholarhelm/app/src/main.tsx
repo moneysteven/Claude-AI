@@ -13,6 +13,7 @@ import { clearAllPhoneSecrets } from './lib/rememberedPhone';
 import { watchBrowserBack } from './shell/zoomNav';
 import { installMotion } from './lib/motion';
 import { installNative } from './lib/native';
+import { installAndroidBack } from './shell/androidBack';
 
 // Step 3: the old driver remembered-phone secret is not kept on any device.
 clearAllPhoneSecrets();
@@ -24,6 +25,8 @@ watchBrowserBack();
 installMotion();
 // Checkpoint 8: inside the iPhone and Android app only (sign-in return, status bar). Nothing on the web.
 installNative();
+// Android's own back button and back gesture (decision 367); nothing happens in a web browser.
+void installAndroidBack();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('No #root element');

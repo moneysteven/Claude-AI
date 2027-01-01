@@ -2,7 +2,7 @@
 // from the sign-in footer, Settings, Privacy and the Delete my account sheet.
 // The words come from legal/privacy-policy.json, the same source as the
 // static public/legal/privacy-policy.html the store listings link to.
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { Alert } from '../../design';
 import { AuthLayout } from '../../auth/AuthLayout';
 import { POLICY } from '../../legal/policy';
@@ -10,8 +10,12 @@ import { t } from '../../lib/i18n';
 
 export default function PrivacyPolicy() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Back returns to the screen the policy was opened from (Privacy, Settings, the sign-in footer). Opened
+  // straight from a link (no earlier screen in this visit: the router's key is "default"), it goes to
+  // sign-in, which sends a signed-in person on to their Home (decision 365).
   const back = () => {
-    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) navigate(-1);
+    if (location.key !== 'default') navigate(-1);
     else navigate('/sign-in');
   };
   return (

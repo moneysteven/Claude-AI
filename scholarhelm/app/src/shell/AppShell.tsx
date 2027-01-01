@@ -27,7 +27,10 @@ import { TabBar } from './TabBar';
 import { useActiveSchoolCutoffs } from '../lib/cutoffs';
 import { BackButton } from './BackButton';
 import { createZoomNav, isTabRoot, parentOf, type ZoomNav } from './zoomNav';
+import { attachEdgeSwipe, inSidewaysScroller } from './edgeSwipe';
+import { setAndroidBackFrame } from './androidBack';
 import { markScreenSeen, screenSeen } from '../lib/motion';
+import { prefersReducedMotion } from '../lib/prefs';
 
 // Which way the new screen comes in. Stage 3: a new screen fades and rises in;
 // going back up ("pop", or the browser's back) it settles down instead.
@@ -106,6 +109,9 @@ export function AppShell() {
   // V20: screens open out of the card you tapped and close back into it (zoomNav.ts).
   const zoom = useRef<ZoomNav | null>(null);
   const depth = useRef(0);
+  // The screens behind this one in this visit (for the swipe back's peek: decision 366).
+  const trail = useRef<string[]>([]);
+  const lastPath = useRef(location.pathname);
   useLayoutEffect(() => {
     const z = createZoomNav({
       page: () => document.querySelector<HTMLElement>('#main .sh-page'),
@@ -126,12 +132,15 @@ export function AppShell() {
     // How many screens deep this visit is, so "back" never leaves the app.
     if (navType === 'PUSH') depth.current += 1;
     else if (navType === 'POP') depth.current = Math.max(0, depth.current - 1);
+    if (navType === 'PUSH') trail.current = [...trail.current, lastPath.current].slice(-30);
+    else if (navType === 'POP') trail.current = trail.current.slice(0, -1);
+    lastPath.current = location.pathname;
     zoom.current?.changed(location.pathname, isTabRoot(location.pathname, tabPaths));
   }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The round back button: the screen's own back if it has one, else the last screen, else the page above. */
-  function goBack() {
-    zoom.current?.leaving();
+  function goBack(zoomOut = true) {
+    if (zoomOut) zoom.current?.leaving();
     const own = document.querySelector<HTMLElement>('#main .sh-page [data-page-back]');
     if (own) { own.click(); return; }
     if (depth.current > 0) { navigate(-1); return; }
@@ -139,6 +148,39 @@ export function AppShell() {
     const account = active.role === 'student' ? '/me' : '/more';
     navigate(parentOf(location.pathname, tabPaths, allowedPaths(active.role), account), { replace: true });
   }
+
+  // The swipe back from the left edge and Android's back use the same "back" as the round button.
+  const live = useRef({ goBack, inner, home: tabPaths[0] ?? '/today', path: location.pathname });
+  live.current = { goBack, inner, home: tabPaths[0] ?? '/today', path: location.pathname };
+
+  // V47 (decision 366): on an inner screen, a finger from the 20 px strip at the left edge drags the screen
+  // back, as on an iPhone (edgeSwipe.ts). The strip is only there on touch screens (styles.css).
+  const edge = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = edge.current;
+    if (!strip || !inner) return;
+    return attachEdgeSwipe(strip, {
+      page: () => document.getElementById('main'),
+      layerParent: () => document.querySelector<HTMLElement>('[data-shell]'),
+      peek: () => {
+        const prev = trail.current[trail.current.length - 1];
+        return prev && depth.current > 0 ? zoom.current?.peekFor(prev) ?? null : null;
+      },
+      blocked: (under) => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]') || !!zoom.current?.busy()
+        || !!(under && (under.closest('.sh-map, [data-live-map], [data-testid="bus-map"], .maplibregl-map, canvas, input, textarea, select, [data-no-edge-swipe]')
+          || inSidewaysScroller(under))),
+      reduced: () => prefersReducedMotion(),
+      back: () => live.current.goBack(false),
+    });
+  }, [inner]);
+
+  // V47 (decision 367): Android's back button and back gesture (androidBack.ts; the store app only).
+  useEffect(() => setAndroidBackFrame({
+    inner: () => live.current.inner,
+    onHome: () => live.current.path === live.current.home,
+    back: () => live.current.goBack(),
+    home: () => navigate(live.current.home),
+  }), [navigate]);
 
   // Move focus to the new screen's title so screen-reader users hear where they are.
   // A screen that is still loading has no title yet: wait for it (up to 5 s),
@@ -187,7 +229,7 @@ export function AppShell() {
       <OfflineStrip />
       <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>
         <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-6 lg:px-8">
-          {inner && <BackButton onBack={goBack} />}
+          {inner && <BackButton onBack={() => goBack()} />}
           <Link to={account} className={`${inner ? 'hidden' : 'inline-flex'} min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden`}>
             <Avatar name={fullName} size={36} />
             <span className="sr-only">{t('shell.account', { name: fullName })}</span>
@@ -274,6 +316,7 @@ export function AppShell() {
       </div>
 
       <TabBar tabs={tabs} activeIndex={tabs.findIndex((tab) => isActive(tab.to, location.pathname))} />
+      {inner && <div ref={edge} className="sh-edge" aria-hidden="true" data-edge-swipe="" />}
     </div>
   );
 }

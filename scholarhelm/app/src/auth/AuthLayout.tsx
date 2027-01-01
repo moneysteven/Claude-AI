@@ -5,15 +5,34 @@
 // your account screens sit on the slow ambient light, the app icon floats with a 3 s breathing glow, the
 // title is SF Pro Display Bold, and the content sits in one 28 pt Liquid Glass card that springs up on
 // load. `leaving` zooms the card gently into the app after a sign-in.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { AmbientBlobs } from '../design';
 import { Link } from 'react-router';
 import { DemoBanner } from '../shell/DemoBanner';
 import { t } from '../lib/i18n';
 import { BackButton } from '../shell/BackButton';
+import { attachEdgeSwipe } from '../shell/edgeSwipe';
+import { prefersReducedMotion } from '../lib/prefs';
 
 export function AuthLayout({ title, intro, children, wide = false, bare = false, top, onBack, glass = false, leaving = false }:
   { title: string; intro?: ReactNode; children: ReactNode; wide?: boolean; bare?: boolean; top?: ReactNode; onBack?: () => void; glass?: boolean; leaving?: boolean }) {
+  // V47 (decision 366): a step with the round back button can also be swiped back from the left edge.
+  const edge = useRef<HTMLDivElement>(null);
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
+  const hasBack = !!onBack;
+  useEffect(() => {
+    const strip = edge.current;
+    if (!strip || !hasBack) return;
+    return attachEdgeSwipe(strip, {
+      page: () => strip.parentElement?.querySelector<HTMLElement>(':scope > #main') ?? null,
+      layerParent: () => strip.parentElement,
+      peek: () => null,
+      blocked: (under) => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]') || !!under?.closest('input, textarea, select'),
+      reduced: () => prefersReducedMotion(),
+      back: () => backRef.current?.(),
+    });
+  }, [hasBack]);
   const crest = (
     <span className="sh-crest" data-crest="">
       <img src="/brand/logo-192.webp" fetchPriority="high" alt={t('auth.logoAlt')} width={88} height={88}
@@ -54,6 +73,7 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
           <Link to="/privacy-policy" className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold text-ink-600 underline">{t('policy.link')}</Link>
         </p>
       </main>
+      {onBack && <div ref={edge} className="sh-edge" aria-hidden="true" data-edge-swipe="" />}
     </div>
   );
 }

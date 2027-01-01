@@ -78,7 +78,7 @@ export default function AddChild() {
   }
 
   if (step === 'scan') {
-    return <Scanner onCode={(c) => { void tap('child'); gotCode(c); }} onType={() => setStep('type')} onClose={() => navigate(-1)} />;
+    return <Scanner onCode={(c) => { void tap('child'); gotCode(c); }} onType={() => setStep('type')} onClose={() => (location.key !== 'default' ? navigate(-1) : navigate('/children', { replace: true }))} />;
   }
 
   return (
