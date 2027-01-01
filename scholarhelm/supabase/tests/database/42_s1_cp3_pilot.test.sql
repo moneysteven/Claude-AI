@@ -57,6 +57,8 @@ select is((public.student_safety_cards(array[tests.uid('student_a1'), tests.uid(
 select is(jsonb_array_length(public.student_safety_cards(array[tests.uid('student_a1'), tests.uid('student_a1')])), 1,
   'safety › a child asked for twice gives one card');
 select is(public.student_safety_cards('{}'::uuid[]), '[]'::jsonb, 'safety › no children, no cards');
+select is((public.student_safety_cards(null) -> 0 ->> 'student_id')::uuid, tests.uid('student_a1'),
+  'safety › with no list, the parent gets their own children''s cards');
 select tests.login('parent_a2', 'aal1');
 select is((select count(*)::int from public.student_safety), 0, 'safety › another family''s parent sees no card');
 select is((select count(*)::int from public.safety_update_requests), 0, 'safety › another family''s parent sees no request');
@@ -64,6 +66,8 @@ select throws_ok($$ select public.student_safety_card(tests.uid('student_a1')) $
   'safety › another family''s parent cannot open the card');
 select throws_ok($$ select public.student_safety_cards(array[tests.uid('student_a1')]) $$, 'PT403', 'not_allowed',
   'safety › another family''s parent cannot open the card in a batch either');
+select ok(not (public.student_safety_cards(null) @> jsonb_build_array(jsonb_build_object('student_id', tests.uid('student_a1')))),
+  'safety › with no list, another family''s parent never gets this child''s card');
 select throws_ok($$ select public.request_safety_update(tests.uid('student_a1'), 'Change it') $$, 'PT403', 'not_allowed',
   'safety › another family''s parent cannot ask for an update');
 select tests.login('teacher_a1');

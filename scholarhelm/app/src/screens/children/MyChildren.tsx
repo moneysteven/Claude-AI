@@ -13,7 +13,7 @@ import { initialsOf } from '../../lib/schoolDay';
 import { t } from '../../lib/i18n';
 import './children.css';
 import { Avatar } from '../../design/Avatar';
-import { SafetyCards } from './SafetyCard';
+import { SafetyCards, useSafetyCards } from './SafetyCard';
 
 export interface LinkedChild {
   link_id: string;
@@ -29,6 +29,8 @@ export interface LinkedChild {
 
 export default function MyChildren() {
   const state = useRpc<LinkedChild[]>('my_children_links');
+  // The Medical & Safety cards are asked for alongside the list, not after it (open time).
+  const cards = useSafetyCards();
   const [removing, setRemoving] = useState<LinkedChild | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -50,6 +52,7 @@ export default function MyChildren() {
     setRemoving(null);
     setNote(error ? { ok: false, text: friendlyError(error) } : { ok: true, text: t('kids.removed', { name: k.first_name }) });
     state.reload();
+    cards.reload();
   }
 
   return (
@@ -97,7 +100,7 @@ export default function MyChildren() {
               <p className="px-1 text-caption text-ink-600">{t('kids.howTo')}</p>
               {/* Checkpoint 3: each child's Medical & Safety card (read only; "Request update" asks the office). */}
               {/* All the cards come from one call, however many children (no request per child). */}
-              <SafetyCards kids={kids} />
+              <SafetyCards kids={kids} state={cards} />
             </>
           )}
         </Loadable>

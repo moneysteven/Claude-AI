@@ -254,7 +254,8 @@ the app, not by changing the checks.
 6. **My Children asked the server once per child.** Each child's Medical & Safety card made its own
    call, so five children meant five calls. A new server function gives every card in one call, with
    exactly the same rule on who may read them (the child's parents and the school admin), and each
-   read is still logged. New migration: `20270101000350_s1_safety_cards_batch.sql`, with new database
+   read is still logged. My Children asks for the cards at the same time as the list of children, so
+   the screen opens in under 1 second. New migration: `20270101000350_s1_safety_cards_batch.sql`, with new database
    tests in test 42.
 
 ## Questions for the owner

@@ -1,6 +1,7 @@
 -- ScholarHelm JA, Stage 1 Checkpoint 3 fix (Friday 1 January 2027): My Children asked the server for
 -- each child's Medical & Safety card one at a time, so a family with five children made five calls
--- (the N+1 test). public.student_safety_cards gives every card the parent asks for in one call.
+-- (the N+1 test). public.student_safety_cards gives every card the parent asks for in one call, or,
+-- with no list, every card of the parent's own children.
 -- Who may read a card is exactly the same as public.student_safety_card: the child's parents and the
 -- school admin; asking for a child you may not see refuses the whole call. The read is logged as
 -- before (one list entry per school, counting the cards read).
@@ -49,15 +50,21 @@ end;
 $$;
 
 -- Several students' cards in one call, in the order asked (repeats dropped). At most 20 at once.
-create or replace function public.student_safety_cards(p_students uuid[])
+-- With no list (null), the cards of the caller's own children, so My Children can ask for them at the
+-- same time as the list of children instead of after it (open time).
+create or replace function public.student_safety_cards(p_students uuid[] default null)
 returns jsonb language plpgsql volatile security definer set search_path = ''
 as $$
 declare v_ids uuid[]; v_id uuid; v_school uuid; v_out jsonb := '[]'::jsonb; v_schools uuid[] := '{}'; v_counts int[] := '{}'; i int;
 begin
   perform private.require_signed_in();
-  select coalesce(array_agg(x order by first_at), '{}') into v_ids
-    from (select x, min(o) as first_at from unnest(coalesce(p_students, '{}')) with ordinality as u(x, o) where x is not null group by x) d;
-  if cardinality(v_ids) > 20 then perform private.fail('invalid_input', 'Ask for at most 20 cards at once.'); end if;
+  if p_students is null then
+    v_ids := rls.my_children();
+  else
+    select coalesce(array_agg(x order by first_at), '{}') into v_ids
+      from (select x, min(o) as first_at from unnest(p_students) with ordinality as u(x, o) where x is not null group by x) d;
+    if cardinality(v_ids) > 20 then perform private.fail('invalid_input', 'Ask for at most 20 cards at once.'); end if;
+  end if;
   foreach v_id in array v_ids loop
     v_school := rls.school_of_student(v_id);
     if v_school is null or not (rls.is_guardian_of(v_id) or rls.is_admin(v_school)) then

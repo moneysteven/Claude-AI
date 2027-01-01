@@ -28,18 +28,23 @@ export function SafetyCard({ studentId, title, inlineEdit = false }: { studentId
 }
 
 /**
- * Every child's card from one call (public.student_safety_cards), so My Children makes the same
- * number of requests with one child or five (the N+1 rule).
+ * Every child's card from one call (public.student_safety_cards with no list: the parent's own
+ * children), so My Children makes the same number of requests with one child or five (the N+1 rule).
+ * My Children starts the call at the same time as its list of children (open time) and passes it in.
  */
-export function SafetyCards({ kids }: { kids: { student_id: string; first_name: string }[] }) {
-  const ids = kids.map((k) => k.student_id);
-  const state = useRpc<Safety[]>(ids.length ? 'student_safety_cards' : null, { p_students: ids });
+export function useSafetyCards(): RpcState<Safety[]> {
+  return useRpc<Safety[]>('student_safety_cards', { p_students: null });
+}
+
+export function SafetyCards({ kids, state }: { kids: { student_id: string; first_name: string }[]; state: RpcState<Safety[]> }) {
   return (
     <>
-      {kids.map((k) => (
-        <SafetyCardView key={`safety-${k.student_id}`} title={`${t('safety.title')}: ${k.first_name}`}
-          state={{ ...state, data: state.data?.find((c) => c.student_id === k.student_id) ?? null }} />
-      ))}
+      {kids.map((k) => {
+        const card = state.data?.find((c) => c.student_id === k.student_id) ?? null;
+        // A child the server gives no card for (not this parent's to read) shows none, not a skeleton.
+        if (state.data && !card) return null;
+        return <SafetyCardView key={`safety-${k.student_id}`} title={`${t('safety.title')}: ${k.first_name}`} state={{ ...state, data: card }} />;
+      })}
     </>
   );
 }
