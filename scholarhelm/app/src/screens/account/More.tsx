@@ -1,5 +1,5 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { Backpack, IdCard as IdCardIcon, ListChecks, Map as MapIcon, Settings2 as BusCog, Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal, Presentation } from 'lucide-react';
+import { Backpack, IdCard as IdCardIcon, ListChecks, Map as MapIcon, Settings2 as BusCog, Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal, Presentation, School, ScanLine } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Button, Card, ListRow, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -36,7 +36,7 @@ export function schoolLifeRows(role: Role | undefined): { to: string; title: str
     { to: '/meetings', title: t('life.meetings'), detail: family ? t('life.meetingsDetailFamily') : t('life.meetingsDetailStaff') },
     { to: '/progress', title: t('life.progress'), detail: t('life.progressDetail') },
     { to: '/report', title: t('life.report'), detail: family ? t('life.reportDetailFamily') : t('life.reportDetailStaff') },
-    { to: '/id-card', title: t('idc.title'), detail: t('idc.rowDetail') },
+    { to: '/id-card', title: t('idc.title'), detail: role === 'parent' ? t('idc2.rowDetailParent') : t('idc2.rowDetail') },
     { to: '/revision', title: t('rev.title'), detail: t('rev.rowDetail') },
     { to: '/supplies', title: t('sup.title'), detail: role === 'school_admin' ? t('sup.rowDetailAdmin') : t('sup.rowDetail') },
     { to: '/search', title: t('life.search'), detail: t('life.searchDetail') },
@@ -104,7 +104,9 @@ export function More() {
               <ListRow to="/fees" icon={Wallet} title={t('quick.fees')} />
             )}
             {active?.role === 'school_admin' && <ListRow to="/board-pack" icon={Presentation} title={t('bp.title')} detail={t('bp.moreDetail')} />}
+            {active?.role === 'school_admin' && <ListRow to="/school-setup" icon={School} title={t('setup.title')} detail={t('setup.rowDetail')} />}
             {active?.role === 'school_admin' && <ListRow to="/school-settings" icon={SlidersHorizontal} title={t('sMore.schoolSettings')} detail="Grading scale and incident types" />}
+            {active && ['teacher', 'school_admin'].includes(active.role) && <ListRow to="/check-id" icon={ScanLine} title={t('chk.title')} detail={t('chk.rowDetail')} />}
             {active?.role === 'parent' && <ListRow to="/welfare" icon={HeartHandshake} title={t('sMore.notesFromTheSchool')} />}
             {active?.role === 'teacher' && <ListRow to="/welfare" icon={HeartHandshake} title={t('sMore.welfareAndIncidents')} />}
             <ListRow to="/privacy" icon={ShieldCheck} title={t('sMore.privacy')} detail="The notice, consent, and asking for your data" />

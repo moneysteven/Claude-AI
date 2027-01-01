@@ -260,7 +260,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
            'student_id', st.id, 'first_name', coalesce(st.preferred_name, st.first_name), 'last_name', st.last_name,
            'initials', upper(left(coalesce(st.preferred_name, st.first_name), 1) || left(st.last_name, 1)),
-           'grade', c.grade_level, 'class', c.name, 'school_id', sc.id, 'school', sc.name,
+           'grade', c.grade_level, 'class', c.name, 'school_id', sc.id, 'school', sc.name, 'short_code', sc.short_code,
            'lost_report', (select jsonb_build_object('id', r.id, 'reported_at', r.reported_at)
                              from public.id_card_reports r where r.student_id = st.id and r.status = 'open'))
            order by st.first_name, st.last_name), '[]'::jsonb), min(st.school_id::text)::uuid

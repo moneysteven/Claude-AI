@@ -113,7 +113,7 @@ export const S2_EN = {
   'rev.rowDetail': 'PEP, CSEC or CAPE topics to revise',
   'rev.exam': 'Exam',
   'rev.revised': 'Revised',
-  'rev.sample': 'Sample topics for now. [Owner to fill in: the official syllabus topics for each subject.]',
+  'rev.sample': 'Sample topics for now. [Owner to fill in: the official PEP, CSEC and CAPE syllabus topics for each subject]',
   'rev.how1': 'The exam follows the grade: PEP up to Grade 6, CSEC from Grade 7 to 11, CAPE in Grades 12 and 13.',
   'rev.how2': 'Ticks are saved for each child. Only your family sees them.',
 

@@ -72,6 +72,9 @@ const Summary = lazy(() => import('./screens/life/Summary'));
 const Report = lazy(() => import('./screens/life/Report'));
 const Search = lazy(() => import('./screens/life/Search'));
 const SchoolSettings = lazy(() => import('./screens/account/SchoolSettings'));
+// Friday 1 January 2027 (owner): School setup (uniform, booklist, exam topics, lost cards) and Check an ID code.
+const SchoolSetup = lazy(() => import('./screens/account/SchoolSetup'));
+const CheckId = lazy(() => import('./screens/people/CheckId'));
 // 30 December 2026: the school admin's exact gate pin (from School settings and the Map).
 const GatePin = lazy(() => import('./screens/account/GatePin'));
 // Stage 3 (Helm AI): the school's documents for everyone there, and School knowledge for the admin.
@@ -197,6 +200,8 @@ export function App() {
         <Route path="/people/import" element={wrap('/people/import', <ImportPeople />)} />
         <Route path="/people/link-slip" element={wrap('/people/link-slip', <LinkSlip />)} />
         <Route path="/school-settings" element={wrap('/school-settings', <SchoolSettings />)} />
+        <Route path="/school-setup" element={wrap('/school-setup', <SchoolSetup />)} />
+        <Route path="/check-id" element={wrap('/check-id', <CheckId />)} />
         <Route path="/school-settings/gate-pin" element={wrap('/school-settings/gate-pin', <GatePin />)} />
         <Route path="/school-info" element={wrap('/school-info', <SchoolInfo />)} />
         <Route path="/school-knowledge" element={wrap('/school-knowledge', <KnowledgeAdmin />)} />

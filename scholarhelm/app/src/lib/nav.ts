@@ -93,7 +93,8 @@ export const ACADEMICS: Record<'student' | 'parent' | 'teacher' | 'school_admin'
 export const SCHOOL_LIFE: Record<'student' | 'parent' | 'teacher' | 'school_admin', string[]> = {
   // Stage 2, Checkpoint 3 (1 January 2027): Uniform and booklist, Revision checklist, and the student's ID card.
   student: ['/calendar', '/report', '/id-card', '/revision', '/supplies'],
-  parent: ['/calendar', '/summary', '/slips', '/meetings', '/report', '/revision', '/supplies'],
+  // Friday 1 January 2027 (owner): parents see their child's ID card (no code) and can report it lost.
+  parent: ['/calendar', '/summary', '/slips', '/meetings', '/report', '/id-card', '/revision', '/supplies'],
   teacher: ['/calendar', '/slips', '/meetings', '/progress', '/report', '/search'],
   school_admin: ['/calendar', '/slips', '/report', '/search', '/supplies'],
 };
@@ -106,8 +107,8 @@ export function allowedPaths(role: Role): string[] {
     // Checkpoint 4: staff open the Live Map of their own school's buses from More.
     // 28 December 2026: Bus settings and Buses (trackers and routes) for the school admin, and
     // (Checkpoint 6) one student's parent link slip. 30 December 2026: the school's exact gate pin.
-    school_admin: ['/school-info', '/school-knowledge', '/helm-ai', '/bus', '/board-pack', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/school-settings/gate-pin', '/overview', '/people/invite', '/people/add-student', '/people/import', '/people/link-slip', ...ACADEMICS.school_admin],
-    teacher: ['/school-info', '/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
+    school_admin: ['/school-setup', '/check-id', '/school-info', '/school-knowledge', '/helm-ai', '/bus', '/board-pack', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/school-settings/gate-pin', '/overview', '/people/invite', '/people/add-student', '/people/import', '/people/link-slip', ...ACADEMICS.school_admin],
+    teacher: ['/check-id', '/school-info', '/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     // 28 December 2026: My Children and Add child (the QR scanner) are for parents only.
     parent: ['/school-info', '/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
     student: ['/school-info', '/marks', '/bus', ...ACADEMICS.student],

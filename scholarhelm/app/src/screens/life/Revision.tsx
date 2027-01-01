@@ -1,11 +1,13 @@
 // Stage 2, Checkpoint 3 (Friday 1 January 2027): the PEP / CSEC / CAPE revision checklist. The exam
-// follows the child's grade (PEP up to Grade 6, CSEC Grades 7 to 11, CAPE 12 and 13). The topics are
-// sample topics for now ([Owner to fill in: the official syllabus topics]). Ticks are kept per student;
-// only the family sees them.
+// follows the child's grade (PEP up to Grade 6, CSEC Grades 7 to 11, CAPE 12 and 13). Since Friday 1 January
+// 2027 the topics come from the school's own list in the database (public.revision_topics), which the school
+// admin keeps in School setup. Until the school adds them they are sample topics or none
+// ([Owner to fill in: the official PEP, CSEC and CAPE syllabus topics for each subject]). Ticks are kept per
+// student; only the family sees them.
 import { useEffect, useState } from 'react';
 import { BookOpenCheck } from 'lucide-react';
 import { Alert, EmptyState, Group, HowItWorks, Loadable, PageHeader, StatPill } from '../../design';
-import { EXAM_NAME, SAMPLE_TOPICS, examFor, ticked } from '../../lib/revision';
+import { EXAM_NAME, examFor, groupTopics, ticked, type RevisionTopic } from '../../lib/revision';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { t } from '../../lib/i18n';
 import { KidChips, kidName, useFamilyKids, useKid, type FamilyKid } from './familyKids';
@@ -33,13 +35,30 @@ function KidRevision({ kid }: { kid: FamilyKid }) {
   const [done, setDone] = useState<Set<string> | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [topics, setTopics] = useState<RevisionTopic[] | null>(null);
+  useEffect(() => {
+    if (!level) return;
+    let live = true;
+    void supabase.from('revision_topics').select('id, exam_level, subject, topic, topic_key, sort, is_sample')
+      .eq('school_id', kid.school_id).eq('exam_level', level).order('sort')
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) setProblem(friendlyError(error));
+        setTopics((data as RevisionTopic[] | null) ?? []);
+      });
+    return () => { live = false; };
+  }, [kid.school_id, level]);
   useEffect(() => {
     void supabase.from('revision_checks').select('topic_key').eq('student_id', kid.id)
       .then(({ data }) => setDone(new Set(((data ?? []) as { topic_key: string }[]).map((r) => r.topic_key))));
   }, [kid.id, tick]);
   if (!level) return <EmptyState icon={BookOpenCheck} title={t('sup.noClass', { name: kidName(kid) })} />;
-  if (!done) return null;
-  const subjects = SAMPLE_TOPICS[level];
+  if (!done || !topics) return null;
+  const subjects = groupTopics(topics, level);
+  if (subjects.length === 0) {
+    return <EmptyState icon={BookOpenCheck} title={t('setup.noTopics', { level: EXAM_NAME[level] })}><span data-sample-note="">{t('setup.topicsPlaceholder')}</span></EmptyState>;
+  }
+  const sample = topics.some((x) => x.is_sample);
   const all = subjects.flatMap((s) => s.topics.map((x) => x.key));
   async function toggle(key: string, on: boolean) {
     setProblem(null);
@@ -53,7 +72,7 @@ function KidRevision({ kid }: { kid: FamilyKid }) {
         <StatPill label={`${t('rev.exam')}:`} value={EXAM_NAME[level]} testid="revision-exam" />
         <StatPill label={`${t('rev.revised')}:`} value={t('sup.readyOf', { n: ticked(all, done), m: all.length })} testid="revision-count" />
       </p>
-      <p className="sh-summary sh-readable text-caption text-ink-600" data-sample-note="">{t('rev.sample')}</p>
+      {sample && <p className="sh-summary sh-readable text-caption text-ink-600" data-sample-note="">{t('rev.sample')}</p>}
       {subjects.map((s) => (
         <Group key={s.key} title={s.name} count={`${ticked(s.topics.map((x) => x.key), done)}/${s.topics.length}`} testid={`revision-${s.key}`}>
           <ul className="sh-rows">

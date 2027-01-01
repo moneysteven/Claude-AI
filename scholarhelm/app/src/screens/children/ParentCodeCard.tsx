@@ -24,7 +24,8 @@ interface Guardian {
 interface MyCode { student_id: string; first_name: string; code: string; guardians: Guardian[] }
 
 /** The QR itself: dark squares on white, whatever the phone's theme, so every reader can read it. */
-export function QrImage({ text, label }: { text: string; label: string }) {
+/** kind 'school-id' (Friday 1 January 2027) is the student's school-only ID code on the ID card; 'parent' the parent code. */
+export function QrImage({ text, label, kind = 'parent' }: { text: string; label: string; kind?: 'parent' | 'school-id' }) {
   const [path, setPath] = useState<{ d: string; viewBox: string } | null>(null);
   useEffect(() => {
     let live = true;
@@ -34,7 +35,8 @@ export function QrImage({ text, label }: { text: string; label: string }) {
   return (
     <div className="sh-qr-tile" data-qr-tile="">
       {path ? (
-        <svg role="img" aria-label={label} viewBox={path.viewBox} shapeRendering="crispEdges" className="sh-qr-svg" data-parent-qr={text}>
+        <svg role="img" aria-label={label} viewBox={path.viewBox} shapeRendering="crispEdges" className="sh-qr-svg"
+          data-parent-qr={kind === 'parent' ? text : undefined} data-school-id-qr={kind === 'school-id' ? text : undefined}>
           <rect width="100%" height="100%" className="sh-qr-paper" />
           <path d={path.d} className="sh-qr-ink" />
         </svg>

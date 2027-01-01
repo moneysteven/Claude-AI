@@ -2356,6 +2356,15 @@ html[data-contrast="high"] .sh-id-head { background: var(--color-black); color: 
 .sh-id-qr .sh-qr-tile { width: min(200px, 60vw); }
 .sh-id-code { font-size: var(--type-card-title); font-weight: 700; letter-spacing: 0.06em; color: var(--color-ink); }
 html[data-contrast="high"] .sh-id-card { border-color: var(--color-black); }
+/* Friday 1 January 2027 (owner): the card shows the school-only ID code, never the parent code; the family's
+   card shows no code at all. Corners stay at 24 px. */
+.sh-id-qr-kind { color: var(--color-ink-600); opacity: 1; }
+.sh-id-facts-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sh-id-nocode { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0 16px 20px; font-size: var(--type-caption);
+  color: var(--color-ink-600); }
+.sh-id-nocode svg { margin-top: 2px; }
+.sh-id-lost { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--color-warn-50); color: var(--color-warn);
+  font-weight: 600; }
 /* Stage 2, Checkpoint 3: a checklist row (the whole row is the 44 px target; the box is on the right). */
 .sh-check-row { cursor: pointer; display: flex; width: 100%; min-height: 44px; align-items: center; gap: 12px; }
 .sh-check-row input[type="checkbox"] { flex-shrink: 0; }
@@ -2365,3 +2374,6 @@ html[data-contrast="high"] .sh-id-card { border-color: var(--color-black); }
 .sh-cb-chip:focus-visible, .sh-cb-remove:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .sh-cb-remove { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; color: var(--color-ink-600); }
 html[data-contrast="high"] .sh-cb-chip { border: 1px solid var(--color-black); }
+/* Friday 1 January 2027: School setup, the Lost cards row (Reissue and Card found side by side, wrapping on small phones). */
+.sh-lost-row { flex-wrap: wrap; }
+.sh-lost-actions { display: flex; flex-wrap: wrap; gap: 8px; }

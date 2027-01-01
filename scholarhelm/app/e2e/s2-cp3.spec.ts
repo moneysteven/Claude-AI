@@ -4,7 +4,7 @@
 //  1. Alert choices (Attendance, Grades, Homework; Urgent always on) and Quiet hours, saved per person.
 //  2. The meeting slot picker: day pills, then a time pill books it.
 //  3. Uniform and booklist: the admin adds an item for a grade; a parent ticks items for their child.
-//  4. The student's ID card (crest, name, grade, ID, parent-code QR) and the revision checklist.
+//  4. The student's ID card (crest, name, grade, ID, school ID QR; never the parent code) and the revision checklist.
 //  5. Scheduled and urgent notices with read counts, and the report comment bank.
 import { expect, test, type Page } from '@playwright/test';
 import { sql } from './ck3-shared';
@@ -112,7 +112,9 @@ test('3: the admin adds a uniform item; the parent ticks it for their child; onl
   await expect.poll(() => sql(`select count(*) from public.supply_ticks t join public.supply_items i on i.id = t.item_id where i.item like '%${stamp}%'`)).toBe('0');
 });
 
-test('4: the student ID card shows the crest, name, grade, ID and the parent-code QR; the revision checklist saves ticks', async ({ page }) => {
+// Friday 1 January 2027 (owner): the card shows the school-only ID code (ID-XXXX-XXXX-XXXX) as a QR, never the
+// parent code; the revision topics come from the database (the demo's sample topics keep the same keys).
+test('4: the student ID card shows the crest, name, grade, ID and the school ID QR (never the parent code); the revision checklist saves ticks', async ({ page }) => {
   await signIn(page, DEMO_STUDENT);
   await page.goto('/more');
   await page.getByRole('link', { name: /Student ID card/ }).click();
@@ -120,8 +122,9 @@ test('4: the student ID card shows the crest, name, grade, ID and the parent-cod
   await expect(card.locator('[data-crest]')).toBeVisible();
   await expect(card.locator('[data-id-name]')).toContainText('Kemar');
   await expect(card.locator('[data-id-number]')).toHaveText('DHS-0001');
-  await expect(card.locator('[data-id-code]')).toHaveText(/^SH-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{2}$/);
-  await expect(card.locator('[data-parent-qr]')).toBeVisible();
+  await expect(card.locator('[data-id-code]')).toHaveText(/^ID-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+  await expect(card.locator('[data-school-id-qr]')).toBeVisible();
+  await expect(card.locator('[data-parent-qr]')).toHaveCount(0);
   // No photo: initials only.
   expect(await card.locator('img:not([data-crest])').count()).toBe(0);
   await noSeriousA11yProblems(page);

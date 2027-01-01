@@ -33,6 +33,8 @@ export function normaliseLinkCode(raw: string | null | undefined): string | null
  */
 export function codeFromScan(text: string | null | undefined): string | null {
   const t = (text ?? '').trim();
+  // A school ID card's QR (ID-XXXX-XXXX-XXXX, Friday 1 January 2027) is never a parent code.
+  if (/^ID[-\s]/i.test(t)) return null;
   const direct = normaliseLinkCode(t);
   if (direct && /^\s*(SH)?[-\s]?[0-9A-Z]{4}[-\s]?[0-9A-Z]{4}[-\s]?[0-9A-Z]{2}\s*$/i.test(t)) return direct;
   const m = /SH-?[0-9A-Z]{4}-?[0-9A-Z]{4}-?[0-9A-Z]{2}(?![0-9A-Z])/i.exec(t);
