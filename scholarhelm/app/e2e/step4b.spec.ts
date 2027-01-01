@@ -2,7 +2,7 @@
 // fresh demo load; anything a test adds is taken away at the end.
 import { expect, test } from '@playwright/test';
 import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
-import { freshPage, noSeriousA11yProblems, signSlip, sql } from './step4-shared';
+import { freshPage, noSeriousA11yProblems, showMonthOf, signSlip, sql } from './step4-shared';
 
 test.describe.serial('step 4b calendar', () => {
   test.afterAll(() => { sql(`delete from public.calendar_events where title like '%(e2e)'`); });
@@ -19,6 +19,7 @@ test.describe.serial('step 4b calendar', () => {
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText('Added to the calendar.')).toBeVisible();
     // Today is chosen when the calendar opens; tapping a chosen day closes it, so tap only if it is not chosen.
+    await showMonthOf(page, '2026-12-16');
     const day = page.locator('[data-day="2026-12-16"]');
     if ((await day.getAttribute('aria-pressed')) !== 'true') await day.click();
     await expect(page.locator('[data-day-panel]')).toContainText('Science fair (e2e)');
@@ -27,6 +28,7 @@ test.describe.serial('step 4b calendar', () => {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/calendar');
+    await showMonthOf(page, '2026-12-16');
     const day2 = page.locator('[data-day="2026-12-16"]');
     await expect(day2).toBeVisible();
     if ((await day2.getAttribute('aria-pressed')) !== 'true') await day2.click();
@@ -38,6 +40,7 @@ test.describe.serial('step 4b calendar', () => {
     await signInWithEmail(page, DEMO_STUDENT);
     await getThrough(page);
     await page.goto('/calendar');
+    await showMonthOf(page, '2026-12-25');
     await expect(page.getByRole('heading', { name: 'December 2026', exact: true })).toBeVisible();
     // 25 December (Christmas Day, in the Christmas holiday) and 17 December (concert) have dots; 15 December has none.
     await expect(page.locator('[data-day="2026-12-25"] [data-dot]')).toBeVisible();

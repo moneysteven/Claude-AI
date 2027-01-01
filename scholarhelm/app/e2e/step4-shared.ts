@@ -58,3 +58,19 @@ export async function removeE2eAccounts() {
   sql(`delete from public.students where student_number like 'E2E-%' and user_id is null`);
   sql(`delete from private.code_tries where kind = 'setup'`);
 }
+
+/** The calendar opens on today's month; step to the month of `isoDay` (these tests use fixed December 2026 dates). */
+export async function showMonthOf(page: Page, isoDay: string) {
+  const fmt = (d: Date) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+  const target = new Date(`${isoDay.slice(0, 7)}-15T12:00:00Z`);
+  const want = fmt(target);
+  const heading = page.getByRole('heading', { level: 2, name: /^[A-Z][a-z]+ \d{4}$/ }).first();
+  for (let i = 0; i < 36; i++) {
+    const now = ((await heading.textContent()) ?? '').trim();
+    if (now === want) return;
+    const shown = new Date(`15 ${now} 12:00 UTC`);
+    await page.getByRole('button', { name: shown < target ? 'Next month' : 'Previous month' }).click();
+    await expect(heading).not.toHaveText(now);
+  }
+  throw new Error(`the calendar never showed ${want}`);
+}

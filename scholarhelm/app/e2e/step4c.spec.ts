@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
-import { noSeriousA11yProblems, removeE2eAccounts, sql } from './step4-shared';
+import { noSeriousA11yProblems, removeE2eAccounts, showMonthOf, sql } from './step4-shared';
 import { makeXlsx } from '../src/test/xlsxFixture';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -44,6 +44,7 @@ test.describe('step 4c calendar', () => {
       await signInWithEmail(page, DEMO_STUDENT);
       await getThrough(page);
       await page.goto('/calendar');
+      await showMonthOf(page, '2026-12-17');
       await expect(page.locator('[data-day="2026-12-17"] [data-dot]')).toBeVisible();
       const c = await dotColours(page);
       expect(c.dot).toBe(c.accent);
