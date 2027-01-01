@@ -960,6 +960,10 @@ exec(open(os.path.join(HERE, "demo-v45-patches.py"), encoding="utf-8").read())
 # password and Set up your account screens (own files); the V21 sign-in itself is unchanged. Runs after V45.
 exec(open(os.path.join(HERE, "demo-v46-patches.py"), encoding="utf-8").read())
 
+# ---- V48 (owner, 31 December 2026): the Board Pack remodel, the Map redesign and one shared count-up (own
+# files). Runs after V47 (added alongside by another change; if V47 is registered, it goes above this line).
+exec(open(os.path.join(HERE, "demo-v48-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.
