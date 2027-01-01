@@ -56,6 +56,36 @@ export const HOME_TEACHER = { today: '2027-01-07', lessons: [{ class: '7A', clas
   form_classes: [{ id: CLASS_7A, name: '7A', pupils: 3, register: null }] };
 export const HOME_ADMIN = { present: 30, absent: 6, late: 2, excused: 2, students: 40, classes: 4, registers_taken: 4 };
 
+// The demo school's documents (a few chunks of supabase/seed/demo.sql), and a fake helm_search that
+// finds chunks sharing a word stem with the query the way the real one does (matched / terms).
+export const DOC_HANDBOOK = 'aaaaaaaa-0000-4000-8000-000000000001';
+export const DOC_CALENDAR = 'aaaaaaaa-0000-4000-8000-000000000002';
+export const DOC_FEES = 'aaaaaaaa-0000-4000-8000-000000000003';
+export const DOC_SAFE = 'aaaaaaaa-0000-4000-8000-000000000004';
+export const CHUNKS = [
+  { doc_id: DOC_HANDBOOK, title: 'Student Handbook (DEMO)', kind: 'handbook', page: 2, heading: 'The school day',
+    content: 'Gates open at 7:00 am and registration is at 7:45 am. Lessons end at 2:30 pm from Monday to Thursday and at 1:30 pm on Friday. (DEMO times)' },
+  { doc_id: DOC_HANDBOOK, title: 'Student Handbook (DEMO)', kind: 'handbook', page: 4, heading: 'Uniform and appearance',
+    content: 'Students wear the full school uniform every day: school shirt or blouse, skirt or trousers in the school colour and black school shoes. (DEMO) No jewellery except one pair of plain stud earrings. (DEMO)' },
+  { doc_id: DOC_HANDBOOK, title: 'Student Handbook (DEMO)', kind: 'handbook', page: 5, heading: 'Phones and behaviour',
+    content: 'Phones stay switched off and in bags during lessons. A phone used in class is kept at the office until a parent collects it. (DEMO)' },
+  { doc_id: DOC_CALENDAR, title: 'Term calendar 2026-2027 (DEMO)', kind: 'calendar', page: null, heading: 'Terms',
+    content: 'Easter term: Wednesday 6 January 2027 to Thursday 1 April 2027. School reopens after the Christmas holiday on Wednesday 6 January 2027. (DEMO dates)' },
+  { doc_id: DOC_FEES, title: 'Fee list 2026-2027 (DEMO)', kind: 'fees', page: null, heading: 'Fees',
+    content: 'School fee (auxiliary fee) 2026-2027: J$12,000, due Friday 2 October 2026. (DEMO amount) Booklist and uniform: J$8,500, due Friday 15 January 2027. (DEMO amount)' },
+  { doc_id: DOC_SAFE, title: 'Safeguarding policy (DEMO)', kind: 'safeguarding', page: null, heading: 'Keeping children safe',
+    content: 'Designated safeguarding lead: the guidance counsellor, at the school office. [Owner to fill in: the safeguarding lead\'s name and phone number] Official helpline for children in Jamaica: [Owner to fill in: confirm numbers with the school] In an emergency, call the police on 119.' },
+];
+const stem = (w: string) => w.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(ing|es|s|ed)$/, '');
+export function fakeSearch(args: Record<string, unknown>, chunks = CHUNKS) {
+  const terms = [...new Set(String(args.p_query ?? '').split(/\s+/).map(stem).filter((w) => w.length > 1))];
+  return chunks.map((c, i) => {
+    const words = new Set(`${c.heading} ${c.content}`.split(/\s+/).map(stem));
+    const matched = terms.filter((t) => words.has(t)).length;
+    return { chunk_id: `cccccccc-0000-4000-8000-00000000000${i}`, ...c, matched, terms: terms.length, score: matched / Math.max(terms.length, 1) };
+  }).filter((c) => c.matched > 0).sort((a, b) => b.score - a.score).slice(0, Number(args.p_limit ?? 4));
+}
+
 export type Call = { fn: string; args: Record<string, unknown>; token: string };
 export interface SetupOptions {
   answers?: Record<string, RpcResult<unknown> | ((args: Record<string, unknown>) => RpcResult<unknown>)>;
@@ -81,6 +111,7 @@ export function setup(opts: SetupOptions = {}) {
     helm_class_facts: ok(CLASS_FACTS), home_student: ok(HOME_STUDENT), home_teacher: ok(HOME_TEACHER), home_admin: ok(HOME_ADMIN),
     helm_school_trend: ok([]), early_warning: ok({ term: { name: 'Christmas term' }, students: [] }),
     admin_school_bus_list: ok({ buses: [] }),
+    helm_search: (a) => ok(fakeSearch(a)),
     ...opts.answers,
   };
   const handle = makeHandler({

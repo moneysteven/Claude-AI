@@ -61,7 +61,9 @@ export function keyColour(key: HelmKey | undefined, cutoffs: SchoolCutoffs): Gra
 
 /** A source chip opens its screen only when this person may open that screen. */
 export function sourceRoute(route: string, allowed: readonly string[]): string | null {
-  return allowed.some((a) => route === a || route.startsWith(`${a}/`)) ? route : null;
+  // Stage 3: a document's chip carries which document and page (/school-info?doc=<id>#p4).
+  const path = route.split(/[?#]/)[0]!;
+  return allowed.some((a) => path === a || path.startsWith(`${a}/`)) ? route : null;
 }
 
 /** Where a draft goes, and the box it fills there. */

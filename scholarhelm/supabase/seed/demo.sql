@@ -804,4 +804,104 @@ begin
 end;
 $$;
 
+
+-- Stage 3 (Helm AI, Part 2, Friday 1 January 2027): the demo school's knowledge documents, which Helm AI
+-- answers from with a source chip ("From: Student Handbook (DEMO) p.4"). Every school fact here is a DEMO
+-- value (the same dates, fees and items as the demo records above), marked "(DEMO)". Real-world facts that
+-- nobody has confirmed yet are left as "[Owner to fill in: ...]", never guessed.
+do $$
+declare
+  s uuid := pg_temp.u('school');
+  admin_u uuid := pg_temp.u('user:admin');
+  d record;
+begin
+  for d in select * from (values
+    ('helm:handbook', 'Student Handbook (DEMO)', 'handbook', $doc$[Page 1]
+# Welcome
+Welcome to Demo High School. This handbook is sample text for testing ScholarHelm JA. (DEMO)
+
+[Page 2]
+# The school day
+Gates open at 7:00 am and registration is at 7:45 am. Lessons end at 2:30 pm from Monday to Thursday and at 1:30 pm on Friday. (DEMO times)
+Students who arrive after registration sign the late book at the office. Three late marks in a term means a note home to parents. (DEMO)
+
+[Page 3]
+# Absence
+If your child is absent, send an absence note through ScholarHelm JA on the first day back, or before if you know in advance. A doctor's note is needed after three days of sickness in a row. (DEMO)
+Holidays during term time are not approved. (DEMO)
+
+[Page 4]
+# Uniform and appearance
+Students wear the full school uniform every day: school shirt or blouse, skirt or trousers in the school colour and black school shoes. Physical education kit is worn only on PE days. (DEMO)
+No jewellery except one pair of plain stud earrings. Hair must be neat and in a natural colour. (DEMO)
+
+[Page 5]
+# Phones and behaviour
+Phones stay switched off and in bags during lessons. A phone used in class is kept at the office until a parent collects it. (DEMO)
+Respect, punctuality and kindness are expected of every student. Merits and Spotlights are given for good work and good conduct. (DEMO)
+$doc$),
+    ('helm:calendar', 'Term calendar 2026-2027 (DEMO)', 'calendar', $doc$# Terms
+Christmas term: Monday 7 September 2026 to Friday 18 December 2026. (DEMO dates)
+Easter term: Wednesday 6 January 2027 to Thursday 1 April 2027. School reopens after the Christmas holiday on Wednesday 6 January 2027. (DEMO dates)
+Summer term: Monday 19 April 2027 to Friday 2 July 2027. (DEMO dates)
+
+# Holidays and breaks
+Christmas holiday: Monday 21 December 2026 to Tuesday 5 January 2027. (DEMO dates)
+Mid-term break: Monday 22 February 2027 to Friday 26 February 2027. (DEMO dates)
+Public holidays follow the official Jamaican list. [Owner to fill in: confirm this year's public holiday dates]
+
+# Exams
+Mid-term exams begin on Monday 1 March 2027. End-of-term exams begin on Monday 22 March 2027. (DEMO dates)
+$doc$),
+    ('helm:fees', 'Fee list 2026-2027 (DEMO)', 'fees', $doc$# Fees
+School fee (auxiliary fee) 2026-2027: J$12,000, due Friday 2 October 2026. (DEMO amount)
+Booklist and uniform: J$8,500, due Friday 15 January 2027. (DEMO amount)
+End-of-year exam fee: J$1,500, due Friday 5 March 2027. (DEMO amount)
+
+# How to pay
+Pay at the school office or by bank transfer, and keep your receipt. Receipts for every payment are in ScholarHelm JA under Fees. Online card payments are not switched on. (DEMO)
+If you cannot pay on time, speak to the bursar about a payment plan. (DEMO)
+$doc$),
+    ('helm:uniform', 'Uniform and booklist (DEMO)', 'uniform_booklist', $doc$# Uniform
+School shirt or blouse, skirt or trousers in the school colour, black school shoes and a physical education kit. [Owner to fill in: the school's own uniform list] (DEMO)
+
+# Booklist
+Mathematics textbook for your grade, English Language textbook for your grade and an atlas. [Owner to fill in: the school's booklist] (DEMO)
+
+# Stationery
+Six exercise books, a geometry set and a calculator. (DEMO)
+$doc$),
+    ('helm:bus', 'Bus rules (DEMO)', 'bus_rules', $doc$# Riding the school bus
+Be at your stop five minutes before the bus is due. The bus does not wait after its time. (DEMO)
+Stay seated with your seatbelt on. Eating and loud music are not allowed on the bus. (DEMO)
+Parents can follow the bus on the Map and set a My Bus Zone alert to be told when the bus is near home. The alert can be switched off at any time. (DEMO)
+
+# If the bus is late
+The school posts a delay on ScholarHelm JA. If the bus is more than 20 minutes late, call the school office. (DEMO)
+$doc$),
+    ('helm:exams', 'Exam information (DEMO)', 'exams', $doc$# PEP
+PEP (the Primary Exit Profile) is for Grade 6 students at primary schools. [Owner to fill in: this year's PEP dates from the Ministry of Education]
+
+# CSEC and CAPE
+CSEC and CAPE exams are set by CXC and sat in May and June. [Owner to fill in: this year's CSEC and CAPE timetable from CXC]
+Exam entry fees are collected by the school office. [Owner to fill in: this year's entry fees]
+
+# SBA deadlines
+School-Based Assessments (SBA) are handed in to the subject teacher by the deadline set for each stage. The stages and dates for each subject are in ScholarHelm JA under SBA. [Owner to fill in: the school's final SBA hand-in dates]
+Students must do their own SBA work. Copying or having someone else write it is not allowed. (DEMO)
+$doc$),
+    ('helm:safeguarding', 'Safeguarding policy (DEMO)', 'safeguarding', $doc$# Keeping children safe
+If a child is in danger, is being hurt, or talks about harming themselves, tell the designated safeguarding lead the same day. Never keep it secret. (DEMO)
+Designated safeguarding lead: the guidance counsellor, at the school office. [Owner to fill in: the safeguarding lead's name and phone number]
+Official helpline for children in Jamaica: [Owner to fill in: confirm numbers with the school]
+In an emergency, call the police on 119.
+$doc$)
+  ) as t(k, title, kind, body) loop
+    insert into public.helm_docs (id, school_id, title, kind, body, created_by, updated_by)
+    values (pg_temp.u(d.k), s, d.title, d.kind, d.body, admin_u, admin_u);
+    perform private.helm_index_doc(pg_temp.u(d.k));
+  end loop;
+end;
+$$;
+
 commit;

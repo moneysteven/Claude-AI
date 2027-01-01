@@ -3,6 +3,9 @@
 #  Part 1 (identity): "@Helm" is renamed "Helm AI" on the button, the sheet title, the question box and the
 #   daily-limit line; the header reads "Helm AI · [School name]" with "Assistant" (or "Agent") under it.
 #   Typing "@Helm" in a notes or message box still opens it.
+#  Part 2 (knowledge): the school's demo documents (the same text as supabase/seed/demo.sql); answers from
+#   them carry a source chip that opens the document at that page; "I don't have that yet - ask the school
+#   office" with a draft to the office; the one off-topic line.
 # See the comments in demo-parts/v51.js for what each part adds.
 _v51_js = open(os.path.join(PARTS, "v51.js"), encoding="utf-8").read()
 _v51_css = open(os.path.join(PARTS, "v51.css"), encoding="utf-8").read()

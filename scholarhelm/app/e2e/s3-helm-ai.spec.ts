@@ -2,6 +2,9 @@
 // with the demo loaded and the `helm` Edge Function served (HELM_URL can point the app's calls at a
 // separately served copy). Demo answers only: no AI provider, no key.
 //   s3 › part 1: the header reads "Helm AI · Demo High School" with "Assistant" under it
+//   s3 › part 2: an answer from the handbook with its source chip, which opens the page it came from
+//   s3 › part 2: "I don't have that yet - ask the school office" with a draft to the office
+//   s3 › part 2: the admin adds a document in School knowledge and Helm AI answers from it
 // Everything a test changes is put back (demo data, local only).
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
@@ -12,9 +15,12 @@ const DB = process.env.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322
 export const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'utf8' }).trim();
 const started = sql(`select now()::text`);
 const PARENT = 'demo.parent@demohigh.example';
+const ADMIN = 'demo.admin@demohigh.example';
 
 function putBack() {
   sql(`delete from public.helm_questions where created_at >= '${started}'`);
+  sql(`delete from public.helm_chunks where doc_id in (select id from public.helm_docs where title = 'Canteen menu (TEST)')`);
+  sql(`delete from public.helm_docs where title = 'Canteen menu (TEST)'`);
 }
 
 const sheet = (p: Page) => p.locator('dialog[open] [data-helm-sheet]').first();
@@ -53,4 +59,49 @@ test('s3 › part 1: the button says Helm AI; the header reads "Helm AI · Demo 
   const a = await ask(page, "What's on the timetable?");
   // Today (Friday 1 January 2027) is New Year's Day in the demo calendar: no live classes.
   await expect(a).toContainText(/No school today/);
+});
+
+test('s3 › part 2: an answer from the handbook shows "From: Student Handbook (DEMO) p.5", which opens that page', async ({ page }) => {
+  await signedIn(page, PARENT);
+  await openHelm(page);
+  const a = await ask(page, 'Can my child bring a phone to school?');
+  await expect(a).toContainText('Phones stay switched off and in bags during lessons.');
+  const chip = a.getByRole('link', { name: 'Open Student Handbook (DEMO) p.5' });
+  await expect(chip).toHaveText('From: Student Handbook (DEMO) p.5');
+  await chip.click();
+  await expect(page).toHaveURL(/\/school-info\?doc=[0-9a-f-]+#p5$/);
+  await expect(page.locator('#page-title')).toHaveText('Student Handbook (DEMO)');
+  await expect(page.locator('[data-doc-page="5"]')).toBeInViewport();
+  await expect(page.locator('[data-doc-page="5"]')).toContainText('Phones stay switched off');
+});
+
+test('s3 › part 2: "I don\'t have that yet - ask the school office", with a draft to the office that is not sent', async ({ page }) => {
+  await signedIn(page, PARENT);
+  await openHelm(page);
+  const a = await ask(page, 'What is on the canteen menu this week?');
+  await expect(a).toContainText("I don't have that yet - ask the school office.");
+  await expect(a.locator('[data-helm-draft="message"] textarea')).toHaveValue(/What is on the canteen menu this week\?/);
+  await expect(a.locator('[data-helm-sources]')).toHaveCount(0);
+  await a.locator('[data-helm-use]').click();
+  await expect(page).toHaveURL(/\/messages\/new/);
+  await expect(page.locator('#nm-body')).toHaveValue(/canteen menu/, { timeout: 15_000 });
+});
+
+test('s3 › part 2: the admin adds a document in School knowledge, and Helm AI answers from it', async ({ page }) => {
+  await signedIn(page, ADMIN);
+  await page.goto('/school-knowledge');
+  await expect(page.locator('#page-title')).toHaveText('School knowledge');
+  await expect(page.locator('[data-helm-doc="Student Handbook (DEMO)"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a document' }).click();
+  await page.getByLabel('Title').fill('Canteen menu (TEST)');
+  await page.locator('[data-helm-doc-kind]').selectOption('other');
+  await page.getByLabel('The text').fill('# Canteen\nThe canteen serves patties and juice at lunch on Fridays. (TEST)');
+  await page.getByRole('button', { name: 'Save document' }).click();
+  await expect(page.getByText('Saved Canteen menu (TEST). Helm AI now answers from it.')).toBeVisible();
+  await expect(page.locator('[data-helm-doc="Canteen menu (TEST)"]')).toContainText('1 part');
+  await page.goto('/today');
+  await page.locator('[data-helm-button]').click();
+  const a = await ask(page, 'What does the canteen serve?');
+  await expect(a).toContainText('patties and juice');
+  await expect(a.getByRole('link', { name: 'Open Canteen menu (TEST)' })).toBeVisible();
 });

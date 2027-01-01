@@ -2,7 +2,7 @@
 // the whole school or one role, set the questions each person may ask a day, and read what
 // people asked (newest first, a page at a time). A card in School settings opens it as a sheet.
 import { useCallback, useEffect, useState } from 'react';
-import { Save, Sparkles } from 'lucide-react';
+import { BookOpen, Save, Sparkles } from 'lucide-react';
 import { Alert, Button, Card, Dialog, ErrorState, ListRow, Skeleton, TextField, Toggle } from '../design';
 import { t } from '../lib/i18n';
 import { formatDay, formatTime } from '../lib/format';
@@ -30,6 +30,8 @@ export function HelmSettingsCard({ school }: { school: string }) {
   return (
     <Card title={t('helm.admin.title')} flush>
       <ListRow icon={Sparkles} title={t('helm.admin.open')} detail={t('helm.admin.openHelp')} onClick={() => { setSeen(true); setOpen(true); }} />
+      {/* Stage 3, Part 2: what Helm AI answers from. */}
+      <ListRow icon={BookOpen} to="/school-knowledge" title={t('s3.kn.open')} detail={t('s3.kn.openHelp')} />
       {seen && <HelmAdminSheet open={open} school={school} onClose={() => setOpen(false)} />}
     </Card>
   );

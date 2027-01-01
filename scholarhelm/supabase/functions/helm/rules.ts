@@ -122,6 +122,9 @@ export function safetyCheck(role: Role, question: string, allowedNames: string[]
   return null;
 }
 
+/** Stage 3, Part 5: the one polite refusal for anything that is not about school (the owner's words). */
+export const OFF_TOPIC_ALL = 'I can help with school, homework, attendance, fees and messages.';
+
 export const OFF_TOPIC: Record<Role, string> = {
   parent: 'I can help with your child\'s attendance, marks, homework, timetable and bus, explain a topic, or draft a message to a teacher.',
   student: 'I can help with what is due, your timetable, working through a topic step by step, or a quick quiz.',
@@ -157,6 +160,16 @@ export function numbersIn(value: unknown, out = new Set<number>()): Set<number> 
   else if (Array.isArray(value)) for (const v of value) numbersIn(v, out);
   else if (value && typeof value === 'object') for (const v of Object.values(value)) numbersIn(v, out);
   return out;
+}
+/**
+ * Stage 3: every number in a provider's answer (amounts such as J$12,000, days, times, counts of two
+ * digits or more) must be in what was read; single digits are allowed (words like "2 subjects").
+ */
+export function numbersGrounded(answer: Answer, context: unknown): boolean {
+  const known = JSON.stringify(context ?? null).replace(/,(?=\d{3}\b)/g, '');
+  const all = [answer.answer, answer.key?.text ?? '', answer.draft?.text ?? ''].join(' ').replace(/,(?=\d{3}\b)/g, '');
+  const nums = [...all.matchAll(/\d+(?:\.\d+)?/g)].map((m) => m[0]).filter((n) => n.length > 1);
+  return nums.every((n) => new RegExp(`(^|[^\\d.])${n.replace('.', '\\.')}([^\\d]|$)`).test(known));
 }
 /** True when every percentage in the answer is a number found in the context. */
 export function percentsGrounded(answer: Answer, context: unknown): boolean {

@@ -21,11 +21,12 @@ import { bearer, preflight, readJson, reply, type RpcResult } from '../_shared/h
 import { askProvider, type ProviderConfig } from './provider.ts';
 import { schoolNameOf, systemPrompt, termStatusOf, todayLine, type HelmContext, type SchoolDay } from './identity.ts';
 import {
-  adminAnswer, intentOf, parentAnswer, percentsGrounded, safetyCheck, studentAnswer, teacherAnswer,
+  adminAnswer, intentOf, numbersGrounded, OFF_TOPIC_ALL, parentAnswer, percentsGrounded, safetyCheck, studentAnswer, teacherAnswer,
   type AdminFacts, type Answer, type ChildRow, type Day, type Homework, type Intent, type Lesson, type ParentFacts,
   type Progress, type Role, type StudentFacts, type TeacherFacts,
 } from './rules.ts';
 import { topicFor, topicNamed } from './topics.ts';
+import { DONT_HAVE, extractAnswer, normalise, officeDraft, relevant, SCHOOL_WORDS, searchWords, sourceOf, type Chunk } from './knowledge.ts';
 
 export interface HelmDeps {
   /** A database function, called with the person's own token (never a service key). */
@@ -72,9 +73,9 @@ export function makeHandler(deps: HelmDeps) {
     let answer: Answer;
     let mode: 'demo' | 'provider' = 'demo';
     try {
-      const out = await answerFor(deps, token, role, school, question, studentId, tutor, today());
-      answer = out.answer;
-      mode = out.mode;
+      const got = await answerFor(deps, token, role, school, question, studentId, tutor, today());
+      answer = got.answer;
+      mode = got.mode;
     } catch {
       answer = { answer: 'Sorry, I could not read your information just now. Please try again.', sources: [], refused: 'error' };
     }
@@ -88,8 +89,17 @@ async function data<T>(p: Promise<RpcResult<T>>): Promise<T | null> {
   return r && r.ok ? r.data : null;
 }
 
+interface HomeStudent { student?: { id: string; first_name: string } | null; lessons?: Lesson[]; homework?: Homework[] }
+interface ClassFacts { term?: { name: string } | null; students?: TeacherFacts['students'] }
+
+/** What one answer was built from, for the trace (Part 7) and the router (Part 6). */
+export interface Outcome { answer: Answer; mode: 'demo' | 'provider'; docs: string[] }
+
+// Part 2: questions that are about the school's own documents, whatever else they match.
+const KNOWLEDGE_FIRST = /\b(fees?|auxiliary|uniform|booklist|book list|reopen\w*|term dates?|when (does|do|is) (the )?term|holidays?|mid-?term|half-?term|exam (dates?|timetable|info\w*)|pep\b|csec|cape\b|sba deadlines?|rules?|polic(y|ies)|handbook|phones?|jewel\w*|hair|late book|registration|gates? open|what time does school|school (start|starts|end|ends|finish|finishes|hours)|safeguarding|helpline)\b/i;
+
 async function answerFor(deps: HelmDeps, token: string, role: Role, school: string, question: string, studentId: string | null,
-                         tutor: boolean, day: string): Promise<{ answer: Answer; mode: 'demo' | 'provider' }> {
+                         tutor: boolean, day: string): Promise<Outcome> {
   const intent: Intent = intentOf(role, question, tutor);
   // Part 1: who is asking, at which school, and what today is there (school day, holiday, weekend or
   // between terms). Both read with the person's own token, together.
@@ -100,9 +110,14 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   const me = ctx?.profile?.first_name ?? '';
   const context: HelmContext = { role, first_name: me, school_name: schoolNameOf(ctx, school), children: [], classes: [], today: day, term: termStatusOf(schoolDay) };
   const noSchoolToday = context.term.status !== 'school_day' && context.term.status !== 'unknown';
-  let facts: unknown = null;
-  let demo: Answer;
+  const out = (answer: Answer, docs: string[] = []): Outcome => ({ answer, mode: 'demo', docs });
 
+  // Who this person may ask about: a parent's own children here, a student themselves, a teacher's
+  // own pupils. Read first, so the safety check runs before anything else is read.
+  let kids: ChildRow[] = [];
+  let homeStudent: HomeStudent | null = null;
+  let classFacts: ClassFacts | null = null;
+  let names: string[] = [me];
   if (role === 'parent') {
     const home = await data(deps.rpc<{ children?: ChildRow[] }>('home_family', {}, token));
     // Only the children at the school being asked about (a parent can have children at more than one school).
@@ -110,10 +125,49 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     const here = all.length
       ? new Set(((await deps.rest<{ id: string }[]>(`students?select=id&school_id=eq.${school}&id=in.(${all.map((k) => k.id).join(',')})`, token)) ?? []).map((r) => r.id))
       : new Set<string>();
-    const kids = all.filter((k) => here.has(k.id));
+    kids = all.filter((k) => here.has(k.id));
     context.children = kids.map((k) => ({ first_name: k.first_name, class: k.class }));
-    const stop = safetyCheck(role, question, [me, ...kids.map((k) => `${k.first_name} ${k.last_name}`)]);
-    if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
+    names = [me, ...kids.map((k) => `${k.first_name} ${k.last_name}`)];
+  } else if (role === 'student') {
+    homeStudent = await data(deps.rpc<HomeStudent>('home_student', {}, token));
+    names = [me, homeStudent?.student?.first_name ?? ''];
+  } else if (role === 'teacher') {
+    classFacts = await data(deps.rpc<ClassFacts>('helm_class_facts', { p_school: school }, token));
+    context.classes = [...new Set((classFacts?.students ?? []).map((s) => s.class))].sort();
+    names = [me, ...(classFacts?.students ?? []).map((s) => s.name)];
+  } else {
+    names = [];
+  }
+  const stop = safetyCheck(role, question, names);
+  if (stop) return out({ answer: stop.answer, sources: [], refused: stop.refused });
+
+  // Part 2: the school's own documents, when the question is about them (or matches nothing else).
+  const wantsDocs = intent === 'unknown' || KNOWLEDGE_FIRST.test(normalise(question));
+  let chunks: Chunk[] = [];
+  if (wantsDocs) {
+    const words = searchWords(question);
+    if (words.length) chunks = (await data(deps.rpc<Chunk[]>('helm_search', { p_school: school, p_query: words.join(' '), p_limit: 4 }, token))) ?? [];
+    if (relevant(chunks[0])) {
+      const best = chunks[0]!;
+      const answer: Answer = { answer: extractAnswer(best, words), sources: [sourceOf(best)] };
+      return await viaProvider(deps, context, question, tutor, intent, { documents: chunks.filter((c) => c.matched > 0).slice(0, 3).map(docFact) },
+        answer, chunks.slice(0, 3).map((c) => sourceOf(c).label));
+    }
+    chunks = [];
+    if (intent === 'unknown') {
+      // Nothing in the documents: never guess. A school question gets "ask the school office" and a draft
+      // to the office; anything else is politely refused.
+      if (SCHOOL_WORDS.test(normalise(question))) {
+        return out({ answer: `${DONT_HAVE} Here is a draft you can send to them. Nothing is sent until you tap Send.`, sources: [], refused: 'not_found',
+          draft: officeDraft(question, me) });
+      }
+      return out({ answer: OFF_TOPIC_ALL, sources: [], refused: 'off_topic' });
+    }
+  }
+
+  let facts: unknown = null;
+  let demo: Answer;
+  if (role === 'parent') {
     const q = question.toLowerCase();
     const child = kids.find((k) => new RegExp(`\\b${k.first_name.toLowerCase()}\\b`).test(q)) ?? kids.find((k) => k.id === studentId) ?? kids[0] ?? null;
     const f: ParentFacts = { first_name: me, child, children: kids };
@@ -131,42 +185,43 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     demo = parentAnswer(intent, f, question, intent === 'explain' ? topic : null);
     facts = f;
   } else if (role === 'student') {
-    const home = await data(deps.rpc<{ student?: { id: string; first_name: string } | null; lessons?: Lesson[]; homework?: Homework[] }>('home_student', {}, token));
-    const stop = safetyCheck(role, question, [me, home?.student?.first_name ?? '']);
-    if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
-    const f: StudentFacts = { first_name: me, lessons: home?.lessons ?? [], homework: home?.homework ?? [] };
-    if (home?.student?.id && (intent === 'quiz' || intent === 'tutor')) f.progress = await data(deps.rpc<Progress>('family_progress', { p_student: home.student.id }, token));
+    const f: StudentFacts = { first_name: me, lessons: homeStudent?.lessons ?? [], homework: homeStudent?.homework ?? [] };
+    if (homeStudent?.student?.id && (intent === 'quiz' || intent === 'tutor')) f.progress = await data(deps.rpc<Progress>('family_progress', { p_student: homeStudent.student.id }, token));
     // On a holiday, a weekend or between terms there are no lessons today, whatever the timetable says.
     if (intent === 'timetable' && noSchoolToday) f.lessons = [];
     demo = studentAnswer(intent, f, question, topicFor(question));
     if (intent === 'timetable' && noSchoolToday) demo = { ...demo, answer: `${todayLine(context.term)} ${demo.answer}`.trim() };
     facts = f;
   } else if (role === 'teacher') {
-    const cf = await data(deps.rpc<{ term?: { name: string } | null; students?: TeacherFacts['students'] }>('helm_class_facts', { p_school: school }, token));
-    const f: TeacherFacts = { first_name: me, term: cf?.term ?? null, students: cf?.students ?? [] };
-    context.classes = [...new Set(f.students.map((s) => s.class))].sort();
-    const stop = safetyCheck(role, question, [me, ...f.students.map((s) => s.name)]);
-    if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
+    const f: TeacherFacts = { first_name: me, term: classFacts?.term ?? null, students: classFacts?.students ?? [] };
     const cut = await cutoffs(deps, token, school);
     demo = teacherAnswer(intent, f, question, topicFor(question), cut.grade);
     facts = f;
   } else {
-    const stop = safetyCheck(role, question, []);
-    if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
     const f: AdminFacts = {};
-    if (intent === 'attendance_today' || intent === 'unknown') f.today = await data(deps.rpc<AdminFacts['today']>('home_admin', { p_school: school }, token));
-    if (intent === 'early_warning' || intent === 'unknown') f.warning = await data(deps.rpc<AdminFacts['warning']>('early_warning', { p_school: school }, token));
+    if (intent === 'attendance_today') f.today = await data(deps.rpc<AdminFacts['today']>('home_admin', { p_school: school }, token));
+    if (intent === 'early_warning') f.warning = await data(deps.rpc<AdminFacts['warning']>('early_warning', { p_school: school }, token));
     if (intent === 'bus') f.buses = await data(deps.rpc<AdminFacts['buses']>('admin_school_bus_list', { p_school: school }, token));
     if (intent === 'trends') f.trend = await data(deps.rpc<AdminFacts['trend']>('helm_school_trend', { p_school: school }, token));
     f.cutoffs = { attendance: (await cutoffs(deps, token, school)).attendance };
     demo = adminAnswer(intent, f);
     facts = f;
   }
+  if (demo.refused === 'off_topic') demo = { ...demo, answer: OFF_TOPIC_ALL };
+  return await viaProvider(deps, context, question, tutor, intent, facts, demo, []);
+}
 
-  // 2. A provider, when one is set up: the same facts, strict rules, and a check of its numbers.
-  if (deps.provider.name === 'demo' || (demo.refused && demo.refused !== 'off_topic')) return { answer: demo, mode: 'demo' };
+const docFact = (c: Chunk) => ({ source: sourceOf(c).label, heading: c.heading, text: c.content });
+
+/**
+ * A provider, when one is set up: the same facts (and documents), strict rules, and a check that
+ * every number in its answer is in what was read. Otherwise, or on any doubt, the demo answer.
+ */
+async function viaProvider(deps: HelmDeps, context: HelmContext, question: string, tutor: boolean, intent: Intent,
+                           facts: unknown, demo: Answer, docs: string[]): Promise<Outcome> {
+  if (deps.provider.name === 'demo' || (demo.refused && demo.refused !== 'off_topic')) return { answer: demo, mode: 'demo', docs };
   const got = await askProvider(deps.provider, systemPrompt(context, { tutor: tutor || intent === 'tutor' }), question, { context, facts }, deps.fetchFn);
-  if (!got) return { answer: demo, mode: 'demo' };
+  if (!got) return { answer: demo, mode: 'demo', docs };
   const merged: Answer = {
     ...demo,
     refused: undefined,
@@ -174,8 +229,8 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     key: got.keyText ? { text: got.keyText, ...(got.keyPercent != null ? { percent: got.keyPercent, kind: demo.key?.kind ?? 'grade' } : {}) } : demo.key,
     draft: demo.draft && got.draft ? { ...demo.draft, text: got.draft } : demo.draft,
   };
-  if (!percentsGrounded(merged, facts)) return { answer: demo, mode: 'demo' };
-  return { answer: merged, mode: 'provider' };
+  if (!percentsGrounded(merged, facts) || !numbersGrounded(merged, { context, facts })) return { answer: demo, mode: 'demo', docs };
+  return { answer: merged, mode: 'provider', docs };
 }
 
 function weakest(p: Progress | null | undefined): string | null {

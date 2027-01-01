@@ -2,3 +2,21 @@
 #v37-sheet .v37-title { display: flex; flex-direction: column; gap: 0; }
 #v37-sheet .v51-name { display: block; }
 #v37-sheet .v51-label { display: block; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; color: var(--label2, #6e6e73); }
+/* V51 Part 2: the school document a source chip opens, as a sheet above the Helm AI sheet. */
+#v51-doc { position: fixed; inset: 0; z-index: 210; }
+#v51-doc.show .v37-scrim { opacity: 1; }
+#v51-doc .v51-doc-panel {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100dvh - var(--sh-safe-top) - 16px); display: flex; flex-direction: column;
+  border-radius: 28px 28px 0 0; background: var(--ck2-surface); color: var(--ck2-ink); box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.18);
+  padding: 0 max(24px, var(--sh-safe-right)) calc(16px + var(--sh-safe-bottom)) max(24px, var(--sh-safe-left));
+  transform: translateY(100%); transition: transform 0.42s var(--ease);
+}
+@media (min-width: 640px) { #v51-doc .v51-doc-panel { left: 50%; right: auto; width: 448px; translate: -50% 0; } }
+#v51-doc.show .v51-doc-panel { transform: none; }
+#v51-doc .v51-doc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--ck2-hair); }
+#v51-doc .v51-doc-head h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; }
+#v51-doc .v51-doc-body { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 16px 0 8px; }
+#v51-doc .v51-doc-page h3 { margin: 0 0 8px; font-size: 17px; line-height: 24px; font-weight: 600; }
+#v51-doc .v51-doc-page p { margin: 0 0 8px; font-size: 15px; line-height: 22px; }
+#v51-doc .v51-doc-page:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 4px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { #v51-doc .v51-doc-panel, #v51-doc .v37-scrim { transition: none; } }
