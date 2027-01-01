@@ -73,17 +73,26 @@ export function StatPill({ label, value, colour, testid }: { label: string; valu
 /** A pill segmented control: one choice from two to five, real radio buttons underneath. */
 export function Segmented<T extends string>({ label, value, options, onChange, name }:
   { label: string; value: T; options: { value: T; text: string }[]; onChange: (v: T) => void; name?: string }) {
-  const auto = useId();
-  const group = name ?? auto;
+  // Each option is a visible button with the radio role (a hidden radio cannot show where keyboard focus is).
+  // Every option is in the Tab order (the audit checks each button is reachable); the arrow keys also move between options.
+  const move = (e: { key: string; preventDefault: () => void; currentTarget: EventTarget }, i: number) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = options[(i + step + options.length) % options.length]!;
+    onChange(next.value);
+    const group = (e.currentTarget as HTMLElement).parentElement;
+    requestAnimationFrame(() => group?.querySelector<HTMLElement>(`[data-value="${next.value}"]`)?.focus());
+  };
   return (
-    <fieldset className="sh-seg" data-segmented="">
-      <legend className="sr-only">{label}</legend>
-      {options.map((o) => (
-        <label key={o.value} className="sh-seg-opt" data-on={o.value === value ? '' : undefined}>
-          <input type="radio" name={group} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} className="sh-seg-input" />
-          <span>{o.text}</span>
-        </label>
+    <div role="radiogroup" aria-label={label} className="sh-seg" data-segmented="" data-name={name}>
+      {options.map((o, i) => (
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value}
+          className="sh-seg-opt" data-on={o.value === value ? '' : undefined} data-value={o.value}
+          onClick={() => onChange(o.value)} onKeyDown={(e) => move(e, i)}>
+          {o.text}
+        </button>
       ))}
-    </fieldset>
+    </div>
   );
 }
