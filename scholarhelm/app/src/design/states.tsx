@@ -86,7 +86,7 @@ export function savedCopyText(at: number, now: number = Date.now()): string {
   return `Saved copy from ${day}${time}. It may be out of date.`;
 }
 
-function SavedCopyNote({ at, onRetry }: { at: number; onRetry: () => void }) {
+export function SavedCopyNote({ at, onRetry }: { at: number; onRetry: () => void }) {
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control bg-warn-50 px-4 py-2 text-caption font-semibold text-ink">
       <span className="flex items-center gap-2"><WifiOff aria-hidden="true" className="size-4" />{savedCopyText(at)}</span>

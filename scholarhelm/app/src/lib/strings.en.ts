@@ -16,6 +16,7 @@ import { HELM_EN } from './strings.helm';
 import { GATEPIN_EN } from './strings.gatepin';
 import { S1_EN } from './strings.s1';
 import { BP_EN } from './strings.bp';
+import { CP3_EN } from './strings.cp3';
 
 export const EN = {
   // Shared
@@ -647,4 +648,5 @@ export const EN = {
   ...GATEPIN_EN,
   ...S1_EN,
   ...BP_EN,
+  ...CP3_EN,
 } as const;

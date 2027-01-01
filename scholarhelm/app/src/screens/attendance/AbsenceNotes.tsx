@@ -1,7 +1,7 @@
 // Absence notes waiting for a teacher or the school office to review.
 import { useCallback, useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
-import { Alert, Button, Card, EmptyState, ErrorState, Skeleton } from '../../design';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '../../design';
 import { formatDay } from '../../lib/format';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { displayName, pupilsById, type AbsenceNote, type Pupil } from './data';
@@ -45,7 +45,7 @@ export function AbsenceNotesReview() {
     setError(null);
     const { data, error: e } = await supabase
       .from('absence_notes')
-      .select('id, student_id, from_date, to_date, reason, status, review_comment, created_at, photo_path')
+      .select('id, student_id, from_date, to_date, reason, status, review_comment, created_at, photo_path, kind')
       .eq('status', 'pending')
       .is('deleted_at', null)
       .order('created_at')
@@ -84,7 +84,8 @@ export function AbsenceNotesReview() {
             const p = pupils.get(n.student_id);
             return (
               <li key={n.id} className="space-y-2 py-4">
-                <p className="font-semibold">{p ? displayName(p) : 'Pupil'}</p>
+                <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{p ? displayName(p) : 'Pupil'}</span>
+                  <Badge kind={n.kind === 'late' ? 'late' : 'pending'}>{n.kind === 'late' ? t('note.lateBadge') : t('note.absenceBadge')}</Badge></p>
                 <p className="text-ink-600">
                   {n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}
                 </p>

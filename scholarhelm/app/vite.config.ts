@@ -6,6 +6,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { liveBuildProblem } from './src/lib/liveBuild';
 
 // The opening screen's style, put inside index.html so the first paint
 // does not wait for the stylesheet. The security policy allows exactly
@@ -118,6 +119,9 @@ function securityHeaders(supabaseUrl: string, robotCheck: boolean): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // Stage 1, Checkpoint 4: a live build (VITE_DEMO_MODE=false) must have the robot check.
+  const liveProblem = mode === 'test' ? null : liveBuildProblem({ ...env, ...process.env });
+  if (liveProblem) throw new Error(liveProblem);
   // Phones get Preact, a 4 KB stand-in for React's 65 KB renderer, with
   // the same components. Unit tests keep real React (mode 'test').
   const preact = mode !== 'test' && process.env.SCHOLARHELM_REACT !== '1';

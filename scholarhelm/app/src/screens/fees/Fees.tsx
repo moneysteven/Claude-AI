@@ -4,7 +4,7 @@
 // Paying online is OFF: [Owner to fill in: payment provider and budget].
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { Receipt, Search, Wallet } from 'lucide-react';
+import { Receipt, ReceiptText, Search, Wallet } from 'lucide-react';
 import {
   Alert, Badge, Button, Card, DataTable, Dialog, EmptyState, ListRow, Loadable, PageHeader, Stat, TextField, DateField, useWide, useWidePage } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -19,10 +19,15 @@ export type PaymentMethod = 'cash' | 'bank_transfer' | 'cheque' | 'card_in_perso
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
   cash: 'Cash', bank_transfer: 'Bank transfer', cheque: 'Cheque', card_in_person: 'Card at the office', online: 'Online',
 };
+// Checkpoint 3 (1 January 2027): each fee has a kind, and each payment opens as a receipt.
+export type FeeCategory = 'auxiliary' | 'exam' | 'uniform_booklist' | 'other';
+export const FEE_CATEGORIES: FeeCategory[] = ['auxiliary', 'exam', 'uniform_booklist', 'other'];
+export interface Payment { id: string; amount_jmd: number; method: PaymentMethod; receipt_number: string; received_on: string; voided: boolean; void_reason: string | null; recorded_at?: string }
 export interface Statement {
+  school?: { name: string; short_code: string | null };
   student: { id: string; name: string; student_number: string; class: string | null };
-  charges: { id: string; name: string; amount_jmd: number; due_on: string | null }[];
-  payments: { id: string; amount_jmd: number; method: PaymentMethod; receipt_number: string; received_on: string; voided: boolean; void_reason: string | null }[];
+  charges: { id: string; name: string; amount_jmd: number; due_on: string | null; category?: FeeCategory }[];
+  payments: Payment[];
   charged: number;
   paid: number;
   balance: number;
@@ -49,7 +54,36 @@ export function useFeesOffice(): boolean {
 
 const inputClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
 
+/** The charges grouped by kind of fee, in a fixed order; kinds with nothing charged are left out. */
+export function groupCharges(charges: Statement['charges']): { category: FeeCategory; items: Statement['charges'] }[] {
+  return FEE_CATEGORIES.map((category) => ({ category, items: charges.filter((c) => (c.category ?? 'other') === category) }))
+    .filter((g) => g.items.length > 0);
+}
+
+function ReceiptDialog({ s, p, onClose }: { s: Statement; p: Payment | null; onClose: () => void }) {
+  return (
+    <Dialog open={p !== null} title={p ? t('fees.receiptTitle', { number: p.receipt_number }) : ''} onClose={onClose}
+      actions={<Button variant="secondary" onClick={onClose}>{t('sheet.done')}</Button>}>
+      {p && (
+        <div className="space-y-4" data-receipt={p.receipt_number}>
+          {p.voided && <Alert tone="warning" title={t('fees.receiptVoided', { reason: p.void_reason ?? '' })} />}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+            {s.school && <><dt className="text-ink-600">{t('fees.receiptSchool')}</dt><dd className="font-semibold">{s.school.name}</dd></>}
+            <dt className="text-ink-600">{t('fees.receiptStudent')}</dt><dd className="font-semibold">{s.student.name} · <span className="sh-mono">{s.student.student_number}</span></dd>
+            <dt className="text-ink-600">{t('fees.receiptAmount')}</dt><dd className="font-semibold sh-num">{formatMoney(Number(p.amount_jmd))}</dd>
+            <dt className="text-ink-600">{t('fees.receiptMethod')}</dt><dd>{METHOD_LABEL[p.method]}</dd>
+            <dt className="text-ink-600">{t('fees.receiptDate')}</dt><dd>{formatDay(p.received_on)}</dd>
+            {p.recorded_at && <><dt className="text-ink-600">{t('fees.receiptRecorded')}</dt><dd>{formatDay(p.recorded_at)}</dd></>}
+          </dl>
+          <p className="text-caption text-ink-600">{t('fees.receiptNote')}</p>
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
 function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boolean; onChanged: () => void }) {
+  const [receipt, setReceipt] = useState<Payment | null>(null);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -59,14 +93,21 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
       </div>
       <Card title={t('sFees.charges')}>
         {s.charges.length === 0 ? <p className="text-ink-600">{t('sFees.noFeesCharged')}</p> : (
-          <ul className="divide-y divide-line">
-            {s.charges.map((c) => (
-              <li key={c.id} className="flex justify-between gap-4 py-2">
-                <span>{c.name}{c.due_on && <span className="block text-caption text-ink-600">{t('sFees.due')} {formatDay(c.due_on)}</span>}</span>
-                <span className="font-semibold">{formatMoney(Number(c.amount_jmd))}</span>
-              </li>
+          <div className="space-y-4">
+            {groupCharges(s.charges).map((g) => (
+              <section key={g.category} data-fee-category={g.category}>
+                <h3 className="text-caption font-semibold text-ink-600">{t(`fees.cat.${g.category}`)}</h3>
+                <ul className="divide-y divide-line">
+                  {g.items.map((c) => (
+                    <li key={c.id} className="flex justify-between gap-4 py-2">
+                      <span>{c.name}{c.due_on && <span className="block text-caption text-ink-600">{t('sFees.due')} {formatDay(c.due_on)}</span>}</span>
+                      <span className="font-semibold">{formatMoney(Number(c.amount_jmd))}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </Card>
       <Card title={t('sFees.payments')}>
@@ -82,12 +123,16 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
                   <span className={`font-semibold ${p.voided ? 'line-through' : ''}`}>{formatMoney(Number(p.amount_jmd))}</span>
                 </div>
                 {p.voided && <p className="text-caption"><Badge kind="neutral">{t('sFees.voided')}</Badge> {p.void_reason}</p>}
-                {canVoid && !p.voided && <VoidPayment id={p.id} receipt={p.receipt_number} onDone={onChanged} />}
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="ghost" icon={ReceiptText} onClick={() => setReceipt(p)} data-view-receipt={p.receipt_number}>{t('fees.viewReceipt')}</Button>
+                  {canVoid && !p.voided && <VoidPayment id={p.id} receipt={p.receipt_number} onDone={onChanged} />}
+                </div>
               </li>
             ))}
           </ul>
         )}
       </Card>
+      <ReceiptDialog s={s} p={receipt} onClose={() => setReceipt(null)} />
     </div>
   );
 }
@@ -175,6 +220,7 @@ function NewFeeItem({ onDone }: { onDone: () => void }) {
   const [amount, setAmount] = useState('');
   const [grade, setGrade] = useState('');
   const [due, setDue] = useState('');
+  const [category, setCategory] = useState<FeeCategory>('auxiliary');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
@@ -186,7 +232,7 @@ function NewFeeItem({ onDone }: { onDone: () => void }) {
     setError(null);
     const { data, error: err } = await supabase.rpc('create_fee_item', {
       p_school: active.school.id, p_name: name, p_amount_jmd: Number(amount),
-      p_grade_level: grade ? Number(grade) : null, p_due_on: due || null,
+      p_grade_level: grade ? Number(grade) : null, p_due_on: due || null, p_category: category,
     });
     setBusy(false);
     if (err) return setError(friendlyError(err));
@@ -214,6 +260,12 @@ function NewFeeItem({ onDone }: { onDone: () => void }) {
         <select id="fee-grade" value={grade} onChange={(e) => setGrade(e.target.value)} className={inputClass}>
           <option value="">{t('sFees.everyStudent')}</option>
           {Array.from({ length: 13 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>{t('sFees.grade')} {g} {t('sFees.only')}</option>)}
+        </select>
+      </div>
+      <div className="space-y-1">
+        <label htmlFor="fee-category" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('fees.category')}</label>
+        <select id="fee-category" value={category} onChange={(e) => setCategory(e.target.value as FeeCategory)} className={inputClass} data-fee-category-select="">
+          {FEE_CATEGORIES.map((c) => <option key={c} value={c}>{t(`fees.cat.${c}`)}</option>)}
         </select>
       </div>
       <DateField label={t('sFees.dueDateOptional')} value={due} onChange={(e) => setDue(e.target.value)} />

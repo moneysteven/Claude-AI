@@ -1777,3 +1777,46 @@ Done on Thursday 31 December 2026: decisions 362 to 367 in `OWNER-DECISIONS.md`;
 > - Tests: the final displayed value equals the data value exactly, ring/bar end position matches the %, and the Reduce Motion path. Record a short clip of Admin Home, Parent Home, Progress and Board Pack counting up.
 
 Done on Friday 1 January 2027: decisions 368 to 380 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-boardpack-map-countup.md`; pictures in `design/boardpack-map-countup/`; preview layer v48. The owner said to keep going without stopping between parts.
+
+
+## Stage 1, Checkpoints 2 to 4 (from the owner's all-in-one prompt)
+
+> CHECKPOINT 2 — PERFORMANCE, BUNDLE CLEANUP & OFFLINE PWA READINESS
+> 1. Remove all dead Bus Driver code (~398 leftover references) and dead fake bus route data (`d-ROAD_ROUTES` / `wbus` routes, ~582 KB).
+> 2. Split the 12.4 MB single-file build into a clean multi-file web app structure:
+>    - Lazy-load MapLibre GL JS + worker ONLY when the user opens the Map tab.
+>    - Lazy-load pdf.js + worker ONLY when opening a PDF document.
+>    - Keep the Jamaica school directory (14 parishes, 1,328 schools) lightweight and searchable by school name right from Step 1 (no blank step 2 before tapping Primary/High).
+>    - Target under 350 KB gzipped for initial load on Jamaican 3G/4G phones.
+> 3. Add a proper `manifest.webmanifest` (using the exact ScholarHelm JA logo) and a lightweight Service Worker that caches the app shell so parents can still open ScholarHelm and view their last-synced attendance/grades/timetable with zero signal, while keeping the existing offline banner and sync queue.
+> 4. Security & XSS sweep: audit every `.innerHTML` assignment (especially messages, notes, announcements, names, and CSV import) so all dynamic user/data strings are escaped via `esc()` or set with `textContent`.
+> 5. Add clean empty, loading (skeleton), and error states for every tab (no blank white boxes or raw error strings).
+>
+> STOP here, report initial load size + offline reload test, and wait for "next".
+>
+> ---
+>
+> CHECKPOINT 3 — MUST-HAVE PILOT FEATURES (JAMAICAN REALITIES)
+> Add these high-value features using demo data only, keeping every screen calm and scannable:
+> 1. **Parent — One-Tap Absence Excuse / Sick Note:** From Home or Notes, parents can submit an absence/late note (reason, dates, optional doctor's note photo attachment in demo state) that appears directly in Teacher Register and Admin Attendance.
+> 2. **Parent — Digital Permission Slips & Consent:** Structured slip cards (e.g. field trip, sports day, photo consent) with one-tap "Sign & confirm" recording parent name and timestamp.
+> 3. **Parent & Admin — Emergency Contacts & Medical/Allergy Summary:** Add a clear Medical & Safety card on the student profile (allergies, medical notes, 2 emergency contacts with tappable `tel:` pills). Parents view and tap "Request update"; only Admin edits.
+> 4. **Parent — Shared-Phone Quick Lock:** In Settings, add an optional 4-digit App Lock PIN / Face ID lock for families sharing one phone across relatives.
+> 5. **Student — Unified Homework, PEP & CSEC/CAPE SBA Tracker:** Show clear status pills (Assigned, Due Soon, Submitted, Graded, Overdue) and countdowns for SBA drafts / PEP / CSEC milestones, plus teacher feedback on graded items.
+> 6. **Teacher — 2-Tap Spotlight & Merit Logger:** From any student row in Register or Classes, teachers can log a positive Spotlight comment (which feeds Parent Home) or merit/concern note without leaving the screen.
+> 7. **Admin — Term Calendar & Holiday Manager:** One simple list of term dates, mid-term breaks, and Jamaican public holidays that drives all 4 roles' Home screens.
+> 8. **Admin & Parent — Fee Balance & Offline/Bank Receipt Ledger:** Track auxiliary fees, exam fees (CSEC/CAPE/PEP), and uniform/booklist items; Admin marks offline/bank payments received and issues a clean digital receipt view for parents (no online payment gateway required for pilot).
+> 9. **Admin — PATH 85% Attendance Watchlist:** Dedicated filterable section in Admin Attendance flagging students approaching or below 85% so the school can support families early.
+>
+> STOP here, test every new flow across all 4 roles on phone + desktop, and wait for "next".
+>
+> ---
+>
+> CHECKPOINT 4 — LIVE BACKEND & LAUNCH WIRING PREP (READY FOR ATTORNEY & PILOT)
+> 1. Wire the Supabase client module cleanly behind an environment toggle (`DEMO_MODE = true` by default until attorney approves real data) so switching to live Supabase requires zero UI rewrites.
+> 2. Add Cloudflare Turnstile widget integration on Sign-In and Password Reset (gracefully bypassed in local demo mode, enforced in live mode), plus Supabase + Resend password reset flow and server-enforced 5-attempts / 15-minute lockout.
+> 3. Add the `@Helm` Edge Function client scaffold with a config switch (`HELM_PROVIDER = "xai" | "claude"`), hard-disabled when `student.age < 13` or when `REAL_DATA_ATTORNEY_APPROVED !== true`.
+> 4. Add an in-app "Request account / data deletion" flow in Settings (Apple App Store & Jamaica DPA requirement) and keep all legal pages clearly labelled `Draft — awaiting attorney review` with `[Owner to fill in: ...]` markers for school-specific details.
+>
+
+Done on Friday 1 January 2027: decisions 381 to 389 in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-stage1-cp2-4.md` (audit table, sizes, migration list); pictures in `design/stage1-cp2-4/`; preview layer v49. The owner said to keep going without stopping between checkpoints; no zip committed (the migration list is in the changes file).

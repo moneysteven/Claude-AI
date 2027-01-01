@@ -7,6 +7,7 @@ import { Gate } from './auth/Gate';
 import { SignIn } from './auth/SignIn';
 import { useAuth } from './auth/AuthProvider';
 import { AppShell } from './shell/AppShell';
+import { QuickLockGate } from './auth/QuickLock';
 import { HelmLauncher } from './helm/HelmLauncher';
 import { allowedPaths } from './lib/nav';
 import { configured } from './lib/supabase';
@@ -122,7 +123,8 @@ export function App() {
         element={
           <Suspense fallback={<div className="mx-auto max-w-md p-6"><Skeleton lines={3} /></div>}>
             <Gate>
-              <AppShell />
+              {/* Checkpoint 3 (1 January 2027): the optional shared-phone quick lock (a PIN on this phone). */}
+              <QuickLockGate><AppShell /></QuickLockGate>
               {/* 29 December 2026: @Helm, the school assistant (its own checkpoint). */}
               <HelmLauncher />
             </Gate>

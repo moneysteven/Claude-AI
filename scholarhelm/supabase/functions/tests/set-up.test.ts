@@ -1,7 +1,7 @@
 // invite › the `set-up` Edge Function's input rules (Deno, no server). The
 // served function is tested in scripts/api-step4-test.mjs.
 import { assertEquals } from 'jsr:@std/assert@1.0.13';
-import { claimInput, PARISHES } from '../set-up/rules.ts';
+import { claimInput, PARISHES, searchInput } from '../set-up/rules.ts';
 
 Deno.test('invite › set-up input: an email, a code and a password (students too)', () => {
   assertEquals(claimInput({ email: ' New.Parent@Demo.Example ', code: 'abcde-fghjk', password: 'x'.repeat(15) }),
@@ -26,4 +26,13 @@ Deno.test('invite › set-up input: the old school code and student number route
 
 Deno.test('picker › the 14 parishes', () => {
   assertEquals(PARISHES.length, 14);
+});
+
+// Stage 1, Checkpoint 2 (1 January 2027): search the school directory by name from the first step.
+Deno.test('invite › set-up search: 2 to 60 letters, spaces squeezed, anything else refused', () => {
+  assertEquals(searchInput({ q: '  Little   London ' }), 'Little London');
+  assertEquals(searchInput({ q: 'Mo' }), 'Mo');
+  for (const bad of [{}, { q: '' }, { q: 'x' }, { q: ' y ' }, { q: 'z'.repeat(61) }, { q: ['Mo'] }, { q: 12 }]) {
+    assertEquals(searchInput(bad as Record<string, unknown>), null, JSON.stringify(bad));
+  }
 });

@@ -606,6 +606,20 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 379 | How the count-up draws | The count-up draws rings by their line (stroke-dashoffset, as decision 341 allows) and bars by sliding (transform), both on the same progress as the number. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
 | 380 | When the count-up replays | The count-up replays only when the value changes or the screen is opened fresh. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
 
+## Stage 1, Checkpoints 2 to 4
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 381 | Stage 1 CP2 | the preview's Bus Driver screens are removed (the role stays hidden for launch, as the owner chose); only the 3 bus routes the screens draw are kept. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 382 | Stage 1 CP2 | the preview reads the road data and street names only when a map first needs them. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 383 | Stage 1 CP3 | a late note is a kind of absence note (same approval by the teacher), for one day. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 384 | Stage 1 CP3 | the Medical & Safety card is read by the child's parents and the school admin; only the admin changes it; parents ask for changes with "Request Update". | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 385 | Stage 1 CP3 | the quick lock PIN is kept only on the phone, as a salted PBKDF2 hash (150,000 rounds); 5 free tries, then 30 seconds, doubling up to 15 minutes; "Forgot the PIN? Sign out". | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 386 | Stage 1 CP3 | a Spotlight is seen by the family; a concern is seen only by the student's teachers and the admin. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 387 | Stage 1 CP3 | the PATH watchlist uses attendance only (below 85%, or 85% to 89%), because the app does not store who receives PATH from the Ministry beyond the school's own PATH tag. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 388 | Stage 1 CP4 | live mode needs both the build (`VITE_DEMO_MODE=false` with a robot-check site key) and the database switch (`live_mode`). | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+| 389 | Stage 1 CP4 | @Helm stays on demo answers unless `REAL_DATA_ATTORNEY_APPROVED` is exactly `true`. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
+
 ## N+1 pass, 29 December 2026
 
 Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.

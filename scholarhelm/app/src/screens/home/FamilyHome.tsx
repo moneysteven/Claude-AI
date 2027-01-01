@@ -208,7 +208,15 @@ function ChildDay({ family }: { family: FamilyToday }) {
           </button>
         )}
 
-        {dd && <NoteCard day={dd} today={date} />}
+        {/* Checkpoint 3 (1 January 2027): one tap to the child's absence or late note. */}
+        <Link to={`/attendance#note-${kid.id}`} className="sh-home-quiet" data-home-note="">
+          {t('note.homeAction')}<ChevronRight aria-hidden="true" className="size-4" />
+        </Link>
+
+        <div className="sh-home-cards">
+          <SpotlightCard studentId={kid.id} />
+          {dd && <NoteCard day={dd} today={date} />}
+        </div>
       </div>
 
       <FamilySheet open={sheet} onClose={() => setSheet(false)} kids={family.children} selected={kid.id} unread={family.unread} />
@@ -232,6 +240,37 @@ function ChildDay({ family }: { family: FamilyToday }) {
         </div>
       </Dialog>
     </>
+  );
+}
+
+interface Spot { id: string; body: string; created_at: string; profiles: { first_name: string | null; last_name: string | null } | null }
+
+/** Checkpoint 3: the latest teacher Spotlight for the child (last 30 days), read through the row rules. */
+function SpotlightCard({ studentId }: { studentId: string }) {
+  const [spot, setSpot] = useState<Spot | null>(null);
+  useEffect(() => {
+    let live = true;
+    setSpot(null);
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    void supabase.from('student_notes').select('id, body, created_at, profiles!student_notes_created_by_fkey(first_name, last_name)')
+      .eq('student_id', studentId).eq('kind', 'spotlight').gte('created_at', since)
+      .order('created_at', { ascending: false }).limit(1)
+      .then(({ data }) => { if (live) setSpot(((data as unknown as Spot[] | null) ?? [])[0] ?? null); });
+    return () => { live = false; };
+  }, [studentId]);
+  if (!spot) return null;
+  const teacher = [spot.profiles?.first_name, spot.profiles?.last_name].filter(Boolean).join(' ');
+  return (
+    <div className="sh-note-card sh-spot-card" data-home-spotlight="">
+      <div className="sh-note-main">
+        <span className="sh-note-bar sh-spot-bar" aria-hidden="true" />
+        <span className="sh-note-text">
+          <span className="sh-note-top"><b>{teacher ? t('spot.homeTitle', { teacher }) : t('spot.homeTitleNoName')}</b></span>
+          <span className="sh-note-quote">“{spot.body}”</span>
+          <span className="sh-note-date">{formatDay(spot.created_at)}</span>
+        </span>
+      </div>
+    </div>
   );
 }
 

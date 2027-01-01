@@ -4,7 +4,7 @@
 import { assert, assertEquals, assertMatch, assertStringIncludes } from 'jsr:@std/assert@1.0.13';
 import type { RpcResult } from '../_shared/http.ts';
 import { makeHandler } from '../helm/handler.ts';
-import { providerConfig, type ProviderConfig } from '../helm/provider.ts';
+import { helmProvider, providerConfig, type ProviderConfig } from '../helm/provider.ts';
 import { intentOf, namesAskedAbout, numbersIn, percentsIn, safetyCheck } from '../helm/rules.ts';
 
 const SCHOOL = '16ddf96e-8057-b354-22cb-567e64e1ffaa';
@@ -259,12 +259,46 @@ Deno.test('helm › tutor mode guides step by step and does not give the final a
 });
 
 Deno.test('helm › provider: chosen by one setting; no key or no model means demo answers', () => {
-  const env = (o: Record<string, string>) => (k: string) => o[k] ?? '';
+  // Stage 1, Checkpoint 4 (1 January 2027): a provider is only ever used with the attorney's approval
+  // set, so these cases set it; the next test proves nothing is used without it.
+  const env = (o: Record<string, string>) => (k: string) => ({ REAL_DATA_ATTORNEY_APPROVED: 'true', ...o })[k] ?? '';
   assertEquals(providerConfig(env({})).name, 'demo');
   assertEquals(providerConfig(env({ HELM_PROVIDER: 'anthropic', HELM_MODEL: 'm' })).name, 'demo', 'no key: demo');
   assertEquals(providerConfig(env({ HELM_PROVIDER: 'xai', XAI_API_KEY: 'k' })).name, 'demo', 'no model: demo');
   assertEquals(providerConfig(env({ HELM_PROVIDER: 'anthropic', HELM_MODEL: 'm', ANTHROPIC_API_KEY: 'k' })), { name: 'anthropic', model: 'm', key: 'k' });
   assertEquals(providerConfig(env({ HELM_PROVIDER: 'XAI', HELM_MODEL: 'm', XAI_API_KEY: 'k' })).name, 'xai');
+});
+
+Deno.test('helm › provider: HELM_PROVIDER is "xai" or "claude", and nothing is used without the attorney approval', () => {
+  const env = (o: Record<string, string>) => (k: string) => o[k] ?? '';
+  const full = { HELM_MODEL: 'm', ANTHROPIC_API_KEY: 'k', XAI_API_KEY: 'k' };
+  assertEquals(helmProvider('claude'), 'claude');
+  assertEquals(helmProvider(' Claude '), 'claude');
+  assertEquals(helmProvider('anthropic'), 'claude', 'the older word still means claude');
+  assertEquals(helmProvider('xai'), 'xai');
+  assertEquals(helmProvider('something-else'), null);
+  // Not approved (missing, "false", "yes", "TRUE " with other words): demo, no call.
+  for (const v of [undefined, '', 'false', 'yes', '1', 'True', 'true please']) {
+    const o: Record<string, string> = { ...full, HELM_PROVIDER: 'claude' };
+    if (v !== undefined) o.REAL_DATA_ATTORNEY_APPROVED = v;
+    const c = providerConfig(env(o));
+    assertEquals(c.name, 'demo', `approval ${JSON.stringify(v)}`);
+    assertEquals(c.key, '', 'the key is not even read out');
+    assertEquals(c.off, 'not_approved');
+  }
+  const ok = providerConfig(env({ ...full, HELM_PROVIDER: 'claude', REAL_DATA_ATTORNEY_APPROVED: 'true' }));
+  assertEquals(ok.name, 'anthropic');
+  assertEquals(providerConfig(env({ ...full, HELM_PROVIDER: 'xai', REAL_DATA_ATTORNEY_APPROVED: 'true' })).name, 'xai');
+});
+
+Deno.test('helm › provider: without approval the handler never calls out, even with a provider named', async () => {
+  let calls = 0;
+  const spy = (() => { calls += 1; return Promise.resolve(new Response('{}', { status: 200 })); }) as unknown as typeof fetch;
+  const provider = providerConfig((k) => ({ HELM_PROVIDER: 'claude', HELM_MODEL: 'm', ANTHROPIC_API_KEY: 'k' } as Record<string, string>)[k] ?? '');
+  const s = setup({ provider, fetchFn: spy });
+  const r = await json(await s.handle(ask('parent', "What is Jaheim's attendance?")));
+  assertEquals(r.body.mode, 'demo');
+  assertEquals(calls, 0);
 });
 
 Deno.test('helm › provider: its answer is used only when its numbers are in the rows read', async () => {

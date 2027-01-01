@@ -1,21 +1,45 @@
 // @Helm - the AI provider, swappable with one setting (docs/HELM-SETUP.md).
-//   HELM_PROVIDER = demo (default) | anthropic | xai
+//   HELM_PROVIDER = demo (default) | xai | claude   ("anthropic" is still read as "claude")
 //   HELM_MODEL    = the model id from your provider's paid plan (no default: the owner fills it in)
 //   ANTHROPIC_API_KEY / XAI_API_KEY   set with `supabase secrets set`, never in the app or the repository.
+//   REAL_DATA_ATTORNEY_APPROVED = true   only once the Jamaican attorney has approved sending real
+//                                        school data to a provider (Stage 1, Checkpoint 4; 1 January 2027).
+// Hard switches, in code, before anything is sent anywhere:
+//   - Unless REAL_DATA_ATTORNEY_APPROVED is exactly "true", @Helm answers from the rules only (demo),
+//     whatever HELM_PROVIDER says. No request leaves the server.
+//   - Under-13s never reach @Helm at all: public.helm_begin refuses them (reason under_13), and a
+//     student with no date of birth counts as under 13.
+//   - Without a model or a key there is nothing to call: demo answers instead.
 // Plain fetch, no outside packages (as every other Edge Function here). The key is read on the
 // server and never sent back. Use a paid plan that does not train on your data.
 
+export type HelmProvider = 'xai' | 'claude';
+/** The provider in use: "demo" (rules only, no outside call), or the one HELM_PROVIDER names. */
 export type ProviderName = 'demo' | 'anthropic' | 'xai';
 
-export interface ProviderConfig { name: ProviderName; model: string; key: string }
+export interface ProviderConfig { name: ProviderName; model: string; key: string; off?: 'not_approved' | 'no_model_or_key' }
+
+/** HELM_PROVIDER as written by the owner: "claude" (or the older "anthropic"), "xai", or anything else (demo). */
+export function helmProvider(raw: string): HelmProvider | null {
+  const v = raw.trim().toLowerCase();
+  if (v === 'claude' || v === 'anthropic') return 'claude';
+  if (v === 'xai') return 'xai';
+  return null;
+}
+
+/** Is the attorney's approval for real data set? Only the exact word "true" counts. */
+export function attorneyApproved(env: (k: string) => string): boolean {
+  return env('REAL_DATA_ATTORNEY_APPROVED').trim() === 'true';
+}
 
 export function providerConfig(env: (k: string) => string): ProviderConfig {
-  const raw = env('HELM_PROVIDER').trim().toLowerCase();
-  const name: ProviderName = raw === 'anthropic' || raw === 'xai' ? raw : 'demo';
-  const key = name === 'anthropic' ? env('ANTHROPIC_API_KEY') : name === 'xai' ? env('XAI_API_KEY') : '';
+  const chosen = helmProvider(env('HELM_PROVIDER'));
+  if (!chosen) return { name: 'demo', model: '', key: '' };
+  if (!attorneyApproved(env)) return { name: 'demo', model: '', key: '', off: 'not_approved' };
+  const name: ProviderName = chosen === 'claude' ? 'anthropic' : 'xai';
+  const key = name === 'anthropic' ? env('ANTHROPIC_API_KEY') : env('XAI_API_KEY');
   const model = env('HELM_MODEL').trim();
-  // Without a model or a key there is nothing to call: demo answers instead.
-  if (name !== 'demo' && (!model || !key)) return { name: 'demo', model: '', key: '' };
+  if (!model || !key) return { name: 'demo', model: '', key: '', off: 'no_model_or_key' };
   return { name, model, key };
 }
 

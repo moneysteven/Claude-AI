@@ -3,6 +3,7 @@
 //
 //   POST { action: 'schools', parish }            the schools in a parish (the picker)
 //   POST { action: 'parishes' }                   how many schools each parish has
+//   POST { action: 'search', q }                  up to 20 schools whose name has q (2 to 60 letters), any parish
 //   POST { action: 'claim', email, code, password }   (students too, since 27 December 2026)
 //
 // claim: setup_code_check (service key) compares the code with the stored
@@ -12,7 +13,7 @@
 // or more) and the code is marked used. The app then signs in as usual.
 import { env, preflight, readJson, reply, rpc } from '../_shared/http.ts';
 import { setPassword } from '../_shared/authadmin.ts';
-import { claimInput, PARISHES } from './rules.ts';
+import { claimInput, PARISHES, searchInput } from './rules.ts';
 
 const MIN_ANSWER_MS = 400;
 
@@ -36,6 +37,12 @@ async function handle(req: Request): Promise<Response> {
     const parish = String(body.parish ?? '');
     if (!PARISHES.includes(parish)) return reply(req, 400, { error: 'invalid_input' });
     const r = await rpc<unknown[]>('school_directory', { p_parish: parish }, 'service');
+    return r.ok ? reply(req, 200, { schools: r.data }) : reply(req, 503, { error: 'unavailable' });
+  }
+  if (body.action === 'search') {
+    const q = searchInput(body);
+    if (!q) return reply(req, 400, { error: 'invalid_input' });
+    const r = await rpc<unknown[]>('school_search', { p_q: q }, 'service');
     return r.ok ? reply(req, 200, { schools: r.data }) : reply(req, 503, { error: 'unavailable' });
   }
   if (body.action !== 'claim') return reply(req, 400, { error: 'invalid_input' });

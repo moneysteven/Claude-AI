@@ -13,6 +13,7 @@ import { busOnHome, setBusOnHome } from '../../lib/prefs';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { Card, PageHeader, Toggle } from '../../design';
 import { UnlockSwitch } from '../../auth/UnlockScreens';
+import { QuickLockCard } from '../../auth/QuickLock';
 import { DevicesSignedIn } from './Devices';
 import { DeleteAccountCard } from './DeleteAccount';
 import { applyPrefs, loadPrefs, savePrefs, type DisplayPrefs } from '../../lib/prefs';
@@ -82,6 +83,7 @@ export default function Settings() {
       <div className="mt-6 space-y-6">
         {family && <BusSwitch />}
         <UnlockSwitch />
+        <QuickLockCard />
         <DevicesSignedIn />
         {/* Checkpoint 7: Delete my account (Apple requires it), for every role. */}
         <DeleteAccountCard />
