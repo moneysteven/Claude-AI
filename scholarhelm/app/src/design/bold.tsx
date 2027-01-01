@@ -3,7 +3,7 @@
 // the rounded headings, chunky cards, status pills, attendance rings, day
 // chips, lesson cards and the hand-drawn empty-state drawings.
 // Markup and sizes follow docs/design/mockups/build-step2a.mjs.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { setSelectedChild } from '../lib/child';
 import { areaOf } from '../lib/area';
 import { prefersReducedMotion } from '../lib/prefs';
-import { COUNT_MS, EASE, easeAt, shouldDraw } from '../lib/motion';
+import { animateNumber, canCount, formatCount, nextStagger, type CountFormat } from '../lib/countUp';
 import { useGradeColour } from '../lib/cutoffs';
 import { gradeColour, type GradeKind, type SchoolCutoffs } from '../lib/gradeColour';
 import type { SchoolRef } from '../lib/types';
@@ -67,51 +67,84 @@ export function Hero({ label, aside, children, title, heading = false }:
 }
 
 /**
- * A number that counts up once, over 0.6 s on the --ease curve, the first time its screen shows in
- * this visit (Stage 3, rule 5). It always ends on the exact number. With Reduce Motion, on a second
- * visit, or when the number changes later, it shows the number straight away.
+ * The shared count-up (owner, 31 December 2026, Part 3; src/lib/countUp.ts). It starts when its
+ * element is 30% on screen (once; not again on every scroll), staggered 80 ms after any other count
+ * that starts in the same moment. It counts again from the old value when the value changes, and
+ * from 0 when the screen is opened fresh. It always ends on the exact number. With Reduce Motion
+ * (or where the page cannot count) it shows the number straight away. `progress` (0 to 1) is the
+ * same eased value, for a bar or ring that must arrive with the number.
  */
-export function useCountUp(value: number | null): number | null {
-  const [shown, setShown] = useState<number | null>(() => (value == null || !shouldDraw() ? value : 0));
-  const counted = useRef(false);
+export function useCountUp(value: number | null | undefined, format: CountFormat = 'int'):
+  { ref: (el: Element | null) => void; shown: number | null; progress: number; done: boolean } {
+  const target = value == null || !Number.isFinite(Number(value)) ? null : Number(value);
+  const [state, setState] = useState<{ shown: number | null; progress: number; done: boolean }>(() =>
+    (target == null || !canCount() ? { shown: target, progress: 1, done: true } : { shown: 0, progress: 0, done: false }));
+  const el = useRef<Element | null>(null);
+  const seen = useRef(false);
+  const last = useRef<number | null>(null);
+  const stop = useRef<() => void>(() => {});
+  const [visible, setVisible] = useState(false);
+  const ref = useCallback((node: Element | null) => { el.current = node; }, []);
+  // Wait until 30% of it is on screen (the first time only).
   useEffect(() => {
-    if (value == null || counted.current || !shouldDraw()) { setShown(value); return; }
-    let raf = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - start) / COUNT_MS);
-      if (k >= 1 || reduceMotion()) { counted.current = true; setShown(value); return; }
-      setShown(value * easeAt(k));
-      raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return shown;
+    if (target == null || !canCount()) return;
+    const node = el.current;
+    if (!node) { setVisible(true); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setVisible(true); io.disconnect(); }
+    }, { threshold: 0.3 });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [target == null]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (target == null) { setState({ shown: null, progress: 1, done: true }); return; }
+    if (!canCount()) { last.current = target; setState({ shown: target, progress: 1, done: true }); return; }
+    if (!visible) return;
+    if (seen.current && last.current === target) return;
+    const from = seen.current ? last.current ?? 0 : 0;
+    seen.current = true;
+    stop.current();
+    stop.current = animateNumber({
+      from, to: target, format, delay: from === 0 ? nextStagger() : 0,
+      onFrame: (v, p) => setState({ shown: v, progress: p, done: p >= 1 }),
+    });
+    last.current = target;
+    return () => stop.current();
+  }, [target, visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the screen stops the count cleanly.
+  useEffect(() => () => stop.current(), []);
+  return { ref, ...state };
 }
 
-/** A number (and its unit) that counts up once; screen readers hear only the final number. */
-export function CountUp({ value, unit = '', decimals }: { value: number; unit?: string; decimals?: number }) {
-  const d = decimals ?? (Number.isInteger(value) ? 0 : 1);
-  const shown = useCountUp(value) ?? value;
-  const text = (n: number) => n.toFixed(d).replace(/\.0$/, '');
+/**
+ * A number (and its unit) that counts up; screen readers hear only the final number (the counting
+ * text is hidden from them, and nothing is announced while it counts).
+ */
+export function CountUp({ value, unit = '', format, className }: { value: number; unit?: string; format?: CountFormat; className?: string }) {
+  const f: CountFormat = format ?? (unit === '%' ? 'percent' : 'int');
+  const c = useCountUp(value, f);
+  const finalText = formatCount(value, f, true);
+  const strip = (s: string) => (f === 'percent' ? s.replace(/%$/, '') : s);
+  const shownText = c.done ? finalText : formatCount(c.shown ?? 0, f, false);
+  const suffix = f === 'percent' ? '%' : unit;
   return (
-    <>
-      <span className="sr-only">{`${text(value)}${unit}`}</span>
-      <span aria-hidden="true" data-count={text(value)}>{`${text(shown)}${unit}`}</span>
-    </>
+    <span ref={c.ref} className={`tabular-nums ${className ?? ''}`} data-countup="">
+      <span className="sr-only">{`${strip(finalText)}${suffix}`}</span>
+      <span aria-hidden="true" data-count={strip(finalText)}>{`${strip(shownText)}${suffix}`}</span>
+    </span>
   );
 }
 
-/** The one 48 px number. It counts up once when it first appears (not with reduce motion). */
-export function HeroNumber({ value, unit }: { value: number | null; unit?: string }) {
-  const decimals = value != null && !Number.isInteger(value) ? 1 : 0;
-  const shown = useCountUp(value);
+/** The one 48 px number. It counts up (not with Reduce Motion). Pass `count` to share one count with a bar. */
+export function HeroNumber({ value, unit, count }: { value: number | null; unit?: string; count?: ReturnType<typeof useCountUp> }) {
+  const own = useCountUp(count ? null : value, unit === '%' ? 'percent' : 'int');
+  const c = count ?? own;
   if (value == null) return <p className="sh-hero-num mt-4">{t('common.noData')}</p>;
+  const finalText = formatCount(value, 'int', true);
   return (
-    <p className="sh-hero-num mt-4">
-      <span className="sr-only">{`${value.toFixed(decimals).replace(/\.0$/, '')}${unit ?? ''}`}</span>
-      <span aria-hidden="true" data-count={value.toFixed(decimals).replace(/\.0$/, '')}>{(shown ?? 0).toFixed(decimals).replace(/\.0$/, '')}</span>
+    <p ref={count ? undefined : c.ref} className="sh-hero-num mt-4 tabular-nums">
+      <span className="sr-only">{`${finalText}${unit ?? ''}`}</span>
+      <span aria-hidden="true" data-count={finalText}>{c.done ? finalText : formatCount(c.shown ?? 0, 'int', false)}</span>
       {unit && <small aria-hidden="true" className="ml-0.5 text-title-sm font-semibold">{unit}</small>}
     </p>
   );
@@ -119,18 +152,40 @@ export function HeroNumber({ value, unit }: { value: number | null; unit?: strin
 
 /** A thin bar inside the hero card, with an optional target mark. Its one solid colour comes from the
  *  shared grading function (Checkpoint 2): Good green, Watch orange, Support red, never a gradient. */
-export function HeroBar({ pct, target, kind = 'grade', label }: { pct: number; target?: number | null; kind?: GradeKind | 'time'; label: string }) {
+export function HeroBar({ pct, target, kind = 'grade', label, count }: { pct: number; target?: number | null; kind?: GradeKind | 'time'; label: string;
+  /** Part 3: the count of the number above it, so the fill arrives the moment the number lands. */ count?: ReturnType<typeof useCountUp> }) {
   const v = Math.max(0, Math.min(100, pct));
   // Time through a lesson is not a grade: it is the one solid status green, like the School Day Arc.
   const time = kind === 'time';
   const g = useGradeColour(time ? 100 : v, time ? 'grade' : kind)!;
+  const own = useCountUp(count || time ? null : v, 'percent');
+  const c = count ?? own;
+  // The fill is drawn at its full width and slid in from the left (transform only), driven by the
+  // same progress as the number. Its colour is the final band's colour from the first frame.
+  const p = time ? 1 : c.progress;
   return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} aria-valuetext={time ? undefined : `${Math.round(v)}%, ${g.word}`}
-      data-band={g.band} className={`sh-hero-track relative h-1.5 rounded-full ${time ? 'my-4' : 'mb-10 mt-4'}`}>
-      <i className="sh-bar-fill sh-grade-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: g.colour }} />
+    <div ref={count || time ? undefined : c.ref} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} aria-valuetext={time ? undefined : `${Math.round(v)}%, ${g.word}`}
+      data-band={g.band} data-bar-pct={Math.round(v * 10) / 10} className={`sh-hero-track relative h-1.5 rounded-full ${time ? 'my-4' : 'mb-10 mt-4'}`}>
+      <span className="sh-bar-clip absolute inset-0 overflow-hidden rounded-full" aria-hidden="true">
+        <i className="sh-bar-fill sh-grade-fill sh-count-fill absolute inset-y-0 left-0 rounded-full" data-count-driven=""
+          style={{ width: `${v}%`, background: g.colour, transform: p >= 1 ? undefined : `translateX(${-(1 - p) * 100}%)` }} />
+      </span>
       {target != null && <b aria-hidden="true" className="sh-hero-mark absolute -top-[3px] h-3 w-0.5 rounded-sm" style={{ left: `${target}%` }} />}
       {!time && <span data-band-word="" className="absolute left-0 top-3 inline-flex items-center gap-2 text-caption font-semibold" style={{ color: g.ink }}>
         <span aria-hidden="true" className="size-2 rounded-full" style={{ background: g.colour }} />{g.word}</span>}
+    </div>
+  );
+}
+
+/** The hero's number and its bar, counting as one (Part 3): the fill arrives the moment the number lands. */
+export function HeroRate({ value, unit = '%', target, kind = 'grade', label, children }:
+  { value: number; unit?: string; target?: number | null; kind?: GradeKind; label: string; children?: ReactNode }) {
+  const c = useCountUp(Math.max(0, Math.min(100, value)), 'percent');
+  return (
+    <div ref={c.ref} data-hero-rate="">
+      <HeroNumber value={value} unit={unit} count={c} />
+      {children}
+      <HeroBar pct={value} target={target} kind={kind} label={label} count={c} />
     </div>
   );
 }
@@ -248,7 +303,7 @@ export function Section({ title, count, action, children, id }: { title: string;
         <h2 id={hid} className="sh-title flex items-center gap-2">
           {title}
           {count != null && count > 0 && (
-            <span data-centre="text" className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 font-sans text-caption font-semibold text-ink"><span className="sh-cap">{count}</span></span>
+            <span data-centre="text" className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 font-sans text-caption font-semibold text-ink"><span className="sh-cap"><CountUp value={count} /></span></span>
           )}
         </h2>
         {action && <div className="shrink-0 text-subhead font-semibold">{action}</div>}
@@ -293,46 +348,40 @@ export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false 
 /* ------------------------------------------------------------ rings (C) */
 /** A ring for a percentage. Its one solid colour comes from the shared grading function (Checkpoint 2),
  *  with a lighter highlight line along the stroke (the same colour, no gradient) on a recessed track. */
-export function Ring({ pct, size = 76, kind = 'grade', children, stroke: strokeIn, cutoffs, track }:
+export function Ring({ pct, size = 76, kind = 'grade', children, stroke: strokeIn, cutoffs, track, count }:
   { pct: number | null; size?: number; kind?: GradeKind; children?: ReactNode;
     /** Checkpoint 5: the Progress ring is thicker. */ stroke?: number;
     /** Checkpoint 5: a child's own school's cut-offs (a parent with children at two schools). */ cutoffs?: SchoolCutoffs;
-    /** Checkpoint 5: draw a recessed groove under the track. */ track?: 'recessed' }) {
+    /** Checkpoint 5: draw a recessed groove under the track. */ track?: 'recessed';
+    /** Part 3 (31 December 2026): the count of the number inside, so the ring and the number land together. */
+    count?: ReturnType<typeof useCountUp> }) {
   const stroke = strokeIn ?? (size >= 60 ? 7 : 4);
   const r = (size - stroke - 1) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, pct ?? 0));
   const shared = useGradeColour(pct, kind);
   const g = cutoffs ? gradeColour(pct, kind, cutoffs) : shared;
-  // Stage 3, rule 5: the ring draws once, the first time its screen shows. Immersive Checkpoint 1 (owner
-  // prompt, 30 December 2026; decision 341): it draws in along its own line (stroke-dashoffset) over
-  // 800 ms on the owner's ease, cubic-bezier(0.22, 1, 0.36, 1). The stroke stays ONE solid colour.
-  // Reduce Motion (the phone or Settings) shows it complete at once.
-  const [draw] = useState(() => v > 0.5 && shouldDraw());
-  const fill = useRef<SVGCircleElement>(null);
-  const shine = useRef<SVGCircleElement>(null);
-  const off = c * (1 - v / 100);
-  useEffect(() => {
-    if (!draw) return;
-    const opt: KeyframeAnimationOptions = { duration: 800, delay: 80, easing: EASE, fill: 'backwards' };
-    const frames = [{ strokeDashoffset: c }, { strokeDashoffset: off }];
-    const a = fill.current?.animate(frames, opt);
-    const b = shine.current?.animate(frames, opt);
-    return () => { a?.cancel(); b?.cancel(); };
-  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Part 3 (owner, 31 December 2026): the ring is drawn by the SAME progress value as its number, in
+  // the same frame (src/lib/countUp.ts), so it arrives at its spot the moment the number lands. Its
+  // one solid colour is the final band's from the first frame (no colour passing through the bands,
+  // no gradient). Reduce Motion shows it complete at once.
+  const own = useCountUp(count || pct == null ? null : v, 'percent');
+  const k = count ?? own;
+  const p = pct == null ? 1 : k.progress;
+  const off = c * (1 - (v / 100) * p);
   const m = size / 2;
   return (
-    <span className="relative grid shrink-0 place-items-center" data-ring="" data-band={g?.band} data-ring-draw={draw ? '' : undefined}
-      style={{ width: size, height: size, ['--ring' as string]: g?.colour ?? 'transparent' }}>
+    <span ref={count ? undefined : k.ref} className="relative grid shrink-0 place-items-center" data-ring="" data-band={g?.band} data-ring-pct={pct == null ? undefined : v}
+      data-ring-progress={p >= 1 ? '1' : p.toFixed(3)} style={{ width: size, height: size, ['--ring' as string]: g?.colour ?? 'transparent' }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="absolute inset-0">
         {track === 'recessed' && <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke + 4} className="sh-ring-groove" />}
         <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} className="sh-ring-bg" />
-        <circle ref={fill} cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
+        <circle cx={m} cy={m} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
           className="sh-ring sh-ring-fill" strokeDasharray={`${c} ${c}`} strokeDashoffset={off}
-          transform={`rotate(-90 ${m} ${m})`} />
-        {v > 0.5 && <circle ref={shine} cx={m} cy={m} r={r} fill="none" strokeWidth={Math.max(1, stroke / 5)} strokeLinecap="round"
+          transform={`rotate(-90 ${m} ${m})`} opacity={v * p > 0.5 ? undefined : 0} />
+        {v > 0.5 && <circle cx={m} cy={m} r={r} fill="none" strokeWidth={Math.max(1, stroke / 5)} strokeLinecap="round"
           className="sh-ring-shine" strokeDasharray={`${c} ${c}`} strokeDashoffset={off}
-          transform={`rotate(-90 ${m} ${m})`} />}
+          transform={`rotate(-90 ${m} ${m})`} opacity={v * p > 0.5 ? undefined : 0} />}
       </svg>
       {children}
     </span>

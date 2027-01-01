@@ -41,9 +41,10 @@ export function Switcher({ rows, current, onPick }: { rows: SchoolPlace[]; curre
 export function MapInfo({ children }: { children: ReactNode }) {
   return (
     <details className="sh-map-info" data-map-info="">
+      {/* 31 December 2026 (Part 2): a small round "i"; its name for screen readers is still "Map info". */}
       <summary className="sh-map-info-pill">
-        <Info aria-hidden="true" className="size-4" />
-        <span>{t('map.infoPill')}</span>
+        <Info aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+        <span className="sr-only">{t('map.infoPill')}</span>
       </summary>
       <p className="sh-lm-credits" data-testid="lm-credits">{children}</p>
     </details>

@@ -123,6 +123,25 @@ function KidProgress({ id, kids }: { id: string; kids: Kid[] }) {
   );
 }
 
+/** One subject: its bar and its % count up together (Part 3, 31 December 2026), the bar in the final band's colour. */
+function SubjectRow({ s, i, cut, onOpen }: { s: ProgressSubject; i: number; cut: SchoolCutoffs; onOpen: (s: ProgressSubject) => void }) {
+  const sg = gradeColour(s.average, 'grade', cut)!;
+  const c = useCountUp(s.average, 'percent');
+  const w = Math.max(2, Math.min(100, s.average));
+  return (
+    <li ref={c.ref} className="sh-prog-row" style={{ ['--i' as string]: i }}>
+      <button type="button" className="sh-prog-btn" data-subject={s.subject} data-band={sg.band}
+        onClick={() => { void tap('tab'); onOpen(s); }}>
+        <span className="sh-prog-name">{s.subject}</span><span className="sr-only">: </span>
+        <span className="sh-prog-track" aria-hidden="true"><i className="sh-prog-fill" data-count-driven="" data-bar-pct={s.average}
+          style={{ width: `${w}%`, background: sg.colour, transform: c.progress >= 1 ? undefined : `translateX(${-(1 - c.progress) * 100}%)` }} /></span>
+        <span className="sh-prog-pct" style={{ color: sg.ink }}><span className="sr-only">{`${s.average}%`}</span><span aria-hidden="true" data-count={s.average}>{c.done ? s.average : (c.shown ?? 0)}%</span><small>{sg.word}</small></span>
+        <ChevronRight aria-hidden="true" className="sh-prog-chev" />
+      </button>
+    </li>
+  );
+}
+
 function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgress['student'] & { school_id?: string } }; kids: Kid[] }) {
   const cut: SchoolCutoffs = useMemo(() => ({
     grade: { good: Number(p.cutoffs.grade.good), watch: Number(p.cutoffs.grade.watch) },
@@ -132,7 +151,7 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
   const [open, setOpen] = useState<ProgressSubject | null>(null);
   const avg = p.term_average;
   const g = gradeColour(avg, 'grade', cut);
-  const shown = useCountUp(avg);
+  const count = useCountUp(avg, 'percent');
   const line = summaryLine(p);
   const header = progressHeader(p);
   return (
@@ -157,12 +176,12 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
           <section data-hero="" className="sh-prog-hero" aria-label={t('ck5.ring', { pct: avg, word: g.word })} data-band={g.band} data-ring-pct={avg}>
             <span className="sh-prog-halo" aria-hidden="true" />
             <span className="sh-prog-disc" aria-hidden="true" />
-            <Ring pct={avg} size={264} stroke={15} cutoffs={cut} track="recessed">
+            <Ring pct={avg} size={264} stroke={15} cutoffs={cut} track="recessed" count={count}>
               <span className="sh-prog-face" aria-hidden="true" />
               <span className="sh-prog-centre">
-                <span className="sh-hero-num sh-prog-num">
+                <span ref={count.ref} className="sh-hero-num sh-prog-num tabular-nums">
                   <span className="sr-only">{`${avg}%`}</span>
-                  <span aria-hidden="true" data-count={avg}>{shown ?? avg}</span>
+                  <span aria-hidden="true" data-count={avg}>{count.done ? avg : (count.shown ?? 0)}</span>
                   <small aria-hidden="true">%</small>
                 </span>
                 <span className="sh-prog-caption">{averageCaption(p.subject_count)}</span>
@@ -180,20 +199,7 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
 
           <h2 className="sr-only">{t('ck5.subjects')}</h2>
           <ul className="sh-prog-list" data-subjects="">
-            {p.subjects.map((s, i) => {
-              const sg = gradeColour(s.average, 'grade', cut)!;
-              return (
-                <li key={s.subject} className="sh-prog-row" style={{ ['--i' as string]: i }}>
-                  <button type="button" className="sh-prog-btn" data-subject={s.subject} data-band={sg.band}
-                    onClick={() => { void tap('tab'); setOpen(s); }}>
-                    <span className="sh-prog-name">{s.subject}</span><span className="sr-only">: </span>
-                    <span className="sh-prog-track" aria-hidden="true"><i className="sh-prog-fill" style={{ width: `${Math.max(2, Math.min(100, s.average))}%`, background: sg.colour }} /></span>
-                    <span className="sh-prog-pct" style={{ color: sg.ink }}>{s.average}%<small>{sg.word}</small></span>
-                    <ChevronRight aria-hidden="true" className="sh-prog-chev" />
-                  </button>
-                </li>
-              );
-            })}
+            {p.subjects.map((s, i) => <SubjectRow key={s.subject} s={s} i={i} cut={cut} onOpen={setOpen} />)}
           </ul>
 
           {p.spotlight && (

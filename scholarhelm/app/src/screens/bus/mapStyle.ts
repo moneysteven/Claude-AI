@@ -20,6 +20,13 @@
 import type { StyleSpecification, LayerSpecification, LngLatBoundsLike } from 'maplibre-gl';
 
 export const TILE_HOST = 'https://tiles.openfreemap.org';
+/**
+ * Hills (owner, 31 December 2026, Part 2: "gentle hillshade so Jamaica's hills show depth"): the free
+ * Terrain Tiles on the AWS Open Data registry (Mapzen terrarium elevation, no key, no sign-up). Only
+ * the online style asks for them; the offline map has no hills.
+ */
+export const DEM_HOST = 'https://s3.amazonaws.com/elevation-tiles-prod';
+export const DEM_TILES = `${DEM_HOST}/terrarium/{z}/{x}/{y}.png`;
 /** OpenFreeMap's free fonts (Noto Sans), for the names drawn by the online style. */
 export const GLYPHS = `${TILE_HOST}/fonts/{fontstack}/{range}.pbf`;
 
@@ -37,6 +44,7 @@ export function inJamaica(lat: number, lng: number): boolean {
   return lat >= s && lat <= n && lng >= w && lng <= e;
 }
 export const TILE_CREDIT = '© OpenStreetMap contributors · Map tiles: OpenFreeMap';
+export const DEM_CREDIT = 'Hills: Terrain Tiles (Mapzen, AWS Open Data)';
 export const OFFLINE_CREDITS = [
   'Roads © OpenStreetMap',
   'Borders: geoBoundaries (CC BY 4.0)',
@@ -67,6 +75,8 @@ export interface Palette {
   road: string; roadMajor: string; casing: string; casingMajor: string;
   /** Names: road names and parishes (label), towns (ink), with a halo. */
   label: string; ink: string; halo: string;
+  /** Hills: the shade on the side away from the light, the lit side and the accent in the folds. */
+  shade?: string; highlight?: string; accent?: string;
 }
 
 export function palette(): Palette {
@@ -75,6 +85,7 @@ export function palette(): Palette {
     border: token('--lm-border'), building: token('--lm-building'), road: token('--lm-road'), roadMajor: token('--lm-road-major'),
     casing: token('--lm-casing'), casingMajor: token('--lm-casing-major'),
     label: token('--lm-label'), ink: token('--lm-pill-ink'), halo: token('--lm-label-halo'),
+    shade: token('--lm-hill-shade'), highlight: token('--lm-hill-light'), accent: token('--lm-hill-accent'),
   };
 }
 
@@ -206,6 +217,7 @@ export function onlineStyle(p: Palette, parishPoints?: ParishPoints | null): Sty
     glyphs: GLYPHS,
     sources: {
       omt: { type: 'vector', url: `${TILE_HOST}/planet`, attribution: TILE_CREDIT },
+      dem: { type: 'raster-dem', tiles: [DEM_TILES], encoding: 'terrarium', tileSize: 256, maxzoom: 12, attribution: DEM_CREDIT },
       ...(parishPoints ? { parishes: { type: 'geojson' as const, data: parishPoints } } : {}),
     },
     layers: [
@@ -215,6 +227,10 @@ export function onlineStyle(p: Palette, parishPoints?: ParishPoints | null): Sty
       { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'landcover',
         filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'farmland', 'wetland']]], paint: { 'fill-color': p.green, 'fill-opacity': 0.55 } },
       { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': p.green, 'fill-opacity': 0.6 } },
+      // Gentle hills under the water and the roads (Day: warm shade; Night: a deeper charcoal).
+      { id: 'hills', type: 'hillshade', source: 'dem', maxzoom: 16,
+        paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': p.shade ?? p.border, 'hillshade-highlight-color': p.highlight ?? p.land,
+          'hillshade-accent-color': p.accent ?? p.border, 'hillshade-illumination-anchor': 'viewport' } },
       { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': p.sea } },
       { id: 'river', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 10, paint: { 'line-color': p.water, 'line-width': 1.2 } },
       { id: 'parish-border', type: 'line', source: 'omt', 'source-layer': 'boundary',

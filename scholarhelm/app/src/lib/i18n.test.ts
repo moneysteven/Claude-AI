@@ -29,6 +29,7 @@ export const REDESIGNED = [
   'src/screens/home/TeacherHome.tsx',
   'src/screens/home/AdminHome.tsx',
   'src/screens/home/WarningList.tsx',
+  'src/screens/boardpack/BoardPack.tsx',
   // Step 4
   'src/auth/SchoolPicker.tsx',
   'src/auth/SetUp.tsx',
