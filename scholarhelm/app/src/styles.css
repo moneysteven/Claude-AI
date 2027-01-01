@@ -1631,17 +1631,18 @@ html[data-contrast="high"] .sh-row-tile { background: var(--color-white); color:
    down. High contrast keeps its plain solid look.
    =================================================================== */
 
-/* 1. Frosted warm surfaces: every card is the warm surface at 78% with the one surface frost (--surface-blur) and the
-   1 px top highlight (in --ck2-card-shadow). */
-:root:not([data-contrast="high"]) :is(.sh-chunky:not(.sh-chunky-done), .sh-card.bg-white:not(dialog), .sh-hw-item) {
-  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
-}
+/* 1. Warm glass surfaces: every card is the warm surface at 78% with the 1 px top highlight (in
+   --ck2-card-shadow). Smooth scrolling (owner, Thursday 31 December 2026; decision 364): cards no longer
+   blur what is behind them. Behind a card there is only the soft light, which is already smooth, so the
+   card looks the same; a live blur on every card (the admin's People list is one card 8,700 px tall)
+   cost frames while scrolling. Only the bars, the tab bar and the sheets keep the frost. */
 
 /* 2. The living light behind each role's screens: soft radial washes only, full width at every size, drifting
-   a little as the page scrolls (a scroll-linked transform; no script). Parent: sunlit ivory, a champagne
+   very slowly on its own (a 64 s time-based drift of transform only; decision 362). It used to follow the
+   scroll, which re-drew the whole light on every scrolled frame and dropped 15 to 20 per cent of frames. Parent: sunlit ivory, a champagne
    sunrise and a hint of botanical emerald. Student: ivory, a morning sky and emerald. Teacher: warm linen
    with a deep-emerald and champagne academic glow. Admin: calm warm stone with a gold and emerald accent. */
-.sh-ambient { inset: -12vh -6vw; will-change: transform; }
+.sh-ambient { inset: 0; animation: sh-ambient-drift 64s var(--ease) infinite alternate; }
 .sh-ambient[data-role="parent"] { background:
   radial-gradient(90% 55% at 50% -6%, var(--amb-sunrise), transparent 70%),
   radial-gradient(60% 46% at 100% 6%, var(--amb-champagne), transparent 72%),
@@ -1658,10 +1659,8 @@ html[data-contrast="high"] .sh-row-tile { background: var(--color-white); color:
   radial-gradient(90% 56% at 50% -8%, var(--amb-stone), transparent 72%),
   radial-gradient(56% 44% at 100% 4%, var(--amb-champagne), transparent 72%),
   radial-gradient(60% 46% at 0% 96%, var(--amb-emerald), transparent 72%); }
-@supports (animation-timeline: scroll()) {
-  .sh-ambient { animation: sh-ambient-drift auto var(--ease) both; animation-timeline: scroll(root block); }
-}
-@keyframes sh-ambient-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -8vh, 0); } }
+/* Scaled up a little so its edges never show while it drifts; never tied to the scroll. */
+@keyframes sh-ambient-drift { from { transform: scale(1.06) translate3d(0, 0, 0); } to { transform: scale(1.06) translate3d(-1vw, -2.5vh, 0); } }
 /* The parent's Home keeps its sunlight; the light carries on under it, and the sunlight's lower edge melts
    into the canvas (no sharp line on a computer). */
 [data-sky] > .sh-ambient { display: block; }
@@ -1692,7 +1691,6 @@ html[data-contrast="high"] .sh-row-tile { background: var(--color-white); color:
    its stroke is always ONE solid grade colour). */
 :root:not([data-contrast="high"]) .sh-prog-disc {
   background: var(--disc-stage); border-color: var(--disc-edge); box-shadow: var(--disc-shadow);
-  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
 }
 
 /* 6. Welcome and the sign-in screens: the exact logo floats on a glass crest medallion with a 6 s
@@ -1900,6 +1898,8 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
 .sh-float-input { flex: 1; min-width: 0; height: 54px; padding: 22px 16px 6px; border: 0; border-radius: 15px; background: transparent;
   color: var(--color-ink); font-size: 16px; line-height: 24px; caret-color: var(--color-accent); }
 .sh-float-input:focus, .sh-float-input:focus-visible { outline: none; }
+/* Keyboard focus: the box itself carries a 2 px emerald ring too, so a keyboard user always sees where they are. */
+.sh-float-input:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
 .has-icon > .sh-float-input { padding-left: 48px; }
 .has-trailing > .sh-float-input { padding-right: 4px; }
 .sh-float-input::placeholder { color: transparent; }
@@ -2027,3 +2027,32 @@ html[data-motion="reduce"] [data-leaving] .sh-si-card { animation: sh-si-fade-ou
 html[data-motion="reduce"] .sh-si-lean { transition: none; transform: none !important; }
 html[data-motion="reduce"] :is(.sh-pill, .sh-si-passkey, .sh-si-sso):active { transform: none; }
 @keyframes sh-si-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ===================================================================
+   Smooth scrolling and the swipe back (owner, Thursday 31 December
+   2026: "i need everytime i want to scrool i scrool and there is no lag
+   or bug" and "allow mobille users to be able to swipe just like iphone
+   to go back"; decisions 362 to 367). The light no longer follows the
+   scroll and cards no longer blur (above, in the immersive layer).
+   =================================================================== */
+:root {
+  --edge-dim: #000000;
+  --edge-shadow: rgba(0, 0, 0, 0.16);
+}
+
+/* The 20 px strip at the left edge where the swipe back starts (shell/edgeSwipe.ts). Touch screens and
+   inner screens only. The page still scrolls up and down from it, and a tap passes to what is under it. */
+.sh-edge { position: fixed; left: 0; top: 0; bottom: 0; width: 20px; z-index: 40; display: none; touch-action: pan-y; }
+@media (pointer: coarse) { .sh-edge { display: block; } }
+
+/* While the finger drags the screen: the screen is solid canvas with a soft shadow on its left edge, and
+   the screen you came from peeks out underneath, a little to the left and dimmed. Transform and opacity only. */
+#main[data-edge-drag] { position: relative; z-index: 1; background: var(--color-page); min-height: 100dvh; box-shadow: -8px 0 24px var(--edge-shadow); will-change: transform; }
+.sh-edge-under { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; background: var(--color-page); }
+.sh-edge-under > .sh-edge-peek { will-change: transform; }
+.sh-edge-dim { position: absolute; inset: 0; background: var(--edge-dim); opacity: 0; }
+/* After a swipe back the screen is already in place: no entrance movement. */
+html[data-edge-back] .sh-page, html[data-edge-back] .sh-page * { animation: none !important; }
+
+/* Long lists draw only the rows near the screen (the admin's People list, a class, the pupils). */
+.sh-card ul.divide-y > li { content-visibility: auto; contain-intrinsic-size: auto 56px; }

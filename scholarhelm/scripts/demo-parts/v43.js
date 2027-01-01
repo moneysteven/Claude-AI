@@ -136,8 +136,14 @@
     b.classList.toggle("v43-helm-icon", !!(sw && sw.offsetParent && innerWidth < 700));
     if (b.style.bottom) b.style.removeProperty("bottom");
   }
-  try { new MutationObserver(v43HelmDock).observe(document.body, { childList: true }); } catch (_) { /* old browser: the timer below still docks it */ }
-  setInterval(v43HelmDock, 250);
+  // V47 (decision 363): the one owner of the button's place. It runs once per frame at most, after the
+  // page changes or after v37 adds the button (no 250 ms timer, no measuring in the middle of a change).
+  let v43Q = 0;
+  const v43Later = () => { if (!v43Q) v43Q = requestAnimationFrame(() => { v43Q = 0; v43HelmDock(); }); };
+  try { new MutationObserver(v43Later).observe(document.body, { childList: true }); } catch (_) { /* old browser: v37's check still calls it */ }
+  const v43Sync0 = v37Sync;
+  v37Sync = function () { const r = v43Sync0.apply(this, arguments); v43Later(); return r; };
+  v43Later();
 
   // ---------- 4. Admin Home order, and the compact privacy banner ----------
   const V43_PN = "sc-s1-privacy-dismissed";

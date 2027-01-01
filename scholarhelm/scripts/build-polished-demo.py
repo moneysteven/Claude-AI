@@ -960,6 +960,11 @@ exec(open(os.path.join(HERE, "demo-v45-patches.py"), encoding="utf-8").read())
 # password and Set up your account screens (own files); the V21 sign-in itself is unchanged. Runs after V45.
 exec(open(os.path.join(HERE, "demo-v46-patches.py"), encoding="utf-8").read())
 
+# ---- V47 (owner, 31 December 2026): smooth scrolling and going back. No scroll-linked light, no blur on
+# cards, passive touch listeners, the swipe back from a 20 px edge strip, each screen's scroll kept on back,
+# timed redraws wait for a still page (own files). Runs after V46.
+exec(open(os.path.join(HERE, "demo-v47-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.

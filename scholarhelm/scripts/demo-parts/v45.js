@@ -20,16 +20,19 @@
     let queued = false;
     const sync = () => {
       queued = false;
+      const avs = [];
       for (const el of document.querySelectorAll(AVATARS)) {
         if (el.querySelector(":scope > svg, :scope > img")) { el.classList.remove("v45-av"); continue; }
         wrap(el);
         const inner = el.querySelector(":scope > span:not(.v45-cap):not(.sr-only)");
         if (inner && !inner.classList.contains("v45-cap") && inner.children.length === 0) inner.classList.add("v45-cap");
         if (!el.classList.contains("v45-av")) el.classList.add("v45-av");
-        const w = el.offsetWidth;
-        if (w && el.style.getPropertyValue("--v45-av") !== w + "px") el.style.setProperty("--v45-av", w + "px");
+        avs.push(el);
       }
       for (const el of document.querySelectorAll(TAGS)) wrap(el);
+      // V47 (decision 363): every size is read in one go, then written in one go, in the same frame.
+      const sizes = avs.map((el) => el.offsetWidth);
+      avs.forEach((el, i) => { const w = sizes[i]; if (w && el.style.getPropertyValue("--v45-av") !== w + "px") el.style.setProperty("--v45-av", w + "px"); });
     };
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(sync); } };
     new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });

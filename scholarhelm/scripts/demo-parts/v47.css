@@ -1,0 +1,23 @@
+/* ======== V47: smooth scrolling and going back (owner, Thursday 31 December 2026) ========
+   The same as the real app ("Smooth scrolling and the swipe back" in app/src/styles.css). */
+
+/* The page itself is the one thing that scrolls: "clip" keeps anything wide from making the page slide
+   sideways without turning the body into a second scroller (which stopped the top bar from sticking). */
+html, body { overflow-x: clip; }
+
+/* Cards no longer blur what is behind them (decision 364): behind a card there is only the soft light,
+   which is already smooth, so the card looks the same; a live blur on every card cost frames while
+   scrolling. Only the bars, the tab bar, the sheets, the map's glass and the one sign-in card keep it. */
+#view :is(.card, .tile, .pd-tile, .adm-stat, .stat, .kid-card, .role-card, .v13-task, .v13-mini, .v13-list, .v29-disc, .v43-pn, .v36-hw-list > button.row):not(.v46-card) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* The action sheet takes the finger itself while it is dragged down (its listener is passive). */
+.sheet-wrap.show .sheet { touch-action: none; }
+
+/* The 20 px strip at the left edge where the swipe back starts (touch screens, inner screens only). It
+   lets the page scroll up and down from it, and passes taps to what is under it (v47.js). */
+#v47-edge { position: fixed; left: 0; top: 0; bottom: 0; width: 20px; z-index: 60; display: none; touch-action: pan-y; background: transparent; }
+@media (pointer: coarse) {
+  body.z-has-back:not(.map-full) #v47-edge { display: block; }
+}

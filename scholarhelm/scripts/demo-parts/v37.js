@@ -185,10 +185,11 @@
       b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>@Helm</span>`;
       document.body.appendChild(b);
     }
-    const bar = document.getElementById("tabbar"), r = bar && bar.getBoundingClientRect();
-    b.style.bottom = r && r.height ? `${Math.max(16, innerHeight - r.top + 12)}px` : "calc(var(--sh-safe-bottom) + 24px)";
+    // V47 (decision 363): where it sits is decided in one place only (v43HelmDock, the top bar), batched
+    // to the next frame; this used to measure the tab bar and set a bottom offset every half second that
+    // the dock then took off again.
   }
-  setInterval(v37Sync, 500);
+  setInterval(() => v37Sync(), 500);
   addEventListener("resize", v37Sync);
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-helm-button], [data-v37-ask], [data-v37-close], [data-v37-stop], [data-v37-go], [data-v37-use], [data-v37-copy]"); if (!t) return;

@@ -383,6 +383,7 @@
     if (!v27OnHome() || $("#panel") || document.hidden) return;
     const k = v27Kid(); if (!k) return;
     const st = v27State(k);
-    if (`${k.id}|${st.kind}|${st.orbLabel}|${st.pillTime}|${st.line1}` !== S.v27sig) rerenderKeepScroll();
+    // V47 (decision 363): never in the middle of a scroll; it waits until the page has been still for 300 ms.
+    if (`${k.id}|${st.kind}|${st.orbLabel}|${st.pillTime}|${st.line1}` !== S.v27sig) (window.__v47Idle || ((f) => f()))(rerenderKeepScroll);
   }, 30000);
   window.__v27 = { state: () => { const k = v27Kid(); return k ? v27State(k) : null; }, sim: v27Sim };

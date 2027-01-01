@@ -68,8 +68,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.page.locator('.sh-prog-hero .sh-ring-fill').first()).toBeVisible({ timeout: 20_000 });
     expect(await solidStroke(p.page, '.sh-prog-hero .sh-ring-fill')).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
     expect(await p.page.locator('.sh-prog-hero svg [fill^="url("], .sh-prog-hero svg [stroke^="url("], .sh-prog-hero linearGradient, .sh-prog-hero radialGradient').count()).toBe(0);
-    // The ring sits on the frosted disc stage.
-    expect(await p.page.locator('.sh-prog-disc').first().evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur(24px)');
+    // The ring sits on the warm disc stage. Smooth scrolling (decision 364): no live blur on it any more.
+    expect(await p.page.locator('.sh-prog-disc').first().evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none');
     await p.ctx.close();
   });
 }
@@ -81,7 +81,8 @@ test('app: motion runs normally; the phone\'s Reduce Motion and the in-app setti
   }));
   const crest = (page: Page) => page.locator('.sh-crest').first().evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e, '::after').animationName]);
 
-  // Motion allowed: the crest floats and its sheen breathes; the ambient drifts with the scroll; the ring draws in.
+  // Motion allowed: the crest floats and its sheen breathes; the ambient drifts very slowly on its own (never
+  // with the scroll: decision 362); the ring draws in.
   const on = await app(browser, 'light');
   await on.page.goto('/');
   await expect(on.page.locator('.sh-crest img')).toBeVisible();
@@ -91,7 +92,10 @@ test('app: motion runs normally; the phone\'s Reduce Motion and the in-app setti
   await on.page.goto('/marks');
   await expect(on.page.locator('.sh-prog-hero .sh-ring-fill').first()).toBeVisible({ timeout: 20_000 });
   const moving = await anims(on.page);
-  expect(moving.ambient === 'sh-ambient-drift' || moving.ambient === 'none').toBe(true); // 'none' only where scroll timelines are unknown
+  expect(moving.ambient).toBe('sh-ambient-drift');
+  // Never scroll-linked (decision 362): a time-based drift of a minute or more.
+  expect(await on.page.evaluate(() => { const s = getComputedStyle(document.querySelector('.sh-ambient')!); return [s.getPropertyValue('animation-timeline') || 'auto', parseFloat(s.animationDuration) >= 60, s.willChange]; }))
+    .toEqual(['auto', true, 'auto']);
   await on.ctx.close();
 
   // The phone's Reduce Motion.
@@ -142,10 +146,10 @@ for (const scheme of ['light', 'dark'] as const) {
     const tk = await tokens(t.page);
     expect({ canvas: tk.canvas, surface: tk.surface, ink: tk.ink, ink2: tk.ink2 }).toEqual({ canvas: TOKENS[scheme].canvas, surface: TOKENS[scheme].surface, ink: TOKENS[scheme].ink, ink2: TOKENS[scheme].ink2 });
     notNearBlack(await heroPaint(t.page, '#view .v13-hero'));
-    // Cards are the frosted warm surface.
+    // Cards are the warm glass surface (no live blur since decision 364: smooth scrolling).
     const card = await t.page.locator('#view .card').first().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backdropFilter]);
     expect(card[0]).toBe(TOKENS[scheme].surface);
-    expect(card[1]).toContain('blur(24px)');
+    expect(card[1]).toBe('none');
     expect(t.errors).toEqual([]);
     await t.ctx.close();
 

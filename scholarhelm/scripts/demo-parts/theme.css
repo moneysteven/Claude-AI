@@ -572,20 +572,23 @@
    move; Reduce Motion (the phone or Settings) stops all of it; Data saver (html.lowdata), Reduce
    Transparency and solid glass (html.lg-solid) turn the glass down; high contrast (html.hc) stays plain. */
 
-/* 1. Frosted warm surfaces: the cards are the warm surface at 78% with saturate(180%) blur(24px). The
-   surface tokens are set on the card itself, so the older layers' own background rules paint it. */
+/* 1. Warm glass surfaces: the cards are the warm surface at 78%. The surface tokens are set on the card
+   itself, so the older layers' own background rules paint it. Smooth scrolling (owner, Thursday 31
+   December 2026; decision 364): cards no longer blur what is behind them (only the soft light is there,
+   so they look the same); only the bars, the tab bar and the sheets keep the frost. */
 body.v13-on :is(.card, .v13-task, .v13-mini, .v13-list, .v36-hw-list > button.row) {
   --card: var(--surface); --v12-group: var(--surface); --v13-card: var(--surface); --v14-card: var(--surface); --v19-glass: var(--surface); --ck2-surface: var(--surface);
-  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 html:is(.hc, .lg-solid, .lowdata) body.v13-on :is(.card, .v13-task, .v13-mini, .v13-list, .v36-hw-list > button.row) {
   --card: var(--card-solid); --v12-group: var(--card-solid); --v13-card: var(--card-solid); --v14-card: var(--card-solid); --v19-glass: var(--card-solid); --ck2-surface: var(--card-solid);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 
-/* 2. The living light behind each role's screens: soft radial washes, full width at every size, drifting a
-   little as the page scrolls (a scroll-linked transform; no script). */
-#v36-ambient { inset: -12vh -6vw; will-change: transform; }
+/* 2. The living light behind each role's screens: soft radial washes, full width at every size, drifting
+   very slowly on its own (a 64 s time-based drift of transform only; decision 362). It used to follow the
+   scroll, which re-drew the whole light on every scrolled frame. */
+#v36-ambient { inset: 0; animation: theme-ambient-drift 64s var(--ease) infinite alternate; }
 body.role-parent #v36-ambient { background:
   radial-gradient(90% 55% at 50% -6%, var(--amb-sunrise), transparent 70%),
   radial-gradient(60% 46% at 100% 6%, var(--amb-champagne), transparent 72%),
@@ -602,10 +605,8 @@ body.role-admin #v36-ambient { background:
   radial-gradient(90% 56% at 50% -8%, var(--amb-stone), transparent 72%),
   radial-gradient(56% 44% at 100% 4%, var(--amb-champagne), transparent 72%),
   radial-gradient(60% 46% at 0% 96%, var(--amb-emerald), transparent 72%); }
-@supports (animation-timeline: scroll()) {
-  #v36-ambient { animation: theme-ambient-drift auto var(--ease) both; animation-timeline: scroll(root block); }
-}
-@keyframes theme-ambient-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -8vh, 0); } }
+/* Scaled up a little so its edges never show while it drifts; never tied to the scroll. */
+@keyframes theme-ambient-drift { from { transform: scale(1.06) translate3d(0, 0, 0); } to { transform: scale(1.06) translate3d(-1vw, -2.5vh, 0); } }
 /* The parent's Home sunlight melts into the canvas at its lower edge and, on a computer, at its sides
    (the light behind carries on across the full width: no sharp line). */
 .v27-sky { -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent); mask-image: linear-gradient(180deg, #000 62%, transparent); }
@@ -636,8 +637,7 @@ html:not(.hc) .v27-track { stroke: var(--arc-glass); }
 
 /* 5. Progress: the grade ring sits on a lifted frosted disc stage; it draws in along its line (v29.css),
    its stroke always ONE solid grade colour. */
-html:not(.hc) .v29-disc { background: var(--disc-stage); border-color: var(--disc-edge); box-shadow: var(--disc-shadow);
-  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur); }
+html:not(.hc) .v29-disc { background: var(--disc-stage); border-color: var(--disc-edge); box-shadow: var(--disc-shadow); }
 
 /* 6. Welcome and Find your school: the exact logo floats on a glass crest medallion with a 6 s breathing
    sheen. On Find your school the medallion sits above the title (the logo is --brand-icon, the same

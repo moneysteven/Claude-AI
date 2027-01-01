@@ -312,7 +312,8 @@
   }, true);
   document.addEventListener("input", (e) => { if (e.target.dataset && e.target.dataset.v21aFeeq) { S.v21FeeQ = e.target.value; clearTimeout(V21A.qt); V21A.qt = setTimeout(() => { refreshTool(); const i = document.querySelector("[data-v21a-feeq]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
   // The broadcast status page counts up every 15 seconds while it is open.
-  setInterval(() => { if (S.tool && S.tool.kind === "v21bpage" && document.querySelector("#panel.show")) refreshTool(); }, 15000);
+  // V47 (decision 363): the refresh waits until the page has been still for 300 ms.
+  setInterval(() => { if (S.tool && S.tool.kind === "v21bpage" && document.querySelector("#panel.show")) (window.__v47Idle || ((f) => f()))(() => { if (S.tool && S.tool.kind === "v21bpage") refreshTool(); }); }, 15000);
   // ---------- Welfare: teachers report incidents; counsellor notes; parents see shared notes ----------
   const v21Counsel = () => V21A.get("sc-v21-counsel", []);
   function v21WelfareHtml() {

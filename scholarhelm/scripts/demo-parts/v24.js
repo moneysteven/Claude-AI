@@ -208,6 +208,9 @@
   document.addEventListener("pointerup", () => { if (v24D && v24D.d) v24D.d.end(); v24D = null; }, true);
   document.addEventListener("pointercancel", () => { if (v24D && v24D.d) v24D.d.end(); v24D = null; }, true);
   // Touch: the same, but only once the finger moves down from the sheet's top (a scroll otherwise).
+  // V47 (smooth scrolling, decision 363): the listener is passive, so it never holds up a scroll anywhere
+  // else. The action sheet takes the finger itself (touch-action: none in v47.css) and the tall sheet only
+  // scrolls inside itself (overscroll-behavior: contain), so nothing behind moves while it is dragged.
   let v24T = null;
   document.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1) { v24T = null; return; }
@@ -218,8 +221,8 @@
     if (!v24T) return;
     const y = e.touches[0].clientY;
     if (!v24T.d) { if (y - v24T.y0 < 6) { if (y < v24T.y0) v24T = null; return; } v24T.d = v24Drag(v24T.s.el, v24T.y0, v24T.s.close); if (!v24T.d) { v24T = null; return; } }
-    e.preventDefault(); v24T.d.move(y);
-  }, { passive: false, capture: true });
+    v24T.d.move(y);
+  }, { passive: true, capture: true });
   document.addEventListener("touchend", () => { if (v24T && v24T.d) v24T.d.end(); v24T = null; }, { capture: true });
 
   // ---------- Rule 1: something that opens in place pushes what is below it smoothly ----------

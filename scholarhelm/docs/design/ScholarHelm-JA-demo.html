@@ -8260,20 +8260,23 @@ body > #v37-fab.v43-helm-pill.v43-helm-top { position: absolute !important; top:
    move; Reduce Motion (the phone or Settings) stops all of it; Data saver (html.lowdata), Reduce
    Transparency and solid glass (html.lg-solid) turn the glass down; high contrast (html.hc) stays plain. */
 
-/* 1. Frosted warm surfaces: the cards are the warm surface at 78% with saturate(180%) blur(24px). The
-   surface tokens are set on the card itself, so the older layers' own background rules paint it. */
+/* 1. Warm glass surfaces: the cards are the warm surface at 78%. The surface tokens are set on the card
+   itself, so the older layers' own background rules paint it. Smooth scrolling (owner, Thursday 31
+   December 2026; decision 364): cards no longer blur what is behind them (only the soft light is there,
+   so they look the same); only the bars, the tab bar and the sheets keep the frost. */
 body.v13-on :is(.card, .v13-task, .v13-mini, .v13-list, .v36-hw-list > button.row) {
   --card: var(--surface); --v12-group: var(--surface); --v13-card: var(--surface); --v14-card: var(--surface); --v19-glass: var(--surface); --ck2-surface: var(--surface);
-  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 html:is(.hc, .lg-solid, .lowdata) body.v13-on :is(.card, .v13-task, .v13-mini, .v13-list, .v36-hw-list > button.row) {
   --card: var(--card-solid); --v12-group: var(--card-solid); --v13-card: var(--card-solid); --v14-card: var(--card-solid); --v19-glass: var(--card-solid); --ck2-surface: var(--card-solid);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 
-/* 2. The living light behind each role's screens: soft radial washes, full width at every size, drifting a
-   little as the page scrolls (a scroll-linked transform; no script). */
-#v36-ambient { inset: -12vh -6vw; will-change: transform; }
+/* 2. The living light behind each role's screens: soft radial washes, full width at every size, drifting
+   very slowly on its own (a 64 s time-based drift of transform only; decision 362). It used to follow the
+   scroll, which re-drew the whole light on every scrolled frame. */
+#v36-ambient { inset: 0; animation: theme-ambient-drift 64s var(--ease) infinite alternate; }
 body.role-parent #v36-ambient { background:
   radial-gradient(90% 55% at 50% -6%, var(--amb-sunrise), transparent 70%),
   radial-gradient(60% 46% at 100% 6%, var(--amb-champagne), transparent 72%),
@@ -8290,10 +8293,8 @@ body.role-admin #v36-ambient { background:
   radial-gradient(90% 56% at 50% -8%, var(--amb-stone), transparent 72%),
   radial-gradient(56% 44% at 100% 4%, var(--amb-champagne), transparent 72%),
   radial-gradient(60% 46% at 0% 96%, var(--amb-emerald), transparent 72%); }
-@supports (animation-timeline: scroll()) {
-  #v36-ambient { animation: theme-ambient-drift auto var(--ease) both; animation-timeline: scroll(root block); }
-}
-@keyframes theme-ambient-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -8vh, 0); } }
+/* Scaled up a little so its edges never show while it drifts; never tied to the scroll. */
+@keyframes theme-ambient-drift { from { transform: scale(1.06) translate3d(0, 0, 0); } to { transform: scale(1.06) translate3d(-1vw, -2.5vh, 0); } }
 /* The parent's Home sunlight melts into the canvas at its lower edge and, on a computer, at its sides
    (the light behind carries on across the full width: no sharp line). */
 .v27-sky { -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent); mask-image: linear-gradient(180deg, #000 62%, transparent); }
@@ -8324,8 +8325,7 @@ html:not(.hc) .v27-track { stroke: var(--arc-glass); }
 
 /* 5. Progress: the grade ring sits on a lifted frosted disc stage; it draws in along its line (v29.css),
    its stroke always ONE solid grade colour. */
-html:not(.hc) .v29-disc { background: var(--disc-stage); border-color: var(--disc-edge); box-shadow: var(--disc-shadow);
-  -webkit-backdrop-filter: var(--surface-blur); backdrop-filter: var(--surface-blur); }
+html:not(.hc) .v29-disc { background: var(--disc-stage); border-color: var(--disc-edge); box-shadow: var(--disc-shadow); }
 
 /* 6. Welcome and Find your school: the exact logo floats on a glass crest medallion with a 6 s breathing
    sheen. On Find your school the medallion sits above the title (the logo is --brand-icon, the same
@@ -8649,6 +8649,29 @@ html.lowdata :is(.v46-blob, .v46-halo) { animation: none; }
 :root[data-motion="reduce"] .v46-lean { transition: none; transform: none !important; }
 :root[data-motion="reduce"] .v46-pill:active { transform: none !important; }
 @keyframes v46-fade-out { from { opacity: 1; } to { opacity: 0; } }
+/* ======== V47: smooth scrolling and going back (owner, Thursday 31 December 2026) ========
+   The same as the real app ("Smooth scrolling and the swipe back" in app/src/styles.css). */
+
+/* The page itself is the one thing that scrolls: "clip" keeps anything wide from making the page slide
+   sideways without turning the body into a second scroller (which stopped the top bar from sticking). */
+html, body { overflow-x: clip; }
+
+/* Cards no longer blur what is behind them (decision 364): behind a card there is only the soft light,
+   which is already smooth, so the card looks the same; a live blur on every card cost frames while
+   scrolling. Only the bars, the tab bar, the sheets, the map's glass and the one sign-in card keep it. */
+#view :is(.card, .tile, .pd-tile, .adm-stat, .stat, .kid-card, .role-card, .v13-task, .v13-mini, .v13-list, .v29-disc, .v43-pn, .v36-hw-list > button.row):not(.v46-card) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* The action sheet takes the finger itself while it is dragged down (its listener is passive). */
+.sheet-wrap.show .sheet { touch-action: none; }
+
+/* The 20 px strip at the left edge where the swipe back starts (touch screens, inner screens only). It
+   lets the page scroll up and down from it, and passes taps to what is under it (v47.js). */
+#v47-edge { position: fixed; left: 0; top: 0; bottom: 0; width: 20px; z-index: 60; display: none; touch-action: pan-y; background: transparent; }
+@media (pointer: coarse) {
+  body.z-has-back:not(.map-full) #v47-edge { display: block; }
+}
 </style>
 
 <header class="navbar" id="navbar">
@@ -16174,7 +16197,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       <p class="footnote">The red line is the time now. Classes marked Late or Absent today show on their block.</p><div class="tab-space"></div>`;
   }
   // Keep "now" up to date while the timetable is open.
-  setInterval(() => { if (S.tab === "timetable" && !document.hidden) rerenderKeepScroll(); }, 60000);
+  setInterval(() => { if (S.tab === "timetable" && !document.hidden) (window.__v47Idle || ((f) => f()))(() => { if (S.tab === "timetable") rerenderKeepScroll(); }); }, 60000);
   // ---------- Gradebook: each teacher enters marks for the subject they teach ----------
   function gradebookBody() {
     const [sub, name] = meTeacher(), cls = v10MyClasses(sub, name), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id;
@@ -16530,8 +16553,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     let sw = null;
     document.addEventListener("touchstart", (e) => {
       const t = e.touches[0];
-      if (e.touches.length !== 1 || t.clientX > 28 || e.target.closest(".map, input, textarea, select")) return;
-      const back = backTarget(); if (!back) return;
+      if (e.touches.length !== 1 || !e.target.closest("#v47-edge") || (window.__v47EdgeOK && !window.__v47EdgeOK(t.clientX, t.clientY))) return;
+      const back = (window.__v47Back && window.__v47Back()) || backTarget(); if (!back) return;
       sw = { x: t.clientX, y: t.clientY, back, on: false, t: performance.now(), dx: 0 };
     }, { passive: true });
     document.addEventListener("touchmove", (e) => {
@@ -16542,10 +16565,9 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         if (dx < 8) return;
         sw.on = true; view.classList.add("swiping"); view.style.transition = "none";
       }
-      e.preventDefault();
       sw.dx = Math.max(0, dx); sw.v = dx / Math.max(1, performance.now() - sw.t);
-      view.style.transform = `translate3d(${sw.dx}px, 0, 0)`;
-    }, { passive: false });
+      if (!reduced) view.style.transform = `translate3d(${sw.dx}px, 0, 0)`;
+    }, { passive: true });
     const end = () => {
       if (!sw) return;
       const s0 = sw; sw = null;
@@ -22236,7 +22258,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   }, true);
   document.addEventListener("input", (e) => { if (e.target.dataset && e.target.dataset.v21aFeeq) { S.v21FeeQ = e.target.value; clearTimeout(V21A.qt); V21A.qt = setTimeout(() => { refreshTool(); const i = document.querySelector("[data-v21a-feeq]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } });
   // The broadcast status page counts up every 15 seconds while it is open.
-  setInterval(() => { if (S.tool && S.tool.kind === "v21bpage" && document.querySelector("#panel.show")) refreshTool(); }, 15000);
+  // V47 (decision 363): the refresh waits until the page has been still for 300 ms.
+  setInterval(() => { if (S.tool && S.tool.kind === "v21bpage" && document.querySelector("#panel.show")) (window.__v47Idle || ((f) => f()))(() => { if (S.tool && S.tool.kind === "v21bpage") refreshTool(); }); }, 15000);
   // ---------- Welfare: teachers report incidents; counsellor notes; parents see shared notes ----------
   const v21Counsel = () => V21A.get("sc-v21-counsel", []);
   function v21WelfareHtml() {
@@ -23222,6 +23245,9 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   document.addEventListener("pointerup", () => { if (v24D && v24D.d) v24D.d.end(); v24D = null; }, true);
   document.addEventListener("pointercancel", () => { if (v24D && v24D.d) v24D.d.end(); v24D = null; }, true);
   // Touch: the same, but only once the finger moves down from the sheet's top (a scroll otherwise).
+  // V47 (smooth scrolling, decision 363): the listener is passive, so it never holds up a scroll anywhere
+  // else. The action sheet takes the finger itself (touch-action: none in v47.css) and the tall sheet only
+  // scrolls inside itself (overscroll-behavior: contain), so nothing behind moves while it is dragged.
   let v24T = null;
   document.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1) { v24T = null; return; }
@@ -23232,8 +23258,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (!v24T) return;
     const y = e.touches[0].clientY;
     if (!v24T.d) { if (y - v24T.y0 < 6) { if (y < v24T.y0) v24T = null; return; } v24T.d = v24Drag(v24T.s.el, v24T.y0, v24T.s.close); if (!v24T.d) { v24T = null; return; } }
-    e.preventDefault(); v24T.d.move(y);
-  }, { passive: false, capture: true });
+    v24T.d.move(y);
+  }, { passive: true, capture: true });
   document.addEventListener("touchend", () => { if (v24T && v24T.d) v24T.d.end(); v24T = null; }, { capture: true });
 
   // ---------- Rule 1: something that opens in place pushes what is below it smoothly ----------
@@ -23963,7 +23989,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (!v27OnHome() || $("#panel") || document.hidden) return;
     const k = v27Kid(); if (!k) return;
     const st = v27State(k);
-    if (`${k.id}|${st.kind}|${st.orbLabel}|${st.pillTime}|${st.line1}` !== S.v27sig) rerenderKeepScroll();
+    // V47 (decision 363): never in the middle of a scroll; it waits until the page has been still for 300 ms.
+    if (`${k.id}|${st.kind}|${st.orbLabel}|${st.pillTime}|${st.line1}` !== S.v27sig) (window.__v47Idle || ((f) => f()))(rerenderKeepScroll);
   }, 30000);
   window.__v27 = { state: () => { const k = v27Kid(); return k ? v27State(k) : null; }, sim: v27Sim };
   // ======== V28: Checkpoint 4 of the owner's FINAL LOCKED DESIGN prompt (27 December 2026) ========
@@ -25933,10 +25960,11 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>@Helm</span>`;
       document.body.appendChild(b);
     }
-    const bar = document.getElementById("tabbar"), r = bar && bar.getBoundingClientRect();
-    b.style.bottom = r && r.height ? `${Math.max(16, innerHeight - r.top + 12)}px` : "calc(var(--sh-safe-bottom) + 24px)";
+    // V47 (decision 363): where it sits is decided in one place only (v43HelmDock, the top bar), batched
+    // to the next frame; this used to measure the tab bar and set a bottom offset every half second that
+    // the dock then took off again.
   }
-  setInterval(v37Sync, 500);
+  setInterval(() => v37Sync(), 500);
   addEventListener("resize", v37Sync);
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-helm-button], [data-v37-ask], [data-v37-close], [data-v37-stop], [data-v37-go], [data-v37-use], [data-v37-copy]"); if (!t) return;
@@ -26322,8 +26350,14 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     b.classList.toggle("v43-helm-icon", !!(sw && sw.offsetParent && innerWidth < 700));
     if (b.style.bottom) b.style.removeProperty("bottom");
   }
-  try { new MutationObserver(v43HelmDock).observe(document.body, { childList: true }); } catch (_) { /* old browser: the timer below still docks it */ }
-  setInterval(v43HelmDock, 250);
+  // V47 (decision 363): the one owner of the button's place. It runs once per frame at most, after the
+  // page changes or after v37 adds the button (no 250 ms timer, no measuring in the middle of a change).
+  let v43Q = 0;
+  const v43Later = () => { if (!v43Q) v43Q = requestAnimationFrame(() => { v43Q = 0; v43HelmDock(); }); };
+  try { new MutationObserver(v43Later).observe(document.body, { childList: true }); } catch (_) { /* old browser: v37's check still calls it */ }
+  const v43Sync0 = v37Sync;
+  v37Sync = function () { const r = v43Sync0.apply(this, arguments); v43Later(); return r; };
+  v43Later();
 
   // ---------- 4. Admin Home order, and the compact privacy banner ----------
   const V43_PN = "sc-s1-privacy-dismissed";
@@ -26436,16 +26470,19 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     let queued = false;
     const sync = () => {
       queued = false;
+      const avs = [];
       for (const el of document.querySelectorAll(AVATARS)) {
         if (el.querySelector(":scope > svg, :scope > img")) { el.classList.remove("v45-av"); continue; }
         wrap(el);
         const inner = el.querySelector(":scope > span:not(.v45-cap):not(.sr-only)");
         if (inner && !inner.classList.contains("v45-cap") && inner.children.length === 0) inner.classList.add("v45-cap");
         if (!el.classList.contains("v45-av")) el.classList.add("v45-av");
-        const w = el.offsetWidth;
-        if (w && el.style.getPropertyValue("--v45-av") !== w + "px") el.style.setProperty("--v45-av", w + "px");
+        avs.push(el);
       }
       for (const el of document.querySelectorAll(TAGS)) wrap(el);
+      // V47 (decision 363): every size is read in one go, then written in one go, in the same frame.
+      const sizes = avs.map((el) => el.offsetWidth);
+      avs.forEach((el, i) => { const w = sizes[i]; if (w && el.style.getPropertyValue("--v45-av") !== w + "px") el.style.setProperty("--v45-av", w + "px"); });
     };
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(sync); } };
     new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -26764,6 +26801,103 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     }, true);
 
     sync();
+  })();
+  // ======== V47: smooth scrolling and going back (owner, Thursday 31 December 2026) ========
+  // "i need everytime i want to scrool i scrool and there is no lag or bug" and "there should be a back
+  // button on all pages to go back and allow mobille users to be able to swipe just like iphone to go back".
+  // The same as the real app (app/src/shell/edgeSwipe.ts, app/src/lib/scrollIdle.ts):
+  //  1. timed redraws never land in the middle of a scroll: they wait until the page has been still for
+  //     300 ms (window.__v47Idle);
+  //  2. going back to a screen puts it back where you were scrolled (go() remembers each screen's place);
+  //  3. the swipe back from the left edge starts only in a 20 px strip at the left edge (#v47-edge, shown on
+  //     touch screens on an inner screen), so no other touch listener has to hold up a scroll. A tap on the
+  //     strip still reaches what is under it.
+  (() => {
+    // ---------- 1. Wait for a still page ----------
+    let lastScroll = -1e9, touching = false;
+    addEventListener("scroll", () => { lastScroll = performance.now(); }, { passive: true, capture: true });
+    addEventListener("touchstart", () => { touching = true; }, { passive: true, capture: true });
+    const lift = () => { touching = false; lastScroll = performance.now(); };
+    addEventListener("touchend", lift, { passive: true, capture: true });
+    addEventListener("touchcancel", lift, { passive: true, capture: true });
+    const waiting = new Set();
+    window.__v47Idle = (fn) => {
+      if (waiting.has(fn)) return;
+      waiting.add(fn);
+      const check = () => {
+        const quiet = performance.now() - lastScroll;
+        if (touching || quiet < 300) { setTimeout(check, Math.max(40, 320 - quiet)); return; }
+        waiting.delete(fn); fn();
+      };
+      check();
+    };
+
+    // ---------- 2. Back puts each screen back where you were ----------
+    const place = {};
+    let restore = null;
+    const v47Go0 = go;
+    go = function (tab, back) {
+      if (tab !== S.tab) {
+        place[S.tab] = window.scrollY;
+        restore = back && place[tab] > 0 ? { tab, y: place[tab] } : null;
+      }
+      return v47Go0.apply(this, arguments);
+    };
+    const v47Render0 = render;
+    render = function () {
+      const r = v47Render0.apply(this, arguments);
+      const p = restore;
+      if (p && S.tab === p.tab) {
+        restore = null;
+        // go() scrolls to the top right after it draws; this runs just after that.
+        Promise.resolve().then(() => window.scrollTo(0, p.y));
+        requestAnimationFrame(() => { if (S.tab === p.tab && Math.abs(window.scrollY - p.y) > 2) window.scrollTo(0, p.y); });
+      }
+      return r;
+    };
+
+    // A screen's own "back to Home" link is for when it was opened from Home; opened from another tab (the
+    // parent's Messages from Notes), the round back button and the swipe return to that tab instead.
+    if (typeof zBackAction === "function") {
+      const v47ZBack0 = zBackAction;
+      zBackAction = function () {
+        const own = typeof zInPageBack === "function" ? zInPageBack() : null;
+        if (own && own.hasAttribute("data-back-home") && S.role) {
+          const tabs = tabsFor().map((t) => t[0]), hist = (S.hist || []).filter((t) => t !== S.tab && tabs.includes(t));
+          const prev = hist[hist.length - 1];
+          if (prev && prev !== own.dataset.go) return () => { S.hist = S.hist.slice(0, S.hist.lastIndexOf(prev)); go(prev, true); };
+        }
+        return v47ZBack0.apply(this, arguments);
+      };
+    }
+
+    // ---------- 3. The 20 px edge strip for the swipe back ----------
+    const edge = document.createElement("div");
+    edge.id = "v47-edge"; edge.setAttribute("aria-hidden", "true");
+    document.body.appendChild(edge);
+    const under = (x, y) => { edge.style.pointerEvents = "none"; const el = document.elementFromPoint(x, y); edge.style.pointerEvents = ""; return el; };
+    const OPEN = ".sso-sheet.show, .sheet-wrap.show, #panel.show, #v37-sheet.show, .bio-sheet.show, .ios-alert-wrap.show";
+    const sideways = (el) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        if (n.scrollWidth > n.clientWidth + 1) { const o = getComputedStyle(n).overflowX; if (o === "auto" || o === "scroll") return true; }
+      }
+      return false;
+    };
+    // May a swipe start here? Not with a sheet open, on the map, in a field or in a row that scrolls sideways.
+    window.__v47EdgeOK = (x, y) => {
+      if (document.querySelector(OPEN) || document.body.classList.contains("map-full")) return false;
+      const el = under(x, y);
+      return !(el && (el.closest(".map, .maplibregl-canvas, input, textarea, select") || sideways(el)));
+    };
+    // What back does: the round back button's own action (v20), else the older swipe target.
+    window.__v47Back = () => (typeof zBackAction === "function" && !document.body.classList.contains("map-full") ? zBackAction() : null);
+    // A tap on the strip goes to whatever is under it.
+    edge.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const el = under(e.clientX, e.clientY); if (!el) return;
+      if (el.matches("input, textarea, select")) { el.focus(); return; }
+      el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY }));
+    });
   })();
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
