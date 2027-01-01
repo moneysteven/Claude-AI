@@ -1730,3 +1730,12 @@ Done on Thursday 31 December 2026: decisions 353 to 360 in `OWNER-DECISIONS.md`;
 > Show iPhone and desktop screenshots in light and dark mode for: empty, focused, error, lockout, loading and success, plus a short recording of the full sign-in animation. Run all auth tests (they must still pass unchanged), then stop.
 
 Done on Thursday 31 December 2026: decision 361 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-signin-look.md`; pictures and recordings in `design/signin-look/`; preview layer v46; checks `app/e2e/signin-look.spec.ts` and `signin-look-preview.spec.ts`.
+
+
+## Smooth scrolling and going back (owner, Thursday 31 December 2026)
+
+> there should be a back button on all pages to go back and allow mobille users to be able to swipe just like iphone to go back
+
+> i need everytime i want to scrool i scrool and there is no lag or bug
+
+Done on Thursday 31 December 2026: decisions 362 to 367 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-scroll-and-back.md`; pictures, frame numbers and a recording in `design/scroll-back/`; preview layer v47; checks `app/e2e/back-swipe.spec.ts`, `back-swipe-preview.spec.ts`, `app/src/shell/edgeSwipe.test.ts` and `androidBack.test.ts`.
