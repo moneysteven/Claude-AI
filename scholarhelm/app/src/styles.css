@@ -2055,4 +2055,5 @@ html[data-motion="reduce"] :is(.sh-pill, .sh-si-passkey, .sh-si-sso):active { tr
 html[data-edge-back] .sh-page, html[data-edge-back] .sh-page * { animation: none !important; }
 
 /* Long lists draw only the rows near the screen (the admin's People list, a class, the pupils). */
-.sh-card ul.divide-y > li { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+/* Only rows after the 24th: a short list (Settings, Devices) never has a guessed row height, so its end never shifts. */
+.sh-card ul.divide-y > li:nth-child(n+25) { content-visibility: auto; contain-intrinsic-size: auto 56px; }
