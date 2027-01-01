@@ -10,6 +10,7 @@ import { getSettings } from '../../assets/js/core/settings.js';
 import { read } from '../../assets/js/core/storage.js';
 import { initTheme, readySwitches } from '../../assets/js/ui/theme.js';
 import { arrival, askReset, connected, demo, live, loadAll, S, setPassword, signIn, signOut, start, tidy } from './data.js';
+import { initSaving } from './saving.js';
 import { waitingDoor, waitingScreen } from './waiting.js';
 import { arrive, initPictures } from '../../assets/js/ui/arrive.js';
 import { ask, go, icon, latest, to, toast } from './ui.js';
@@ -152,6 +153,7 @@ function forgot() {
 initGlass(); initTheme();
 initFolds();
 initControls();
+initSaving();
 initPictures();
 $('.door').innerHTML = waitingDoor;
 const inside = await start().catch(() => false);

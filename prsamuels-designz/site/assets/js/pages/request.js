@@ -1,4 +1,5 @@
 /* Custom chart requests and school orders: one form each, sent to the shop. */
+import { liveFields } from '../ui/live.js';
 import { getGrades, getSubjects, reloadCatalog } from '../core/catalog.js';
 import { placeRequest } from '../core/orders.js';
 import { code, esc } from '../core/format.js';
@@ -24,7 +25,7 @@ export default function request() {
     <div class="two">${field('quantity', 'About how many charts?', { type: 'number', attrs: 'min="1" max="5000" inputmode="numeric"' })}${field('delivery', 'Delivery method', { options: getSettings().delivery.methods.filter((m) => !m.hidden).map((m) => m.name), required: false })}</div>
     ${field('notes', 'Notes', { required: false, area: true, attrs: 'maxlength="1500"' })}`)
     + `<h2>${kind === 'custom' ? 'Your details' : 'Contact person'}</h2>${contactFields(me)}${rememberMe()}${agreement()}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Send request</button>`;
-  clearAsYouType(form); forgetForm(form); human(form);
+  clearAsYouType(form); forgetForm(form); human(form); liveFields(form);
   let picture = null;
   form.querySelector('#f-photo')?.addEventListener('change', async (e) => {
     const file = e.target.files[0], says = form.querySelector('[data-picked]'), out = form.querySelector('[data-problem]');

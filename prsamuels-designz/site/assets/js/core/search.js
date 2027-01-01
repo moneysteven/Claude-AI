@@ -66,6 +66,13 @@ export function searchProducts(q) {
   ]);
 }
 
+/* "12 charts for Grade 3 Maths", from whatever was typed. */
+export function countLine(q, found) {
+  const words = q.trim().replace(/\s+/g, ' ').replace(/\b(?:grade|gr|g)\s*([1-6])\b/gi, 'Grade $1').replace(/(.)\s+(?:wall\s+)?charts?$/i, '$1').replace(/(^|\s)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+  const kind = found.every((p) => (p.type || 'chart') === 'chart') ? 'chart' : 'item';
+  return `${found.length} ${kind}${found.length === 1 ? '' : 's'} for ${words}`;
+}
+
 /* Places to browse: grades, posters, labels, and subjects within a grade. */
 export function searchPlaces(q) {
   const toks = tokens(q);

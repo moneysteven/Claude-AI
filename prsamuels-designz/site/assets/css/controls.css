@@ -66,3 +66,27 @@
 .aside-line { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; border-radius: 22px; background: rgb(200 176 138 / .18); } .aside-line .icon { margin-top: 1px; color: var(--gold-deep); } .aside-line > span { min-width: 0; overflow-wrap: anywhere; }
 .notice:has(> .icon) { display: flex; gap: 12px; }
 @media (forced-colors: active) { .track, .round-tick, .pop-btn, .pop-menu { border: 1px solid; } .switch :checked + .track { background: Highlight; } }
+
+/* ---------- Live feedback ---------- */
+@keyframes turn { to { transform: rotate(1turn); } }
+@keyframes breathe { 50% { opacity: .35; } }
+@keyframes tick-in { from { opacity: 0; transform: scale(.4); } }
+.spin { display: block; flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: turn 700ms linear infinite; }
+
+.live-mark { grid-area: 1 / 1; z-index: 1; display: grid; place-items: center; align-self: start; justify-self: end; width: 24px; height: 24px; margin: 18px 17px 0 0; color: var(--muted); pointer-events: none; }
+.live-mark > * { grid-area: 1 / 1; opacity: 0; transition: opacity 160ms; } .live-mark .spin { animation-play-state: paused; } .live-mark .icon { width: 22px; height: 22px; color: var(--good); stroke-width: 2.4; }
+[data-live='busy'] .spin { opacity: 1; animation-play-state: running; } [data-live='ok'] .live-mark .icon { opacity: 1; animation: tick-in 420ms var(--ease-spring); }
+.field[data-live] > :is(input, textarea) { padding-right: 52px; } .field[data-live]:has(> .pop) .live-mark { margin-right: 50px; }
+.nudge { grid-row: 2; margin: 0; padding-left: 4px; color: var(--muted-deep); font-size: var(--text-sm); } [data-live='hint'] .nudge { animation: rise-in 260ms var(--ease-out); } @keyframes rise-in { from { opacity: 0; transform: translateY(-4px); } }
+.nudge:empty, .nudge:has(> .sr-only) { position: absolute; } [data-live='hint'] > small { visibility: hidden; grid-column: 1; } .nudge, [data-live] > small { grid-column: 1; }
+.nudge button { min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; } .nudge b { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* A button at work: the spinner takes the place of its words */
+.btn.busy { opacity: 1; color: transparent; cursor: progress; } .btn > .spin { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; border-color: var(--paper); border-right-color: transparent; } .btn.clear > .spin { border-color: var(--ink); border-right-color: transparent; }
+
+/* Search */
+.search-go { position: relative; } .search-go .icon { transition: opacity 140ms; } .search-go .spin { position: absolute; inset: 0; margin: auto; opacity: 0; animation-play-state: paused; transition: opacity 140ms; }
+.finding .search-go .icon { opacity: 0; } .finding .search-go .spin { opacity: 1; animation-play-state: running; }
+.suggest-count { padding: 8px 12px 6px; font-weight: 600; } .suggest-count + * .suggest-title { padding-top: 2px; }
+
+@media (prefers-reduced-motion: reduce) { html .spin { animation: breathe 1.2s ease-in-out infinite !important; border-right-color: currentColor; } html :is(.live-mark .icon, .nudge) { animation: fade-in 200ms !important; } }

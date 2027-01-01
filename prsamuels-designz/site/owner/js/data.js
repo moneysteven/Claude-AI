@@ -178,10 +178,15 @@ export function live(fn) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
 }
 
+/* Says when a save starts and ends, so the screen can show it (saving.js). */
+export const tell = (detail) => dispatchEvent(new CustomEvent('saving', { detail }));
+const told = (save) => async (...a) => { tell('start'); try { const r = await save(...a); tell('done'); return r; } catch (err) { tell('failed'); throw err; } };
+export const commit = told(commit_), patchSettings = told(patchSettings_), saveBank = told(saveBank_), update = told(update_), eraseDetails = told(eraseDetails_), setSpamCheck = told(setSpamCheck_);
+
 /* ---------- Saving ---------- */
 /* Replace one list. Only the rows that differ are sent, so undo is simply
    saving the earlier list again. */
-export async function commit(table, next) {
+async function commit_(table, next) {
   const before = list(table);
   if (connected) {
     const row = (r, i) => ({ ...Object.fromEntries(COLS[table].map((c) => [c, r[c] ?? null])), position: i });
@@ -196,20 +201,20 @@ export async function commit(table, next) {
   else if (!saveCatalog({ ...allData(), [table]: next })) throw new Error('This browser is out of space, so that did not save.');
   return before;
 }
-export async function patchSettings(changes) {
+async function patchSettings_(changes) {
   if (!connected) { if (!saveSettings(changes)) throw new Error('This browser is blocking storage, so that did not save.'); return; }
   const next = merge(changedSettings(), changes);
   kept(await sb.from('site_settings').update({ data: next }).eq('id', true).select('id'));
   useSettings(next);
 }
-export async function saveBank(bank) {
+async function saveBank_(bank) {
   if (connected) kept(await sb.from('bank_details').update({ data: bank }).eq('id', true).select('id')); else write('bank', bank);
   S.bank = bank;
 }
 export const bankNow = () => ({ ...Object.fromEntries(Object.entries(config.bank).map(([k, v]) => [k, known(v) || ''])), ...S.bank });
 
 /* table: 'orders' or 'requests'. A new status is added to the history. */
-export async function update(table, ref, changes) {
+async function update_(table, ref, changes) {
   const all = S[table], r = all.find((x) => x.reference === ref);
   const next = { ...r, ...changes };
   if (changes.status && changes.status !== r.status) next.history = [...r.history, { status: changes.status, at: new Date().toISOString() }];
@@ -237,7 +242,7 @@ async function dropReference(path) {
   const { error } = await sb.storage.from('references').remove([path]);
   if (error) throw new Error('The customer\'s picture could not be deleted, so nothing was changed. Please try again.');
 }
-export async function eraseDetails(table, ref, r = S[table].find((x) => x.reference === ref)) {
+async function eraseDetails_(table, ref, r = S[table].find((x) => x.reference === ref)) {
   await dropReference(r.picture);
   const less = { ...blank(table, r), erasedAt: new Date().toISOString() };
   if (connected) { const { ownerNote, erasedAt, ...rest } = less; kept(await sb.from(table).update({ ...rest, owner_note: ownerNote, erased_at: erasedAt }).eq('reference', ref).select('reference')); }
@@ -290,7 +295,7 @@ export async function testEmail() {
   if (!(await call('notify-owner', { test: true }))?.ok) throw new Error('The test email was not sent. Email alerts still need to be set up in Supabase. The steps are in supabase/README.md.');
   await patchSettings({ alerts: { email: true } });
 }
-export async function setSpamCheck(key) {
+async function setSpamCheck_(key) {
   if (key && !(await call('human-check', { ready: true }))?.ready) throw new Error('The check is not set up in Supabase yet, so it was not switched on. Customers could not have ordered.');
   await patchSettings({ security: { turnstile: key } });
 }

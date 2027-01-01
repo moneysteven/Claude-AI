@@ -44,7 +44,7 @@ section h2:focus { outline: none; }
 .pay-card:active > :not(:disabled) + span { transform: scale(.985); }
 .form-foot { justify-content: space-between; }
 .form-foot [type=submit] { margin-left: auto; min-width: 170px; }
-.busy { opacity: .6; }
+
 .review li { display: flex; align-items: center; gap: 14px; padding-block: 12px; border-bottom: 1px solid var(--line); }
 .review li:last-child { border-bottom: 0; } .review li > span:not(.mini) { flex: 1; min-width: 0; } .review strong { font-weight: 600; }
 .review small, .who dt, .totals dt { color: var(--muted); font-size: var(--text-sm); }

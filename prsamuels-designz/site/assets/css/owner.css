@@ -166,3 +166,10 @@ main { overflow-wrap: anywhere; } .top p, .btn, .tag, .strip { overflow-wrap: no
 .set > .ios-list, .set > div > .ios-list { background: linear-gradient(180deg, rgb(var(--hi-rgb) / .9), rgb(var(--lo-rgb) / .8)); box-shadow: var(--glass-rim), 0 18px 40px -26px rgb(var(--shade-rgb) / .34); }
 .pay-mark { display: inline-flex !important; align-items: center; gap: 6px; color: var(--muted-deep) !important; font: 500 .9375rem/1.4 var(--font-body); } .pay-mark .icon { width: 17px; height: 17px; }
 .now .pay-mark { display: flex !important; padding-top: 6px; }
+
+/* "Saving…" and "Saved" beside what was changed (js/saving.js) */
+#main { position: relative; }
+.save-mark { position: absolute; z-index: 6; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: var(--pill); background: rgb(var(--hi-rgb)); box-shadow: 0 0 0 1px var(--line), 0 8px 18px -8px rgb(var(--shade-rgb) / .5); color: var(--ink); font-size: .875rem; font-weight: 600; white-space: nowrap; pointer-events: none; transform: translate(-100%, -100%); animation: fade-in 160ms; transition: opacity 240ms; }
+.save-mark.in-top { height: 24px; transform: translateX(-100%); } .save-mark.in-mid { transform: translate(-100%, -50%); } .save-mark.out { opacity: 0; }
+.save-mark .spin { width: 14px; height: 14px; } .save-mark .icon { width: 17px; height: 17px; stroke-width: 2.6; } .save-mark[data-state='saved'] { color: var(--good); } .save-mark[data-state='saved'] .icon { animation: tick-in 420ms var(--ease-spring); }
+@media (prefers-reduced-motion: reduce) { html .save-mark .icon { animation: none !important; } }

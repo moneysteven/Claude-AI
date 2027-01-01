@@ -3,7 +3,7 @@
 import { busy, check, clearAsYouType, field, flag } from '../../../assets/js/ui/form.js';
 import { getSettings, known } from '../../../assets/js/core/settings.js';
 import { read, write } from '../../../assets/js/core/storage.js';
-import { account, backup, bankNow, changePassword, connected, setSpamCheck, signOutOthers, testEmail } from '../data.js';
+import { account, backup, bankNow, changePassword, connected, setSpamCheck, signOutOthers, tell, testEmail } from '../data.js';
 import { attempt, esc, group, head, icon, to, toast, toggle } from '../ui.js';
 
 const LEAST = 10;
@@ -42,9 +42,9 @@ function wire(root, again) {
   const notify = root.querySelector('[name=notify]');
   notify.disabled = !('Notification' in window);
   notify.addEventListener('change', async () => {
-    if (!notify.checked) { write('notify', false); return; }
+    if (!notify.checked) { write('notify', false); tell('start'); tell('done'); return; }
     const ok = await Notification.requestPermission() === 'granted';
-    notify.checked = ok; write('notify', ok);
+    notify.checked = ok; write('notify', ok); if (ok) { tell('start'); tell('done'); }
     toast(ok ? 'Pop-ups are on' : 'Your browser is blocking pop-ups for this site. Allow notifications in its settings.', { long: !ok, bad: !ok });
   });
   root.querySelector('[data-test]')?.addEventListener('click', (e) => busy(e.currentTarget, root.querySelector('[data-alert-problem]'), async () => { await testEmail(); again(); toast('Test email sent. Check your inbox and spam folder.', { long: true }); }).catch(() => {}));

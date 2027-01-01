@@ -29,6 +29,7 @@ const wrong = (el) => {
 export function flag(root, name, text) {
   const el = root.querySelector(`[name="${name}"]`), out = root.querySelector(`#e-${name}`);
   el?.setAttribute('aria-invalid', String(!!text)); if (out) out.textContent = text;
+  const live = text && el?.closest('[data-live]'); if (live) { live.dataset.live = 'idle'; live.querySelector('.nudge').textContent = ''; } // the error says it better
   return el;
 }
 /* True when all is well. Otherwise explains, and moves to the first problem. */
@@ -84,6 +85,7 @@ export function canForget(root, after) {
 export const forgetForm = (form) => canForget(form, () => {
   ['name', 'phone', 'email', 'parish', 'address'].forEach((n) => { if (form.elements[n]) form.elements[n].value = ''; });
   form.elements.remember.checked = false;
+  form.dispatchEvent(new Event('refill'));
 });
 
 /* The optional Cloudflare Turnstile check. Nothing loads from Cloudflare unless
@@ -120,6 +122,7 @@ export const sentOnce = () => { try { sessionStorage.removeItem('prs:once'); } c
 /* Runs a task from a button: no double taps, and errors shown beside it. */
 export async function busy(button, out, task) {
   if (button.disabled) return;
-  button.disabled = true; button.classList.add('busy'); out.textContent = '';
-  try { return await task(); } catch (err) { out.textContent = err.message; throw err; } finally { button.disabled = false; button.classList.remove('busy'); }
+  button.disabled = true; button.classList.add('busy'); button.setAttribute('aria-busy', 'true'); out.textContent = '';
+  const spin = Object.assign(document.createElement('i'), { className: 'spin' }); button.append(spin);
+  try { return await task(); } catch (err) { out.textContent = err.message; throw err; } finally { spin.remove(); button.disabled = false; button.classList.remove('busy'); button.removeAttribute('aria-busy'); }
 }

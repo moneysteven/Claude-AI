@@ -65,7 +65,7 @@ const header = (page) => `
   <nav class="menu glass" data-lens aria-label="Main menu"><i class="menu-glow" aria-hidden="true"></i>${MENU.map(([id, label]) => `<a href="${id}.html"${here_(page === id)}>${label}</a>`).join('')}</nav>
   <form class="search" action="shop.html" role="search">
     <div class="search-box glass">
-      <button class="search-go" aria-label="Search">${icon('search')}</button>
+      <button class="search-go" aria-label="Search">${icon('search')}<i class="spin"></i></button>
       <input type="search" name="q" aria-label="Search charts, subjects and grades" placeholder="Search charts, subjects, grades" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
       <button class="search-clear" type="button" aria-label="Clear search" hidden>${icon('close')}</button>
       <button class="search-shut" type="button" aria-label="Close search">${icon('close')}</button>

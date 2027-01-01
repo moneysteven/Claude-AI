@@ -1,4 +1,5 @@
 /* Checkout: three calm steps, then the order request is sent. No online payment. */
+import { liveFields } from '../ui/live.js';
 import { clearCart, getCart } from '../core/cart.js';
 import { bankReady, collects, keepOrder, PAYMENTS, placeOrder, waysToPay } from '../core/orders.js';
 import { esc, money, plural } from '../core/format.js';
@@ -46,7 +47,7 @@ export default function checkout() {
     </form>`;
   const form = root.querySelector('form'), panels = [...form.querySelectorAll('section')], next = form.querySelector('[type=submit]'), back = form.querySelector('[data-back]'), problem = form.querySelector('[data-problem]');
   let at = 0;
-  clearAsYouType(form); forgetForm(form); human(form);
+  clearAsYouType(form); forgetForm(form); human(form); liveFields(form);
   const method = () => methods.find((m) => m.id === form.elements.method.value);
   const showFor = () => form.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(method().needs || 'none'); });
   /* Paying in person goes only with a pickup. A card that does not apply says why;
