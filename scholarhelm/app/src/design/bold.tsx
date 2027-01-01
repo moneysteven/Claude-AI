@@ -320,8 +320,9 @@ const PILL: Record<PillTone, string> = {
   date: 'bg-fill text-ink-600',
   now: 'bg-accent text-on-accent',
 };
+// Plain text goes in a span so the optical trim in styles.css (cap height to baseline) centres it.
 export function StatusPill({ tone, children }: { tone: PillTone; children: ReactNode }) {
-  return <span data-pill="" className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold ${PILL[tone]}`}>{children}</span>;
+  return <span data-pill="" className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2 py-1 text-caption font-semibold ${PILL[tone]}`}>{typeof children === 'string' ? <span>{children}</span> : children}</span>;
 }
 
 /** A chunky card for one thing to do: round-cornered icon, title, grey detail, a pill on the right. */

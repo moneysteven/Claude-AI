@@ -81,7 +81,9 @@ test.describe('Stage 3: motion', () => {
     for (let i = 1; i < n; i++) { await tabs.nth(i).click(); await page.waitForTimeout(700); }
     await tabs.nth(0).click();
     await page.waitForTimeout(700);
-    const card = page.locator('#main .sh-page a[href="/marks"]').first();
+    // An inner screen (it has a Back button). Since 1 January 2027 Home also links the Progress tab
+    // (/marks) from its glance tile, and a tab has no Back, so the card is the attendance tile.
+    const card = page.locator('#main .sh-page a[href="/attendance"]').first();
     if (await card.count()) {
       await card.click();
       await page.waitForTimeout(900);
