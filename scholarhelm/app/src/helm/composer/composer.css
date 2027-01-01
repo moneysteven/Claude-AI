@@ -54,7 +54,7 @@
 
 /* The "+" menu: glass, above the bar, opening from the "+" corner. */
 .sh-cmp-menu {
-  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; width: min(300px, 100%); padding: 8px; border-radius: 20px;
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; width: min(340px, 100%); padding: 8px; border-radius: 20px;
   display: flex; flex-direction: column; transform-origin: bottom left; animation: sh-cmp-menu-in 0.32s var(--ease-spring) both;
 }
 @keyframes sh-cmp-menu-in { from { opacity: 0; transform: scale(0.88) translateY(8px); } to { opacity: 1; transform: none; } }
@@ -93,7 +93,7 @@
 @keyframes sh-cmp-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* The preview: a glass card over the chat. */
-.sh-cmp-preview { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 64px); padding: 16px; border-radius: 24px; color: var(--color-ink); overflow: auto; }
+.sh-cmp-preview { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 64px); padding: 16px; border-radius: 24px; color: var(--color-ink); overflow: auto; }
 .sh-cmp-preview::backdrop { background: var(--color-scrim); }
 .sh-cmp-preview[open] { animation: sh-cmp-menu-in 0.32s var(--ease-spring) both; transform-origin: center; }
 .sh-cmp-preview-name { margin: 0 0 12px; font-weight: 600; word-break: break-word; }

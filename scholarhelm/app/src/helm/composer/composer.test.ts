@@ -165,6 +165,14 @@ describe('Scan document: find the page, crop and straighten', () => {
     expect(Math.max(...g)).toBeGreaterThanOrEqual(250);
     expect(Math.min(...g)).toBeLessThanOrEqual(5);
   });
+  it('a colour cast is taken out: warm paper comes out neutral white', () => {
+    const d = new Uint8ClampedArray(40 * 40 * 4);
+    for (let i = 0; i < d.length; i += 4) { const ink = (i / 4) % 40 < 8; d[i] = ink ? 40 : 244; d[i + 1] = ink ? 36 : 236; d[i + 2] = ink ? 20 : 190; d[i + 3] = 255; }
+    const e = enhance({ data: d, width: 40, height: 40 });
+    const paper = [e.data[4 * 20]!, e.data[4 * 20 + 1]!, e.data[4 * 20 + 2]!];
+    expect(Math.max(...paper) - Math.min(...paper)).toBeLessThanOrEqual(2);
+    expect(Math.min(...paper)).toBeGreaterThanOrEqual(250);
+  });
   it('the whole scan says whether it found a page', () => {
     expect(scanPixels(deskWithPage(400, 320, tilted)).found).toBe(true);
     expect(scanPixels(deskWithPage(120, 90, null)).found).toBe(false);

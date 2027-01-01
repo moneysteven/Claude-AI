@@ -166,23 +166,35 @@ export function warp(src: Pixels, q: Quad, W: number, H: number): Pixels {
   return { data: out, width: W, height: H };
 }
 
-/** Stretches the levels (2nd to 98th percentile of brightness) so paper reads white and ink dark. */
+/**
+ * Stretches the levels of each colour on its own (2nd to 98th percentile), so paper reads white with no
+ * colour cast (a warm lamp or yellowed paper) and ink reads dark.
+ */
 export function enhance(p: Pixels): Pixels {
-  const g = toGrey(p);
-  const hist = new Array<number>(256).fill(0);
-  for (const v of g) hist[v]!++;
-  const n = g.length;
-  let lo = 0, hi = 255, acc = 0;
-  for (let i = 0; i < 256; i++) { acc += hist[i]!; if (acc >= n * 0.02) { lo = i; break; } }
-  acc = 0;
-  for (let i = 255; i >= 0; i--) { acc += hist[i]!; if (acc >= n * 0.02) { hi = i; break; } }
-  if (hi - lo < 16) return p;
-  const k = 255 / (hi - lo);
+  const n = p.width * p.height;
+  const lo = [0, 0, 0], hi = [255, 255, 255];
+  for (let c = 0; c < 3; c++) {
+    const hist = new Array<number>(256).fill(0);
+    for (let i = c; i < p.data.length; i += 4) hist[p.data[i]!]!++;
+    let acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]!; if (acc >= n * 0.02) { lo[c] = v; break; } }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) { acc += hist[v]!; if (acc >= n * 0.02) { hi[c] = v; break; } }
+  }
+  if ([0, 1, 2].every((c) => hi[c]! - lo[c]! < 16)) return p;
+  const k = [0, 1, 2].map((c) => (hi[c]! - lo[c]! < 16 ? 1 : 255 / (hi[c]! - lo[c]!)));
   const out = new Uint8ClampedArray(p.data.length);
   for (let i = 0; i < p.data.length; i += 4) {
-    out[i] = (p.data[i]! - lo) * k; out[i + 1] = (p.data[i + 1]! - lo) * k; out[i + 2] = (p.data[i + 2]! - lo) * k; out[i + 3] = 255;
+    for (let c = 0; c < 3; c++) out[i + c] = (p.data[i + c]! - lo[c]!) * k[c]!;
+    out[i + 3] = 255;
   }
   return { data: out, width: p.width, height: p.height };
+}
+
+/** Moves each corner a little towards the middle, so no sliver of desk is left along the edges. */
+export function inset(q: Quad, by = 0.012): Quad {
+  const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
+  return q.map((c) => ({ x: c.x + (cx - c.x) * by * 2, y: c.y + (cy - c.y) * by * 2 })) as Quad;
 }
 
 /** Shrinks a picture (nearest pixel) for finding the page quickly. */
@@ -203,7 +215,7 @@ export function scanPixels(p: Pixels, max = 1600): { px: Pixels; found: boolean 
   const { px: small, k } = shrink(p, 400);
   const q = findPage(small);
   if (!q) return { px: enhance(p), found: false };
-  const full = q.map((c) => ({ x: c.x / k, y: c.y / k })) as Quad;
+  const full = inset(q.map((c) => ({ x: c.x / k, y: c.y / k })) as Quad);
   const { w, h } = pageSize(full, max);
   return { px: enhance(warp(p, full, w, h)), found: true };
 }

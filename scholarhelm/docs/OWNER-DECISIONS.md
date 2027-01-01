@@ -676,6 +676,20 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 429 | ID code and School setup | While a list is empty, or still holds samples, School setup shows the "[Owner to fill in: ...]" placeholder. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
 | 430 | ID code and School setup | Teachers and admins get a "Check an ID code" screen. It takes a typed code or a barcode scanner that types. A camera scanner was not built. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
 
+## Helm AI chat, Part 1: the message box
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 452 | Helm AI chat Part 1 | Photos and PDFs show as chips but are not sent: reading their words needs the AI service, which is not switched on. The sheet says so when one is added and again as a note when the message is sent. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 453 | Helm AI chat Part 1 | Text files and Word documents (.docx) are read on the phone, and their words are sent once with the question and not saved. Old .doc files are refused with a plain reason. Reading PDF words is left for the AI service. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 454 | Helm AI chat Part 1 | Students cannot add photos (Take photo, Photo library, Scan document are shown but switched off) until face blurring exists (Part 5). Students can add PDF, Word and text files. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 455 | Helm AI chat Part 1 | Every photo is drawn again on the phone and saved as a new JPEG, at most 2,048 pixels long, which drops the EXIF block (location, camera). Checked by a test with a real GPS EXIF block. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 456 | Helm AI chat Part 1 | Scan document runs on the phone with no service: the largest bright patch is the page, its corners are found, it is straightened and the colour cast removed. If no page is found the whole photo is kept and the preview says so; the original photo can always be used instead. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 457 | Helm AI chat Part 1 | Tap the microphone to dictate (tap again to stop); the waveform button ("Voice mode") starts the existing voice conversation and sits where Send is while the box is empty. The old hold-to-talk button is replaced. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 458 | Helm AI chat Part 1 | Suggestion chips show only on an empty chat (the owner's prompt). They are the questions Helm AI already answers, reordered for morning (before 12:00), afternoon (to 17:00) and evening, Jamaica time, with the screen's own questions first; at most 6. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 459 | Helm AI chat Part 1 | Enter sends; Shift and Enter adds a new line. The box grows to 6 lines and then scrolls. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+| 460 | Helm AI chat Part 1 | The progress ring on a chip shows the phone preparing the file (reading, cleaning, scanning). Nothing is uploaded yet; uploading to a private store comes with Part 5. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
+
 ## Stage 4, the living Helm character
 
 | # | Decision | Default in use | Who, when | How to change |
