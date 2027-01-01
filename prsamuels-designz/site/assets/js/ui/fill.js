@@ -1,4 +1,4 @@
-import { dial, esc } from '../core/format.js';
+import { dial, esc, showPhone } from '../core/format.js';
 import { getSettings, known, payWays } from '../core/settings.js';
 import { icon } from './icon.js';
 
@@ -9,7 +9,7 @@ export function fillSite(root = document) {
   const tel = dial(contact.phone);
   const links = { tel: `tel:${tel}`, sms: `sms:${tel}`, mail: `mailto:${contact.email}`, tiktok: `https://www.tiktok.com/@${contact.tiktok}`, whatsapp: contact.whatsapp === true ? `https://wa.me/${tel.replace('+', '')}` : '' };
   root.querySelectorAll('[data-link]').forEach((a) => { const to = links[a.dataset.link]; if (to) { a.href = to; a.closest('[data-optional]')?.removeAttribute('hidden'); } });
-  const text = { phone: contact.phone, email: contact.email, tiktok: contact.tiktok, 'tiktok-label': `TikTok: ${contact.tiktok}`, 'size-line': content.hero.size, story: known(brand.story), hours: known(contact.hours), window: delivery.window, pickup: known(delivery.pickupLocation), 'about-title': content.about.title, 'about-text': content.about.text };
+  const text = { phone: showPhone(contact.phone), email: contact.email, tiktok: contact.tiktok, 'tiktok-label': `TikTok: ${contact.tiktok}`, 'size-line': content.hero.size, story: known(brand.story), hours: known(contact.hours), window: delivery.window, pickup: known(delivery.pickupLocation), 'about-title': content.about.title, 'about-text': content.about.text };
   root.querySelectorAll('[data-text]').forEach((el) => {
     const v = text[el.dataset.text];
     if (v) { if (el.textContent !== v) el.textContent = v; if (!el.closest('[data-link]')) el.closest('[data-optional]')?.removeAttribute('hidden'); }

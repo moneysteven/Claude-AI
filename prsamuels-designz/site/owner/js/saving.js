@@ -11,12 +11,12 @@ let last = null, spots = [], marks = [], began = 0, going = 0, timer;
 /* How to find a control again after the screen is redrawn. */
 function spot(el) {
   if (el.matches('[data-next]')) return () => main().querySelector('[data-status]');
-  const row = el.closest('[data-id]')?.dataset.id, form = el.form, at = form ? [[...main().querySelectorAll('form')].indexOf(form), [...form.elements].indexOf(el)] : null;
+  const row = el.closest('[data-id]')?.dataset.id, shelf = el.closest('[data-shelf]')?.dataset.shelf, form = el.form, at = form ? [[...main().querySelectorAll('form')].indexOf(form), [...form.elements].indexOf(el)] : null;
   const attr = [...el.attributes].map((a) => a.name).find((n) => n.startsWith('data-') && n !== 'data-m' && n !== 'data-lens');
   const pick = el.type === 'radio' ? `[name="${el.name}"][value="${CSS.escape(el.value)}"]` : el.id ? `#${CSS.escape(el.id)}` : attr ? `[${attr}]` : el.name ? `[name="${el.name}"]` : '';
   return () => {
     if (el.isConnected) return el;
-    const within = row ? main().querySelector(`[data-id="${CSS.escape(row)}"]`) : main();
+    const within = row ? main().querySelector(`${shelf ? `[data-shelf="${CSS.escape(shelf)}"] ` : ''}[data-id="${CSS.escape(row)}"]`) : main();
     return (pick && within?.querySelector(pick)) || (at && main().querySelectorAll('form')[at[0]]?.elements[at[1]]) || null;
   };
 }

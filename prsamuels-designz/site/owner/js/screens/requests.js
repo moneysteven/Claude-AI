@@ -1,3 +1,4 @@
+import { showPhone } from '../../../assets/js/core/format.js';
 import { waitingDetail, waitingRows } from '../waiting.js';
 import { REQUEST_STATUSES } from '../../../assets/js/core/orders.js';
 import { customerPicture, eraseDetails, findOne, older, removeRecord, S, update } from '../data.js';
@@ -15,7 +16,7 @@ export default function requests(kind) {
     html: `${head('Requests')}${S.requests.length ? `<div class="finder"><label class="find">${icon('search')}<input type="search" placeholder="Name, school, topic or phone" aria-label="Search requests" value="${esc(filter.q)}"></label></div>${chips('kind', [['all', 'All', S.more.requests ? 0 : S.requests.length], ['custom', 'Custom charts', S.more.requests ? 0 : S.requests.filter((r) => r.kind === 'custom').length], ['school', 'School orders', S.more.requests ? 0 : S.requests.filter((r) => r.kind === 'school').length]], filter.kind)}<ul class="rows card-glass" data-list></ul><p class="none-found soft" hidden>No requests here.</p><p class="foot-act"><button class="btn clear" type="button" data-older hidden>Show older requests</button></p>` : empty('No requests yet', 'Custom chart requests and school orders from the website appear here.')}`,
     mount(root) {
       const box = root.querySelector('[data-list]'); if (!box) return;
-      const paint = () => { const l = S.requests.filter((r) => (filter.kind === 'all' || r.kind === filter.kind) && `${r.reference} ${r.customer.name} ${r.customer.phone} ${r.customer.phone.replace(/\D/g, '')} ${Object.values(r.details).join(' ')}`.toLowerCase().includes(filter.q.toLowerCase())); box.innerHTML = l.map(requestRow).join(''); box.hidden = !l.length; root.querySelector('.none-found').hidden = !!l.length; };
+      const paint = () => { const l = S.requests.filter((r) => (filter.kind === 'all' || r.kind === filter.kind) && `${r.reference} ${r.customer.name} ${showPhone(r.customer.phone)} ${r.customer.phone.replace(/\D/g, '')} ${Object.values(r.details).join(' ')}`.toLowerCase().includes(filter.q.toLowerCase())); box.innerHTML = l.map(requestRow).join(''); box.hidden = !l.length; root.querySelector('.none-found').hidden = !!l.length; };
       root.querySelector('.find input').addEventListener('input', (e) => { filter.q = e.target.value; paint(); });
       root.addEventListener('change', (e) => { if (e.target.name === 'kind') { filter.kind = e.target.value; paint(); } });
       const more = root.querySelector('[data-older]');
@@ -34,7 +35,7 @@ export function request(ref) {
     html: `${head(about(r), { back: ['requests', 'Requests'], sub: `${r.kind === 'school' ? 'School order' : 'Custom chart'} ${code(r.reference)}, ${when(r.createdAt)}` })}
       <section class="card-glass stack"><h2>Status</h2>${chips('status', REQUEST_STATUSES.map((s) => [s.id, s.label]), r.status)}</section>
       <div class="cols"><section class="card-glass"><h2>What they need</h2><dl class="facts-list">${Object.entries(LABELS).filter(([k]) => r.details[k]).map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(r.details[k])}</dd></div>`).join('')}</dl><div data-picture></div></section>
-      <div class="stack"><section class="card-glass stack"><h2>Customer</h2><p><strong>${esc(r.customer.name)}</strong><br>${esc(r.customer.phone)}${r.customer.email ? `<br>${esc(r.customer.email)}` : ''}</p>${reach(r.customer, `Hello ${r.customer.name.split(' ')[0]}, this is PRSamuels Designz about your request ${r.reference} (${about(r)}).`)}</section>
+      <div class="stack"><section class="card-glass stack"><h2>Customer</h2><p><strong>${esc(r.customer.name)}</strong><br>${esc(showPhone(r.customer.phone))}${r.customer.email ? `<br>${esc(r.customer.email)}` : ''}</p>${reach(r.customer, `Hello ${r.customer.name.split(' ')[0]}, this is PRSamuels Designz about your request ${r.reference} (${about(r)}).`)}</section>
         <section class="card-glass"><form class="stack" data-note><div class="field float"><label for="note">Private note</label><textarea id="note" rows="4" maxlength="2000" placeholder=" ">${esc(r.ownerNote)}</textarea><small>Only you can see this.</small></div><button class="btn clear" type="submit">Save note</button></form></section>${personal(r, 'request')}</div></div>`,
     dirty: () => { const n = document.querySelector('#note'); return !!n && n.value.trim() !== r.ownerNote; },
     mount(root, again) {

@@ -3,12 +3,14 @@ import { bankReady, hasOrders, orderCount, isMine, isPickup, myOrder, myOrders, 
 import { connected } from '../core/backend.js';
 import { addToCart } from '../core/cart.js';
 import { canOrder, getItem } from '../core/catalog.js';
-import { code, dial, esc, money, plural } from '../core/format.js';
+import { code, dial, esc, money, plural, showPhone } from '../core/format.js';
 import { gctNote, getSettings, known } from '../core/settings.js';
 import { onChange } from '../core/storage.js';
 import { busy, canForget, check, clearAsYouType, field, forgetLine, values } from '../ui/form.js';
 import { arrive } from '../ui/arrive.js';
 import { icon } from '../ui/icon.js';
+import { liveFields } from '../ui/live.js';
+import { phoneAttrs } from '../ui/phone.js';
 import { calm } from '../ui/motion.js';
 import { chartRows, mini } from '../ui/summary.js';
 
@@ -91,11 +93,11 @@ function record(o) {
   const { contact, legal } = getSettings(), row = (k, v) => (v ? `<tr><th>${k}</th><td>${esc(v)}</td></tr>` : ''), tbc = 'To be confirmed';
   document.querySelector('.print-sheet')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="print-sheet"><h1>PRSamuels Designz</h1><h2>Order summary</h2>
-    <table>${row('Order reference', o.reference)}${row('Placed', day(o.createdAt))}${row('Status', statusLabel(o.status, o))}${row('Name', o.customer.name)}${row('Phone', o.customer.phone)}${row('Email', o.customer.email)}${row('Delivery', o.delivery.name)}${row('Deliver to', [o.delivery.address, o.delivery.parish].filter(Boolean).join(', '))}${row('Payment', PAYMENTS[payOf(o)].name)}${row('Meeting', o.meeting && [meetWords(o.meeting), o.meeting.place].filter(Boolean).join(', '))}${row('Note', o.delivery.note)}</table>
+    <table>${row('Order reference', o.reference)}${row('Placed', day(o.createdAt))}${row('Status', statusLabel(o.status, o))}${row('Name', o.customer.name)}${row('Phone', showPhone(o.customer.phone))}${row('Email', o.customer.email)}${row('Delivery', o.delivery.name)}${row('Deliver to', [o.delivery.address, o.delivery.parish].filter(Boolean).join(', '))}${row('Payment', PAYMENTS[payOf(o)].name)}${row('Meeting', o.meeting && [meetWords(o.meeting), o.meeting.place].filter(Boolean).join(', '))}${row('Note', o.delivery.note)}</table>
     <table class="items"><thead><tr><th>Item</th><th>Quantity</th><th>Each</th><th>Total</th></tr></thead><tbody>${o.items.map((i) => `<tr><td>${esc(i.title)}${i.inside ? `<br>${esc(i.inside.join(', '))}` : ''}${i.personalization ? `<br>Personalization: ${esc(i.personalization)}` : ''}</td><td>${i.qty}</td><td>${money(i.unit)}</td><td>${money(i.qty * i.unit)}</td></tr>`).join('')}</tbody></table>
     <table>${row('Subtotal', money(o.subtotal))}${o.extra === 0 ? '' : row('Personalization', o.extra === null ? tbc : money(o.extra))}${row(`${esc(o.delivery.name)} fee`, o.delivery.fee === null ? tbc : o.delivery.fee ? money(o.delivery.fee) : 'Free')}${row(gctDue(o) ? 'Total before GCT' : 'Total', o.total === null ? tbc : money(o.total))}</table>
     ${gctDue(o) ? `<p>${gctDue(o)}</p>` : ''}
-    <p>${[known(legal.legalName), known(legal.address), contact.phone, contact.email].filter(Boolean).map(esc).join(', ')}</p><p>Terms of sale: ${esc(new URL('terms.html', location.href).href)}</p></div>`);
+    <p>${[known(legal.legalName), known(legal.address), showPhone(contact.phone), contact.email].filter(Boolean).map(esc).join(', ')}</p><p>Terms of sale: ${esc(new URL('terms.html', location.href).href)}</p></div>`);
   const root = document.documentElement, sheet = document.querySelector('.print-sheet');
   root.classList.add('print-order');
   addEventListener('afterprint', () => { root.classList.remove('print-order'); sheet.remove(); }, { once: true });
@@ -123,8 +125,12 @@ function reorder(o, says) {
 
 export default function order() {
   const head = $('.page-head'), form = $('[data-track]'), out = $('[data-order]'), box = $('[data-mine]'), q = new URLSearchParams(location.search), ref = q.get('ref') || '';
-  form.innerHTML = `<h2>Track an order</h2>${field('ref', 'Order reference', { value: ref, hint: 'On your order page or email, starting with <span class="code">PRS-</span>', attrs: 'class="code" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="16"' })}${field('contact', 'Phone or email', { hint: 'The one you used for the order', attrs: 'autocomplete="tel" maxlength="200"' })}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Track my order</button>`;
+  form.innerHTML = `<h2>Track an order</h2>${field('ref', 'Order reference', { value: ref, hint: 'On your order page or email, starting with <span class="code">PRS-</span>', attrs: 'class="code" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="16"' })}${field('phone', 'Phone number', { type: 'tel', hint: 'The one you used for the order', attrs: phoneAttrs })}${field('email', 'Email', { type: 'email', hint: 'The one you used for the order', attrs: 'autocomplete="email" maxlength="200"' })}<button class="swap-link" type="button" data-swap>Use my email instead</button><p class="error" data-problem role="alert"></p><button class="btn" type="submit">Track my order</button>`;
   clearAsYouType(form);
+  /* Phone first, with the number pad. An email works just as well. */
+  const way = (mail) => { form.querySelector('[data-field=phone]').hidden = mail; form.querySelector('[data-field=email]').hidden = !mail; form.querySelector('[data-swap]').textContent = mail ? 'Use my phone number instead' : 'Use my email instead'; };
+  liveFields(form, ['phone', 'email']); way(false);
+  form.querySelector('[data-swap]').addEventListener('click', () => { const mail = form.querySelector('[data-field=email]').hidden; way(mail); form.elements[mail ? 'email' : 'phone'].focus(); });
   let look = null, seen = '', latest = null, fresh = false, filled = 0;
   const show = (o) => { latest = o; const now = JSON.stringify(o); if (now === seen) return; const first = !out.querySelector('.order-cards:not([aria-hidden])'); seen = now; out.innerHTML = view(o, calm() ? 99 : filled, fresh); if (first) arrive(out.querySelectorAll('.note-card')); filled = Math.max(0, stepsOf(o).findIndex((s) => s.id === o.status)); };
 
@@ -178,11 +184,11 @@ export default function order() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!check(form)) return;
-    const v = values(form);
+    const v = values(form); v.contact = form.querySelector('[data-field=email]').hidden ? v.phone : v.email;
     busy(form.querySelector('.btn'), form.querySelector('[data-problem]'), async () => {
       look = null; seen = ''; out.innerHTML = window.prsHold.order;
       const o = await trackOrder(v.ref, v.contact).catch((err) => { out.innerHTML = ''; throw err; });
-      if (!o) { out.innerHTML = ''; seen = ''; throw new Error('No order matches that reference and contact. Please check both, or call us.'); }
+      if (!o) { out.innerHTML = ''; seen = ''; throw new Error('No order matches that reference and phone number or email. Please check both, or call us.'); }
       look = () => trackOrder(v.ref, v.contact); filled = 0; show(o); out.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }).catch(() => {});
   });

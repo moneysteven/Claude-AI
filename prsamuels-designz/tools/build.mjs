@@ -48,7 +48,7 @@ const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
 const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms', 'legal'], order: ['forms'], custom: ['forms', 'legal'], schools: ['forms', 'legal'], cart: ['forms'], wall: ['wall'], privacy: ['legal'], terms: ['legal'], 'delivery-returns': ['legal'], copyright: ['legal'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'ui/form', 'ui/guard', 'ui/arrive', 'ui/theme', 'core/orders', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'ui/form', 'ui/guard', 'ui/arrive', 'ui/phone', 'ui/theme', 'core/orders', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
 const PREFETCH = '{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}';
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
@@ -80,6 +80,7 @@ const header = (page) => `
     <button class="round glass" data-lens type="button" data-open-browse aria-label="Browse and more" aria-haspopup="dialog" hidden>${icon('menu')}</button>
   </div>
 </div></header>
+<div class="scrim" data-scrim></div>
 <dialog class="panel browse" id="browse" data-side="left" aria-labelledby="browse-title">
   <div class="panel-head"><h2 id="browse-title">Browse charts</h2><button class="icon-btn" type="button" data-close aria-label="Close">${icon('close')}</button></div>
   <div data-browse-grades></div>

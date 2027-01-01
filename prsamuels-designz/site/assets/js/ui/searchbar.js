@@ -56,7 +56,7 @@ export function initSearch() {
     box.innerHTML = (head + group('Grades and subjects', places.map((p) => row(p.href, `${icon('wall')}<span>${mark(p.label, typed)}</span>`)))
       + group('Charts', charts.map((p) => row(`product.html?id=${encodeURIComponent(p.id)}`,
         `<img src="${esc(pic(p.previews.small))}" alt="" width="259" height="400" draggable="false"><span>${mark(p.title, typed)}<small>${esc(placeOf(p))}${p.sample ? ' (Sample)' : ''}</small></span><data value="${priceOf(p)}">${money(priceOf(p))}</data>`)))
-      + (found.length > charts.length ? row(`shop.html?q=${encodeURIComponent(typed)}`, `${icon('search')}<span>See all ${found.length} results</span>`) : ''))
+      + (found.length > charts.length ? row(`shop.html?q=${encodeURIComponent(typed)}`, `<span>See all ${found.length} results</span>${icon('right')}`).replace('suggest-item', 'suggest-item suggest-all') : ''))
       || `<div role="group" aria-label="No matches"><p class="suggest-empty">No charts match "${esc(typed)}".</p>${row('custom.html', `${icon('message')}<span>Request a custom chart</span>`)}</div>`;
     options().forEach((o, i) => { o.id = `suggest-${i}`; });
     active = -1;
@@ -80,7 +80,7 @@ export function initSearch() {
 
   /* A short pause while typing, so the count is for the word and not for each letter. */
   input.addEventListener('input', () => { clear.hidden = !input.value; clearTimeout(timer); if (!normalise(input.value)) { render(); return; } finding(true); timer = setTimeout(render, 180); });
-  input.addEventListener('focus', () => { if (input.value && input.value !== new URLSearchParams(location.search).get('q')) render(); });
+  input.addEventListener('focus', () => { if (box.hidden && input.value && input.value !== new URLSearchParams(location.search).get('q')) render(); });
   input.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -93,14 +93,11 @@ export function initSearch() {
     } else if (e.key === 'Enter' && active >= 0 && !timer) {
       e.preventDefault();
       options()[active].click();
-    } else if (e.key === 'Escape' && !box.hidden) {
-      e.preventDefault();
-      close();
     }
   });
   form.addEventListener('submit', (e) => { if (!normalise(input.value)) { e.preventDefault(); input.focus(); } });
   clear.addEventListener('click', () => { input.value = ''; render(); input.focus(); });
-  form.addEventListener('focusout', (e) => { if (!form.contains(e.relatedTarget)) { clearTimeout(timer); timer = 0; finding(false); close(); } });
+  form.addEventListener('shut', () => { clearTimeout(timer); timer = 0; finding(false); close(); }); // see header.js
   box.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box while clicking
   /* Called once the charts are here: answers whatever was typed meanwhile. */
   return () => { if (waiting && !box.hidden) { render(); arrive(options()); } };

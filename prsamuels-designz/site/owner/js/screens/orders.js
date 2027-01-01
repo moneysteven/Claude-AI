@@ -1,6 +1,6 @@
 import { waitingDetail, waitingRows } from '../waiting.js';
 import { isPickup, ORDER_STATUSES, PAYMENTS, payOf, statusLabel, stepsOf, totalOf } from '../../../assets/js/core/orders.js';
-import { money, plural } from '../../../assets/js/core/format.js';
+import { money, plural, showPhone } from '../../../assets/js/core/format.js';
 import { amount, getSettings, known } from '../../../assets/js/core/settings.js';
 import { eraseDetails, findOne, loadEvery, older, removeRecord, S, update } from '../data.js';
 import { field, values } from '../../../assets/js/ui/form.js';
@@ -15,7 +15,7 @@ const cost = (o) => { const t = totalOf(o); return t === null ? `${money(o.subto
 export const orderRow = (o) => `<li><a class="who" href="${to(`orders/${o.reference}`)}"><span><strong>${esc(o.customer.name)}</strong><small>${code(o.reference)}, ${plural(count(o), 'item')}, ${when(o.createdAt)}</small><small class="pay-mark">${icon(PAYMENTS[payOf(o)].icon)}${PAYMENTS[payOf(o)].name}</small></span></a><span class="cost">${cost(o)}</span>${tag(o.status, o.status === 'received' ? 'Needs your confirmation' : o.status === 'completed' && payOf(o) === 'person' ? 'Collected and paid' : short(o.status))}</li>`;
 
 const matches = (o) => {
-  const text = `${o.reference} ${o.customer.name} ${o.customer.phone} ${o.customer.phone.replace(/\D/g, '')} ${o.customer.email} ${o.items.map((i) => i.title).join(' ')}`.toLowerCase();
+  const text = `${o.reference} ${o.customer.name} ${showPhone(o.customer.phone)} ${o.customer.phone.replace(/\D/g, '')} ${o.customer.email} ${o.items.map((i) => i.title).join(' ')}`.toLowerCase();
   if (filter.pay && payOf(o) !== filter.pay) return false;
   return filter.q.toLowerCase().split(/\s+/).every((w) => text.includes(w)) && (filter.show === 'all' || (filter.show === 'open' ? isOpen(o) : o.status === filter.show));
 };
@@ -23,7 +23,7 @@ const matches = (o) => {
 const cell = (v) => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
 function csv(list) {
   const rows = [['Reference', 'Placed', 'Status', 'Payment', 'Paid', 'Name', 'Phone', 'Email', 'Delivery', 'Parish', 'Address', 'Suggested time', 'Meeting', 'Charts', 'Subtotal (JMD)', 'Personalization (JMD)', 'Delivery fee (JMD)', 'Total (JMD)', 'Customer note', 'Private note'],
-    ...list.map((o) => [o.reference, new Date(o.createdAt).toLocaleString('en-JM'), statusLabel(o.status, o), PAYMENTS[payOf(o)].name, o.paidAt ? new Date(o.paidAt).toLocaleString('en-JM') : '', o.customer.name, o.customer.phone, o.customer.email, o.delivery.name, o.delivery.parish, o.delivery.address, o.delivery.meet, o.meeting && [o.meeting.date, o.meeting.time, o.meeting.place].filter(Boolean).join(' '), o.items.map((i) => `${i.qty} x ${i.title}${i.personalization ? ` (${i.personalization})` : ''}`).join('; '), o.subtotal, o.extra, o.delivery.fee, totalOf(o), o.delivery.note, o.ownerNote])];
+    ...list.map((o) => [o.reference, new Date(o.createdAt).toLocaleString('en-JM'), statusLabel(o.status, o), PAYMENTS[payOf(o)].name, o.paidAt ? new Date(o.paidAt).toLocaleString('en-JM') : '', o.customer.name, showPhone(o.customer.phone), o.customer.email, o.delivery.name, o.delivery.parish, o.delivery.address, o.delivery.meet, o.meeting && [o.meeting.date, o.meeting.time, o.meeting.place].filter(Boolean).join(' '), o.items.map((i) => `${i.qty} x ${i.title}${i.personalization ? ` (${i.personalization})` : ''}`).join('; '), o.subtotal, o.extra, o.delivery.fee, totalOf(o), o.delivery.note, o.ownerNote])];
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`\uFEFF${rows.map((r) => r.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv' })), download: `orders-${new Date().toISOString().slice(0, 10)}.csv` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -80,7 +80,7 @@ export function order(ref) {
           <div class="line grand"><span>${plusGct ? 'Total before GCT' : 'Total'}</span><b data-total>${total === null ? 'Needs the fee' : money(total)}</b></div><p class="error" role="alert"></p><button class="btn clear" type="submit" hidden>Save amounts</button></form></section>
         <section class="card-glass paid"><div><h2>${PAYMENTS[payOf(o)].name}</h2><p class="soft">${o.paidAt ? `Received ${when(o.paidAt)}` : person ? 'The customer pays when you meet.' : 'Not received yet'}</p></div>${person ? '' : `<button class="btn clear" type="button" data-paid>${o.paidAt ? 'Mark as not paid' : 'Mark payment received'}</button>`}</section>
         ${pickup ? `<section class="card-glass"><form class="stack" data-meeting novalidate><h2>Meeting</h2>${o.delivery.meet ? `<p class="aside-line">${icon('clock')}<span>Customer suggested: <strong>${esc(o.delivery.meet)}</strong></span></p>` : ''}<div class="two">${field('mdate', 'Date', { type: 'date', value: o.meeting?.date, required: false })}${field('mtime', 'Time', { options: TIMES, value: o.meeting?.time, required: false })}</div>${field('mplace', 'Place', { value: o.meeting?.place ?? known(getSettings().delivery.pickupLocation) ?? '', required: false, attrs: 'maxlength="300" autocomplete="off"' })}<p class="soft">The customer sees this on their order page.</p><button class="btn clear" type="submit">Save meeting</button></form></section>` : ''}</div>
-      <div class="stack"><section class="card-glass stack"><h2>Customer</h2><p><strong>${esc(o.customer.name)}</strong><br>${esc(o.customer.phone)}${o.customer.email ? `<br>${esc(o.customer.email)}` : ''}</p>${reach(o.customer, hello)}</section>
+      <div class="stack"><section class="card-glass stack"><h2>Customer</h2><p><strong>${esc(o.customer.name)}</strong><br>${esc(showPhone(o.customer.phone))}${o.customer.email ? `<br>${esc(o.customer.email)}` : ''}</p>${reach(o.customer, hello)}</section>
         <section class="card-glass stack"><h2>${esc(o.delivery.name)}</h2>${[o.delivery.address, o.delivery.parish].filter(Boolean).length ? `<p>${esc([o.delivery.address, o.delivery.parish].filter(Boolean).join(', '))}</p>` : '<p class="soft">Customer collects in person.</p>'}${o.delivery.note ? `<p><small class="soft">Customer note</small><br>${esc(o.delivery.note)}</p>` : ''}</section>
         <section class="card-glass"><form class="stack" data-note><div class="field float"><label for="note">Private note</label><textarea id="note" rows="3" maxlength="2000" placeholder=" ">${esc(o.ownerNote)}</textarea><small>Only you can see this.</small></div><button class="btn clear" type="submit">Save note</button></form></section>
         <section class="card-glass"><h2>History</h2><ul class="past">${o.history.toReversed().map((h) => `<li><span>${esc(statusLabel(h.status, o))}</span><small>${when(h.at)}</small></li>`).join('')}</ul></section>${personal(o, 'order')}</div></div>`,

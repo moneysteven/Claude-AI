@@ -32,7 +32,7 @@ export function bundle(id) {
       clearAsYouType(form);
       const paint = () => {
         const q = find_.value.toLowerCase(), all = list('products').filter((p) => `${p.title} ${placeOf(p)}`.toLowerCase().includes(q)).sort((x, y) => picked.includes(y.id) - picked.includes(x.id));
-        box.innerHTML = all.map((p) => `<li><label><input type="checkbox" value="${esc(p.id)}"${picked.includes(p.id) ? ' checked' : ''}><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy"><span><strong>${esc(p.title)}</strong><small>${esc(placeOf(p))}${inStock(p) ? '' : `. ${p.status === 'hidden' ? 'Hidden' : 'Sold out'}`}</small></span><i class="tick">${icon('check')}</i></label></li>`).join('');
+        box.innerHTML = all.map((p) => `<li><label><input type="checkbox" value="${esc(p.id)}"${picked.includes(p.id) ? ' checked' : ''}><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy"><span><strong>${esc(p.title)}</strong><small>${esc(placeOf(p))}${inStock(p) ? '' : `. ${p.status === 'hidden' ? 'Hidden' : 'Out of stock'}`}</small></span><i class="tick">${icon('check')}</i></label></li>`).join('');
       };
       const note = () => { root.querySelector('[data-count]').textContent = `${picked.length} chosen`; root.querySelector('#h-price').textContent = `Bought one by one, these cost ${money(sum(picked))}. Leave empty to charge that.`; };
       paint(); note();

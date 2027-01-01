@@ -2,7 +2,7 @@
 import { liveFields } from '../ui/live.js';
 import { getGrades, getSubjects, reloadCatalog } from '../core/catalog.js';
 import { placeRequest } from '../core/orders.js';
-import { code, esc } from '../core/format.js';
+import { code, esc, showPhone } from '../core/format.js';
 import { getSettings, paused } from '../core/settings.js';
 import { agreement, busy, forgetForm, check, clearAsYouType, contactFields, field, flag, human, keepDetails, rememberMe, saved, sentOnce, signed, values } from '../ui/form.js';
 import { icon } from '../ui/icon.js';
@@ -42,7 +42,7 @@ export default function request() {
       const content = { customer: { name, phone, email }, details };
       const r = await placeRequest(kind, { ...content, picture }, await signed(form, { kind, ...content, size: picture?.size || 0 }));
       keepDetails(form, { name, phone, email }); sentOnce();
-      form.outerHTML = `<div class="note-card stack" data-sent tabindex="-1"><h2>Request received</h2><p>Your reference is ${code(r.reference)}. PRSamuels Designz will contact you on ${esc(phone)} ${kind === 'custom' ? 'about your chart and its price' : 'to talk about your order'}.</p>${r.lost ? `<p class="notice">Your picture did not come through. Please text or email it to PRSamuels Designz with your reference.</p>` : ''}<div class="btn-row"><a class="btn" href="shop.html">Shop charts</a></div></div>`;
+      form.outerHTML = `<div class="note-card stack" data-sent tabindex="-1"><h2>Request received</h2><p>Your reference is ${code(r.reference)}. PRSamuels Designz will contact you on ${esc(showPhone(phone))} ${kind === 'custom' ? 'about your chart and its price' : 'to talk about your order'}.</p>${r.lost ? `<p class="notice">Your picture did not come through. Please text or email it to PRSamuels Designz with your reference.</p>` : ''}<div class="btn-row"><a class="btn" href="shop.html">Shop charts</a></div></div>`;
       document.querySelector('[data-sent]').focus();
     }).catch(async (err) => { if (err.hint === 'terms') { await reloadCatalog(); form.elements.agree.checked = false; flag(form, 'agree', '').focus(); } });
   });

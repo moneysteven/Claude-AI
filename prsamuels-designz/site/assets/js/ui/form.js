@@ -1,9 +1,10 @@
 /* Small helpers every form shares: fields, friendly checks, clear errors. */
-import { esc, goodPhone } from '../core/format.js';
+import { esc, goodPhone, savePhone, showPhone } from '../core/format.js';
 import { getSettings, termsVersion } from '../core/settings.js';
 import { read, remove, write } from '../core/storage.js';
 import { forgetMe, hasOrders } from '../core/orders.js';
 import { icon } from './icon.js';
+import { phoneAttrs } from './phone.js';
 
 export const field = (name, label, { type = 'text', value = '', hint = '', required = true, area = false, options, attrs = '' } = {}) => {
   const a = `id="f-${name}" name="${name}"${required ? ' required' : ''} aria-describedby="e-${name}${hint ? ` h-${name}` : ''}"${attrs.includes('placeholder') ? '' : ' placeholder=" "'} ${attrs}`;
@@ -12,7 +13,7 @@ export const field = (name, label, { type = 'text', value = '', hint = '', requi
   return `<div class="field float" data-field="${name}"><label for="f-${name}">${label}${required ? '' : ' <small>(optional)</small>'}</label>${input}${hint ? `<small id="h-${name}">${hint}</small>` : ''}<p class="error" id="e-${name}" role="alert"></p></div>`;
 };
 export const contactFields = (v = {}) => (v.name ? forgetLine('Welcome back. We filled this in from this device.') : '') + field('name', 'Your name', { value: v.name, attrs: 'autocomplete="name" maxlength="100"' })
-  + field('phone', 'Phone number', { type: 'tel', value: v.phone, attrs: 'autocomplete="tel" maxlength="30" inputmode="tel"', hint: 'With area code' })
+  + field('phone', 'Phone number', { type: 'tel', value: showPhone(v.phone), attrs: phoneAttrs, hint: 'With area code' })
   + field('email', 'Email', { type: 'email', value: v.email, required: false, attrs: 'autocomplete="email" maxlength="200"' });
 
 const wrong = (el) => {
@@ -43,7 +44,7 @@ export function check(root) {
   return !first;
 }
 export const clearAsYouType = (root) => root.addEventListener('input', (e) => { if (e.target.getAttribute('aria-invalid') === 'true') flag(root, e.target.name, wrong(e.target)); });
-export const values = (root) => Object.fromEntries([...root.querySelectorAll('[name]')].filter((el) => (el.type !== 'checkbox' && el.type !== 'radio') || el.checked).map((el) => [el.name, el.value.trim()]));
+export const values = (root) => Object.fromEntries([...root.querySelectorAll('[name]')].filter((el) => (el.type !== 'checkbox' && el.type !== 'radio') || el.checked).map((el) => [el.name, el.type === 'tel' ? savePhone(el.value.trim()) : el.value.trim()]));
 
 /* ---------- What every order and request ends with ---------- */
 const page = (href, text) => `<a href="${href}" target="_blank" rel="noopener" data-paper aria-haspopup="dialog">${text}</a>`; // opens in a sheet, see ui/papers.js

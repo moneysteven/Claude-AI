@@ -12,6 +12,7 @@ import { initControls } from './ui/controls.js';
 import { initFolds } from './ui/accordion.js';
 import { initPapers } from './ui/papers.js';
 import { initPictures } from './ui/arrive.js';
+import { initPhones } from './ui/phone.js';
 import { initGuard } from './ui/guard.js';
 import { initTheme } from './ui/theme.js';
 
@@ -60,6 +61,7 @@ initLoader();
 initGlass();
 initFolds();
 initControls();
+initPhones();
 initPapers();
 initPictures();
 initBar();

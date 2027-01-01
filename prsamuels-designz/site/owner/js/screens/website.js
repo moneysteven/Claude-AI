@@ -1,4 +1,7 @@
 /* Every word and setting on the website, one short form per topic. */
+import { showPhone } from '../../../assets/js/core/format.js';
+import { liveFields } from '../../../assets/js/ui/live.js';
+import { phoneAttrs } from '../../../assets/js/ui/phone.js';
 import { amount, getSettings, known } from '../../../assets/js/core/settings.js';
 import { busy, check, clearAsYouType, field, values } from '../../../assets/js/ui/form.js';
 import { collects } from '../../../assets/js/core/orders.js';
@@ -17,7 +20,7 @@ const TABS = {
     (v) => ({ content: { about: { title: v.title, text: v.text, list: v.makes.split('\n').map((t) => t.trim()).filter(Boolean) } }, brand: { story: v.story || null } })],
   faq: ['Questions', (s) => `<ul class="stack" data-faqs>${s.content.faq.map(faqRow).join('')}</ul><button class="btn clear" type="button" data-more>${icon('plus')}Add a question</button>`,
     (v, form) => ({ content: { faq: [...form.querySelectorAll('[data-faqs] > li')].map((li) => ({ q: li.querySelector('input').value.trim(), a: li.querySelector('textarea').value.trim() })).filter((f) => f.q && f.a) } })],
-  contact: ['Contact', (s) => field('phone', 'Phone', { type: 'tel', value: s.contact.phone, attrs: 'maxlength="30"' }) + field('email', 'Email', { type: 'email', value: s.contact.email, attrs: 'maxlength="200"' }) + field('tiktok', 'TikTok name', { value: s.contact.tiktok, attrs: 'maxlength="60"' }) + field('hours', 'Business hours', { value: known(s.contact.hours) || '', required: false, attrs: 'maxlength="120"' }) + list(toggle('whatsapp', 'This number is on WhatsApp', s.contact.whatsapp === true, 'Adds WhatsApp buttons to the website')),
+  contact: ['Contact', (s) => field('phone', 'Phone', { type: 'tel', value: showPhone(s.contact.phone), attrs: phoneAttrs }) + field('email', 'Email', { type: 'email', value: s.contact.email, attrs: 'maxlength="200"' }) + field('tiktok', 'TikTok name', { value: s.contact.tiktok, attrs: 'maxlength="60"' }) + field('hours', 'Business hours', { value: known(s.contact.hours) || '', required: false, attrs: 'maxlength="120"' }) + list(toggle('whatsapp', 'This number is on WhatsApp', s.contact.whatsapp === true, 'Adds WhatsApp buttons to the website')),
     (v, form) => ({ contact: { phone: v.phone, email: v.email, tiktok: v.tiktok.replace(/^@/, ''), hours: v.hours || null, whatsapp: form.elements.whatsapp.checked } })],
   delivery: ['Delivery', (s) => `<ul class="stack" data-methods-edit>${s.delivery.methods.map(methodRow).join('')}</ul><button class="btn clear" type="button" data-more>${icon('plus')}Add a delivery method</button>${field('pickup', 'Pickup location', { value: known(s.delivery.pickupLocation) || '', required: false, area: true, attrs: 'maxlength="300"' })}${field('window', 'Delivery time', { value: s.delivery.window, hint: 'Shown as: Delivery within ...', attrs: 'maxlength="100"' })}`,
     (v, form) => ({ delivery: { methods: [...form.querySelectorAll('[data-methods-edit] > li')].map((li) => { const g = (k) => li.querySelector(`[data-m=${k}]`); return { id: li.dataset.id, name: g('name').value.trim(), needs: g('needs').value, fee: n(g('fee').value.trim()), hidden: !g('on').checked }; }).filter((m) => m.name), pickupLocation: v.pickup || null, window: v.window } })],
@@ -57,6 +60,7 @@ export default function website(tab = 'home') {
     mount(root, again) {
       const form = root.querySelector('form');
       clearAsYouType(form);
+      if (tab === 'contact') liveFields(form, ['phone']);
       root.querySelector('.scroller :checked')?.closest('label').scrollIntoView({ inline: 'center', block: 'nearest' });
       root.querySelector('.scroller').addEventListener('change', (e) => { const was = e.currentTarget.querySelector(`[value=${tab}]`); go(`website/${e.target.value}`); if (changed) was.checked = true; });
       form.addEventListener('input', () => { changed = true; });

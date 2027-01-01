@@ -26,12 +26,13 @@ body:not([data-page='index']) main { padding-top: var(--bar); }
 .searching > .search { visibility: visible; transition-delay: 0s; }
 .searching .search-box { opacity: 1; clip-path: inset(0 0 0 0 round 27px); }
 .searching .search-box:has(input:focus-visible) { outline: var(--ring); outline-offset: 2px; }
-.bar > :is(.bar-links, .menu, .wordmark) { transition: transform var(--t-move) var(--ease-out), opacity var(--t-ui), visibility var(--t-ui); }
+.bar > :is(.bar-links, .menu, .wordmark) { transition: transform var(--t-move) var(--ease-out), opacity var(--t-ui); }
+.searching > :is(.bar-links, .menu, .wordmark) { transition: transform var(--t-move) var(--ease-out), opacity var(--t-ui), visibility var(--t-ui); } /* back at once, so the button can take the focus */
 .searching > .bar-links { opacity: 0; visibility: hidden; }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 0; border: 0; background: none; outline: none; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search-box button { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border: 0; background: none; border-radius: 50%; }
-.suggest { position: absolute; z-index: 5; inset: calc(100% + 10px) 0 auto; max-height: min(70svh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 10px; border-radius: var(--r-lg); background: rgb(var(--lo-rgb) / .94); box-shadow: var(--glass-rim), var(--glass-drop); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); animation: drop-in var(--t-ui) var(--ease-out); }
+.suggest { position: absolute; z-index: 5; inset: calc(100% + 10px) 0 auto; max-height: min(60svh, calc(var(--seen, 100svh) - 96px)); overflow-y: auto; overscroll-behavior: contain; padding: 10px; border-radius: var(--r-lg); background: rgb(var(--lo-rgb) / .94); box-shadow: var(--glass-rim), var(--glass-drop); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); animation: drop-in var(--t-ui) var(--ease-out); }
 .suggest-title { padding: 8px 12px 4px; color: var(--muted); font-size: .875rem; font-weight: 600; }
 .suggest-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 12px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
 .suggest-item .icon { width: 20px; height: 20px; color: var(--muted); }
@@ -42,6 +43,19 @@ body:not([data-page='index']) main { padding-top: var(--bar); }
 .suggest-item data { font-weight: 600; white-space: nowrap; }
 .suggest-item:hover, .suggest-item[aria-selected='true'] { background: rgb(200 176 138 / .2); }
 .suggest-empty { padding: 12px; }
+
+/* The quick way to everything stays in reach at the foot of the list */
+.suggest-all { position: sticky; z-index: 1; bottom: 0; justify-content: center; margin: 8px 2px 2px; border-radius: var(--pill); background: var(--ink); color: var(--paper); font-weight: 500; box-shadow: 0 0 0 10px rgb(var(--lo-rgb) / .5); }
+.suggest-all > span { flex: none; } .suggest-all .icon { color: inherit; } .suggest-all:hover, .suggest-all[aria-selected='true'] { background: var(--ink-soft); }
+
+/* While search is open: charcoal glass over the page, which sits back a little */
+.scrim { position: fixed; z-index: 41; inset: 0; background: rgb(47 42 37 / .2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity 200ms ease-out, visibility 0s 200ms; }
+.set-back .scrim { opacity: 1; visibility: visible; transition-delay: 0s; }
+.set-back .site-header { z-index: 42; }
+.searching > :is(.wordmark, .menu) { opacity: 0; visibility: hidden; }
+.drift { transition: scale 520ms var(--ease-spring), translate 520ms var(--ease-spring); } .set-back .drift { scale: .98; translate: 0 8px; transition-timing-function: var(--ease-out); }
+.dark .scrim { background: rgb(12 10 8 / .42); }
+.lite .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(47 42 37 / .42); } /* slower phones: dimmer, no live blur */
 
 @media (max-width: 1199px) { .searching > .menu { opacity: 0; visibility: hidden; } }
 @media (max-width: 1023px) { .menu a { min-width: 86px; padding-inline: 12px; } .bar { gap: 10px; } .bar > .wordmark { font-size: 1.4rem; padding-inline: 14px 18px; } }

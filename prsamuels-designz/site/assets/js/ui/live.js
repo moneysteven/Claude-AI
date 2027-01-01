@@ -1,7 +1,7 @@
 /* Checks a field shortly after the typing stops: a small spinner, then a tick or
    a short friendly hint underneath. It only ever advises. Typing is never held
    up, and "Continue" still does the real check. */
-import { esc, goodPhone } from '../core/format.js';
+import { esc, goodPhone, jamaican, phoneKey } from '../core/format.js';
 import { flag } from './form.js';
 import { icon } from './icon.js';
 
@@ -23,12 +23,11 @@ export function betterEmail(v) {
 const LOOK = {
   name: (v) => (v.length < 2 ? 'Add your first and last name.' : ''),
   phone: (v) => {
-    const d = v.replace(/\D/g, '');
-    if (goodPhone(v)) return '';
-    if (/[a-z]/i.test(v)) return 'Use numbers only: 876-xxx-xxxx';
-    if (d.length === 7) return 'Add your area code: 876-xxx-xxxx';
-    if (d.length < 10) return 'Keep going, with the area code: 876-xxx-xxxx';
-    return d.length > 11 && !v.startsWith('+') ? 'That has a few digits too many: 876-xxx-xxxx' : 'Check the number: 876-xxx-xxxx';
+    const d = phoneKey(v);
+    if (jamaican(v)) return '';
+    if (/^[2-9]\d{6}$/.test(d) && !/^(876|658)/.test(d)) return { area: true };
+    if (goodPhone(v)) return 'Please check it: Jamaican numbers start with 876 or 658.'; // allowed, but not ticked
+    return d.length < 10 ? 'Keep going: 876-xxx-xxxx' : 'Check the number: 876-xxx-xxxx';
   },
   email: (v) => {
     const better = betterEmail(v);
@@ -39,8 +38,11 @@ const LOOK = {
   parish: () => '',
 };
 
-export function liveFields(form) {
-  const all = Object.keys(LOOK).filter((n) => form.elements[n]).map((n) => {
+const words = (hint) => (hint.area ? '<span>Add your area code</span><button class="chip-add" type="button" data-area="876">Add 876</button>'
+  : hint.better ? `<button type="button" data-better="${esc(hint.better)}">Did you mean <b>${esc(hint.better)}</b>?</button>` : hint);
+
+export function liveFields(form, names = Object.keys(LOOK)) {
+  const all = names.filter((n) => form.elements[n]).map((n) => {
     const el = form.elements[n], box = el.closest('.field');
     let timer;
     box.insertAdjacentHTML('beforeend', `<span class="live-mark" aria-hidden="true"><i class="spin"></i>${icon('check')}</span><p class="nudge" id="n-${n}" role="status"></p>`);
@@ -51,11 +53,12 @@ export function liveFields(form) {
       if (!v) { set('idle'); return; }
       const hint = LOOK[n](v);
       if (!hint) set('ok', quiet ? '' : '<span class="sr-only">Looks good</span>');
-      else set('hint', hint.better ? `<button type="button" data-better="${esc(hint.better)}">Did you mean <b>${esc(hint.better)}</b>?</button>` : hint);
+      else set('hint', words(hint));
     };
     const check = () => { clearTimeout(timer); flag(form, n, ''); if (!el.value.trim()) { set('idle'); return; } set('busy'); timer = setTimeout(look, el.tagName === 'SELECT' ? 220 : PAUSE); };
     el.addEventListener('input', check);
-    out.addEventListener('click', (e) => { const b = e.target.closest('[data-better]'); if (!b) return; el.value = b.dataset.better; el.focus(); check(); });
+    out.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.value = b.dataset.better || b.dataset.area + el.value; el.focus(); el.dispatchEvent(new Event('input', { bubbles: true })); });
+    el.addEventListener('toolong', () => { clearTimeout(timer); setTimeout(() => { clearTimeout(timer); set('hint', 'That number is too long. Use 10 digits: 876-xxx-xxxx'); }); });
     look(true);
     return () => { clearTimeout(timer); look(true); };
   });

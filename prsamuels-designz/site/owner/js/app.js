@@ -10,6 +10,8 @@ import { getSettings } from '../../assets/js/core/settings.js';
 import { read } from '../../assets/js/core/storage.js';
 import { initTheme, readySwitches } from '../../assets/js/ui/theme.js';
 import { arrival, askReset, connected, demo, live, loadAll, S, setPassword, signIn, signOut, start, tidy } from './data.js';
+import { initPhones } from '../../assets/js/ui/phone.js';
+import { initHold } from './hold.js';
 import { initSaving } from './saving.js';
 import { waitingDoor, waitingScreen } from './waiting.js';
 import { arrive, initPictures } from '../../assets/js/ui/arrive.js';
@@ -89,7 +91,7 @@ function shell() {
     if (e.target.closest('[data-undo-last]')) { const undo = latest.undo; more.close(); latest.undo = null; undo?.().then(() => toast('Undone'), (err) => toast(err.message, { bad: true })); }
     if (e.target.closest('#more a')) more.close();
     if (e.target.closest('[data-out]')) signOut();
-    document.querySelectorAll('.more-menu[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.more-menu button')) d.open = false; });
+    document.querySelectorAll('.more-menu[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.more-menu button:not([data-hold])')) d.open = false; });
   });
   const mark = () => document.body.classList.toggle('scrolled', scrollY > 6);
   addEventListener('scroll', mark, { passive: true }); addEventListener('resize', glide);
@@ -153,6 +155,8 @@ function forgot() {
 initGlass(); initTheme();
 initFolds();
 initControls();
+initPhones();
+initHold();
 initSaving();
 initPictures();
 $('.door').innerHTML = waitingDoor;

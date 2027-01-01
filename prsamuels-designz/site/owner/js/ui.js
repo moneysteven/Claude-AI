@@ -67,25 +67,39 @@ export function sortable(box, done) {
     const d = was - node.getBoundingClientRect().top;
     if (d && !calm()) node.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 260, easing: curve.out });
   };
+  /* A grid of cards (.prints) moves both ways; a list only up and down. */
+  const grid = () => box.classList.contains('prints');
+  const slideAll = (held, go_) => {
+    const was = new Map([...box.children].map((n) => [n, [n.offsetLeft, n.offsetTop]])); go_();
+    if (!calm()) was.forEach(([x, y], n) => { const dx = x - n.offsetLeft, dy = y - n.offsetTop; if (n !== held && (dx || dy)) n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 320, easing: curve.out }); });
+  };
   box.addEventListener('keydown', (e) => {
     const g = e.target.closest('[data-grip]'), row = g?.closest('[data-id]');
-    if (!row || row.parentElement !== box || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    if (!row || row.parentElement !== box || !/^Arrow/.test(e.key)) return;
     e.preventDefault();
-    const other = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+    const back = /Up|Left/.test(e.key), all = [...box.children], across = grid() && /Up|Down/.test(e.key) ? getComputedStyle(box).gridTemplateColumns.split(' ').length : 1;
+    const other = all[all.indexOf(row) + (back ? -across : across)];
     if (!other) return;
-    slide(other, () => (e.key === 'ArrowUp' ? other.before(row) : other.after(row)));
+    slideAll(null, () => (back ? other.before(row) : other.after(row)));
     g.focus(); done(ids());
   });
   box.addEventListener('pointerdown', (e) => {
     const g = e.target.closest('[data-grip]'), row = g?.closest('[data-id]');
     if (!row || row.parentElement !== box || e.button) return;
     e.preventDefault();
-    const start = ids().join(), hold = e.clientY - row.getBoundingClientRect().top;
-    let y = e.clientY, on = true;
+    const start = ids().join(), hold = e.clientY - row.getBoundingClientRect().top, side = e.clientX - row.getBoundingClientRect().left;
+    let y = e.clientY, x = e.clientX, on = true;
     g.setPointerCapture(e.pointerId); row.classList.add('lifted');
     const tick = () => {
       if (!on) return;
       if (y < 110) scrollBy(0, -9); else if (y > innerHeight - 120) scrollBy(0, 9);
+      if (grid()) {
+        const r = box.getBoundingClientRect(), left = x - side - r.left, top = y - hold - r.top, cx = left + row.offsetWidth / 2, cy = top + row.offsetHeight / 2;
+        const n = [...box.children].find((c) => c !== row && cx >= c.offsetLeft && cx <= c.offsetLeft + c.offsetWidth && cy >= c.offsetTop && cy <= c.offsetTop + c.offsetHeight);
+        if (n) slideAll(row, () => (row.compareDocumentPosition(n) & 4 ? n.after(row) : n.before(row)));
+        row.style.transform = `translate(${left - row.offsetLeft}px, ${top - row.offsetTop}px) scale(1.04)`;
+        requestAnimationFrame(tick); return;
+      }
       row.style.transform = '';
       const mid = y - hold + row.offsetHeight / 2;
       for (const n of box.children) {
@@ -96,7 +110,7 @@ export function sortable(box, done) {
       row.style.transform = `translateY(${y - hold - row.getBoundingClientRect().top}px) scale(1.015)`;
       requestAnimationFrame(tick);
     };
-    const move = (ev) => { y = ev.clientY; };
+    const move = (ev) => { y = ev.clientY; x = ev.clientX; };
     const end = () => {
       on = false; row.classList.remove('lifted'); const t = row.style.transform; row.style.transform = '';
       if (!calm()) row.animate([{ transform: t }, { transform: 'none' }], { duration: 300, easing: curve.out });

@@ -24,7 +24,12 @@
 .bar-links { gap: 6px; } .bar .bar-links :is(.round, .theme-switch) { width: 44px; height: 44px; }
 .bar { gap: 8px; } .bar > .wordmark.glass { height: 44px; padding: 0 13px 2px 10px; gap: 7px; font-size: clamp(1rem, 5.1vw, 1.375rem); } .bar > .wordmark .crown { width: 24px; height: auto; }
 @media (max-width: 350px) { .bar-links { gap: 2px; } .bar > .wordmark.glass { padding: 0 9px 2px 7px; gap: 5px; font-size: .9375rem; } .bar > .wordmark .crown { width: 20px; } }
-.bar > .search { top: calc(10px + env(safe-area-inset-top)); right: var(--gutter); width: calc(100vw - var(--gutter) * 2); } .search-box { height: 48px; }
+.search-box { height: 48px; }
+/* Search comes down as a sheet from the top, edge to edge */
+.bar > .search { inset: 0 0 auto; width: auto; padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 14px; border-radius: 0 0 30px 30px; background: linear-gradient(180deg, rgb(var(--hi-rgb) / .97), rgb(var(--lo-rgb) / .95)); box-shadow: inset 0 -1px 0 rgb(200 176 138 / .3), 0 24px 48px -20px rgb(var(--shade-rgb) / .5); opacity: 0; transform: translateY(-28px); transition: visibility 0s 200ms, opacity 200ms, transform var(--t-move) var(--ease-out); }
+.bar.searching > .search { opacity: 1; transform: none; transition-delay: 0s; }
+.search .search-box, .searching .search-box { opacity: 1; clip-path: none; background: rgb(var(--linen-rgb) / .8); box-shadow: inset 0 0 0 1px var(--line); }
+.suggest { position: static; margin: 12px -8px 0; padding: 0 0 2px; border-radius: 22px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; max-height: min(60svh, calc(var(--seen, 100svh) - 100px)); }
 
 .tabbar, .owner-tabs { background: linear-gradient(180deg, rgb(var(--hi-rgb) / .97), rgb(var(--lo-rgb) / .96)); }
 
@@ -128,7 +133,7 @@ body { padding-bottom: 0; }
 /* ---------- The private side ---------- */
 [data-page='owner'] .phone-top { position: sticky; z-index: 25; top: 0; padding: calc(10px + env(safe-area-inset-top)) var(--pad) 10px; }
 [data-page='owner'] main { padding-inline: var(--pad); } .silk { animation: none; }
-.finder .find { flex: 1 1 calc(100% - 70px); min-width: 0; } .finder .round { width: 52px; height: 52px; }
+.finder .find { flex: 1 1 calc(100% - 70px); min-width: 0; } .finder:has(.views, .views-sh) .find { flex: 1 1 0; } .finder:has(.views, .views-sh) { flex-wrap: wrap; } .finder:has(.views) .pop { order: 1; } .views button { width: 42px; } .finder .round { width: 52px; height: 52px; }
 .finder .pop { display: none; } .finder:is(.open, .always) .pop { display: block; flex: 1 1 40%; min-width: 0; } .finder.open .round { background: var(--ink); color: var(--paper); }
 .sort > li { padding-block: 16px; }
 .adders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .adders .btn { min-width: 0; gap: 6px; padding-inline: 4px; font-size: .9375rem; white-space: nowrap; } .adders .icon { width: 18px; height: 18px; margin: 0; }
