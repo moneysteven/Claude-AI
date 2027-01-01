@@ -212,7 +212,7 @@ function ChildDay({ family }: { family: FamilyToday }) {
           <section className="sh-home-group" aria-labelledby="home-attn-h" data-home-attention="">
             <SectionHeader id="home-attn-h" title={t('home2.attention')} action={
               <button type="button" className="sh-home-seeall" onClick={() => setThings(true)} aria-haspopup="dialog" data-things=""
-                aria-label={tn('day.thingsToDo', todo.count)}>
+                aria-label={`${t('home2.seeAll', { n: todo.count })}: ${tn('day.thingsToDo', todo.count)}`}>
                 {t('home2.seeAll', { n: todo.count })}<ChevronRight aria-hidden="true" className="size-4" />
               </button>} />
             <ul className="sh-card sh-group-card sh-rows rounded-card bg-white px-4 py-1 shadow-card">
@@ -320,10 +320,32 @@ function AttnRow({ to, icon, title, detail, pill }: { to?: string; icon: typeof 
   return to ? <Link to={to} className={`sh-row ${cls}`}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
+// The term average changes only when a teacher releases marks, so Home asks for it at most once every five
+// minutes per child (family_progress counts as a request against the per-minute limit; Home is opened often).
+const GLANCE_TTL = 5 * 60_000;
+const glanceCache = new Map<string, { at: number; data: FamilyProgress }>();
+
+function useGlanceProgress(id: string): FamilyProgress | null {
+  const hit = glanceCache.get(id);
+  const fresh = hit && Date.now() - hit.at < GLANCE_TTL ? hit.data : null;
+  const [data, setData] = useState<FamilyProgress | null>(fresh);
+  useEffect(() => {
+    const c = glanceCache.get(id);
+    if (c && Date.now() - c.at < GLANCE_TTL) { setData(c.data); return; }
+    let live = true;
+    void supabase.rpc('family_progress', { p_student: id }).then(({ data: d, error }) => {
+      if (error || !d) return;
+      glanceCache.set(id, { at: Date.now(), data: d as FamilyProgress });
+      if (live) setData(d as FamilyProgress);
+    });
+    return () => { live = false; };
+  }, [id]);
+  return data && data.student.id === id ? data : null;
+}
+
 /** TODAY AT A GLANCE: this term's attendance and term average, each in its solid band colour with its word. */
 function Glance({ kid }: { kid: Child }) {
-  const prog = useRpc<FamilyProgress>('family_progress', { p_student: kid.id });
-  const p = prog.data && prog.data.student.id === kid.id ? prog.data : null;
+  const p = useGlanceProgress(kid.id);
   const cut = p ? {
     grade: { good: Number(p.cutoffs.grade.good), watch: Number(p.cutoffs.grade.watch) },
     attendance: { good: Number(p.cutoffs.attendance.good), watch: Number(p.cutoffs.attendance.watch) },

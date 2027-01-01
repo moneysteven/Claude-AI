@@ -38,7 +38,9 @@ test.describe('sign in and Today, per role', () => {
     await expect(page.locator('[data-sheet-row="alerts"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.locator('[data-things]').click();
-    await expect(page.getByText('Consent needed for Jaheim')).toBeVisible();
+    // Stage 2, Checkpoint 2 (1 January 2027): Home also shows the first three things under NEEDS YOUR
+    // ATTENTION, so the check looks inside the "Things to do" dialog that "See all" opens.
+    await expect(page.getByRole('dialog').getByText('Consent needed for Jaheim')).toBeVisible();
   });
 
   test('teacher sees the form class register', async ({ page }) => {

@@ -83,8 +83,8 @@ for (const l of LOOKS) {
       await snap(page, `app-cp3-conference-picker-${label(l)}`);
       await appGo(page, '/supplies');
       await snap(page, `app-cp3-uniform-booklist-${label(l)}`);
-      await appGo(page, '/id-card');
-      await snap(page, `app-cp3-id-card-parent-${label(l)}`);
+      await appGo(page, '/revision');
+      await snap(page, `app-cp3-revision-parent-${label(l)}`);
     }
     await ctx.close();
   });
@@ -121,6 +121,8 @@ for (const l of LOOKS) {
       await snap(admin.page, `app-cp2-people-${label(l)}`);
       await appGo(admin.page, '/people/import');
       await snap(admin.page, `app-cp2-import-${label(l)}`);
+      await appGo(admin.page, '/supplies');
+      await snap(admin.page, `app-cp3-uniform-booklist-admin-${label(l)}`);
       await admin.ctx.close();
     });
   }
@@ -137,6 +139,42 @@ for (const l of LOOKS) {
     const { ctx, page } = await previewAs(browser, l, 'teacher');
     await previewGo(page, 'gradebook');
     await snap(page, `preview-teacher-classes-${label(l)}`);
+    if (NEW && TAG === 'after') {
+      await previewGo(page, 'texts');
+      await snap(page, `preview-cp2-teacher-messages-${label(l)}`);
+      await previewGo(page, 'v22more');
+      await page.locator('[data-v50-more] [data-tool="v50notices"]').click();
+      await snap(page, `preview-cp3-class-notices-${label(l)}`);
+      await page.locator('[data-panel-close]').first().click();
+      await page.waitForTimeout(400);
+      await page.locator('#tabbar [role="tab"]', { hasText: 'Register' }).first().click();
+      await page.waitForTimeout(600);
+      await page.locator('[data-tool="reportcards"]').first().click();
+      await page.locator('#panel-body').last().locator('[data-tool="comments"]').first().click();
+      await snap(page, `preview-cp3-comment-bank-${label(l)}`);
+    }
     await ctx.close();
   });
+  if (NEW && TAG === 'after') {
+    test(`preview: new Checkpoint 3 screens (${label(l)})`, async ({ browser }) => {
+      const p = await previewAs(browser, l, 'parent');
+      await previewGo(p.page, 'settings');
+      await p.page.locator('[data-alert-choices]').scrollIntoViewIfNeeded();
+      await snap(p.page, `preview-cp3-alert-choices-${label(l)}`);
+      await previewGo(p.page, 'home');
+      await p.page.getByRole('button', { name: /Switch child, settings and more/ }).first().click();
+      await p.page.locator('[data-sheet-row="supplies"]').click();
+      await snap(p.page, `preview-cp3-uniform-booklist-${label(l)}`);
+      await p.ctx.close();
+      const s = await previewAs(browser, l, 'student');
+      await previewGo(s.page, 'v22me');
+      await s.page.locator('[data-v50-me] [data-tool="v50id"]').click();
+      await snap(s.page, `preview-cp3-id-card-${label(l)}`);
+      await s.page.locator('[data-panel-close]').first().click();
+      await s.page.waitForTimeout(400);
+      await s.page.locator('[data-v50-me] [data-tool="v50rev"]').click();
+      await snap(s.page, `preview-cp3-revision-${label(l)}`);
+      await s.ctx.close();
+    });
+  }
 }

@@ -2230,7 +2230,7 @@ html[data-contrast="high"] .sh-bp-glass { background: var(--color-white); -webki
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--area-ink, var(--ink-2, var(--color-ink-600))); }
 .sh-section-head { display: flex; min-height: 24px; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 8px; padding: 0 4px; }
 .sh-section-action { flex: none; white-space: nowrap; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; color: var(--color-accent); }
-.sh-section-action a { color: inherit; }
+.sh-section-action a, .sh-section-action button { color: inherit; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 .sh-section-count { flex: none; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; color: var(--color-ink-600); }
 .sh-row-title { font-size: var(--type-card-title); line-height: var(--type-card-title-lh); font-weight: 600; }
 .sh-row-detail { max-width: 65ch; overflow-wrap: anywhere; }
