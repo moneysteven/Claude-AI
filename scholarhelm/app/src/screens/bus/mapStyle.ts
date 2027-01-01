@@ -187,24 +187,38 @@ export function insidePoint(ring: [number, number][]): [number, number] | null {
   if (ring.length < 3) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // 1 January 2027: the distance to the edge is measured on an outline of at most 64 points. The full outline
+  // (about 450 points a parish) made this take over half a second on a slow phone each time the map opened.
+  // Whether a point is inside still uses the full outline, so a name never lands in the sea.
+  const step = Math.max(1, Math.ceil(ring.length / 64));
+  const rough = step === 1 ? ring : ring.filter((_, i) => i % step === 0);
   const edge = (x: number, y: number) => {
     let d = Infinity;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [ax, ay] = ring[j]!, [bx, by] = ring[i]!;
+    for (let i = 0, j = rough.length - 1; i < rough.length; j = i++) {
+      const [ax, ay] = rough[j]!, [bx, by] = rough[i]!;
       const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy || 1;
       const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
       d = Math.min(d, Math.hypot(x - (ax + k * dx), y - (ay + k * dy)));
     }
     return d;
   };
-  let best: [number, number] | null = null, bestD = -1;
+  // Rank the grid on the rough outline, then take the best point that is inside the full one.
+  const found: { p: [number, number]; d: number }[] = [];
   const N = 24;
   for (let i = 1; i < N; i++) {
     for (let j = 1; j < N; j++) {
       const p: [number, number] = [x0 + ((x1 - x0) * i) / N, y0 + ((y1 - y0) * j) / N];
-      if (!insideRing(p, ring)) continue;
-      const d = edge(p[0], p[1]);
-      if (d > bestD) { bestD = d; best = p; }
+      if (!insideRing(p, rough)) continue;
+      found.push({ p, d: edge(p[0], p[1]) });
+    }
+  }
+  found.sort((a, b) => b.d - a.d);
+  let best = found.find((c) => insideRing(c.p, ring))?.p ?? null;
+  if (!best) {
+    // A very thin parish: fall back to every grid point on the full outline.
+    for (let i = 1; i < N && !best; i++) for (let j = 1; j < N && !best; j++) {
+      const p: [number, number] = [x0 + ((x1 - x0) * i) / N, y0 + ((y1 - y0) * j) / N];
+      if (insideRing(p, ring)) best = p;
     }
   }
   return best ? [Number(best[0].toFixed(4)), Number(best[1].toFixed(4))] : null;

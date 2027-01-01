@@ -24,6 +24,7 @@
 //   school card as a glass capsule; a draggable glass sheet with three heights (the school, its
 //   details and Directions, My Bus Zone); the credits behind a small "i"; a slim scale pill that hides
 //   after 3 s; a smooth fly to the other school. Still: real pins only, no buses, no routes.
+import { whenScreenReady } from '../../lib/ready';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { MapPin, X } from 'lucide-react';
@@ -326,6 +327,10 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
     const p0 = placeRef.current;
     const at0: [number, number] = [Number(p0.lng), Number(p0.lat)];
     (async () => {
+      // 1 January 2027: the screen shows first (its title and sheet), then the map engine starts. On a repeat
+      // visit the engine comes from the cache at once, and setting it up on a slow phone held the screen back.
+      await whenScreenReady(800);
+      if (cancelled) return;
       const code = PARISH_CODE[p0.parish];
       const [useTiles, geo] = await Promise.all([
         tilesReachable(),
