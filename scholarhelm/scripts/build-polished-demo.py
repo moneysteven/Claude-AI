@@ -964,6 +964,9 @@ exec(open(os.path.join(HERE, "demo-v46-patches.py"), encoding="utf-8").read())
 # cards, passive touch listeners, the swipe back from a 20 px edge strip, each screen's scroll kept on back,
 # timed redraws wait for a still page (own files). Runs after V46.
 exec(open(os.path.join(HERE, "demo-v47-patches.py"), encoding="utf-8").read())
+# ---- V48 (owner, 31 December 2026): the Board Pack remodel, the Map redesign and one shared count-up (own
+# files). Runs after V47.
+exec(open(os.path.join(HERE, "demo-v48-patches.py"), encoding="utf-8").read())
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,

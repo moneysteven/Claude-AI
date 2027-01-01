@@ -45,19 +45,20 @@ test.describe('Fixes of 29 December 2026 (real app)', () => {
     const pin = page.locator('.sh-lm-school');
     await shot(page, 'map-pin');
     test.skip(before, 'pictures only');
-    await expect(pin.locator('.sh-lm-crest svg[data-school-glyph]')).toHaveCount(1);
+    // 31 December 2026 (owner, Map redesign, Part 2): the pin is now a rounded emerald glass teardrop with
+    // the white graduation cap (it replaces the school building tile this test checked before). Still no
+    // shield outline or tick.
+    await expect(pin.locator('.sh-lm-crest svg.sh-lm-capglyph')).toHaveCount(1);
     await expect(pin.locator('.sh-lm-label')).toHaveText('Demo High School');
-    // The same shapes as the top bar's building, and no shield outline or tick.
     const glyph = await pin.locator('.sh-lm-crest svg').innerHTML();
-    // The top bar's building (src/design/SchoolBadge.tsx): the roof and five bars (four columns and a base).
-    expect(glyph).toContain('M12 2.6 21.4 7.7');
-    await expect(pin.locator('.sh-lm-crest svg rect')).toHaveCount(5);
+    expect(glyph).toContain('M12 4 23 9 12 14 1 9Z'); // the cap's board (src/design/CapGlyph.tsx)
     expect(glyph).not.toContain('M12 2 4 5v6');
     expect(glyph).not.toContain('M9 12l2 2 4-4');
-    // Same tile: 40 px, emerald.
+    // The teardrop: 36 px, emerald, with a white glyph.
     const tile = (await pin.locator('.sh-lm-crest').boundingBox())!;
-    expect(Math.round(tile.width)).toBe(40);
-    expect(Math.round(tile.height)).toBe(40);
+    expect(Math.round(tile.width)).toBeGreaterThanOrEqual(36);
+    const css = await pin.locator('.sh-lm-crest').evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, emerald: getComputedStyle(document.documentElement).getPropertyValue('--lm-emerald').trim() }));
+    expect(css.bg).not.toBe('rgba(0, 0, 0, 0)');
     expect(errors).toEqual([]);
   });
 

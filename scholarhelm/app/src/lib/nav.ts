@@ -105,7 +105,7 @@ export function allowedPaths(role: Role): string[] {
     // Checkpoint 4: staff open the Live Map of their own school's buses from More.
     // 28 December 2026: Bus settings and Buses (trackers and routes) for the school admin, and
     // (Checkpoint 6) one student's parent link slip. 30 December 2026: the school's exact gate pin.
-    school_admin: ['/bus', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/school-settings/gate-pin', '/overview', '/people/invite', '/people/add-student', '/people/import', '/people/link-slip', ...ACADEMICS.school_admin],
+    school_admin: ['/bus', '/board-pack', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/school-settings/gate-pin', '/overview', '/people/invite', '/people/add-student', '/people/import', '/people/link-slip', ...ACADEMICS.school_admin],
     teacher: ['/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     // 28 December 2026: My Children and Add child (the QR scanner) are for parents only.
     parent: ['/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],

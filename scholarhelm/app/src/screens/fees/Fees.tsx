@@ -13,6 +13,7 @@ import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc, type RpcState } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
 import { t } from '../../lib/i18n';
+import { CountUp } from '../../design/bold';
 
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'cheque' | 'card_in_person' | 'online';
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
@@ -52,9 +53,9 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat label={t('sFees.charged')} value={formatMoney(Number(s.charged))} />
-        <Stat label={t('sFees.paid')} value={formatMoney(Number(s.paid))} tone="ok" />
-        <Stat label={t('sFees.toPay')} value={formatMoney(Math.max(0, Number(s.balance)))} tone={Number(s.balance) > 0 ? 'warn' : 'ok'} />
+        <Stat label={t('sFees.charged')} value={<CountUp value={Number(s.charged)} format="jmd" />} />
+        <Stat label={t('sFees.paid')} value={<CountUp value={Number(s.paid)} format="jmd" />} tone="ok" />
+        <Stat label={t('sFees.toPay')} value={<CountUp value={Math.max(0, Number(s.balance))} format="jmd" />} tone={Number(s.balance) > 0 ? 'warn' : 'ok'} />
       </div>
       <Card title={t('sFees.charges')}>
         {s.charges.length === 0 ? <p className="text-ink-600">{t('sFees.noFeesCharged')}</p> : (
@@ -241,9 +242,9 @@ function FeesOffice() {
         {(d) => (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Stat label={t('sFees.charged')} value={formatMoney(Number(d.totals.charged))} />
-              <Stat label={t('sFees.paid')} value={formatMoney(Number(d.totals.paid))} tone="ok" />
-              <Stat label={t('sFees.studentsOwing')} value={d.totals.owing_students} tone={d.totals.owing_students ? 'warn' : 'ok'} />
+              <Stat label={t('sFees.charged')} value={<CountUp value={Number(d.totals.charged)} format="jmd" />} />
+              <Stat label={t('sFees.paid')} value={<CountUp value={Number(d.totals.paid)} format="jmd" />} tone="ok" />
+              <Stat label={t('sFees.studentsOwing')} value={<CountUp value={Number(d.totals.owing_students)} />} tone={d.totals.owing_students ? 'warn' : 'ok'} />
             </div>
             <Card title={t('sFees.feesThisYear')}>
               {d.items.length === 0 ? <p className="text-ink-600">{t('sFees.noFeesSetUp')}</p> : (

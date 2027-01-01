@@ -1,5 +1,5 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { Map as MapIcon, Settings2 as BusCog, Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
+import { Map as MapIcon, Settings2 as BusCog, Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal, Presentation } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Button, Card, ListRow, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -100,6 +100,7 @@ export function More() {
             {active && (['parent', 'school_admin'].includes(active.role) || active.capabilities.includes('fees_clerk')) && (
               <ListRow to="/fees" icon={Wallet} title={t('quick.fees')} />
             )}
+            {active?.role === 'school_admin' && <ListRow to="/board-pack" icon={Presentation} title={t('bp.title')} detail={t('bp.moreDetail')} />}
             {active?.role === 'school_admin' && <ListRow to="/school-settings" icon={SlidersHorizontal} title={t('sMore.schoolSettings')} detail="Grading scale and incident types" />}
             {active?.role === 'parent' && <ListRow to="/welfare" icon={HeartHandshake} title={t('sMore.notesFromTheSchool')} />}
             {active?.role === 'teacher' && <ListRow to="/welfare" icon={HeartHandshake} title={t('sMore.welfareAndIncidents')} />}

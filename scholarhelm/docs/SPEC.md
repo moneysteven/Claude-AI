@@ -1739,3 +1739,41 @@ Done on Thursday 31 December 2026: decision 361 in `OWNER-DECISIONS.md`; `CHANGE
 > i need everytime i want to scrool i scrool and there is no lag or bug
 
 Done on Thursday 31 December 2026: decisions 362 to 367 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-scroll-and-back.md`; pictures, frame numbers and a recording in `design/scroll-back/`; preview layer v47; checks `app/e2e/back-swipe.spec.ts`, `back-swipe-preview.spec.ts`, `app/src/shell/edgeSwipe.test.ts` and `androidBack.test.ts`.
+
+
+## Board Pack, Map and count-up (owner, Thursday 31 December 2026)
+
+> SCHOLARHELM JA - 3 POLISH UPGRADES: Board Pack remodel, Map redesign, Count-up animations
+>
+> Keep the layout of the rest of the app, the logo, sign-in flow, QR linking, solid Green/Orange/Red grading (Good #168A5F/#30D158, Watch #E07A16/#FF9F0A, Support #D6362B/#FF453A, no gradient on any grade ring), warm ivory glass design, Safe Areas, Reduce Motion and demo data only. Do each part, show iPhone (390x844) and desktop screenshots or short recordings, run all tests, then stop and wait for me to type "next".
+>
+> PART 1 - BOARD PACK: REMODEL IT TO LOOK EXCEPTIONAL
+> Right now it's a plain wall of text and a basic table that looks AI-made. Rebuild ONLY the Board Pack sheet as a premium, magazine-style executive report:
+> - Cover header: the school crest/building icon in an emerald glass tile, "Board Pack" in large SF Pro Display Bold, the school name, the term and "Prepared Thursday 31 December 2026" in small tracked caps, and a thin champagne-gold divider.
+> - Key numbers row: 4 glass KPI tiles in a 2x2 grid (attendance %, average grade %, incidents, staff present), each with an SF-style line icon, a big number, a small label and a tiny trend arrow vs last term. Numbers use the count-up animation from Part 3.
+> - Each section (Attendance, Academic results, Discipline, Staffing, plus Fees and Early warning if data exists) is its own rounded glass card with a numbered circle badge, an icon, a title, and a one-line summary in plain words at the top ("Attendance is above the 85% PATH requirement").
+> - Academic results: replace the table with horizontal bars per subject sorted high to low, bar colour by the locked grade band, the % on the right in tabular numbers, and a faint 75% "Good" guideline. Tap a subject to expand it into class-by-class figures.
+> - Discipline: small icon chips per type ("Fighting 2", "Phone in class 2", "Disrespect 1") and a big "0 suspensions" stat, not a sentence.
+> - Staffing: a "35 of 37 in today" ring plus a short list of who's away (role only, no reasons).
+> - Footer: a subtle glass note with a lock icon: "Confidential · Protected under the Data Protection Act, 2020 · Viewed by Mrs. Paulette Henry, 31 Dec 2026, 10:15 am". "Downloaded by" becomes "Viewed by" because downloads are off for launch.
+> - Bottom bar: keep "Downloads are turned off for launch" as a calm disabled pill with a lock icon, and make "Copy summary" a proper glass button. Sections fade and rise in as you scroll (Reduce Motion: no movement).
+> - Generous spacing (8-point grid), clear type scale (34/22/17/15/13), max 60 characters per line, and no cramped paragraphs.
+>
+> PART 2 - MAP: MAKE IT BEAUTIFUL AND REPLACE THE ICONS
+> - Map style: a custom warm Apple Maps-like style on MapLibre/OpenFreeMap: soft ivory land, pale sage parks, light blue-grey water, roads in white with a soft warm outline, gentle hillshade so Jamaica's hills show depth, and 3D building extrusions at high zoom (tilt with a two-finger drag). Road labels in SF Pro, muted grey. Dark mode is a matching warm charcoal style.
+> - School pin: replace the current pin with a custom marker: a rounded emerald glass teardrop with a white crest/graduation-cap glyph, a soft drop shadow, a slow breathing halo for the selected school, and a clean name label in a glass capsule. It pops in with a small spring when the map loads.
+> - Map buttons: replace the "trash" icons with one consistent set drawn as crisp inline SVGs in the style of Apple SF Symbols, 22 pt, 1.75 px stroke, centred in 44 pt glass circles stacked in one glass column: Recenter on my school (location.fill style), My Bus Zone (a radius-circle icon, NOT a bus, since there are no live buses yet), Map style (layers icon), and Compass (only shows when the map is rotated, tap to face north).
+> - Top: the school card becomes a glass capsule with the parish chip and a small "Open school info" chevron.
+> - Bottom sheet: a draggable glass sheet with three heights. Collapsed shows school chips with a small crest icon each; the half height shows the school address, phone, hours and "Directions" (opens Apple Maps or Google Maps); the full height shows My Bus Zone settings. The long credits text moves behind a small "i" button (credits still required, shown in a popover).
+> - Keep the scale bar but make it a slim glass pill, and hide it after 3 s of no movement. Keep map privacy (families see only their child's school, staff only their own), real pins only and no fake buses. Smooth fly-to animation when switching schools.
+>
+> PART 3 - COUNT-UP ANIMATION FOR EVERY NUMBER AND PERCENTAGE
+> - Make one shared animateNumber utility and use it everywhere a number or % shows: attendance %, term averages, grade rings, KPI tiles, Board Pack, Progress subjects, fee totals (JMD with commas), early warning counts and Admin stats.
+> - Counting: from 0 (or from the old value when data updates) to the real value with requestAnimationFrame, duration about 900 ms for percentages (600 ms for small counts under 20, max 1200 ms), easing cubic-bezier(0.22, 1, 0.36, 1) (fast start, gentle finish). Round to whole numbers while counting and land exactly on the true value, including decimals if the real value has them. Use tabular numbers (font-variant-numeric: tabular-nums) so digits don't jiggle.
+> - The progress bar fill, the bar marker and every circular grade ring are driven by the SAME animation progress value in the same frame, so the line or ring arrives at the exact spot at the exact moment the number lands. The ring/bar colour is the final grade band colour from the start (no colour flashing through bands, no gradients).
+> - Trigger once when the card scrolls into view (IntersectionObserver, 30% visible); don't replay on every scroll; replay only when the value changes or the screen is opened fresh. Stagger cards on the same screen by 80 ms.
+> - Reduce Motion: show the final number and fill instantly. Screen readers announce only the final value (aria-live off during counting; aria-label holds the real value).
+> - Performance: no layout thrash, 60 fps on a cheap Android, and the animations are cancelled cleanly if the user leaves the screen.
+> - Tests: the final displayed value equals the data value exactly, ring/bar end position matches the %, and the Reduce Motion path. Record a short clip of Admin Home, Parent Home, Progress and Board Pack counting up.
+
+Done on Friday 1 January 2027: decisions 368 to 380 in `OWNER-DECISIONS.md`; `CHANGES-2026-12-31-boardpack-map-countup.md`; pictures in `design/boardpack-map-countup/`; preview layer v48. The owner said to keep going without stopping between parts.

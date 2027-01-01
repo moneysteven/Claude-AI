@@ -588,6 +588,24 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 366 | Swipe back from the left edge, as on an iPhone | On touch screens, on inner screens and sign-in steps with a back button: from the 20 px left edge the screen follows the finger, the last screen peeks out with a slight parallax and dim; past 35% of the width or a quick flick goes back, otherwise it springs back. Not with a sheet open, on the map, in a field or a sideways row. Reduce Motion: no following, a full swipe still goes back. A cancelled touch (Safari's own swipe) never goes back; the store app's iPhone web view keeps the system swipe off | Owner, Thursday 31 December 2026 | `src/shell/edgeSwipe.ts` (`EDGE_PX`, `COMPLETE_FRACTION`, `FLICK_SPEED`) |
 | 367 | Android's own back | In the store app: closes an open sheet first, else back one screen on an inner screen, else to the first tab, and on the first tab leaves the app. Signed out: back one step, else leave. The web build is unchanged | Owner, Thursday 31 December 2026 | `src/shell/androidBack.ts` |
 
+## Board Pack, Map and count-up
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 368 | Board Pack in the app | The real app gets a Board Pack screen for school admins, under More (`/board-pack`), built only from data the app already has. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 369 | Board Pack cover title | The Board Pack cover title is 34 px bold (a cover inside its own screen); page titles elsewhere stay 22 px. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 370 | No trend arrows yet | No "vs last term" trend arrows until the app keeps last term's figures. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 371 | Staff present | In the app, "Staff present" says "Not recorded yet" and the Staffing section is left out until staff attendance is recorded; the preview shows them from its sample data. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 372 | Discipline figures | The app's Discipline section counts open incidents only and shows no suspensions figure until suspensions are recorded. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 373 | Board Pack downloads | Board Pack downloads stay off for launch; "Copy summary" copies plain text. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 374 | Map hills | The map's hills come from the free Terrain Tiles on AWS Open Data (no key); the app's security rules allow that one address. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 375 | Night map colour | The Night map is a warm charcoal (land #1C1A17) instead of the old cold blue-black (#14171C). | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 376 | Map label font | Map labels on the live map stay in the map's own font (Noto Sans from OpenFreeMap), because the map draws them itself and cannot use SF Pro; every button, card and sheet uses SF Pro. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 377 | My Bus Zone on the Map | My Bus Zone returns to the Map for parents and students only (not staff), inside the sheet, drawn on the map only while it is open. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 378 | School address, phone and hours | School address, phone and hours say "Not added yet" on the Map until the app stores them. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 379 | How the count-up draws | The count-up draws rings by their line (stroke-dashoffset, as decision 341 allows) and bars by sliding (transform), both on the same progress as the number. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+| 380 | When the count-up replays | The count-up replays only when the value changes or the screen is opened fresh. | Owner, Thursday 31 December 2026 | `CHANGES-2026-12-31-boardpack-map-countup.md` |
+
 ## N+1 pass, 29 December 2026
 
 Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.

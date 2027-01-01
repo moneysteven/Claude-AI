@@ -131,7 +131,8 @@ test.describe('Map tab: the real map of Jamaica (28 December 2026)', () => {
         return { bg, land, sea };
       });
       expect([got.land, got.sea]).toContain(got.bg);
-      if (scheme === 'dark') expect(got.land).toBe('#14171c');
+      // 31 December 2026 (Part 2): the owner replaced the cold Night land (#14171c) with a warm charcoal.
+      if (scheme === 'dark') expect(got.land).toBe('#1c1a17');
       else expect(got.land).toBe('#f5f0e6');
       await ctx.close();
     }

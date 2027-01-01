@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown, Pencil } from 'lucide-react';
 import { ButtonLink, ErrorState, PageHeader, SchoolBadge, Skeleton } from '../../design';
 import { activeSchoolName } from '../../lib/schoolName';
-import { BandWord, EmptyIllustrated, GradeNum, Hero, HeroBar, HeroNumber, Ring, Section } from '../../design/bold';
+import { BandWord, EmptyIllustrated, GradeNum, Hero, HeroBar, HeroNumber, HeroRate, Ring, Section } from '../../design/bold';
 import { t, tn } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -47,9 +47,17 @@ export default function Overview() {
       ) : (
         <div className="space-y-8">
           <Hero title={t('overview.heroTitle')} label={t('overview.heroLabel')} aside={<>{active?.school && <SchoolBadge size={18} />}{tn('overview.children', all.length)}</>}>
-            <HeroNumber value={here == null ? null : Math.round(here * 10) / 10} unit="%" />
-            <p className="sh-hero-sub text-subhead">{t('overview.heroLine', { classes: tn('overview.classes', data.classes.length), marks: pc(marks) })}</p>
-            <HeroBar pct={here ?? 0} kind="attendance" label={t('overview.heroLabel')} />
+            {here == null ? (
+              <>
+                <HeroNumber value={null} unit="%" />
+                <p className="sh-hero-sub text-subhead">{t('overview.heroLine', { classes: tn('overview.classes', data.classes.length), marks: pc(marks) })}</p>
+                <HeroBar pct={0} kind="attendance" label={t('overview.heroLabel')} />
+              </>
+            ) : (
+              <HeroRate value={Math.round(here * 10) / 10} kind="attendance" label={t('overview.heroLabel')}>
+                <p className="sh-hero-sub text-subhead">{t('overview.heroLine', { classes: tn('overview.classes', data.classes.length), marks: pc(marks) })}</p>
+              </HeroRate>
+            )}
           </Hero>
 
           {data.needs_attention.length > 0 && (

@@ -64,7 +64,7 @@
 @keyframes sh-prog-row { from { opacity: 0; transform: translateY(8px); } }
 @keyframes sh-prog-grow { from { transform: scaleX(0); } }
 .sh-page:not([data-seen]) .sh-prog-row { animation: sh-prog-row 0.42s var(--ease) backwards; animation-delay: calc(420ms + var(--i, 0) * 40ms); }
-.sh-page:not([data-seen]) .sh-prog-row .sh-prog-fill { animation: sh-prog-grow 0.6s var(--ease) backwards; animation-delay: calc(480ms + var(--i, 0) * 40ms); }
+.sh-page:not([data-seen]) .sh-prog-row .sh-prog-fill:not([data-count-driven]) { animation: sh-prog-grow 0.6s var(--ease) backwards; animation-delay: calc(480ms + var(--i, 0) * 40ms); }
 .sh-page[data-entered] .sh-prog-row, .sh-page[data-entered] .sh-prog-row .sh-prog-fill { animation-delay: calc(420ms + var(--i, 0) * 40ms) !important; }
 
 /* The Teacher Spotlight: cream glass-paper, a round initials avatar with a gold ring and a gold quote badge. */

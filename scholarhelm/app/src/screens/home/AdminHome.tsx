@@ -8,7 +8,7 @@ import { ClipboardList, FileWarning, Flag, Megaphone, Scale, Siren, UserPlus, Us
 import { Link } from 'react-router';
 import { Loadable } from '../../design';
 import {
-  EmptyIllustrated, Greeting, Hero, HeroBar, HeroButton, HeroNumber, QuickActions, Section, StatusPill, TaskCard,
+  CountUp, EmptyIllustrated, Greeting, Hero, HeroButton, HeroRate, QuickActions, Section, StatusPill, TaskCard,
 } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, greeting, relativeTime, todayJm } from '../../lib/format';
@@ -40,7 +40,7 @@ interface AdminToday {
   last_broadcast: { id: string; title: string; sent_at: string } | null;
 }
 
-function Tile({ label, value, tone, reg, to }: { label: string; value: string; tone?: 'good'; reg?: 'absent' | 'late'; to: string }) {
+function Tile({ label, value, of, tone, reg, to }: { label: string; value: number; of?: number; tone?: 'good'; reg?: 'absent' | 'late'; to: string }) {
   // V17: the tile takes the attendance wash; a number with no status takes the area's deeper shade.
   // Checkpoint 5: Absent and Late counts take the registration colours from the one shared function.
   const r = reg ? registrationColour(reg) : null;
@@ -49,7 +49,7 @@ function Tile({ label, value, tone, reg, to }: { label: string; value: string; t
   return (
     <Link to={to} data-area="attendance" className="sh-chunky sh-area-card flex min-h-[88px] flex-col justify-between px-4 py-4 text-ink no-underline hover:no-underline">
       <span className="text-caption text-ink-600">{label}</span>
-      <span className={`sh-display text-large tabular-nums ${colour}`} style={r ? { color: r.ink } : undefined} data-band={r?.band}>{value}</span>
+      <span className={`sh-display text-large tabular-nums ${colour}`} style={r ? { color: r.ink } : undefined} data-band={r?.band}><CountUp value={value} />{of != null && `/${of}`}</span>
     </Link>
   );
 }
@@ -88,13 +88,20 @@ export function AdminHome({ school }: { school: string | null }) {
                     <HeroButton to="/attendance" icon={Users}>{t('admin.seeAttendance')}</HeroButton>
                   </NoSchoolHero>
                 ) : <Hero title={t('admin.hereToday')} label={t('admin.hereToday')} aside={t('admin.onRoll', { n: d.students })}>
-                  {rate == null ? <p className="sh-display mb-1 mt-4 text-huge">{t('admin.waiting')}</p> : <HeroNumber value={Math.round(rate * 10) / 10} unit="%" />}
-                  <p className="sh-hero-sub text-subhead">
-                    {marked ? t('admin.marked', { here: d.present + d.late, n: marked }) : t('admin.noRegisters')}
-                    {' · '}{t('admin.registersOf', { taken: d.registers_taken, n: d.classes })}
-                  </p>
-                  {/* No registers yet: no bar, so no grade word (Support) on a register reminder (31 Dec 2026). */}
-                  {rate != null && <HeroBar pct={rate} target={target} kind="attendance" label={t('admin.hereToday')} />}
+                  {/* No registers yet: no bar, so no grade word (Support) on a register reminder (31 Dec 2026).
+                      Part 3 (31 Dec 2026): the number and its bar count up as one. */}
+                  {rate == null ? (
+                    <>
+                      <p className="sh-display mb-1 mt-4 text-huge">{t('admin.waiting')}</p>
+                      <p className="sh-hero-sub text-subhead">{t('admin.noRegisters')}{' · '}{t('admin.registersOf', { taken: d.registers_taken, n: d.classes })}</p>
+                    </>
+                  ) : (
+                    <HeroRate value={Math.round(rate * 10) / 10} target={target} kind="attendance" label={t('admin.hereToday')}>
+                      <p className="sh-hero-sub text-subhead">
+                        {t('admin.marked', { here: d.present + d.late, n: marked })}{' · '}{t('admin.registersOf', { taken: d.registers_taken, n: d.classes })}
+                      </p>
+                    </HeroRate>
+                  )}
                   {missing.length > 0 ? (
                     <HeroButton to="/register" icon={ClipboardList}>{tn('admin.chase', missing.length)}</HeroButton>
                   ) : (
@@ -124,9 +131,9 @@ export function AdminHome({ school }: { school: string | null }) {
 
               <Section title={t('admin.attendanceToday')}>
                 <div className="grid grid-cols-3 gap-4">
-                  <Tile to="/attendance" label={t('admin.absent')} value={String(d.absent)} reg={d.absent ? 'absent' : undefined} />
-                  <Tile to="/attendance" label={t('admin.late')} value={String(d.late)} reg={d.late ? 'late' : undefined} />
-                  <Tile to="/register" label={t('admin.registersTaken')} value={`${d.registers_taken}/${d.classes}`} tone={!off && d.registers_taken >= d.classes ? 'good' : undefined} />
+                  <Tile to="/attendance" label={t('admin.absent')} value={d.absent} reg={d.absent ? 'absent' : undefined} />
+                  <Tile to="/attendance" label={t('admin.late')} value={d.late} reg={d.late ? 'late' : undefined} />
+                  <Tile to="/register" label={t('admin.registersTaken')} value={d.registers_taken} of={d.classes} tone={!off && d.registers_taken >= d.classes ? 'good' : undefined} />
                 </div>
               </Section>
 

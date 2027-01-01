@@ -34,8 +34,9 @@ export function contentSecurityPolicy(origin: string, header: boolean, trustedTy
     `style-src 'self' ${BOOT_HASH}`,
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    // Checkpoint 4: the Live Map's free vector tiles (OpenFreeMap, no key).
-    `connect-src 'self' ${origin} ${wss} https://tiles.openfreemap.org`,
+    // Checkpoint 4: the Live Map's free vector tiles (OpenFreeMap, no key). 31 December 2026: the free
+    // Terrain Tiles for the hills (AWS Open Data, no key), that one folder only.
+    `connect-src 'self' ${origin} ${wss} https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/`,
     "worker-src 'self'",
     "manifest-src 'self'",
     ...(header ? ["frame-ancestors 'none'"] : []),
