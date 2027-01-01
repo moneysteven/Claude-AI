@@ -64,6 +64,8 @@ begin
   delete from private.account_setups where user_id = any (v_users) or school_id = any (v_schools);
   -- 28 December 2026: wrong-try counters of demo parents adding a child.
   delete from private.link_tries where subject in (select 'parent:' || x::text from unnest(v_users) x);
+  -- Friday 1 January 2027: replaced school ID codes (hashes only) of the demo schools.
+  delete from private.retired_id_codes where school_id = any (v_schools);
   delete from public.privacy_notices where body_md like '**DEMO privacy notice%';
   delete from public.profiles where id = any (v_users);
   delete from auth.mfa_factors where user_id = any (v_users);

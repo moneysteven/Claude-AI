@@ -695,6 +695,9 @@ declare
 begin
   update public.student_link_codes set code = 'SH-7KQM-4XR2-9D' where student_id = kemar;
   update public.student_link_codes set code = 'SH-8K4M-92QX-7P' where student_id = kai;
+  -- Friday 1 January 2027: Kemar's school-only ID code (attendance, library, canteen, gate), fixed so the
+  -- staff "Check an ID code" screen can be tried by typing. It can never link a parent. DEMO only.
+  update public.student_id_codes set code = 'ID-4KMR-7Q2X-9DHS' where student_id = kemar;
   dwayne := pg_temp.person('parent-second', 'Dwayne', 'Demofamily', 'demo.coparent@demohigh.example', '+18765550199');
   perform pg_temp.member('parent-second', dwayne, s, 'parent');
   insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, verified_at, source)
@@ -785,6 +788,12 @@ begin
       (s, g, 'stationery', 'Exercise books, 6 (DEMO)', 'Sample item', 20, admin_u),
       (s, g, 'stationery', 'Geometry set and calculator (DEMO)', 'Sample item', 21, admin_u);
   end loop;
+  -- Friday 1 January 2027: the PEP, CSEC and CAPE topics now live in the database, kept by the school admin
+  -- (School setup). These are SAMPLE topics, not the official syllabus:
+  -- [Owner to fill in: the official PEP, CSEC and CAPE syllabus topics for each subject].
+  perform private.seed_sample_revision_topics(s, admin_u);
+  perform private.seed_sample_revision_topics(pg_temp.u('p:school'),
+    (select m.user_id from public.memberships m where m.school_id = pg_temp.u('p:school') and m.role = 'school_admin' order by m.created_at limit 1));
   insert into public.comment_bank (school_id, category, body, created_by) values
     (s, 'strength', '{name} works carefully and takes pride in neat, accurate work. (DEMO)', t1),
     (s, 'strength', '{name} explains ideas clearly and helps classmates. (DEMO)', t1),

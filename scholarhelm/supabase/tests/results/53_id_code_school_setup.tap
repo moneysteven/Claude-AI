@@ -1,0 +1,199 @@
+ok 1 - idcode › a signed-out visitor cannot check a code
+ok 2 - idcode: a signed-out visitor cannot read a code
+ok 3 - lost › a signed-out visitor cannot report a card lost
+ok 4 - card: a signed-out visitor cannot read a family card
+ok 5 - topics: a signed-out visitor cannot add a topic
+ok 6 - idcode: the browser cannot make codes
+ok 7 - topics: the browser cannot load sample topics
+ok 8 - idcode: row rules are on for ID codes
+ok 9 - lost: row rules are on for lost-card reports
+ok 10 - topics: row rules are on for topics
+ok 11 - idcode › every student has a school ID code (made when the student was added)
+ok 12 - idcode: every code looks like ID-4KMR-7Q2X-9DHS
+ok 13 - idcode › no ID code is, or reads as, a parent code
+ok 14 - idcode › no parent code reads as an ID code
+ok 15 - idcode: the database refuses two students with the same ID code
+ok 16 - idcode: 20,000 new codes in a row are all different
+ok 17 - idcode: case and spaces do not matter
+ok 18 - idcode: the ID at the front is required
+ok 19 - idcode › the parent code reader refuses anything starting ID-
+ok 20 - idcode: the parent code reader still reads a parent code
+
+ok 21 - idcode › even the admin cannot change a code directly
+ok 22 - lost › a report cannot be written directly
+ok 23 - topics › even the admin cannot write the topics table directly
+ok 24 - idcode: nor delete codes directly
+
+ok 25 - idcode › a student reads exactly one code ...
+ok 26 - idcode › ... their own
+ok 27 - idcode › the student's card shows their own ID code
+ok 28 - idcode: the first card is version 1
+
+ok 29 - idcode › another student cannot read it
+
+ok 30 - idcode › a parent never reads an ID code, not even their own child's
+ok 31 - idcode › a parent has no ID code of their own to read
+
+ok 32 - idcode: a teacher does not list codes (they check one instead)
+
+ok 33 - idcode › the school admin reads the codes of their own school (to print cards)
+
+ok 34 - idcode: not without the authenticator sign-in
+
+ok 35 - idcode › another school's admin reads none
+
+ok 36 - idcode › a teacher checks a student's code at the gate
+ok 37 - idcode: a typed code in lower case with spaces finds the same student
+ok 38 - idcode: the check shows the class
+ok 39 - idcode: the answer never repeats the code
+ok 40 - idcode: an unknown code is not found
+ok 41 - idcode › a parent code is not a school ID code
+ok 42 - idcode: only the four uses (or a plain check)
+ok 43 - idcode › another school's code answers exactly like a wrong one
+
+ok 44 - idcode › a teacher at another school cannot find this school's student
+
+ok 45 - idcode: the admin can check a code too
+
+ok 46 - idcode › a parent cannot check codes
+
+ok 47 - idcode › a student cannot check codes
+
+ok 48 - idcode: a teacher needs the authenticator sign-in
+
+ok 49 - idcode › signed out, nothing can be checked
+ok 50 - idcode › every check is written in the audit log (found or not)
+ok 51 - idcode: the log says what the check was for
+ok 52 - idcode › the code itself never goes in the audit log
+
+ok 53 - idcode › a school ID code with the right date of birth does not link a parent
+ok 54 - idcode › linking with a school ID code fails exactly like a wrong code (same answer, no hint)
+ok 55 - idcode: and it counts as a wrong try like any other
+ok 56 - idcode › no link was made
+
+ok 57 - card › a parent sees one card per child (their own only)
+ok 58 - card: the child's name
+ok 59 - card: initials (the app has no student photos)
+ok 60 - card: the grade
+ok 61 - card: the class
+ok 62 - card: the school
+ok 63 - card › no code field at all
+ok 64 - card › neither code nor the student number appears anywhere in the answer
+
+ok 65 - card › another family sees only their own child
+
+ok 66 - card: someone with no children sees no card
+
+ok 67 - card: a teacher sees no family card
+ok 68 - card: opening the family cards is logged
+
+ok 69 - lost › a parent cannot report another family's child's card
+ok 70 - lost › nor a child at another school
+ok 71 - lost › a parent reports their child's card lost
+ok 72 - lost: a second report answers with the open one
+ok 73 - lost: the family card shows it was reported
+ok 74 - lost › the school admin is alerted once
+ok 75 - lost: the alert opens Lost cards in School setup
+ok 76 - lost › nobody else is alerted (not another school, not teachers, not other parents)
+ok 77 - lost › the report is logged
+
+ok 78 - lost: the student sees the report
+
+ok 79 - lost › another family sees none
+
+ok 80 - lost › another school's admin sees none
+ok 81 - lost › nor lists them
+
+ok 82 - lost: a teacher cannot list lost cards
+
+ok 83 - lost › the admin lists the lost card
+ok 84 - lost: with the student's name
+
+ok 85 - lost › signed out, nothing can be reported
+
+ok 86 - reissue › a teacher cannot reissue
+
+ok 87 - reissue › another school's admin cannot
+
+ok 88 - reissue › a parent cannot
+
+ok 89 - reissue: not without the authenticator sign-in
+
+ok 90 - reissue: a reason is needed
+ok 91 - reissue › the admin gets a new code
+ok 92 - reissue: the card is now version 2
+
+ok 93 - reissue › the old code stops working at once
+ok 94 - reissue: the check says the card was replaced
+ok 95 - reissue › the new code works
+
+ok 96 - reissue: another school is not told the card was replaced
+
+ok 97 - reissue › the student's card shows the new code
+ok 98 - reissue › the lost-card report is closed as reissued
+ok 99 - reissue › the reissue and its reason are logged
+ok 100 - reissue: the new code is not in the audit log either
+ok 101 - reissue: the student is told
+ok 102 - reissue: only a hash of the old code is kept
+
+ok 103 - lost › the student can report their own card lost
+
+ok 104 - lost: a teacher cannot close a report
+
+ok 105 - lost: another school's admin cannot close it
+
+ok 106 - lost › the admin closes it when the card is found
+ok 107 - lost: the report is closed
+ok 108 - lost: closing does not change the code
+
+ok 109 - lost: up to 10 reports a day are answered
+ok 110 - lost › more than 10 reports a day are refused
+
+ok 111 - topics › the admin adds a CSEC topic
+ok 112 - topics: only PEP, CSEC or CAPE
+ok 113 - topics: a subject name is needed
+ok 114 - topics: the same topic twice gets its own key
+ok 115 - topics: a new topic gets a short key like the old ones
+ok 116 - topics: keys stay unique
+
+ok 117 - topics › a teacher cannot add
+ok 118 - topics › nor edit
+
+ok 119 - topics › another school's admin cannot add
+ok 120 - topics › nor remove
+ok 121 - topics › nor read another school's topics
+
+ok 122 - topics › a parent cannot add
+ok 123 - topics › a parent at the school reads the topics
+ok 124 - topics › a tick on a database topic works
+
+ok 125 - topics: a parent at another school reads none
+
+ok 126 - topics › the admin edits a topic
+ok 127 - topics › editing keeps the key ...
+ok 128 - topics › ... so the family's tick stays on it
+
+ok 129 - topics › the admin removes a topic
+ok 130 - topics › an edit is logged
+ok 131 - topics: a removal is logged
+
+ok 132 - topics › signed out, nothing can be added
+ok 133 - topics: sample topics are for a demo school only
+
+ok 134 - supplies › the admin adds an item
+
+ok 135 - supplies › the admin edits an item
+ok 136 - supplies: the edit is saved
+ok 137 - supplies: only uniform, book or stationery
+ok 138 - supplies: an item needs a name
+ok 139 - supplies › the list is not edited directly
+
+ok 140 - supplies › a teacher cannot edit
+
+ok 141 - supplies › another school's admin cannot edit
+
+ok 142 - supplies › a parent cannot edit
+
+ok 143 - supplies › signed out, nothing can be edited
+ok 144 - supplies › the edit is logged
+1..144

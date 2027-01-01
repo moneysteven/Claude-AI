@@ -978,6 +978,10 @@ exec(open(os.path.join(HERE, "demo-v50-patches.py"), encoding="utf-8").read())
 # ---- V51 (owner, 1 January 2027): Stage 3, Helm AI (the name, knowledge with sources, confirm and receipt cards,
 # access, guardrails, the Admin Helm AI screen). Own files. Runs after V50 (keep this line below the V50 line).
 exec(open(os.path.join(HERE, "demo-v51-patches.py"), encoding="utf-8").read())
+# ---- V52 (owner, Friday 1 January 2027): the school-only ID code on the student's card (never the parent code), the
+# family's ID card with Report lost, and School setup (uniform, booklist, exam topics, lost cards). Own files. Runs
+# after V51 (keep this line below the V51 line).
+exec(open(os.path.join(HERE, "demo-v52-patches.py"), encoding="utf-8").read())
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,

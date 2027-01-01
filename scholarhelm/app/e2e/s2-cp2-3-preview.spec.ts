@@ -117,8 +117,10 @@ test('CP3.4: the student ID card and the revision checklist', async ({ browser }
   await page.locator('[data-v50-me] [data-tool="v50id"]').click();
   const card = panel(page).locator('[data-id-card]');
   await expect(card.locator('[data-id-name]')).not.toBeEmpty();
-  await expect(card.locator('[data-id-code]')).toHaveText(/^SH-/);
-  await expect(card.locator('[data-parent-qr] svg')).toBeVisible();
+  // Friday 1 January 2027 (owner, layer V52): the card shows the school-only ID code, never the parent code.
+  await expect(card.locator('[data-id-code]')).toHaveText(/^ID-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+  await expect(card.locator('[data-school-id-qr] svg')).toBeVisible();
+  await expect(card.locator('[data-parent-qr]')).toHaveCount(0);
   await expect(card.locator('img')).toHaveCount(0);
   await page.locator('[data-panel-close]').first().click();
   await page.waitForTimeout(400);
