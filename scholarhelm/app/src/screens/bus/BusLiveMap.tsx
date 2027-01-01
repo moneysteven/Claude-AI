@@ -447,7 +447,7 @@ export default function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPl
         s.setAttribute('aria-label', t('lm.schoolPin', { school: place.school_name }));
         const crest = el('span', 'sh-lm-crest');
         crest.appendChild(schoolGlyphElement(22));
-        s.append(crest, el('span', 'sh-lm-label', place.school_name));
+        s.append(crest, el('span', 'sh-lm-label sh-glass', place.school_name));
         extra.current.school = new ml.Marker({ element: s, anchor: 'bottom', offset: [0, -2] }).setLngLat([school[1], school[0]]).addTo(map);
       }
       // Buses (own school only; hidden when the family turned tracking off).

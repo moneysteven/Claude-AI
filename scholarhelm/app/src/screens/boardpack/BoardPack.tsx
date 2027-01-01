@@ -94,7 +94,7 @@ function useReveal<T extends HTMLElement>() {
 
 function Kpi({ icon: Icon, label, value, format, note }: { icon: LucideIcon; label: string; value: number | null; format: 'percent' | 'int'; note?: string }) {
   return (
-    <li className="sh-bp-kpi sh-bp-glass" data-bp-kpi="">
+    <li className="sh-bp-kpi sh-glass" data-bp-kpi="">
       <span className="sh-bp-kpi-icon" aria-hidden="true"><Icon className="size-[22px]" strokeWidth={1.75} /></span>
       <span className="sh-bp-kpi-label">{label}</span>
       <span className="sh-bp-kpi-num" data-kpi-value={value ?? ''}>
@@ -108,7 +108,7 @@ function Kpi({ icon: Icon, label, value, format, note }: { icon: LucideIcon; lab
 function Card({ n, icon: Icon, title, summary, children, id }: { n: number; icon: LucideIcon; title: string; summary: string; children?: ReactNode; id: string }) {
   const ref = useReveal<HTMLElement>();
   return (
-    <section ref={ref} className="sh-bp-card sh-bp-glass" aria-labelledby={`${id}-h`} data-bp-section={id}>
+    <section ref={ref} className="sh-bp-card sh-glass" aria-labelledby={`${id}-h`} data-bp-section={id}>
       <header className="sh-bp-card-head">
         <span className="sh-bp-badge" aria-hidden="true">{n}</span>
         <span className="sh-bp-card-icon" aria-hidden="true"><Icon className="size-[22px]" strokeWidth={1.75} /></span>
@@ -306,14 +306,14 @@ function Pack({ o, name, viewer, today, alerts, warn, fees }:
         {sections.map((s, i) => <Card key={s.id} id={`bp-${s.id}`} n={i + 1} icon={s.icon} title={s.title} summary={s.summary}>{s.body}</Card>)}
       </div>
 
-      <footer className="sh-bp-foot sh-bp-glass" data-bp-foot="">
+      <footer className="sh-bp-foot sh-glass" data-bp-foot="">
         <Lock aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
         <p><b>{t('bp.confidential')}</b><span aria-hidden="true"> · </span>{t('bp.dpa')}<span aria-hidden="true"> · </span>{viewer ? t('bp.viewedBy', { name: viewer, when: viewedAt }) : null}</p>
       </footer>
 
       <div className="sh-bp-bar" data-bp-bar="">
         <span className="sh-bp-off" role="note" data-downloads-off=""><Lock aria-hidden="true" className="size-4" strokeWidth={1.75} />{t('bp.downloadsOff')}</span>
-        <button type="button" className="sh-bp-copy sh-bp-glass" data-bp-copy="" onClick={() => void copy()}><Copy aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />{t('bp.copy')}</button>
+        <button type="button" className="sh-bp-copy sh-glass" data-bp-copy="" onClick={() => void copy()}><Copy aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />{t('bp.copy')}</button>
       </div>
       <p className="sh-bp-status" role="status">{copied}</p>
     </>

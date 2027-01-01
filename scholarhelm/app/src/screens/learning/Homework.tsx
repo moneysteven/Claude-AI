@@ -9,7 +9,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { dueLabel, dueTone, todayJm } from '../../lib/format';
 import { subjectHue, subjectIcon } from '../../lib/subjects';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
-import { useRpc } from '../../lib/useRpc';
+import { useRpc, type RpcState } from '../../lib/useRpc';
 import { formatDay } from '../../lib/format';
 import { daysBefore } from '../attendance/data';
 import { t, tn } from '../../lib/i18n';
@@ -71,11 +71,14 @@ export default function Homework() {
     if (h.error) return setError(friendlyError(h.error));
     // Only the ticks for the homework shown, not every tick ever made (scale audit).
     const ids = ((h.data as { id: string }[] | null) ?? []).map((x) => x.id);
-    const c = ids.length ? await supabase.from('homework_completions').select('homework_id, file_path').in('homework_id', ids)
-      : { data: [], error: null };
+    // The ticks and the teacher's feedback are asked for together, not one after the other (open time).
+    const [c, f] = ids.length
+      ? await Promise.all([
+        supabase.from('homework_completions').select('homework_id, file_path').in('homework_id', ids),
+        supabase.from('homework_feedback').select('homework_id, grade, feedback').in('homework_id', ids),
+      ])
+      : [{ data: [], error: null }, { data: [], error: null }];
     if (c.error) return setError(friendlyError(c.error));
-    const f = ids.length ? await supabase.from('homework_feedback').select('homework_id, grade, feedback').in('homework_id', ids)
-      : { data: [], error: null };
     setFeedback(new Map(((f.data as { homework_id: string; grade: string | null; feedback: string | null }[] | null) ?? [])
       .map((x) => [x.homework_id, { grade: x.grade, feedback: x.feedback }])));
     setRows((h.data as unknown as HomeworkRow[]) ?? []);
@@ -117,6 +120,10 @@ export default function Homework() {
     try { window.open(await storage.openUrl('homework', path), '_blank', 'noopener'); } catch (e) { setError(friendlyError(e)); }
   }
   const student = active?.role === 'student';
+  // Checkpoint 3 countdowns: asked for as the screen opens, alongside the homework, not after it.
+  const schoolId = active?.school?.id ?? '';
+  const cal = useRpc<TermExams>(student && schoolId ? 'term_calendar' : null, { p_school: schoolId });
+  const sba = useRpc<{ student_id: string; sbas: FamilySba[] }[]>(student ? 'sba_family' : null);
 
   const upcoming = (rows ?? []).filter((r) => r.due_on >= today);
   const past = (rows ?? []).filter((r) => r.due_on < today);
@@ -177,7 +184,7 @@ export default function Homework() {
       {handed && <div className="mb-4"><Alert tone="success" title={t('handin.doneTitle')}>{handed}</Alert></div>}
       {!rows ? <Skeleton lines={5} /> : (
         <div className="space-y-8">
-          {student && <Milestones schoolId={active?.school?.id ?? ''} today={today} />}
+          {student && <Milestones cal={cal} sba={sba} today={today} />}
           {upcoming.length === 0 ? (
             <Card title={t('sHomework.comingUp')}><EmptyState icon={BookOpen} title={t('sHomework.nothingDue')}>{t('sHomework.noHomeworkSetFor')}</EmptyState></Card>
           ) : <Group title={t('sHomework.comingUp')}>{list(upcoming)}</Group>}
@@ -193,9 +200,8 @@ const TRACK_BADGE: Record<TrackStatus, 'neutral' | 'warning' | 'pending' | 'appr
 };
 
 /** Checkpoint 3: countdowns to the school's exams (the Term Calendar) and the student's next SBA stages. */
-function Milestones({ schoolId, today }: { schoolId: string; today: string }) {
-  const cal = useRpc<{ exams: { id: string; title: string; details: string | null; from: string }[] }>(schoolId ? 'term_calendar' : null, { p_school: schoolId });
-  const sba = useRpc<{ student_id: string; sbas: FamilySba[] }[]>('sba_family');
+type TermExams = { exams: { id: string; title: string; details: string | null; from: string }[] };
+function Milestones({ cal, sba, today }: { cal: RpcState<TermExams>; sba: RpcState<{ student_id: string; sbas: FamilySba[] }[]>; today: string }) {
   if (!cal.data && !sba.data) return cal.error && sba.error ? null : <Skeleton lines={2} />;
   const items: Milestone[] = [
     ...(cal.data?.exams ?? []).map((e) => ({ key: `e-${e.id}`, kind: 'exam' as const, title: e.title, detail: e.details, on: e.from })),

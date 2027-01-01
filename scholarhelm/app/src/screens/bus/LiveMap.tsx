@@ -161,7 +161,7 @@ function schoolPin(name: string, approx = false): HTMLElement {
   const under = document.createElement('span');
   under.className = 'sh-lm-under';
   const label = document.createElement('span');
-  label.className = 'sh-lm-label';
+  label.className = 'sh-lm-label sh-glass';
   label.textContent = name;
   under.appendChild(label);
   // 29 December 2026: a pin that is near the school, not on its gate, says so on the pin itself.
@@ -427,6 +427,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
       });
       // The slim scale pill shows while the map moves and hides 3 s after it stops.
       map.addControl(new ml.ScaleControl({ maxWidth: 88, unit: 'metric' }), 'top-left');
+      map.getContainer().querySelector('.maplibregl-ctrl-scale')?.classList.add('sh-glass');
       map.on('movestart', () => { window.clearTimeout(scaleTimer); shell.current?.setAttribute('data-scale', 'on'); });
       map.on('moveend', () => { window.clearTimeout(scaleTimer); scaleTimer = window.setTimeout(() => shell.current?.removeAttribute('data-scale'), 3000); });
       // My Bus Zone: a tap on the map drops the pin while My Bus Zone is open.
@@ -605,7 +606,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
           </div>
         )}
         {/* The credits the licences ask for, behind a small "i" (a popover). */}
-        <MapInfo>{credits.join(' · ')}</MapInfo>
+        <MapInfo glass>{credits.join(' · ')}</MapInfo>
         {/* The full-screen map has no top bar on phones: @Helm docks here, with the map's own buttons. */}
         <div data-helm-slot="map" className="empty:hidden" />
       </div>
@@ -629,10 +630,11 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
                 </button>
               ))}
             </div>
-            <button type="button" className="sh-lm-chip sh-lm-chip-quiet sh-lm-press" aria-expanded={busOpen}
+            <button type="button" className="sh-lm-chip sh-lm-chip-quiet sh-lm-press" aria-expanded={busOpen} data-testid="map-bus"
               onClick={() => { void tap('tab'); setBusOpen((o) => !o); if (!busOpen && sheet.detent === 'collapsed') sheet.setDetent('half'); }}>{t('map.busButton')}</button>
           </div>
-          <div className="sh-lm-body2" style={sheet.body} tabIndex={0}>
+          {/* Collapsed, the body is faded out and slid below the frame: inert, so Tab and screen readers skip it. */}
+          <div className="sh-lm-body2" style={sheet.body} tabIndex={0} inert={sheet.detent === 'collapsed' && !sheet.dragging}>
             {mode === 'flat' && <p className="sh-lm-cap">{t('map.flat')}</p>}
             {busOpen ? (
               <section className="sh-lm-panel" aria-label={t('map.busTitle')} data-testid="lm-bus-empty">

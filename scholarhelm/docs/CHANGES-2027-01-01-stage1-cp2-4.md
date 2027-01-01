@@ -217,6 +217,7 @@ No zip file is committed. These are all the database changes, in the order they 
 81. `20270101000100_s1_cp3_pilot_features.sql`: Stage 1, Checkpoint 3 of the owner's all-in-one prompt (Friday 1 January 2027): the must-have pilot features, demo data only.
 82. `20270101000200_s1_cp2_school_search.sql`: Stage 1, Checkpoint 2, item 2 (Friday 1 January 2027): the school picker can be searched by school name from its first step, before a parish or Primary/High is chosen.
 83. `20270101000300_s1_cp3_fast_rules.sql`: Stage 1 CP3: indexes and faster row rules for the four new tables (same people, same rows).
+84. `20270101000350_s1_safety_cards_batch.sql`: Stage 1 CP3 fix: every child's Medical & Safety card in one call for My Children (same people may read them).
 
 ## Decisions 381 to 389
 
@@ -229,6 +230,32 @@ No zip file is committed. These are all the database changes, in the order they 
 387. Stage 1 CP3: the PATH watchlist uses attendance only (below 85%, or 85% to 89%), because the app does not store who receives PATH from the Ministry beyond the school's own PATH tag.
 388. Stage 1 CP4: live mode needs both the build (`VITE_DEMO_MODE=false` with a robot-check site key) and the database switch (`live_mode`).
 389. Stage 1 CP4: @Helm stays on demo answers unless `REAL_DATA_ATTORNEY_APPROVED` is exactly `true`.
+
+## Fixes after merging (Friday 1 January 2027)
+
+The automatic checks found six problems once the three pieces of work were joined. Each was fixed in
+the app, not by changing the checks.
+
+1. **Tab on the Map went to something you could not see.** With the Map sheet pulled down, its
+   contents are faded out and slid out of sight, but the keyboard could still land on them. Now the
+   hidden part of the sheet is switched off for Tab and screen readers until the sheet is pulled up.
+2. **Homework opened slowly for students (2.6 seconds, limit 1.5).** The new tracker asked the server
+   for four things one after the other. Now the homework ticks and the teacher's feedback are asked
+   for together, and the exam and SBA countdowns are asked for as the screen opens, alongside the
+   homework. Nothing was removed.
+3. **"Teacher approves; the day becomes excused" failed.** The demo school had a late note waiting
+   for the teacher, so it sat first in the teacher's list, ahead of the note a family sends. The demo
+   late note is now already approved by the teacher (the parent still sees it in the history).
+4. **Bus settings check timed out on the Map.** The warm Map redesign moved the "Bus tracking"
+   button into the sheet and dropped its test label. The label is back on the new button.
+5. **Blur outside the allowed places.** The Board Pack cards, the Map's "i" button, its credits, the
+   school's name capsule and the scale pill each had their own blur. They now use the one Liquid
+   Glass style (the same look), so there is still only one place the blur is set.
+6. **My Children asked the server once per child.** Each child's Medical & Safety card made its own
+   call, so five children meant five calls. A new server function gives every card in one call, with
+   exactly the same rule on who may read them (the child's parents and the school admin), and each
+   read is still logged. New migration: `20270101000350_s1_safety_cards_batch.sql`, with new database
+   tests in test 42.
 
 ## Questions for the owner
 

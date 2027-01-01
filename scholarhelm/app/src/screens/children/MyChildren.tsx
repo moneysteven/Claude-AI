@@ -13,7 +13,7 @@ import { initialsOf } from '../../lib/schoolDay';
 import { t } from '../../lib/i18n';
 import './children.css';
 import { Avatar } from '../../design/Avatar';
-import { SafetyCard } from './SafetyCard';
+import { SafetyCards } from './SafetyCard';
 
 export interface LinkedChild {
   link_id: string;
@@ -96,7 +96,8 @@ export default function MyChildren() {
               )}
               <p className="px-1 text-caption text-ink-600">{t('kids.howTo')}</p>
               {/* Checkpoint 3: each child's Medical & Safety card (read only; "Request update" asks the office). */}
-              {kids.map((k) => <SafetyCard key={`safety-${k.student_id}`} studentId={k.student_id} title={`${t('safety.title')}: ${k.first_name}`} />)}
+              {/* All the cards come from one call, however many children (no request per child). */}
+              <SafetyCards kids={kids} />
             </>
           )}
         </Loadable>

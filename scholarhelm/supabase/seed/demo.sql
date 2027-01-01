@@ -740,8 +740,11 @@ begin
   insert into public.homework_completions (homework_id, student_id, school_id, done_at) values (hw, pg_temp.u('student1'), s, now() - interval '5 days');
   insert into public.homework_feedback (homework_id, student_id, school_id, grade, feedback, graded_by, graded_at)
   values (hw, pg_temp.u('student1'), s, '7/8', 'Neat working. Check question 6: line up the decimal points. (DEMO)', t1, now() - interval '3 days');
-  insert into public.absence_notes (school_id, student_id, submitted_by, from_date, to_date, reason, kind)
-  values (s, pg_temp.u('student21'), parent_u, today - 2, today - 2, 'The bus was late because of road works. (DEMO)', 'late');
+  -- The late note is already approved by the teacher (fixes, 1 January 2027): a note left waiting here sat
+  -- first in the teacher's "Absence notes to review" list, ahead of any note a family sends during a demo.
+  insert into public.absence_notes (school_id, student_id, submitted_by, from_date, to_date, reason, kind, status, reviewed_by, reviewed_at)
+  values (s, pg_temp.u('student21'), parent_u, today - 2, today - 2, 'The bus was late because of road works. (DEMO)', 'late',
+          'approved', t1, now() - interval '1 day');
   update public.fee_items set category = 'auxiliary' where id = pg_temp.u('fee1');
   insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd, due_on, category) values
     (pg_temp.u('fee2'), s, yr, 'Booklist and uniform (DEMO)', 8500.00, '2027-01-15', 'uniform_booklist'),

@@ -108,7 +108,7 @@ export function PickMap({ school, schoolName, parish, stops, path, mode, onTap, 
           s.setAttribute('aria-label', t('lm.schoolPin', { school: schoolName }));
           const c = el('span', 'sh-lm-crest');
           c.appendChild(crest());
-          s.append(c, el('span', 'sh-lm-label', schoolName));
+          s.append(c, el('span', 'sh-lm-label sh-glass', schoolName));
           new ml.Marker({ element: s, anchor: 'bottom' }).setLngLat([school[1], school[0]]).addTo(map);
           if (!cancelled) setReady(true);
         });

@@ -38,15 +38,17 @@ export function Switcher({ rows, current, onPick }: { rows: SchoolPlace[]; curre
  * the full OpenStreetMap, OpenFreeMap and geoBoundaries credits the licences ask for, a second tap
  * closes them. A plain HTML details box, so it works with a keyboard and a screen reader.
  */
-export function MapInfo({ children }: { children: ReactNode }) {
+export function MapInfo({ children, glass = false }: { children: ReactNode; glass?: boolean }) {
+  // On the warm Map the pill and the credits are Liquid Glass: the blur comes from the one .sh-glass rule.
+  const g = glass ? ' sh-glass' : '';
   return (
     <details className="sh-map-info" data-map-info="">
       {/* 31 December 2026 (Part 2): a small round "i"; its name for screen readers is still "Map info". */}
-      <summary className="sh-map-info-pill">
+      <summary className={`sh-map-info-pill${g}`}>
         <Info aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
         <span className="sr-only">{t('map.infoPill')}</span>
       </summary>
-      <p className="sh-lm-credits" data-testid="lm-credits">{children}</p>
+      <p className={`sh-lm-credits${g}`} data-testid="lm-credits">{children}</p>
     </details>
   );
 }

@@ -213,17 +213,18 @@ html[data-motion="reduce"] .sh-lm-press:active { transform: none; }
 .sh-lm-stylemenu button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; text-align: left; color: var(--lm-pill-ink); font-size: var(--type-body-sm); font-weight: 600; }
 .sh-lm-stylemenu button[aria-pressed="true"] { background: var(--lm-emerald-soft); color: var(--lm-emerald); }
 
-/* The credits behind a small "i": a glass circle; the credits open in a glass popover beside it. */
+/* The credits behind a small "i": a glass circle; the credits open in a glass popover beside it. The blur
+   comes from the one Liquid Glass rule (.sh-glass, added in mapShared.tsx); this adds the map's tint. */
 .sh-map48 .sh-map-info { position: relative; margin: 0; }
 .sh-map-info:not([open]) .sh-lm-credits { display: none; }
 .sh-map48 .sh-map-info-pill { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0; border-radius: 50%;
-  background: var(--lm-glass-bg); border: 1px solid var(--lm-glass-rim); box-shadow: var(--lm-glass-shadow); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); }
+  background: var(--lm-glass-bg); border: 1px solid var(--lm-glass-rim); box-shadow: var(--lm-glass-shadow); }
 .sh-map48 .sh-map-info[open] .sh-lm-credits { position: absolute; top: 0; right: 52px; width: min(288px, calc(100vw - 96px)); margin: 0; padding: 12px 16px; border-radius: 16px;
-  background: var(--lm-glass-bg); border: 1px solid var(--lm-glass-rim); box-shadow: var(--lm-glass-shadow); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); color: var(--color-ink); }
+  background: var(--lm-glass-bg); border: 1px solid var(--lm-glass-rim); box-shadow: var(--lm-glass-shadow); color: var(--color-ink); }
 html[data-contrast="high"] .sh-map48 :is(.sh-map-info-pill, .sh-map-info[open] .sh-lm-credits) { background: var(--color-white); border: 2px solid var(--color-black); }
 
 /* The school pin: a rounded emerald glass teardrop with the white cap, a soft drop shadow, a slow
-   breathing halo; the name in a glass capsule under the tip. */
+   breathing halo; the name in a glass capsule under the tip (its blur is .sh-glass, added where the pin is drawn). */
 .sh-map48 .sh-lm-school, .sh-lm-school { display: block; position: relative; width: 48px; height: 58px; gap: 0; }
 .sh-lm-pin { position: absolute; left: 0; top: 0; width: 48px; height: 58px; transform-origin: 50% 100%; }
 .sh-lm-school .sh-lm-crest { position: absolute; left: 6px; top: 2px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50% 50% 50% 8px;
@@ -233,13 +234,12 @@ html[data-contrast="high"] .sh-map48 :is(.sh-map-info-pill, .sh-map-info[open] .
 .sh-lm-school .sh-lm-crest .sh-lm-capglyph { transform: rotate(45deg); }
 .sh-lm-halo { position: absolute; left: 4px; top: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--lm-emerald-soft); border: 1.5px solid var(--lm-emerald-edge); opacity: 0; }
 .sh-lm-under { position: absolute; left: 50%; top: calc(100% + 4px); display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateX(-50%); }
-.sh-map48 .sh-lm-label, .sh-lm-school .sh-lm-label { padding: 4px 10px; border-radius: 999px; background: var(--lm-glass-bg); border: 1px solid var(--lm-glass-rim);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.sh-map48 .sh-lm-label, .sh-lm-school .sh-lm-label { padding: 4px 10px; border-radius: 999px; background: var(--lm-glass-bg); border: 1px solid var(--lm-glass-rim); }
 
-/* The scale: a slim glass pill under the capsule that hides 3 s after the map stops. */
+/* The scale: a slim glass pill under the capsule that hides 3 s after the map stops (blur: .sh-glass, added in LiveMap.tsx). */
 .sh-map48 .maplibregl-ctrl-top-left { top: calc(64px + var(--sh-safe-top)); left: max(16px, var(--sh-safe-left)); }
 .sh-map48 .maplibregl-ctrl-scale { margin: 0; height: 20px; padding: 0 10px; border: 1px solid var(--lm-glass-rim) !important; border-radius: 999px; background: var(--lm-glass-bg);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: var(--lm-glass-shadow); color: var(--color-ink-600); font: 600 11px/18px var(--font-sans);
+  box-shadow: var(--lm-glass-shadow); color: var(--color-ink-600); font: 600 11px/18px var(--font-sans);
   opacity: 0; transition: opacity 0.4s var(--ease); }
 .sh-map48[data-scale] .maplibregl-ctrl-scale { opacity: 1; }
 

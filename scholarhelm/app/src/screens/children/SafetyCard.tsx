@@ -8,7 +8,7 @@ import { Alert, Button, Card, Dialog, Loadable, TextField } from '../../design';
 import { formatDay } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { friendlyError, supabase } from '../../lib/supabase';
-import { useRpc } from '../../lib/useRpc';
+import { useRpc, type RpcState } from '../../lib/useRpc';
 
 export interface SafetyContact { n: number; name: string; relationship: string | null; phone: string }
 export interface Safety {
@@ -24,6 +24,27 @@ export function telHref(phone: string): string {
 
 export function SafetyCard({ studentId, title, inlineEdit = false }: { studentId: string; title?: string; inlineEdit?: boolean }) {
   const state = useRpc<Safety>('student_safety_card', { p_student: studentId });
+  return <SafetyCardView state={state} title={title} inlineEdit={inlineEdit} />;
+}
+
+/**
+ * Every child's card from one call (public.student_safety_cards), so My Children makes the same
+ * number of requests with one child or five (the N+1 rule).
+ */
+export function SafetyCards({ kids }: { kids: { student_id: string; first_name: string }[] }) {
+  const ids = kids.map((k) => k.student_id);
+  const state = useRpc<Safety[]>(ids.length ? 'student_safety_cards' : null, { p_students: ids });
+  return (
+    <>
+      {kids.map((k) => (
+        <SafetyCardView key={`safety-${k.student_id}`} title={`${t('safety.title')}: ${k.first_name}`}
+          state={{ ...state, data: state.data?.find((c) => c.student_id === k.student_id) ?? null }} />
+      ))}
+    </>
+  );
+}
+
+function SafetyCardView({ state, title, inlineEdit = false }: { state: RpcState<Safety>; title?: string; inlineEdit?: boolean }) {
   const [asking, setAsking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [sent, setSent] = useState(false);
