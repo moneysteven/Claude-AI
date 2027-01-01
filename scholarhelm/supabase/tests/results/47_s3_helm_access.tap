@@ -1,0 +1,25 @@
+ok 1 - access › nobody writes the switch directly
+ok 2 - access: signed out cannot change it
+
+ok 3 - access: a 13-year-old has Helm AI
+
+ok 4 - access › another parent cannot switch it off
+
+ok 5 - access: nor can a teacher
+
+ok 6 - access › the child's parent switches it off
+ok 7 - access: the parent reads it
+
+ok 8 - access › RLS: another parent cannot see it
+
+ok 9 - access › off: the child has no Helm AI (parent_off)
+ok 10 - access: and cannot ask by calling the server
+ok 11 - access: nor start an action
+ok 12 - access: the child can see why
+ok 13 - access: the child cannot switch it back on
+
+ok 14 - access › the parent switches it back on
+
+ok 15 - access: Helm AI is back
+ok 16 - access › audit: both changes are in the audit log
+1..16

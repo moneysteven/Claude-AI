@@ -134,7 +134,7 @@ export default function HelmAdmin() {
               {o.top.length === 0 ? <EmptyState icon={MessageCircleQuestion} title={t('s3.adm.noTop')} /> : (
                 <ol className="sh-rows">
                   {o.top.map((q) => (
-                    <li key={q.question} className="sh-row" data-helm-top="">
+                    <li key={q.question} className="sh-row flex items-baseline gap-3" data-helm-top="">
                       <span className="min-w-0 flex-1 sh-row-title">{q.question}</span>
                       <span className="sh-num text-subhead text-ink-600">{tn('s3.adm.times', q.n)}</span>
                     </li>

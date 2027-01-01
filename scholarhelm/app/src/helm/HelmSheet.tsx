@@ -277,8 +277,12 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace, school, r
           })}
         </ul>
       )}
-      {canSpeak && !answer.action && <ReadAloud text={[answer.key?.text, answer.answer, ...(answer.steps ?? [])].filter(Boolean).join('. ')} />}
-      {answer.trace_id && !answer.action && <Rate trace={answer.trace_id} />}
+      {!answer.action && (canSpeak || answer.trace_id) && (
+        <div className="flex items-start gap-1">
+          {canSpeak && <ReadAloud text={[answer.key?.text, answer.answer, ...(answer.steps ?? [])].filter(Boolean).join('. ')} />}
+          {answer.trace_id && <div className="min-w-0 flex-1"><Rate trace={answer.trace_id} /></div>}
+        </div>
+      )}
     </article>
   );
 }

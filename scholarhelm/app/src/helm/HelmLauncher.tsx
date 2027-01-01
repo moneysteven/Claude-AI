@@ -78,8 +78,12 @@ export function HelmLauncher() {
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   // Stage 3, Part 8: the morning brief notification opens /today?helm=brief: open Helm AI and ask for it.
+  // The wish is kept until Helm AI is available, so a screen that tidies its address first does not lose it.
+  const wantBrief = useRef(false);
+  if (new URLSearchParams(location.search).get('helm') === 'brief') wantBrief.current = true;
   useEffect(() => {
-    if (!available || new URLSearchParams(location.search).get('helm') !== 'brief') return;
+    if (!available || !wantBrief.current) return;
+    wantBrief.current = false;
     openHelm({ ask: t('s3.q.brief') });
   }, [available, location.search]);
 

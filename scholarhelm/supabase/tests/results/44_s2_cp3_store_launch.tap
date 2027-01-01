@@ -104,14 +104,19 @@ ok 74 - comments › students never see the comment bank
 
 ok 75 - comments › the office can delete a comment
 ok 76 - comments › it is gone
-ok 77 - logged › saving alert choices writes to the audit log
-ok 78 - logged › a tick writes to the audit log
-ok 79 - logged › a revision tick writes to the audit log
 
-ok 80 - signed out › cannot read alert choices
-ok 81 - signed out › cannot read the lists
-ok 82 - signed out › cannot read the comment bank
-ok 83 - signed out › cannot count alerts
-ok 84 - signed out › cannot save alert choices
-ok 85 - signed out › cannot add to the comment bank
-1..85
+ok 77 - glance › a parent gets only their own child's numbers
+ok 78 - glance › the same term average as the Progress screen
+
+ok 79 - glance › a teacher has no family, so gets nothing
+ok 80 - logged › saving alert choices writes to the audit log
+ok 81 - logged › a tick writes to the audit log
+ok 82 - logged › a revision tick writes to the audit log
+
+ok 83 - signed out › cannot read alert choices
+ok 84 - signed out › cannot read the lists
+ok 85 - signed out › cannot read the comment bank
+ok 86 - signed out › cannot count alerts
+ok 87 - signed out › cannot save alert choices
+ok 88 - signed out › cannot add to the comment bank
+1..88
