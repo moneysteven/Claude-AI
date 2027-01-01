@@ -7,6 +7,7 @@
 //   s3 › part 2: the admin adds a document in School knowledge and Helm AI answers from it
 //   s3 › part 3: an absence note: the glass confirm card, nothing saved until Confirm, then the receipt;
 //     "Agent" under the name; Cancel saves nothing
+//   s3 › part 4: "Not your child" and "Not your class" locked cards; a parent switches Helm AI off for a child
 // Everything a test changes is put back (demo data, local only).
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
@@ -26,7 +27,9 @@ function putBack() {
   sql(`delete from public.absence_notes where created_at >= '${started}'`);
   sql(`delete from public.helm_reminders where created_at >= '${started}'`);
   sql(`delete from public.helm_actions where created_at >= '${started}'`);
+  sql(`delete from public.helm_child_settings where updated_at >= '${started}'`);
 }
+const TEACHER = 'demo.teacher@demohigh.example';
 
 const sheet = (p: Page) => p.locator('dialog[open] [data-helm-sheet]').first();
 async function signedIn(page: Page, email: string) {
@@ -134,4 +137,29 @@ test('s3 › part 3: absence note: confirm card, nothing saved until Confirm, th
   await b.locator('[data-helm-cancel]').click();
   await expect(b.locator('[data-helm-cancelled]')).toHaveText('Cancelled. Nothing was saved or sent.');
   expect(sql(`select count(*) from public.helm_reminders where created_at >= '${started}'`)).toBe('0');
+});
+
+test('s3 › part 4: "Not your child" locked card; Settings: a parent switches Helm AI off for a child and back on', async ({ page }) => {
+  await signedIn(page, PARENT);
+  await openHelm(page);
+  const a = await ask(page, 'How is Tanya Brown doing in school?');
+  await expect(a).toHaveAttribute('data-helm-locked', 'child');
+  await expect(a).toContainText('Not your child');
+  await expect(a).not.toContainText('%');
+  await page.keyboard.press('Escape');
+  await page.goto('/settings#helm');
+  const kemar = page.locator('[data-helm-child="Kemar"]');
+  await expect(kemar.getByLabel('Helm AI for Kemar')).toBeChecked();
+  await kemar.getByLabel('Helm AI for Kemar').click({ force: true });
+  await expect.poll(() => sql(`select helm_off from public.helm_child_settings where student_id = (select id from public.students where first_name = 'Kemar' and last_name = 'Demofamily')`)).toBe('t');
+  await kemar.getByLabel('Helm AI for Kemar').click({ force: true });
+  await expect.poll(() => sql(`select helm_off from public.helm_child_settings where student_id = (select id from public.students where first_name = 'Kemar' and last_name = 'Demofamily')`)).toBe('f');
+});
+
+test('s3 › part 4: a teacher asking about a class that is not theirs gets "Not your class"', async ({ page }) => {
+  await signedIn(page, TEACHER);
+  await openHelm(page);
+  const a = await ask(page, 'How is 11B doing in Maths?');
+  await expect(a).toHaveAttribute('data-helm-locked', 'class');
+  await expect(a).toContainText('Not your class');
 });

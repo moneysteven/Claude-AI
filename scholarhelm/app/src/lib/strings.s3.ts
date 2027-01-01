@@ -62,4 +62,10 @@ export const S3_EN = {
   's3.lock.school': 'Not your school',
   's3.lock.family': 'Not your family',
   's3.lock.body': 'Helm AI only shows what you are allowed to see. Nothing about anyone else is shown.',
+  // Settings > Helm AI.
+  's3.set.title': 'Helm AI',
+  's3.set.intro': 'Helm AI answers from your school\'s information and your own. It never saves or sends anything until you tap Confirm.',
+  's3.set.childrenIntro': 'Helm AI is only for students aged 13 and over. You can switch it off for your child at any time.',
+  's3.set.childOn': 'Helm AI for {name}',
+  's3.set.childHelp': 'Off: no Helm AI button for them, and it will not answer them.',
 } as const;

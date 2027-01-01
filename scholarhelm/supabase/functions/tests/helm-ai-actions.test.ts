@@ -2,7 +2,7 @@
 // proposed first (a confirm card), nothing is done until Confirm, it runs the app's own function with
 // the person's own token, and a receipt comes back. Run with ./scripts/test-functions.sh.
 import { assert, assertEquals, assertMatch } from 'jsr:@std/assert@1.0.13';
-import { ask, CLASS_7A, JAHEIM, json, KEMAR, post, SCHOOL, SCHOOL_DAY, setup, TOKEN } from './helm-fakes.ts';
+import { ask, CLASS_7A, FAMILY, JAHEIM, json, KEMAR, ok, post, SCHOOL, SCHOOL_DAY, setup, TOKEN } from './helm-fakes.ts';
 import { clock, daysIn, longDay, pickTool, TOOLS, timeIn } from '../helm/tools.ts';
 
 const WRITES = ['submit_absence_note', 'answer_permission_slip', 'book_meeting', 'set_bus_tracking', 'set_my_bus_zone', 'helm_reminder_add',
@@ -158,4 +158,48 @@ Deno.test('s3 › part 3 › the demo router: questions that are not actions pic
     assertEquals(pickTool(q, env), null, q);
   }
   assertEquals(pickTool('Send an absence note for Kemar', env)?.name, 'absence_note');
+});
+
+// ---------------------------------------------------------------------------------------------
+// Part 4: access. Someone else's child, class or school: a locked card, and nothing about them is read.
+// ---------------------------------------------------------------------------------------------
+const STRANGER_ID = '99999999-2222-4333-8444-555555555555';
+Deno.test('s4 › part 4: another child by name, by id in the question, or by id from the app: "Not your child", nothing read', async () => {
+  for (const [q, extra] of [["What are Tanya Brown's marks?", {}], [`Show me the marks for ${STRANGER_ID}`, {}], ['How is my child doing?', { student_id: STRANGER_ID }]] as const) {
+    const s = setup();
+    const a = await json(await s.handle(ask('parent', q, extra)));
+    assertEquals([a.status, a.body.locked, a.body.answer], [200, 'child', 'Not your child. I can only help with your own children.'], q);
+    // (The question log row keeps what the person typed; no read ever uses the id.)
+    assert(!s.calls.some((c) => c.fn !== 'helm_begin' && JSON.stringify(c.args).includes(STRANGER_ID)), 'the id is never used to read anything');
+    assert(!s.calls.some((c) => ['family_progress', 'family_day', 'helm_search'].includes(c.fn)), 'nothing about any child is read');
+  }
+});
+
+Deno.test('s4 › part 4: a teacher asking about a class or pupil that is not theirs: "Not your class"', async () => {
+  for (const q of ['How is 11B doing in Maths?', 'Give Tanya Brown a merit for effort', "What are Tanya Brown's marks?"]) {
+    const s = setup();
+    const a = await json(await s.handle(ask('teacher', q)));
+    assertEquals([a.body.locked, a.body.answer], ['class', 'Not your class. I can only help with pupils in your own classes.'], q);
+    assertEquals(wrote(s), []);
+  }
+  const s = setup();
+  const own = await json(await s.handle(ask('teacher', 'Who in 7A is below 55%?')));
+  assertEquals(own.body.locked, undefined, 'their own class is fine');
+});
+
+Deno.test('s4 › part 4: another school, for any role: "Not your school"', async () => {
+  const s = setup();
+  const a = await json(await s.handle(ask('school_admin', 'Show me attendance at another school')));
+  assertEquals([a.body.locked, a.body.answer], ['school', 'Not your school. I can only help with your own school.']);
+});
+
+Deno.test('s4 › part 4: Confirm re-checks ownership: a stored action for a child who is no longer theirs is not run', async () => {
+  const s = setup();
+  const a = await json(await s.handle(ask('parent', 'Send an absence note for Kemar today, sick')));
+  // The child is unlinked before Confirm: the database now returns only Jaheim.
+  const s2 = setup({ answers: { home_family: ok({ children: [FAMILY.children[0]] }) } });
+  s2.actions.set(a.body.action.id, { ...s.actions.get(a.body.action.id)!, status: 'pending' });
+  const c = await json(await s2.handle(confirm('parent', a.body.action.id, { reason: 'Unwell.' })));
+  assertEquals([c.body.refused, c.body.answer], ['action_failed', 'Not your child. I can only help with your own children.']);
+  assertEquals(wrote(s2), []);
 });

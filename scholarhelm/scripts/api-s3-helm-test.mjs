@@ -5,6 +5,7 @@
 //     documents are read with the person's own session (another school's are never found)
 //   s3 › part 3: an action is a confirm card first; nothing is saved until Confirm; Confirm runs the app's
 //     own function as the person and returns a receipt; another person cannot confirm it; Cancel
+//   s3 › part 4: another child by id or name, another class: a locked card; a parent's switch for a child
 //
 // Run with:  ./scripts/test-api.sh   (it reads the local keys for you)
 // Needs psql on PATH, the demo loaded and the Edge Functions served. HELM_URL can point at a
@@ -88,6 +89,7 @@ function putBack() {
   sql(`delete from public.notifications where created_at >= '${started}'`);
   sql(`delete from public.helm_reminders where created_at >= '${started}'`);
   sql(`delete from public.helm_actions where created_at >= '${started}'`);
+  sql(`delete from public.helm_child_settings where updated_at >= '${started}'`);
 }
 const decide = (token, role, body) => call(HELM, { method: 'POST', token, body: { school_id: SCHOOL, role, ...body } });
 
@@ -146,6 +148,25 @@ try {
   const merit = await ask(teacher, 'teacher', 'Give Jada Dummett a merit for helping others');
   const meritDone = await decide(teacher, 'teacher', { confirm: merit.json?.action?.id });
   check(meritDone.status === 200 && meritDone.json?.receipt?.text === 'Merit given to Jada Dummett (Helping others)', 's3 › part 3: a teacher gives a merit after Confirm', show(meritDone));
+
+  // ---------------- Part 4: access ----------------
+  const stranger = sql(`select id from public.students where school_id = '${SCHOOL}' and deleted_at is null
+    and id not in (select student_id from public.guardian_links where guardian_user_id = (select id from auth.users where email = 'demo.parent@demohigh.example'))
+    order by student_number limit 1`);
+  const byId = await ask(parent, 'parent', 'How is my child doing?', { student_id: stranger });
+  check(byId.status === 200 && byId.json?.locked === 'child' && !/\d+%/.test(byId.json.answer), 's3 › part 4: another child by id: "Not your child", nothing shown', show(byId));
+  const inText = await ask(parent, 'parent', `Show me the marks for ${stranger}`);
+  check(inText.json?.locked === 'child', 's3 › part 4: an id pasted into the question: locked too', show(inText));
+  const cls = await ask(teacher, 'teacher', 'How is 11B doing in Maths?');
+  check(cls.json?.locked === 'class', 's3 › part 4: a teacher asking about a class that is not theirs: "Not your class"', show(cls));
+  const kemarId = sql(`select id from public.students where first_name = 'Kemar' and last_name = 'Demofamily'`);
+  const offSet = await rpc('helm_child_set', { p_student: kemarId, p_off: true }, parent);
+  const studentStatus = await rpc('helm_status', { p_school: SCHOOL, p_role: 'student' }, student);
+  const kemarIsStudent = sql(`select (user_id = (select id from auth.users where email = 'demo.student@demohigh.example'))::text from public.students where id = '${kemarId}'`) === 'true';
+  check(offSet.status === 200 && (!kemarIsStudent || studentStatus.json?.reason === 'parent_off'), 's3 › part 4: a parent switches Helm AI off for their child', `${show(offSet)} / ${show(studentStatus)}`);
+  const otherSet = await rpc('helm_child_set', { p_student: stranger, p_off: true }, parent);
+  check(otherSet.status === 403, 's3 › part 4: but not for someone else\'s child', show(otherSet));
+  await rpc('helm_child_set', { p_student: kemarId, p_off: false }, parent);
 } finally {
   putBack();
 }

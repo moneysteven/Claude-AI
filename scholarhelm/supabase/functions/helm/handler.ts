@@ -207,8 +207,20 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   const stop = safetyCheck(role, question, names);
   if (stop) {
     const locked = lockedFor(stop.refused);
-    if (locked && role !== 'school_admin') return out(role === 'teacher' && stop.refused === 'other_student' ? NOT_YOUR_CLASS : locked);
+    if (locked && (role !== 'school_admin' || stop.refused === 'other_school')) return out(role === 'teacher' && stop.refused === 'other_student' ? NOT_YOUR_CLASS : locked);
     return out({ answer: stop.answer, sources: [], refused: stop.refused });
+  }
+  // Part 4: asked by id. A child id (from the app or pasted into the question) that is not the parent's
+  // own child, or a class that is not the teacher's own, gets the locked card and nothing is read.
+  const idsAsked = [...question.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi)].map((m) => m[0].toLowerCase());
+  // (A parent with no child linked here is told that instead, which reveals nothing either.)
+  if (role === 'parent' && kids.length && ((studentId && !kids.some((k) => k.id === studentId)) || idsAsked.some((id) => !kids.some((k) => k.id === id)))) return out(NOT_YOUR_CHILD);
+  if (role === 'student' && idsAsked.some((id) => id !== homeStudent?.student?.id)) return out(NOT_YOUR_CHILD);
+  if (role === 'teacher') {
+    if (idsAsked.length) return out(NOT_YOUR_CLASS);
+    const mine = new Set(context.classes.map((c) => c.toUpperCase()));
+    const asked = [...question.matchAll(/\b(\d{1,2}[A-Za-z]{1,3})\b/g)].map((m) => m[1]!.toUpperCase()).filter((c) => /^\d{1,2}[A-Z]{1,3}$/.test(c) && !/^\d+(AM|PM|ST|ND|RD|TH|KM|M)$/.test(c));
+    if (mine.size && asked.some((c) => !mine.has(c))) return out(NOT_YOUR_CLASS);
   }
 
   // Part 3: a tool (an action, or a read that is more than a question). Write tools only propose:

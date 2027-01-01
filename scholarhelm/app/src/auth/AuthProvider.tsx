@@ -188,6 +188,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // this device; its unlock key stays useless on the server.
     forgetUnlockHere();
     clearQuickLock();
+    // Stage 3 (Helm AI, Part 4): the child picked on Home is not kept for the next person on this phone
+    // (Helm AI shows "Not your child" for a child id that is not the signed-in parent's own).
+    try { localStorage.removeItem('sh.child'); } catch { /* storage off */ }
     authStorage.removeItem(AUTH_KEY);
     setCacheUser(null);
     await wipeSavedCopies();
