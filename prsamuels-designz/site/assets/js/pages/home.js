@@ -6,7 +6,6 @@ import { getProducts, pic } from '../core/catalog.js';
 import { esc } from '../core/format.js';
 import { sections } from './home-sections.js';
 import { getSettings } from '../core/settings.js';
-import { money } from '../core/format.js';
 import { T } from '../ui/motion.js';
 import { isDark } from '../ui/theme.js';
 
@@ -50,7 +49,6 @@ function words() {
   put(a, list.slice(0, cut).join(' ')); put(b, list.slice(cut).join(' '));
   put($('.b1 .sub'), hero.line); put($('.b2 h2'), hero.second);
   $('.b3 h2').innerHTML = hero.third.split(/(?<=,)\s+|\s+(?=and much more)/).map((t) => `<span class="keep">${esc(t)}</span>`).join(' ');
-  $('.price-line').textContent = `Just ${money(getSettings().pricing.chart)} each.`;
 }
 
 /* The shop's featured charts take the arc, the first one in the middle. Sample

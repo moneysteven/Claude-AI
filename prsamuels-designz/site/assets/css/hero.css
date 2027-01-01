@@ -17,8 +17,7 @@
 .band h1 { font-size: clamp(2.5rem, min(5.5vw, 9.4svh), 6rem); font-weight: 300; line-height: 1.04; letter-spacing: -.03em; }
 .band h2 { font-size: clamp(1.75rem, min(3.4vw, 6svh), 3.5rem); font-weight: 300; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
 .line { display: inline-block; }
-.keep, .price-line { display: inline-block; }
-.price-line { white-space: nowrap; }
+.keep { display: inline-block; }
 .sub { margin-block: 1.6svh 2.8svh; font-size: 1.1875rem; line-height: 1.5; }
 .band .btn-row { justify-content: center; }
 .b1 { top: calc(var(--bar) + 3.6svh); }
@@ -26,7 +25,7 @@
 .b3 { top: 50%; width: min(44vw, 640px); transform: translate(-50%, -46%); }
 .b4 { bottom: 7svh; }
 .b4 .btn-row { margin-top: 24px; }
-.b4 .sub { max-width: none; margin-block: 12px 0; color: var(--muted-deep); text-wrap: balance; } .b4 .price-line { white-space: nowrap; }
+.b4 .sub { max-width: none; margin-block: 12px 0; color: var(--muted-deep); text-wrap: balance; }
 .b4.on .lift { animation: lift .9s var(--ease-out) .22s both; } .b4.on .sub.lift { animation-delay: .34s; }
 @keyframes lift { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .b4.on .lift { animation: none; } }
