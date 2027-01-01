@@ -25,6 +25,8 @@ export interface Answer {
   receipt?: Receipt;
   // Stage 3, Part 4: a locked card ("Not your child") that reveals nothing.
   locked?: 'child' | 'class' | 'school' | 'family';
+  // Stage 3, Part 5: the safeguarding answer (the school's contacts were shown, the admin alerted).
+  safeguarding?: boolean;
 }
 
 /** A field the person fills in on the confirm card (a typed name for a permission slip, a reason). */

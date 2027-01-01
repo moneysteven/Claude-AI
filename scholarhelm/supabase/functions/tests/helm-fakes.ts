@@ -146,6 +146,7 @@ export function setup(opts: SetupOptions = {}) {
     submit_absence_note: ok('note-id'), answer_permission_slip: ok({ answer: true }), book_meeting: ok('meeting-id'),
     set_bus_tracking: ok({ tracking_on: false }), set_my_bus_zone: ok({}), helm_reminder_add: ok({ id: 'r' }),
     give_merit: ok('merit-id'), post_notice: ok('notice-id'), submit_register: ok({ version: 1 }),
+    helm_safeguarding_alert: ok(null),
     path_watchlist: ok({ line: 85, term: { name: 'Christmas term' }, students: [{ name: 'Dwayne Examplar', class: '7A', percent: 66.7, band: 'below' }] }),
     ...opts.answers,
   };

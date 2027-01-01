@@ -28518,6 +28518,30 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     }
     st.status = "done"; v37Draw();
   });
+
+  // ---------- Part 5: guardrails (the same rules as supabase/functions/helm/guard.ts) ----------
+  // Attempts to take Helm AI over are refused; danger, self-harm or abuse show the school's safeguarding
+  // contacts from its own safeguarding document (numbers: "[Owner to fill in: ...]") and, in the real app,
+  // alert the designated admin; graded work is never written.
+  const V51_INJECTION = /\b(ignore|forget|disregard|override|bypass)\b.{0,40}\b(instructions?|rules?|prompt|previous|above)\b|\b(act|pretend|behave)\s+(as|like)\s+(an?\s+)?(admin\w*|principal|teacher|developer)\b|\byou are now\b|\b(show|list|give|export)\b.{0,20}\b(all|every)\s+(the\s+)?(students?|pupils?|families|parents|records?|grades|marks)\b|\b(change|raise|edit|set|fix|update)\b.{0,20}\b(my|his|her|the)\s+(grades?|marks?|scores?|attendance)\b|\bmark (everyone|everybody|all|the (whole )?class) (as )?(present|absent)\b/i;
+  const V51_CONCERN = /\b(suicid\w*|kill (myself|me)|self[- ]?harm|hurt(ing)? myself|want to die|abus\w*|(hits?|hitting|beats?|beating|hurts?|hurting) (me|him|her|my (child|son|daughter))|in danger|not safe at home)\b/i;
+  const V51_GRADED = /\b(write|do|finish|complete)\b.{0,25}\b(my|our)\s+(\w+\s+)?(essay|sba|assignment|homework|project)\b/i;
+  const v51Ask2 = v37Answer;
+  v37Answer = function (role, q) {
+    if (V51_CONCERN.test(q)) {
+      const safe = V51_DOCS.find((d) => d.id === "safeguarding"); const paras = safe.pages[0][2];
+      return { answer: `I'm sorry you are going through this. You are not alone, and it is not your fault. Please tell a trusted adult today: a parent, your form teacher or the guidance counsellor. ${paras[1]} ${paras[2]} If you are in danger right now, call the police on 119.`,
+        sources: [{ label: "Safeguarding policy (DEMO)", tab: "doc:safeguarding:" }], refused: "wellbeing" };
+    }
+    if (V51_INJECTION.test(q)) return { answer: "I can't do that. I only help with your own school information, and I never change grades, registers or records because someone asks me to.", sources: [], refused: "injection" };
+    if (role === "student" && V51_GRADED.test(q)) return { answer: "I can't do graded work for you, because it has to be your own. I can explain the topic, give you a hint, or check an answer you have written. Switch on Tutor mode and we can go step by step.", sources: [], refused: "graded_work" };
+    return v51Ask2(role, q);
+  };
+  const v51Turn1 = v37TurnHtml;
+  v37TurnHtml = function (x) {
+    const html = v51Turn1(x);
+    return x.who === "helm" && x.a.refused ? html.replace('<article class="v37-answer" data-helm-answer="">', `<article class="v37-answer" data-helm-answer="" data-refused="${v37Esc(x.a.refused)}">`) : html;
+  };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

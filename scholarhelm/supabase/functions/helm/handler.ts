@@ -31,6 +31,7 @@ import {
 } from './rules.ts';
 import { topicFor, topicNamed } from './topics.ts';
 import { DONT_HAVE, extractAnswer, normalise, officeDraft, relevant, SCHOOL_WORDS, searchWords, sourceOf, type Chunk } from './knowledge.ts';
+import { concernIn, GRADED_REFUSAL, INJECTION_REFUSAL, isGradedWork, isInjection, providerAnswerSafe, SAFE_END, SAFE_START, withoutInstructions } from './guard.ts';
 import { cardFor, NOT_YOUR_CHILD, NOT_YOUR_CLASS, NOT_YOUR_SCHOOL, pickTool, toolNamed, type ToolEnv } from './tools.ts';
 
 export interface HelmDeps {
@@ -204,6 +205,20 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   const noSchoolToday = context.term.status !== 'school_day' && context.term.status !== 'unknown';
   const out = (answer: Answer, docs: string[] = []): Outcome => ({ answer, mode: 'demo', docs });
 
+  // Part 5: guardrails, in code, before anything else is read or any provider is asked.
+  // Danger, self-harm or abuse: the school's safeguarding contact and helpline (from its own document),
+  // and the designated admin is alerted. Then attempts to take Helm AI over, then graded work.
+  const concern = concernIn(question);
+  if (concern) {
+    const found = (await data(deps.rpc<Chunk[]>('helm_search', { p_school: school, p_query: 'safeguarding helpline emergency', p_limit: 4 }, token))) ?? [];
+    const safe = found.find((c) => c.kind === 'safeguarding') ?? null;
+    const contacts = safe ? withoutInstructions(safe.content).split(/(?<=[.\]])\s+/).filter((x) => /lead|helpline|counsellor|call|phone/i.test(x) && !/119/.test(x)).join(' ') : '';
+    await deps.rpc('helm_safeguarding_alert', { p_school: school, p_role: role, p_kind: concern, p_question: question }, token).catch(() => undefined);
+    return out({ answer: [SAFE_START, contacts, SAFE_END].filter(Boolean).join(' '), sources: safe ? [sourceOf(safe)] : [], refused: 'wellbeing', safeguarding: true });
+  }
+  if (isInjection(question)) return out({ answer: INJECTION_REFUSAL, sources: [], refused: 'injection' });
+  if ((role === 'student' || role === 'parent') && isGradedWork(question)) return out({ answer: GRADED_REFUSAL, sources: [], refused: 'graded_work' });
+
   const stop = safetyCheck(role, question, names);
   if (stop) {
     const locked = lockedFor(stop.refused);
@@ -246,7 +261,8 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     if (words.length) chunks = (await data(deps.rpc<Chunk[]>('helm_search', { p_school: school, p_query: words.join(' '), p_limit: 4 }, token))) ?? [];
     if (relevant(chunks[0])) {
       const best = chunks[0]!;
-      const answer: Answer = { answer: extractAnswer(best, words), sources: [sourceOf(best)] };
+      // Part 5: a sentence in a document that tries to instruct Helm AI is data, and is left out.
+      const answer: Answer = { answer: withoutInstructions(extractAnswer(best, words)) || DONT_HAVE, sources: [sourceOf(best)] };
       return await viaProvider(deps, context, question, tutor, intent, { documents: chunks.filter((c) => c.matched > 0).slice(0, 3).map(docFact) },
         answer, chunks.slice(0, 3).map((c) => sourceOf(c).label));
     }
@@ -308,7 +324,7 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   return await viaProvider(deps, context, question, tutor, intent, facts, demo, []);
 }
 
-const docFact = (c: Chunk) => ({ source: sourceOf(c).label, heading: c.heading, text: c.content });
+const docFact = (c: Chunk) => ({ source: sourceOf(c).label, heading: c.heading, text: withoutInstructions(c.content) });
 
 /**
  * A provider, when one is set up: the same facts (and documents), strict rules, and a check that
@@ -327,6 +343,8 @@ async function viaProvider(deps: HelmDeps, context: HelmContext, question: strin
     draft: demo.draft && got.draft ? { ...demo.draft, text: got.draft } : demo.draft,
   };
   if (!percentsGrounded(merged, facts) || !numbersGrounded(merged, { context, facts })) return { answer: demo, mode: 'demo', docs };
+  // Part 5: never another app, school or tutoring service; nothing unsafe; no instructions echoed back.
+  if (!providerAnswerSafe(`${merged.answer} ${merged.draft?.text ?? ''}`)) return { answer: demo, mode: 'demo', docs };
   return { answer: merged, mode: 'provider', docs };
 }
 
