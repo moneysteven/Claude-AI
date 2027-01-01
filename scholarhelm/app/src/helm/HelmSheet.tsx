@@ -10,16 +10,16 @@
 // glass sheet with the big living Helm), with voice mode (captions, hands-free), rich cards, the multi-step
 // "Confirm all" checklist card, reading a notice from a text file (or the labelled sample), and Helm's
 // reactions (thinking while it waits, done after Confirm, a head shake for a locked card, a flip for good news).
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { ArrowUp, AudioLines, BellPlus, CalendarPlus, Check, CircleCheck, Copy, FileText, ImagePlus, Lock, Mic, PenLine, Square, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react';
+import { BellPlus, CalendarPlus, Check, CircleCheck, Copy, FileText, Lock, Mic, PenLine, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react';
 import { Button, Toggle } from '../design';
 import { useCutoffs } from '../lib/cutoffs';
 import { t, tn } from '../lib/i18n';
 import { allowedPaths, navFor } from '../lib/nav';
 import { useSchoolKind } from '../lib/schoolKind';
 import {
-  askHelm, clearQueue, decideAction, draftBox, enqueue, fillBox, keyColour, placeDraft, queued, rateAnswer, screenSuggested, selectedChild, sourceRoute, SUGGESTED,
+  askHelm, clearQueue, decideAction, draftBox, enqueue, fillBox, keyColour, placeDraft, queued, rateAnswer, screenSuggested, selectedChild, sourceRoute,
   type HelmAction, type HelmAnswer, type HelmPlan, type HelmReceipt, type HelmRole, type HelmStatus, type HelmStepReceipt, type OpenRequest,
 } from './helm';
 import { HelmImmersive } from './HelmImmersive';
@@ -28,7 +28,12 @@ import { helmGlance, helmLevel, helmMode, helmReact } from './character/bus';
 import type { HelmEngine } from './character/engine';
 import { getLook, type Look } from './character/look';
 import { downloadIcs } from './ics';
-import { readDocument, SAMPLE_NOTICE, type ReadDoc } from './reading';
+import { SAMPLE_NOTICE, type ReadDoc } from './reading';
+import { Composer } from './composer/Composer';
+import { joinDocs, needsService, type Attachment } from './composer/attach';
+import { suggestionChips } from './composer/chips';
+import { jmMinutes } from '../lib/schoolDay';
+import './composer/composer.css';
 
 type Turn = { id: number; who: 'me'; text: string } | { id: number; who: 'helm'; answer: HelmAnswer } | { id: number; who: 'note'; text: string };
 
@@ -93,7 +98,8 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
   const bigHelm = useRef<HelmEngine | null>(null);
   useEffect(() => () => stopper.current?.abort(), []);
   const { pathname } = useLocation();
-  const chips = useMemo(() => [...new Set([...screenSuggested(pathname, role), ...SUGGESTED[role]])], [pathname, role]);
+  // Chat Part 1: the chips are tuned to the role, this screen and the time of day (Jamaica time).
+  const chips = useMemo(() => suggestionChips(role, jmMinutes(new Date()), screenSuggested(pathname, role)), [pathname, role, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Part 8: the morning brief (or another question the app opened Helm AI with) is asked at once.
   const askedFirst = useRef(0);
@@ -117,21 +123,6 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
     if (navigator.onLine) send();
     return () => window.removeEventListener('online', send);
   }, [school, role]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Part 8: hold to talk.
-  const [listening, setListening] = useState(false);
-  const rec = useRef<Recogniser | null>(null);
-  function talk(start: boolean) {
-    if (!Recognition) return;
-    if (!start) { rec.current?.stop(); return; }
-    const r = new Recognition();
-    r.lang = 'en-JM'; r.interimResults = false;
-    r.onresult = (e) => { const text = Array.from(e.results).map((x) => x[0]?.transcript ?? '').join(' ').trim(); if (text) setQuestion(text); };
-    r.onend = () => { setListening(false); rec.current = null; };
-    r.onerror = () => { setListening(false); rec.current = null; };
-    rec.current = r; setListening(true);
-    try { r.start(); } catch { setListening(false); }
-  }
 
   async function ask(text: string, document?: ReadDoc): Promise<HelmAnswer | null> {
     const q = text.trim();
@@ -235,22 +226,20 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
   }
   useEffect(() => { if (!open && voiceOn.current) endVoice(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Stage 4, Part D: read a notice, booklist or timetable. A text file is read on this phone; a photo or PDF
-  // cannot be read without the AI service yet, so the person is told so and can try the labelled sample.
-  // Nothing is kept: the words are sent once with the question and not saved.
+  // Stage 4, Part D, with chat Part 1's message box: words in a text file or a Word document are read on
+  // this phone and sent once with the question (never saved). A photo or PDF shows as a chip, but reading
+  // its words needs the AI service, which is not switched on yet: the sheet says so when it is added, it
+  // is not sent, and the labelled sample notice shows how it works.
   const [docNote, setDocNote] = useState<string | null>(null);
-  const fileIn = useRef<HTMLInputElement>(null);
-  async function pickFile(f: File | undefined) {
+  function send(text: string, files: Attachment[]) {
     setDocNote(null);
-    if (!f) return;
-    const got = await readDocument(f, role);
-    if (!got.ok) { setDocNote(t(got.reason === 'photo_student' ? 's4.doc.noPhotosStudent' : got.reason === 'too_big' ? 's4.doc.tooBig' : got.reason === 'empty' ? 's4.doc.empty' : 's4.doc.needsService')); return; }
-    void ask(t('s4.doc.ask'), got.doc);
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    void ask(question);
+    const doc = joinDocs(files);
+    const skipped = needsService(files);
+    const q = text.trim() || (files.length ? t('s4.doc.ask') : '');
+    if (skipped.length) setTurns((ts) => [...ts, { id: ++seq.current, who: 'note', text: t('chat.notSent', { names: skipped.map((f) => f.name).join(', ') }) }]);
+    if (!q) return;
+    if (doc) void ask(q, doc);
+    else if (text.trim()) void ask(q);
   }
 
   const navigate = useNavigate();
@@ -292,38 +281,9 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
       footer={
         <div className="w-full space-y-4" data-helm-sheet="">
           {role === 'student' && <Toggle label={t('helm.tutor')} help={t('helm.tutorHelp')} checked={tutor} onChange={setTutor} />}
-          <form onSubmit={submit} className="flex items-end gap-2">
-            <label htmlFor="helm-q" className="sr-only">{t('helm.askLabel')}</label>
-            <input id="helm-q" type="text" value={question} maxLength={500} autoComplete="off" enterKeyHint="send"
-              onChange={(e) => setQuestion(e.currentTarget.value)} placeholder={t('helm.askPlaceholder')} disabled={remaining <= 0}
-              className="sh-helm-input min-h-11 min-w-0 flex-1 rounded-full border border-ink-500 bg-white px-4 text-body focus:border-2 focus:border-helm" />
-            <input ref={fileIn} type="file" className="sr-only" tabIndex={-1} aria-hidden="true" data-helm-file=""
-              accept={role === 'student' ? '.txt,text/plain' : '.txt,text/plain,image/*,application/pdf'} onChange={(e) => { void pickFile(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
-            {!busy && (
-              <button type="button" className="sh-helm-round sh-helm-mic" aria-label={t('s4.doc.add')} data-helm-attach="" onClick={() => fileIn.current?.click()}>
-                {role === 'student' ? <FileText aria-hidden="true" className="size-5" strokeWidth={2} /> : <ImagePlus aria-hidden="true" className="size-5" strokeWidth={2} />}
-              </button>
-            )}
-            {Recognition && !busy && !voice.on && (
-              <button type="button" className="sh-helm-round sh-helm-voice-open" aria-label={t('s4.voice.open')} data-helm-voice-open="" onClick={startVoice}>
-                <AudioLines aria-hidden="true" className="size-5" strokeWidth={2} />
-              </button>
-            )}
-            {Recognition && !busy && (
-              <button type="button" className="sh-helm-round sh-helm-mic" aria-label={listening ? t('s3.voice.listening') : t('s3.voice.hold')} aria-pressed={listening} data-helm-mic=""
-                onPointerDown={(e) => { e.preventDefault(); talk(true); }} onPointerUp={() => talk(false)} onPointerLeave={() => listening && talk(false)}
-                onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !listening) { e.preventDefault(); talk(true); } }} onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') talk(false); }}>
-                <Mic aria-hidden="true" className="size-5" strokeWidth={2.2} />
-              </button>
-            )}
-            {busy ? (
-              <button type="button" onClick={() => stopper.current?.abort()} data-helm-stop="" aria-label={t('helm.stop')}
-                className="sh-helm-round sh-helm-stop"><Square aria-hidden="true" className="size-4" fill="currentColor" /></button>
-            ) : (
-              <button type="submit" disabled={!question.trim() || remaining <= 0} aria-label={t('helm.ask')}
-                className="sh-helm-round sh-helm-send"><ArrowUp aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
-            )}
-          </form>
+          <Composer value={question} onValue={setQuestion} role={role} busy={busy} disabled={remaining <= 0} active={open}
+            chips={turns.length === 0 ? chips : null} onChip={(k) => void ask(t(k))} onSend={send} onStop={() => stopper.current?.abort()}
+            onVoice={Recognition && !voice.on ? startVoice : null} onNeedsService={() => setDocNote(t('s4.doc.needsService'))} />
           {docNote && (
             <div className="sh-helm-note space-y-2" role="status" data-helm-doc-note="">
               <p>{docNote}</p>
@@ -337,18 +297,6 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
         {turns.length === 0 && <p className="text-subhead text-ink-600">{t('helm.intro')}</p>}
         {remaining <= 0 && <p className="sh-helm-note" role="status" data-helm-limit="">{t('helm.err.limit')}</p>}
         {waiting > 0 && <p className="sh-helm-note" role="status" data-helm-waiting="">{tn('s3.waiting', waiting)}</p>}
-        {(turns.length === 0 || !busy) && (
-          <section aria-labelledby="helm-suggested">
-            <h3 id="helm-suggested" className="mb-2 text-caption font-semibold uppercase tracking-wide text-ink-600">{t('helm.suggested')}</h3>
-            <ul className="flex flex-wrap gap-2">
-              {chips.map((k) => (
-                <li key={k}>
-                  <button type="button" onClick={() => void ask(t(k))} disabled={busy || remaining <= 0} className="sh-helm-chip">{t(k)}</button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
         <ol className="space-y-4" aria-live="polite" aria-busy={false}>
           {turns.map((turn) => (
             <li key={turn.id}>

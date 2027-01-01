@@ -53,7 +53,9 @@ function putBack() {
 }
 const TEACHER = 'demo.teacher@demohigh.example';
 
-const sheet = (p: Page) => p.locator('dialog[open] [data-helm-sheet]').first();
+// Chat Part 1 (1 January 2027): the chips now sit above the message box, outside the chat list, so
+// "the sheet" is the whole open Helm AI dialog.
+const sheet = (p: Page) => p.locator('dialog[open]:has([data-helm-sheet])');
 async function signedIn(page: Page, email: string) {
   await helmRoute(page.context());
   await signInWithEmail(page, email);
@@ -262,7 +264,9 @@ test('s3 › part 8: morning brief from the notification; remember, then forget 
   const brief = page.locator('[data-helm-answer]').last();
   await expect(brief).toContainText('Today: Friday 1 January 2027.', { timeout: 20_000 });
   await expect(brief).toContainText('Jaheim:');
-  await expect(sheet(page).locator('.sh-helm-chip', { hasText: 'My morning brief' })).toBeVisible();
+  // Chat Part 1 (1 January 2027): suggestion chips show on an empty chat only ("My morning brief" is
+  // first on an empty chat in the morning: composer.test.ts); after the brief the chat is not empty.
+  await expect(sheet(page).locator('[data-helm-chips]')).toHaveCount(0);
   await shot(page, 'parent-morning-brief');
   const r = await ask(page, 'Remember that I prefer short answers');
   await expect(r.locator('[data-helm-action="remember"]')).toBeVisible();

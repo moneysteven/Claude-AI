@@ -15,7 +15,7 @@
 // "Notify me when Bus 9 leaves".
 import { Capacitor } from '@capacitor/core';
 
-export type TapReason = 'tab' | 'signed-in' | 'select-bus' | 'notify-me' | 'child';
+export type TapReason = 'tab' | 'signed-in' | 'select-bus' | 'notify-me' | 'child' | 'send' | 'stop';
 
 let last = 0;
 

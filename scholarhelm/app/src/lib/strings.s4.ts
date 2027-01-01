@@ -25,7 +25,7 @@ export const S4_EN = {
   // Reading a notice
   's4.doc.add': 'Read a notice or booklist',
   's4.doc.ask': 'Make a checklist from this',
-  's4.doc.needsService': 'Reading the words in a photo or PDF needs the AI service, which is not switched on yet. You can add a text file (.txt), or try the sample notice to see how it works. Nothing you pick is kept.',
+  's4.doc.needsService': 'Reading the words in a photo or PDF needs the AI service, which is not switched on yet. Text files and Word documents are read on your phone. You can also try the sample notice to see how it works. Nothing you pick is kept.',
   's4.doc.noPhotosStudent': 'Students cannot add photos to Helm AI. You can add a text file (.txt) instead.',
   's4.doc.tooBig': 'That file is too big. Use a text file under 200 KB.',
   's4.doc.empty': 'That file has no words in it.',

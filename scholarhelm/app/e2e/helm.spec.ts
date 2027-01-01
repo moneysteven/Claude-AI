@@ -32,7 +32,9 @@ function putBack() {
 }
 
 const button = (p: Page) => p.locator('[data-helm-button]');
-const sheet = (p: Page) => p.locator('dialog[open] [data-helm-sheet]').first();
+// Chat Part 1 (1 January 2027): the chips now sit above the message box, outside the chat list, so
+// "the sheet" is the whole open Helm AI dialog.
+const sheet = (p: Page) => p.locator('dialog[open]:has([data-helm-sheet])');
 async function signedIn(page: Page, email: string) {
   await helmRoute(page.context());
   await signInWithEmail(page, email);
