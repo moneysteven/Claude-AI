@@ -44,6 +44,31 @@ If the provider, the model or the key is missing, Helm AI quietly stays in demo 
 supabase functions deploy helm
 ```
 
+## 4b. Stage 3 settings (cost control and the shared cache), Friday 1 January 2027
+
+All optional; all are Supabase secrets, set by you (never pasted into a chat, an email or the code):
+
+```
+supabase secrets set HELM_MODEL_SMALL=<cheaper model id>   # simple lookups and short replies
+supabase secrets set HELM_MODEL_BIG=<stronger model id>    # tutoring, long drafts, several steps
+supabase secrets set HELM_CACHE_KEY=<a long random text>   # signs saved answers; e.g. the output of: openssl rand -hex 32
+supabase secrets set HELM_COST_SMALL_IN=<J$ per 1,000 input tokens, small model>
+supabase secrets set HELM_COST_SMALL_OUT=<J$ per 1,000 output tokens, small model>
+supabase secrets set HELM_COST_BIG_IN=<J$ per 1,000 input tokens, big model>
+supabase secrets set HELM_COST_BIG_OUT=<J$ per 1,000 output tokens, big model>
+```
+
+- Either model missing: `HELM_MODEL` is used for it. Both missing: demo answers, as before.
+- No `HELM_CACHE_KEY`: no shared saved answers (everything else works). Saved answers are only ever
+  answers built from the school's own documents, never anyone's records, and are cleared whenever
+  the school's documents change.
+- No prices: costs count as J$0 on the Admin "Helm AI" screen, which says so. Take the prices from
+  your provider's price list and convert them to J$ yourself: [Owner to fill in: prices].
+- The monthly spend cap per school is set by the school admin on the Admin "Helm AI" screen (Helm AI
+  overview). Admins are told at 80% and at 100%; at 100% Helm AI uses saved answers and the small
+  model only until the next month or until the cap is raised. Also set your provider's own monthly
+  spending limit, which is the real ceiling.
+
 ## 5. The attorney gate (real data)
 
 Helm AI stays off for every real (not demo) school until you record the attorney's approval. Only you do this, in Supabase **SQL Editor > New query**, after the attorney has approved Helm AI in writing:
