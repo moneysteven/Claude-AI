@@ -965,6 +965,11 @@ exec(open(os.path.join(HERE, "demo-v46-patches.py"), encoding="utf-8").read())
 # timed redraws wait for a still page (own files). Runs after V46.
 exec(open(os.path.join(HERE, "demo-v47-patches.py"), encoding="utf-8").read())
 
+# ---- V49 (owner, 1 January 2027): Stage 1 Checkpoints 2 to 4. Dead Bus Driver screens and unused bus routes
+# removed, big map data read when first needed, the nine pilot features and the launch wording (own files).
+# Runs after V47 and V48 (keep this line below the V48 line when the layers are merged).
+exec(open(os.path.join(HERE, "demo-v49-patches.py"), encoding="utf-8").read())
+
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,
 # applied outside the stylesheets and the bundled data blocks.
