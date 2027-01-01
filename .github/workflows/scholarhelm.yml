@@ -101,6 +101,11 @@ jobs:
           sudo apt-get update -q || echo "Some package lists did not load; trying the install anyway."
           sudo apt-get install -y -q postgresql-client
           psql --version
+      # Helm AI saved answers are signed with HELM_CACHE_KEY (docs/HELM-SETUP.md); with none set they are
+      # off, and the Stage 3 cache tests check they work. A fresh random key for this throwaway copy only,
+      # read by the local Edge Functions from supabase/functions/.env (never committed).
+      - name: A throwaway Helm AI cache key for the local Edge Functions
+        run: umask 077 && echo "HELM_CACHE_KEY=$(openssl rand -hex 32)" > supabase/functions/.env
       - name: Start a local Supabase (throwaway, inside this machine)
         run: $SUPABASE_CLI start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta
       - name: Database tests

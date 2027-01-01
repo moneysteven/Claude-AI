@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Local Edge Function settings (CI writes a throwaway one); never commit
+functions/.env
