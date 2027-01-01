@@ -53,7 +53,7 @@ There is one migration, `supabase/migrations/20270101000400_s2_cp3_store_launch.
 
 Only tests that checked text or layout the owner replaced were changed. Each still checks the same thing:
 
-- `e2e/design-pass.spec.ts`: the type scale now also allows 11.5 px (section headers) and 13.5 px (subtitles). The owner's Checkpoint 2 added both.
+- `e2e/design-pass.spec.ts` and `e2e/design-pass-preview.spec.ts`: the type scale now also allows 11.5 px (section headers) and 13.5 px (subtitles). The owner's Checkpoint 2 added both.
 - `e2e/ck5-progress.spec.ts`: the one line "Down 3% this term · 100% attendance" became two stat pills. The test now checks "Attendance: N%" and "Term trend: ...".
 - `e2e/roles.spec.ts`: Home now lists the first three things under NEEDS YOUR ATTENTION. The consent check now looks inside the "Things to do" dialog, so it does not find the same words twice.
 - `e2e/step4c.spec.ts`: the long import helper moved into "How this works". The test opens the accordion first.
@@ -85,6 +85,15 @@ Pictures are in `docs/design/stage2-cp2-3/`:
 6. The Uniform and booklist list and the revision topics are samples. A real school's list and the official syllabus are "[Owner to fill in: ...]".
 7. Read receipts are counts, never names. A class notice shows "Read by N", because the row rules do not show a teacher every family account. A school-wide notice shows "Read by N of M" to the office.
 8. On Home, the term average is asked for at most once every five minutes per child. The server counts each request against a per-minute limit.
+
+## Test results (1 January 2027)
+
+- **Checks:** tsc is clean. Vitest passed 420 of 420. The strings and tokens checks found 0 problems. The vite build works.
+- **pgTAP:** 44 passed 74 of 74, 09 passed 31 and 35 passed 68. The full `test-db.sh` was not run, because it removes the demo from the shared database, which other work was using.
+- **New specs:** all pass. That is s2-cp2 (6), s2-cp3 (5) and s2-cp2-3-preview (5).
+- **Preview specs:** all 135 preview specs pass (12 of them skip).
+- **Existing app specs:** all pass when run on their own. When many ran together against the shared database, some failed for a while because of "Too many requests" or a session ending; each of those passed when run again alone.
+- **Not fixed here:** `design.spec` blur (`styles.css:2107`, `livemap.css`) and `n1-requests` (parent) also fail on the starting branch. These are being fixed elsewhere.
 
 ## Open questions for the owner
 
