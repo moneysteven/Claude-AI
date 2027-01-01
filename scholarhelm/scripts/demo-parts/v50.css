@@ -123,7 +123,7 @@ html body .slot-grid .slot.taken { border-color: transparent; background: rgba(1
 .v50-id-av { display: inline-grid; place-items: center; flex: 0 0 64px; width: 64px; height: 64px; border-radius: 999px; font-size: 22px; font-weight: 700; }
 .v50-id-main { min-width: 0; flex: 1 1 auto; }
 .v50-id-name { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--ck2-ink, inherit); }
-.v50-id-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
+.v50-id-facts { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 16px; margin: 8px 0 0; }
 .v50-id-facts dt { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ck2-ink2, var(--label2)); }
 .v50-id-facts dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; color: var(--ck2-ink, inherit); }
 .v50-id-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px 24px; }
@@ -147,3 +147,8 @@ html.hc .v50-acc, html.hc .v50-tile, html.hc .v50-group, html.hc .v50-stat, html
 @media (prefers-reduced-motion: reduce) {
   .v50-acc-chev { transition: none; } .v50-acc-body { animation: none; } .v50-tile:active { transform: none; }
 }
+/* Switch rows keep the switch on the right; the notice box lines up with the rows. */
+html body .v50-sw-row { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: space-between; padding: 8px 12px; }
+html body .v50-sw-row > .switch { flex: 0 0 auto; margin-left: auto; }
+#v50-notice-form > .field { display: block; margin: 8px 12px; }
+#v50-notice-form > .field textarea { width: 100%; box-sizing: border-box; }
