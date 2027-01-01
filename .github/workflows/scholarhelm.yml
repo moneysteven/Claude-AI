@@ -56,7 +56,9 @@ jobs:
     runs-on: ubuntu-latest
     # 55: the browser suite (504 tests, one worker) had grown to about 38 of the 40 minutes before
     # immersive Checkpoint 1 added its tests and the frosted surfaces; no test is skipped for time.
-    timeout-minutes: 55
+    # 70: by 31 December 2026 it took 54 of the 55 minutes, and the back-button and swipe-back checks
+    # (every inner screen for the 4 roles, app and preview) add about 8 more.
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: scholarhelm
