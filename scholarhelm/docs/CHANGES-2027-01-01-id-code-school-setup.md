@@ -8,7 +8,7 @@ This note covers four owner decisions of Friday 1 January 2027:
 
 All four are done in the real app (`scholarhelm/app`), in the database and in the preview. The preview is layer V52: `scripts/demo-v52-patches.py` with `scripts/demo-parts/v52.js` and `v52.css`, registered after V51 in `scripts/build-polished-demo.py`.
 
-## Decisions
+## Decisions (411 to 430 in OWNER-DECISIONS.md; 410 is the 24 px card corner)
 
 - ID cards keep 24 px corners, in the app and in the preview.
 - The student's ID card shows a school ID code and its QR, never the parent-linking code.

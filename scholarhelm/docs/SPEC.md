@@ -1826,3 +1826,7 @@ Stage 2, Checkpoints 2 and 3 of the all-in-one prompt (readability: the section 
 Stage 3 of the all-in-one prompt (Helm AI Parts 1 to 9: identity, knowledge, actions, access, guardrails, cost, observability, extras, launch gate).
 
 Done on Friday 1 January 2027: decisions 398 to 409 in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-stage3-helm-ai.md`; `HELM-SETUP.md`; pictures in `design/stage3-helm-ai/`; preview layer v51.
+
+Owner answers, Friday 1 January 2027: card corners stay 24 px; a separate school-only ID code and QR on the ID card (never links a parent, admin can reissue); the parent-linking QR only on the printable slip; Admin > School setup for uniform, booklist and PEP/CSEC/CAPE topics; parents see the ID card with no code and can report it lost.
+
+Done on Friday 1 January 2027: decisions 410 to 430 in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-id-code-school-setup.md`; pictures in `design/id-code-school-setup/`; preview layer v52.

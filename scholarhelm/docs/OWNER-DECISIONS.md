@@ -650,6 +650,32 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 408 | Stage 3 Helm AI | The rename from "@Helm" to "Helm AI" was a replaced design, so the tests that checked the old name were updated (list below). No other existing test was changed. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage3-helm-ai.md` |
 | 409 | Stage 3 Helm AI | The Deno test for "the function only reads" now also allows `helm_trace_write`, because the trace is Helm AI's own log of the question, like `helm_begin` and `helm_finish`. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage3-helm-ai.md` |
 
+## ID code, parent ID card and School setup
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 410 | ID code and School setup | The owner confirmed the card corner stays 24 px (decision 391 stands). | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 411 | ID code and School setup | ID cards keep 24 px corners, in the app and in the preview. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 412 | ID code and School setup | The student's ID card shows a school ID code and its QR, never the parent-linking code. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 413 | ID code and School setup | A school ID code looks like `ID-4KMR-7Q2X-9DHS`: the letters `ID-` and 12 random Crockford base-32 characters. A parent code looks like `SH-XXXX-XXXX-XX`, so the two can never be confused. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 414 | ID code and School setup | A school ID code can never link a parent. The linking functions refuse it with exactly the same answer as a wrong code, so nothing is given away. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 415 | ID code and School setup | The parent-linking code stays on the student's Me screen and on the printed linking slip only. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 416 | ID code and School setup | Only the student and the admins of the student's school can read the school ID code. Parents never can. Teachers do not get a list of codes. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 417 | ID code and School setup | Staff (teachers and admins) can look up a code for their own school only: Check, Attendance, Library, Canteen or Gate. Every lookup is rate-limited (300 in 10 minutes) and written to the audit log, without the code itself. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 418 | ID code and School setup | A code from another school answers "Not found", exactly like a wrong code. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 419 | ID code and School setup | The admin can reissue a code, with a reason. The old code stops working at once; a lookup of it says it was replaced (own school only). The student gets an alert. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 420 | ID code and School setup | Parents see each child's ID card: initials, name, grade, class and school, with no QR and no code. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 421 | ID code and School setup | The app has no student photos, so every ID card shows initials. A photo will only appear if a photo feature is built and the school allows photos. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 422 | ID code and School setup | A parent or the student can report a card lost, with an optional note. There is a confirm step and then a receipt. The school admins get an alert that opens School setup, Lost cards. Reporting is rate-limited (10 a day per person); reporting the same card again says it is already reported. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 423 | ID code and School setup | The admin can mark a lost card as found, which closes the report without a new code. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 424 | ID code and School setup | Admin > School setup has four sections: Uniform, Booklist, Exam topics and Lost cards. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 425 | ID code and School setup | The admin can add, edit and remove uniform items, booklist items and exam topics. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 426 | ID code and School setup | Exam topics are kept per school in the database, by exam (PEP, CSEC, CAPE) and subject. The revision checklist reads them from there. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 427 | ID code and School setup | The demo school is seeded with the same sample topics as before, marked as samples, with the note "[Owner to fill in: the official PEP, CSEC and CAPE syllabus topics for each subject]". A real school starts with no topics. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 428 | ID code and School setup | Editing a topic keeps its key, so families keep the ticks they already made. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 429 | ID code and School setup | While a list is empty, or still holds samples, School setup shows the "[Owner to fill in: ...]" placeholder. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+| 430 | ID code and School setup | Teachers and admins get a "Check an ID code" screen. It takes a typed code or a barcode scanner that types. A camera scanner was not built. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
+
 ## N+1 pass, 29 December 2026
 
 Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.
