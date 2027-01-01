@@ -43,7 +43,7 @@ html body .card.list > .row + .row, html body .card.list > .row + label.row, htm
 .v50-tile:active { transform: scale(.98); }
 .v50-tile-top { display: flex; align-items: center; gap: 8px; }
 .v50-tile-label { font-size: 13px; line-height: 18px; color: var(--ck2-ink2, var(--label2)); }
-.v50-tile-num { font-size: 28px; line-height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.v50-tile-num { font-size: 22px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .v50-tile-word { font-size: 13px; font-weight: 600; }
 .v50-seeall { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px;
   font-weight: 600; color: var(--v50-accent-ink); cursor: pointer; }

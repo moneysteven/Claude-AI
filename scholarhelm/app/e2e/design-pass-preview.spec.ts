@@ -13,7 +13,9 @@ const FILE = `file://${process.env.DESIGN_PASS_PREVIEW ?? path.resolve(import.me
 const SHOTS = process.env.DESIGN_PASS_SHOTS === '1';
 const TAG = process.env.DESIGN_PASS_TAG ?? 'after';
 const dir = path.resolve(import.meta.dirname, '../../docs/design/design-pass');
-const ROLES = [44, 36, 22, 16, 15, 13, 12];
+// Stage 2, Checkpoint 2 (owner's all-in-one prompt, 1 January 2027) added two steps to the scale: the
+// section header (11.5 px, uppercase, tracked) and the subtitle under a screen title (13.5 px).
+const ROLES = [44, 36, 22, 16, 15, 13.5, 13, 12, 11.5];
 const WHO = { parent: [0, /^Parent/], student: [1, /^Student/], teacher: [2, /^Teacher/], admin: [3, /^School Admin/] } as const;
 
 async function open(browser: Browser, role: keyof typeof WHO, scheme: 'light' | 'dark') {
