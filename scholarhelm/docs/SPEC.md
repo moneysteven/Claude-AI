@@ -1822,3 +1822,7 @@ Done on Friday 1 January 2027: decisions 368 to 380 in `OWNER-DECISIONS.md`; `CH
 Done on Friday 1 January 2027: decisions 381 to 389 in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-stage1-cp2-4.md` (audit table, sizes, migration list); pictures in `design/stage1-cp2-4/`; preview layer v49. The owner said to keep going without stopping between checkpoints; no zip committed (the migration list is in the changes file).
 
 Stage 2, Checkpoints 2 and 3 of the all-in-one prompt (readability: the section system, grouped cards, Progress, Parent Home, Messages, controls; store launch: alert choices and quiet hours, conference slot picker, uniform and booklist, student ID card, revision checklist, scheduled notices with read receipts, comment bank) done on Friday 1 January 2027: decisions 390 to 397 in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-stage2-cp2-3.md`; pictures in `design/stage2-cp2-3/`; the preview's layer v50. Page titles stay 22 (decisions 340 and 343); the card corner stays 24 until the owner says otherwise.
+
+Stage 3 of the all-in-one prompt (Helm AI Parts 1 to 9: identity, knowledge, actions, access, guardrails, cost, observability, extras, launch gate).
+
+Done on Friday 1 January 2027: decisions 398 to 409 in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-stage3-helm-ai.md`; `HELM-SETUP.md`; pictures in `design/stage3-helm-ai/`; preview layer v51.

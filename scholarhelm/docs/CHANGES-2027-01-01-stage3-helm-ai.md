@@ -25,7 +25,7 @@ The hard rules still apply:
 | 9 Demo and launch gate | Every Stage 3 entry point is refused for a real school before the attorney approval, and for under-13 students (or a student with no date of birth). Demo mode answers from the demo data without a key. | pgTAP 52. `docs/HELM-SETUP.md` (Stage 3 settings) |
 | Verify fixes | The full database run found two things, both fixed in a new migration: five new row rules asked "is this person admin / a parent" for every row (now worked out once per query), and three foreign keys had only partial indexes. | DB `20270101001400_s3_helm_fast_rules.sql` |
 
-## Decisions
+## Decisions (398 to 409 in OWNER-DECISIONS.md)
 
 - Helm AI's button stays in the top bar on the main tabs only, as before, so it never covers content. A student's Grades screen is not a main tab, so a student asks "Why is Maths on Watch?" from the sheet, not from a Grades screen chip. A parent's Progress tab shows the chips.
 - The search uses pgvector (it works locally) with a free, local "hashed words" embedding, mixed with Postgres full-text ranking. It needs no provider and no key. It finds documents that share words with the question; it does not understand meaning like a provider's embedding model. A provider embedding can replace `private.helm_embed` later behind the same `helm_search`, with no change to the app.
