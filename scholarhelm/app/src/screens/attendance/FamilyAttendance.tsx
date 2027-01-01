@@ -1,7 +1,7 @@
 // Parent: attendance for each child, the days missed, and absence notes.
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarCheck, Camera, ImagePlus, Send, X } from 'lucide-react';
-import { Alert, Badge, Button, Card, DateField, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, Stat, buttonClass } from '../../design';
+import { Alert, Badge, Button, Card, Chip, ChipRow, DateField, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, Stat, buttonClass } from '../../design';
 import { formatDay, formatPercent, todayJm } from '../../lib/format';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
@@ -48,6 +48,8 @@ function NoteForm({ child, photosOn, onSent }: { child: Child; photosOn: boolean
   const today = todayJm();
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
+  // Checkpoint 3 (1 January 2027): a note says "away" (one or more days) or "late" (one day).
+  const [kind, setKind] = useState<'absence' | 'late'>('absence');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +69,9 @@ function NoteForm({ child, photosOn, onSent }: { child: Child; photosOn: boolean
         return setError(friendlyError(err));
       }
     }
-    const { error: err } = await supabase.rpc('submit_absence_note', { p_student_id: child.id, p_from: from, p_to: to, p_reason: reason, p_photo_path: path });
+    const { error: err } = await supabase.rpc('submit_family_note', {
+      p_student_id: child.id, p_kind: kind, p_from: from, p_to: kind === 'late' ? from : to, p_reason: reason, p_photo_path: path,
+    });
     setBusy(false);
     if (err) return setError(friendlyError(err));
     setSent(true);
@@ -84,11 +88,19 @@ function NoteForm({ child, photosOn, onSent }: { child: Child; photosOn: boolean
     );
   }
   return (
-    <form onSubmit={send} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DateField label={t('sFamilyAttendance.firstDayAway')} required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
-        <DateField label={t('sFamilyAttendance.lastDayAway')} required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-      </div>
+    <form onSubmit={send} className="space-y-4" data-note-form={child.id}>
+      <ChipRow label={t('note.kindLabel')}>
+        <Chip selected={kind === 'absence'} onClick={() => setKind('absence')} data-note-kind="absence">{t('note.kindAbsent')}</Chip>
+        <Chip selected={kind === 'late'} onClick={() => setKind('late')} data-note-kind="late">{t('note.kindLate')}</Chip>
+      </ChipRow>
+      {kind === 'late' ? (
+        <DateField label={t('note.lateDay')} required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DateField label={t('sFamilyAttendance.firstDayAway')} required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+          <DateField label={t('sFamilyAttendance.lastDayAway')} required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+        </div>
+      )}
       <div>
         <label htmlFor={`reason-${child.id}`} className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sFamilyAttendance.reason')}</label>
         <textarea id={`reason-${child.id}`} required minLength={3} maxLength={1000} rows={3} value={reason}
@@ -149,7 +161,7 @@ function useFamilyDays(ids: string[], from: string) {
     setError(null);
     const [m, n] = await Promise.all([
       supabase.rpc('family_attendance_records', { p_students: list }),
-      supabase.from('students').select('id, absence_notes(id, student_id, from_date, to_date, reason, status, review_comment, created_at)')
+      supabase.from('students').select('id, absence_notes(id, student_id, from_date, to_date, reason, status, review_comment, created_at, kind)')
         .in('id', list).is('absence_notes.deleted_at', null)
         .order('created_at', { referencedTable: 'absence_notes', ascending: false }).limit(10, { referencedTable: 'absence_notes' }),
     ]);
@@ -178,6 +190,10 @@ function ChildAttendance({ child, summary, days: allDays, notes: allNotes, error
 }) {
   const days = allDays ? (allDays[child.id] ?? []) : null;
   const notes = allNotes[child.id] ?? [];
+  // Home's "Send an absence or late note" opens this page at the child's note form.
+  useEffect(() => {
+    if (window.location.hash === `#note-${child.id}`) document.getElementById(`note-${child.id}`)?.scrollIntoView({ block: 'start' });
+  }, [child.id]);
 
   return (
     <section aria-labelledby={`h-${child.id}`} className="space-y-4">
@@ -207,13 +223,14 @@ function ChildAttendance({ child, summary, days: allDays, notes: allNotes, error
           </ul>
         )}
       </Card>
-      <Card title={t('family.sendNote')}>
+      <div id={`note-${child.id}`} className="scroll-mt-24"><Card title={t('family.sendNote')}>
         <NoteForm child={child} photosOn={photosOn} onSent={load} />
+        {!photosOn && <p className="mt-2 text-caption text-ink-600">{t('note.photoOff')}</p>}
         {notes.length > 0 && (
           <ul className="mt-4 divide-y divide-line border-t border-line" aria-label={t('sFamilyAttendance.notesYouSent')}>
             {notes.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
-                <span>{n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}: {n.reason}</span>
+                <span><span className="font-semibold">{n.kind === 'late' ? t('note.lateBadge') : t('note.absenceBadge')}</span>{' · '}{n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}: {n.reason}</span>
                 <Badge kind={n.status === 'approved' ? 'approved' : n.status === 'rejected' ? 'absent' : 'pending'}>
                   {n.status === 'approved' ? 'Approved' : n.status === 'rejected' ? 'Not approved' : 'Waiting'}
                 </Badge>
@@ -221,7 +238,7 @@ function ChildAttendance({ child, summary, days: allDays, notes: allNotes, error
             ))}
           </ul>
         )}
-      </Card>
+      </Card></div>
     </section>
   );
 }

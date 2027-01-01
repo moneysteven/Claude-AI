@@ -9,7 +9,8 @@
 // one tap away. Teachers' names are not shown: students cannot read staff records.
 import { useEffect, useState } from 'react';
 import { Coffee } from 'lucide-react';
-import { Button, Dialog, ErrorState, PageHeader, Skeleton } from '../../design';
+import { Button, Dialog, ErrorState, PageHeader, SavedCopyNote, Skeleton } from '../../design';
+import { isNetworkError, readCache, writeCache } from '../../lib/offlineCache';
 import { ChildSwitcher, DayChips, EmptyIllustrated, Hero, HeroLesson, HeroNowLabel, LessonCard } from '../../design/bold';
 import { subjectHue } from '../home/rows';
 import { useAuth } from '../../auth/AuthProvider';
@@ -65,6 +66,10 @@ export default function Timetable() {
   const [kids, setKids] = useState<{ id: string; first_name: string; slots: Slot[] }[] | null>(null);
   const [teaching, setTeaching] = useState<Slot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Checkpoint 2 (1 January 2027): the week is saved on this phone (encrypted, like every other
+  // saved copy) so it still opens with no signal, with "Saved copy from ..." above it.
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
   const today = isoWeekday(todayJm());
   const family = active?.role === 'student' || active?.role === 'parent';
 
@@ -73,6 +78,17 @@ export default function Timetable() {
   useEffect(() => {
     if (!active || !session) return;
     let live = true;
+    const cacheKey = `${active.role}:${active.membership_id}`;
+    const fallBack = async (message: string): Promise<boolean> => {
+      if (!isNetworkError(message)) return false;
+      const saved = await readCache<{ kids: typeof kids; teaching: Slot[] | null }>('timetable_week', cacheKey);
+      if (!live || !saved) return false;
+      setKids(saved.data.kids);
+      setTeaching(saved.data.teaching);
+      setSavedAt(saved.at);
+      setError(null);
+      return true;
+    };
     (async () => {
       if (active.role === 'student' || active.role === 'parent') {
         const q = active.role === 'student'
@@ -80,10 +96,13 @@ export default function Timetable() {
           : supabase.from('guardian_links').select(`students(${CHILD_WEEK})`).eq('guardian_user_id', session.user.id);
         const { data, error: e } = await q;
         if (!live) return;
-        if (e) return setError(friendlyError(e));
+        if (e) { if (!(await fallBack(e.message))) setError(friendlyError(e)); return; }
         const rows = active.role === 'student' ? (data as unknown as ChildWeek[])
           : (data as unknown as { students: ChildWeek | null }[]).map((g) => g.students).filter((c): c is ChildWeek => c !== null);
-        setKids(rows.map((c) => ({ id: c.id, first_name: c.first_name, slots: slotsOf(c) })));
+        const next = rows.map((c) => ({ id: c.id, first_name: c.first_name, slots: slotsOf(c) }));
+        setKids(next);
+        setSavedAt(null);
+        void writeCache('timetable_week', cacheKey, { kids: next, teaching: null });
         return;
       }
       const { data, error: e2 } = await supabase.from('timetable_slots')
@@ -91,13 +110,16 @@ export default function Timetable() {
         .eq('class_subjects.teacher_id', active.membership_id)
         .order('starts_at');
       if (!live) return;
-      if (e2) return setError(friendlyError(e2));
-      setTeaching((data as unknown as Slot[]) ?? []);
+      if (e2) { if (!(await fallBack(e2.message))) setError(friendlyError(e2)); return; }
+      const next = (data as unknown as Slot[]) ?? [];
+      setTeaching(next);
+      setSavedAt(null);
+      void writeCache('timetable_week', cacheKey, { kids: null, teaching: next });
     })();
     return () => {
       live = false;
     };
-  }, [active, session]);
+  }, [active, session, tick]);
 
   const selectedId = useSelectedChild(kids?.map((k) => k.id) ?? []);
   const kid = kids?.find((k) => k.id === selectedId) ?? null;
@@ -138,6 +160,7 @@ export default function Timetable() {
       <PageHeader title={t('timetable.title')}
         subtitle={active?.role === 'parent' && kid ? t('timetable.childLessons', { name: kid.first_name }) : undefined} />
       {active?.role === 'parent' && kids && kid && <ChildSwitcher kids={kids} selected={kid.id} />}
+      {savedAt && <SavedCopyNote at={savedAt} onRetry={() => setTick((n) => n + 1)} />}
       {error ? <ErrorState message={error} /> : !slots ? <Skeleton lines={5} /> : all.length === 0 ? (
         <EmptyIllustrated kind="no-lessons" title={t('timetable.noLessons')}>{t('timetable.noLessonsBody')}</EmptyIllustrated>
       ) : (

@@ -3,6 +3,7 @@
 // the month, sliding open (not when "reduce motion" is on). Term dates,
 // national holidays, exams and events; the school admin adds and removes
 // events. Everyone at the school sees their own school's calendar.
+import { TermList } from './TermList';
 import { useMemo, useState, type FormEvent } from 'react';
 import { CalendarPlus, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, DateField, PageHeader, Skeleton, TextField } from '../../design';
@@ -53,6 +54,7 @@ export default function CalendarPage() {
   const letters = t('cal.week').split(',');
   const admin = active?.role === 'school_admin';
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [version, setVersion] = useState(0);
 
   function move(by: number) {
     const d = new Date(Date.UTC(ym.y, ym.m + by, 1));
@@ -138,7 +140,9 @@ export default function CalendarPage() {
             </ul>
           )}
         </Card>
-        {admin && school && <AddEvent school={school.id} onAdded={() => { setMsg({ ok: true, text: t('cal.added') }); state.reload(); }} />}
+        {/* Checkpoint 3: the one list of terms, breaks, public holidays and exams. */}
+        {school && <TermList key={version} schoolId={school.id} />}
+        {admin && school && <AddEvent school={school.id} onAdded={() => { setMsg({ ok: true, text: t('cal.added') }); setVersion((v) => v + 1); state.reload(); }} />}
       </div>
     </>
   );

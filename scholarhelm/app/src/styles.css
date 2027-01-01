@@ -1309,6 +1309,10 @@ html[data-contrast="high"] {
 /* The floating card: gold bar, the latest teacher note, and the bus strip on pale sage. */
 .sh-note-card { margin-top: auto; margin-bottom: 8px; padding-top: 0; border-radius: var(--radius-card); overflow: hidden; background: var(--color-note-card);
   border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-card-shadow); }
+/* Checkpoint 3: the Spotlight card sits above the note card; together they keep to the bottom. */
+.sh-home-cards { display: flex; flex-direction: column; gap: 8px; margin-top: auto; margin-bottom: 8px; }
+.sh-home-cards > .sh-note-card { margin-top: 0; margin-bottom: 0; }
+.sh-spot-bar { background: var(--color-accent); }
 .sh-note-main { display: flex; gap: 16px; min-height: 44px; padding: 24px 24px 16px; color: var(--color-ink); text-decoration: none; }
 .sh-note-main:hover { text-decoration: none; }
 .sh-note-bar { flex: none; width: 4px; border-radius: 2px; background: var(--color-gold-accent); }
@@ -2056,3 +2060,20 @@ html[data-edge-back] .sh-page, html[data-edge-back] .sh-page * { animation: none
 
 /* Long lists draw only the rows near the screen (the admin's People list, a class, the pupils). */
 .sh-card ul.divide-y > li { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+
+/* Checkpoint 3 (1 January 2027): tappable phone pills on the Medical & Safety card (44 px tall). */
+.sh-tel-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--color-accent); color: var(--color-accent); font-weight: 600; text-decoration: none; }
+.sh-tel-pill:hover { text-decoration: none; }
+.sh-tel-pill:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.sh-lock-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 999px; color: var(--color-accent);
+  border: 1px solid var(--color-line); }
+.sh-hw-feedback { margin-top: 8px; padding: 8px 16px; border-left: 3px solid var(--color-accent); }
+.sh-count { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--color-line); font-size: 17px; }
+/* Checkpoint 3: the PATH watchlist's solid grade dots (Support red below 85%, Watch orange 85% to 89%). */
+.sh-path-pct { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.sh-path-dot { width: 10px; height: 10px; border-radius: 999px; flex: none; }
+.sh-path-below { color: var(--color-danger); }
+.sh-path-below .sh-path-dot { background: var(--color-grade-support); }
+.sh-path-near { color: var(--color-warn); }
+.sh-path-near .sh-path-dot { background: var(--color-grade-watch); }

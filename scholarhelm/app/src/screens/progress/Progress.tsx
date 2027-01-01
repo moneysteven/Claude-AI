@@ -15,6 +15,7 @@
 // child's own guardians or the student. The ring draws with the spring while the
 // number counts up, then the subject rows arrive 40 ms apart; Reduce Motion shows
 // the final state at once.
+import { isNetworkError, readCache, writeCache } from '../../lib/offlineCache';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Quote } from 'lucide-react';
 import { ErrorState, Loadable, Skeleton } from '../../design';
@@ -47,8 +48,18 @@ function useKids(): { kids: Kid[] | null; error: string | null } {
         ? await supabase.from('students').select('id, first_name, last_name').eq('user_id', session.user.id).then((x) => ({ error: x.error, list: (x.data as Kid[] | null) ?? [] }))
         : await supabase.rpc('home_family').then((x) => ({ error: x.error, list: ((x.data as { children?: Kid[] } | null)?.children ?? []) }));
       if (!live) return;
-      if (r.error) setError(friendlyError(r.error));
-      else setKids(r.list);
+      // Stage 1, Checkpoint 2 (1 January 2027): with no signal, the children saved last time, so
+      // the saved copy of each child's progress still opens.
+      const cacheKey = `${active.role}:${active.membership_id}`;
+      if (r.error) {
+        const saved = isNetworkError(r.error.message) ? await readCache<Kid[]>('progress_kids', cacheKey) : null;
+        if (!live) return;
+        if (saved) setKids(saved.data);
+        else setError(friendlyError(r.error));
+        return;
+      }
+      setKids(r.list);
+      void writeCache('progress_kids', cacheKey, r.list);
     })();
     return () => { live = false; };
   }, [active, session]);

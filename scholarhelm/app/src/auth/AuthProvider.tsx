@@ -10,6 +10,7 @@ import { clearAllPhoneSecrets } from '../lib/rememberedPhone';
 import { AUTH_KEY, authStorage, hasLockedSession } from '../lib/sharedDevice';
 import { forgetTrustedDevice, showTrustedDevice } from '../lib/trustedDevice';
 import { forgetUnlockHere } from '../lib/unlock';
+import { clearQuickLock } from '../lib/appLock';
 
 export type SignOutReason = 'user' | 'everywhere' | 'expired' | 'deleted';
 
@@ -186,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // The saved sign-in cannot be read here, so it is simply forgotten on
     // this device; its unlock key stays useless on the server.
     forgetUnlockHere();
+    clearQuickLock();
     authStorage.removeItem(AUTH_KEY);
     setCacheUser(null);
     await wipeSavedCopies();
@@ -219,6 +221,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     // The server deletes this sign-in's unlock key when it ends; the record here goes too.
     forgetUnlockHere();
+    clearQuickLock();
     setCacheUser(null);
     await wipeSavedCopies();
     await supabase.auth.signOut({ scope: reason === 'everywhere' ? 'global' : 'local' });

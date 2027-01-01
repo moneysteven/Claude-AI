@@ -1,4 +1,5 @@
 // Teacher gradebook: my subjects -> assessments -> enter marks.
+import { QuickNoteButton } from '../academics/QuickNote';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { BookOpen, Check, ClipboardList, Plus, Send } from 'lucide-react';
@@ -314,7 +315,7 @@ export function EnterMarks() {
                 const dirty = (before == null ? '' : String(Number(before))) !== (typed[p.id] ?? '').trim();
                 return (
                   <tr key={p.id} className="border-t border-line">
-                    <th scope="row" className="px-4 py-2 font-semibold"><label htmlFor={id}>{displayName(p)}</label></th>
+                    <th scope="row" className="px-4 py-2 font-semibold"><span className="flex items-center gap-1"><label htmlFor={id} className="flex-1">{displayName(p)}</label><QuickNoteButton studentId={p.id} name={displayName(p)} /></span></th>
                     <td className="px-4 py-2 text-ink-600">{p.student_number}</td>
                     <td className="px-4 py-2 text-right">
                       <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
@@ -340,6 +341,8 @@ export function EnterMarks() {
             return (
               <li key={p.id} className="flex flex-wrap items-center gap-4 py-4">
                 <label htmlFor={id} className="min-w-0 flex-1 font-semibold">{displayName(p)}</label>
+                {/* Checkpoint 3: Spotlight, Merit or Concern in two taps, without leaving the marks. */}
+                <QuickNoteButton studentId={p.id} name={displayName(p)} />
                 <div className="flex items-center gap-2">
                   <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
                     onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })}

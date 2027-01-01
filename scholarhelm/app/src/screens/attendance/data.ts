@@ -17,6 +17,8 @@ export interface AbsenceNote {
   from_date: string;
   to_date: string;
   reason: string;
+  /** Checkpoint 3: 'late' for a late note (one day); older rows are absences. */
+  kind?: 'absence' | 'late';
   status: 'pending' | 'approved' | 'rejected';
   review_comment: string | null;
   created_at: string;

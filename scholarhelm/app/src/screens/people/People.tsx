@@ -6,7 +6,7 @@
 import { andListOfLine } from '../../lib/andList';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { FileUp, GraduationCap, KeyRound, MailPlus, Search, UserPlus, UserRound, Users } from 'lucide-react';
+import { FileUp, GraduationCap, HeartPulse, KeyRound, MailPlus, Search, UserPlus, UserRound, Users } from 'lucide-react';
 import { Alert, Button, ButtonLink, Card, DataTable, Dialog, EmptyState, ListRow, Loadable, PageHeader, TextField, useWide, useWidePage } from '../../design';
 import { useFreshCheck } from '../../auth/FreshCheck';
 import { CodeCard, type MadeAccount } from './Codes';
@@ -17,6 +17,7 @@ import { useRpc } from '../../lib/useRpc';
 import { t } from '../../lib/i18n';
 import { LockedAccounts } from './LockedAccounts';
 import { GuardiansDialog } from './Guardians';
+import { SafetyDialog, SafetyRequests } from '../children/SafetyCard';
 
 export type PeopleKind = 'students' | 'staff' | 'parents';
 interface Person { id: string; name: string; detail: string | null; extra: string | null; has_login?: boolean | null }
@@ -101,6 +102,13 @@ export default function People() {
   const navigate = useNavigate();
   // 28 December 2026: a student's parents and guardians, with the emergency unlink.
   const [guardiansOf, setGuardiansOf] = useState<Person | null>(null);
+  // Checkpoint 3 (1 January 2027): the student's Medical & Safety card, edited by the admin only.
+  const [safetyOf, setSafetyOf] = useState<Person | null>(null);
+  const safetyButton = (p: Person) => (
+    <Button variant="ghost" icon={HeartPulse} onClick={() => setSafetyOf(p)} aria-label={t('safety.editTitle', { name: p.name })} data-safety-button="">
+      <span className="sr-only">{t('safety.title')}</span>
+    </Button>
+  );
   const guardiansButton = (p: Person) => (
     <Button variant="ghost" icon={Users} onClick={() => setGuardiansOf(p)} aria-label={t('guard.buttonLabel', { name: p.name })} data-guardians-button="">
       <span className="sr-only">{t('guard.button')}</span>
@@ -158,11 +166,12 @@ export default function People() {
         {newCode && <CodeCard a={newCode} schoolCode={active?.school?.short_code ?? ''} />}
         {done && <Alert tone={done.ok ? 'success' : 'error'} title={done.ok ? t('devices.adminDoneTitle') : t('devices.notDone')}>{done.text}</Alert>}
         {active?.school && <LockedAccounts school={active.school.id} />}
+        {active?.school && <SafetyRequests schoolId={active.school.id} />}
         <Card>
           <Loadable state={state} lines={4}>
             {(first) => { const rows = [...first, ...extra.rows]; return rows.length === 0 ? <EmptyState icon={icon} title={t('people.nobody')} /> : wide ? (
               <>
-                <PeopleTable kind={kind} rows={rows} action={(p) => <span className="flex justify-end gap-1">{kind === 'students' && guardiansButton(p)}{codeButton(p)}{kind === 'staff' && signOutButton(p)}</span>} />
+                <PeopleTable kind={kind} rows={rows} action={(p) => <span className="flex justify-end gap-1">{kind === 'students' && safetyButton(p)}{kind === 'students' && guardiansButton(p)}{codeButton(p)}{kind === 'staff' && signOutButton(p)}</span>} />
                 {moreButton(rows.length)}
               </>
             ) : (
@@ -171,6 +180,7 @@ export default function People() {
                   {rows.map((p) => (
                     <li key={p.id} className="flex items-center gap-2">
                       <div className="min-w-0 flex-1"><ListRow icon={icon} title={p.name} detail={personDetail(kind, p)} /></div>
+                      {kind === 'students' && safetyButton(p)}
                       {kind === 'students' && guardiansButton(p)}
                       {codeButton(p)}
                       {kind === 'staff' && signOutButton(p)}
@@ -206,6 +216,7 @@ export default function People() {
         </Dialog>
         {fresh.dialog}
         <GuardiansDialog student={guardiansOf} onClose={() => setGuardiansOf(null)} />
+        <SafetyDialog student={safetyOf ? { id: safetyOf.id, name: safetyOf.name } : null} onClose={() => setSafetyOf(null)} />
       </div>
     </>
   );

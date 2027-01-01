@@ -1,5 +1,6 @@
 // Teacher (and admin) register: everyone starts present; tap only the
 // pupils who are absent or late, then save.
+import { QuickNoteButton } from '../academics/QuickNote';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Check, ClipboardCheck, RefreshCw, Users } from 'lucide-react';
@@ -204,7 +205,11 @@ export function TakeRegister() {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-2 py-4 sm:flex-nowrap sm:gap-4">
                   {/* The full name on its own line on a phone, beside the choices on a wider screen. */}
-                  <span className="min-w-0 basis-full font-semibold sm:flex-1 sm:basis-auto">{displayName(p)}</span>
+                  <span className="flex min-w-0 basis-full items-center gap-1 sm:flex-1 sm:basis-auto">
+                    <span className="min-w-0 flex-1 font-semibold">{displayName(p)}</span>
+                    {/* Checkpoint 3: Spotlight, Merit or Concern in two taps. */}
+                    <QuickNoteButton studentId={p.id} name={displayName(p)} />
+                  </span>
                   {m === 'excused' ? (
                     <Badge kind="excused">{t('sRegister.excused')}</Badge>
                   ) : (

@@ -4,7 +4,7 @@
 // The exact wording of what the school keeps is [Awaiting attorney].
 export const CK7_EN = {
   'policy.link': 'Privacy Policy',
-  'policy.draftTitle': 'Draft',
+  'policy.draftTitle': 'Draft – awaiting attorney review',
   'policy.read': 'Read the Privacy Policy',
   'policy.deleteWhere': 'Delete my account (in Settings)',
   'policy.staticNote': 'This page is also published as a plain web page for the app store listings.',

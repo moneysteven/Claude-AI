@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { AppStatus } from '../lib/types';
 import { t } from '../lib/i18n';
+import { isLive } from '../lib/demoMode';
 
 let cached: AppStatus | null = null;
 let pending: Promise<AppStatus | null> | null = null;
@@ -46,7 +47,8 @@ export const AppStatusContext = createContext<AppStatus | null>(null);
 export function DemoBanner() {
   const status = useAppStatus();
   // Until we know, assume demo: it is safer to show the warning than to hide it.
-  if (status?.live_mode) return null;
+  // Checkpoint 4: live only when the build (DEMO_MODE) and the database both say live.
+  if (isLive(status)) return null;
   return (
     <div className="sh-demo-wrap relative z-40 flex justify-center pb-4 pt-1 lg:pt-4">
       <span data-demo-pill="" className="rounded-full bg-gold px-2 py-[3px] text-caption font-semibold text-gold-ink" role="note">

@@ -11,14 +11,14 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, MapPin, School as SchoolIcon } from 'lucide-react';
 import { Alert, Badge, Button, Dialog, Skeleton, TextField } from '../design';
-import { t, type StringKey } from '../lib/i18n';
+import { t, tn, type StringKey } from '../lib/i18n';
 import { callFunction } from '../lib/supabase';
 
 export const PARISHES = ['kingston', 'st_andrew', 'st_thomas', 'portland', 'st_mary', 'st_ann', 'trelawny', 'st_james',
   'hanover', 'westmoreland', 'st_elizabeth', 'manchester', 'clarendon', 'st_catherine'] as const;
 
 export type SchoolLevel = 'primary' | 'high' | 'other';
-export interface DirSchool { name: string; short_code: string; primary: boolean; is_demo: boolean; level?: SchoolLevel; has_pin?: boolean }
+export interface DirSchool { name: string; short_code: string; primary: boolean; is_demo: boolean; level?: SchoolLevel; has_pin?: boolean; parish?: string }
 
 // Scale audit (28 December 2026): the parish counts and each parish's school
 // list are public reference facts that change rarely, so the phone keeps
@@ -64,6 +64,25 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
   const [level, setLevel] = useState<'primary' | 'high' | null>(null);
   const [q, setQ] = useState('');
   const [failed, setFailed] = useState(false);
+  // Stage 1, Checkpoint 2 (1 January 2027): search every school by name from the first step.
+  const [allQ, setAllQ] = useState('');
+  const [found, setFound] = useState<DirSchool[] | null>(null);
+  const [searchState, setSearchState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  useEffect(() => {
+    const q = allQ.replace(/\s+/g, ' ').trim();
+    if (q.length < 2) { setFound(null); setSearchState('idle'); return; }
+    let live = true;
+    setSearchState('busy');
+    const id = window.setTimeout(() => {
+      void callFunction<{ schools: DirSchool[] }>('set-up', { action: 'search', q }, true).then((r) => {
+        if (!live) return;
+        if (!r.ok) { setFound(null); setSearchState('failed'); return; }
+        setFound(r.data.schools);
+        setSearchState('idle');
+      });
+    }, 250);
+    return () => { live = false; window.clearTimeout(id); };
+  }, [allQ]);
 
   useEffect(() => {
     if (!open || counts) return;
@@ -97,7 +116,7 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
   const others = (schools ?? []).filter((s) => levelOf(s) === 'other');
   const shown = ofLevel.filter(match);
   const shownOther = others.filter(match);
-  const close = () => { setParish(null); setLevel(null); setFailed(false); onClose(); };
+  const close = () => { setParish(null); setLevel(null); setFailed(false); setAllQ(''); onClose(); };
   const listTitle = parish ? t(level === 'primary' ? 'picker.primarySchools' : 'picker.highSchools', { parish: parishName(parish) }) : '';
   const row = (s: DirSchool) => (
     <li key={s.short_code}>
@@ -107,7 +126,7 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{s.name}</span>
           <span className="block text-caption text-ink-600">
-            {s.short_code} · {levelOf(s) === 'primary' ? t('picker.primary') : levelOf(s) === 'high' ? t('picker.high') : t('picker.secondary')}
+            {s.short_code}{s.parish ? ` · ${parishName(s.parish)}` : ''} · {levelOf(s) === 'primary' ? t('picker.primary') : levelOf(s) === 'high' ? t('picker.high') : t('picker.secondary')}
             {s.has_pin === false && <> · <span className="font-semibold" data-testid="no-pin">{t('picker.noPin')}</span></>}
           </span>
         </span>
@@ -123,8 +142,22 @@ export function SchoolPicker({ open, onClose, onPick }: { open: boolean; onClose
         {failed && <Alert tone="error" title={t('picker.failedTitle')}>{t('picker.failed')}</Alert>}
         {!parish ? (
           <>
-            <h3 className="text-body font-semibold">{t('picker.parishStep')}</h3>
-            {!counts && !failed ? (open ? <Skeleton lines={4} /> : null) : (
+            <TextField label={t('picker.searchAll')} value={allQ} maxLength={60} type="search" autoComplete="off"
+              onChange={(e) => setAllQ(e.target.value)} help={t('picker.searchHelp')} data-picker-search="" />
+            {searchState === 'busy' && <p className="text-caption text-ink-600" role="status">{t('picker.searching')}</p>}
+            {searchState === 'failed' && <p className="text-caption text-ink-600" role="status">{t('picker.searchFailed')}</p>}
+            {found && (
+              found.length === 0 ? <p className="text-ink-600" role="status">{t('picker.noMatch')}</p> : (
+                <>
+                  <p className="text-caption font-semibold text-ink-600" role="status">{tn('picker.results', found.length)}</p>
+                  <ul className="max-h-[50vh] divide-y divide-line overflow-y-auto" aria-label={t('picker.searchAll')} data-picker-results="">
+                    {found.map(row)}
+                  </ul>
+                </>
+              )
+            )}
+            {!found && <h3 className="text-body font-semibold">{allQ.trim() ? t('picker.orParish') : t('picker.parishStep')}</h3>}
+            {found ? null : !counts && !failed ? (open ? <Skeleton lines={4} /> : null) : (
               <ul className="max-h-[50vh] divide-y divide-line overflow-y-auto" aria-label={t('picker.parishStep')}>
                 {PARISHES.map((p) => {
                   const n = counts?.[p] ?? 0;

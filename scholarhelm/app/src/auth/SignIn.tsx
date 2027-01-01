@@ -38,6 +38,7 @@ import { isComputer } from '../lib/device';
 import { recordRight, recordWrong, waitLeft, waitWords } from '../lib/tries';
 import { oauthReturnError } from './oauthReturn';
 import { startOAuth } from './oauthStart';
+import { isLive } from '../lib/demoMode';
 
 /** The roles a person can say they are, for the wording on this screen only.
  *  Owner, 14 December 2026: only parents, students, teachers and school admins. */
@@ -492,7 +493,7 @@ export function SignIn() {
         {t('auth.noAccount')} <Link to="/help" className="inline-flex min-h-11 items-center">{t('auth.help')}</Link>
       </p>
 
-      {status && !status.live_mode && (
+      {status && !isLive(status) && (
         <section className="sh-card mt-4 rounded-card border border-transparent bg-white p-4 text-left" aria-labelledby="demo-logins">
           <h2 id="demo-logins" className="sh-display text-row">{t('auth.demoTitle')}</h2>
           <p className="mb-4 text-caption text-ink-600">{t('auth.demoBody')}</p>

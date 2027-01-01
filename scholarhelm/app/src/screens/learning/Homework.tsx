@@ -12,7 +12,9 @@ import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { formatDay } from '../../lib/format';
 import { daysBefore } from '../attendance/data';
-import { t } from '../../lib/i18n';
+import { t, tn } from '../../lib/i18n';
+import { daysUntil, trackStatus, upcomingMilestones, type Milestone, type TrackStatus } from '../../lib/tracker';
+import type { FamilySba } from '../academics/shared';
 
 interface HomeworkRow {
   id: string;
@@ -57,6 +59,8 @@ export default function Homework() {
   const today = todayJm();
   const [rows, setRows] = useState<HomeworkRow[] | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
+  // Checkpoint 3: a teacher's grade and feedback on handed-in work (the row rules show only the student's own).
+  const [feedback, setFeedback] = useState<Map<string, { grade: string | null; feedback: string | null }>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -70,6 +74,10 @@ export default function Homework() {
     const c = ids.length ? await supabase.from('homework_completions').select('homework_id, file_path').in('homework_id', ids)
       : { data: [], error: null };
     if (c.error) return setError(friendlyError(c.error));
+    const f = ids.length ? await supabase.from('homework_feedback').select('homework_id, grade, feedback').in('homework_id', ids)
+      : { data: [], error: null };
+    setFeedback(new Map(((f.data as { homework_id: string; grade: string | null; feedback: string | null }[] | null) ?? [])
+      .map((x) => [x.homework_id, { grade: x.grade, feedback: x.feedback }])));
     setRows((h.data as unknown as HomeworkRow[]) ?? []);
     const comp = (c.data as { homework_id: string; file_path: string | null }[]) ?? [];
     setDone(new Set(comp.map((x) => x.homework_id)));
@@ -121,7 +129,8 @@ export default function Homework() {
     <ul className="sh-hw-list" data-hw-list="">
       {items.map((h, i) => {
         const isDone = done.has(h.id);
-        const late = !isDone && h.due_on < today;
+        const fb = feedback.get(h.id);
+        const status = trackStatus(h.due_on, today, isDone, !!fb);
         const subject = h.class_subjects.subjects.name;
         const Icon = subjectIcon(subject);
         return (
@@ -133,9 +142,15 @@ export default function Homework() {
                 <p className="sh-hw-title">{h.title}</p>
                 <p className="sh-hw-meta"><span className="sh-hw-subject">{subject}</span><span aria-hidden="true"> · </span><span className="sh-hw-due"><i aria-hidden="true" />{dueLabel(h.due_on, today)}</span></p>
               </div>
-              {late && <Badge kind="overdue">{t('pill.overdue')}</Badge>}
+              <span data-track={status}><Badge kind={TRACK_BADGE[status]}>{status === 'overdue' ? t('pill.overdue') : t(`track.${status}`)}</Badge></span>
             </div>
             {h.details && <p className="sh-hw-details whitespace-pre-line">{h.details}</p>}
+            {fb && (
+              <div className="sh-hw-feedback" data-hw-feedback="">
+                <p className="text-caption font-semibold text-ink-600">{t('track.feedback')}{fb.grade ? ` · ${t('track.grade', { grade: fb.grade })}` : ''}</p>
+                {fb.feedback && <p>{fb.feedback}</p>}
+              </div>
+            )}
             <div className="sh-hw-actions">
               <Button variant={isDone ? 'primary' : 'secondary'} icon={isDone ? Check : undefined} busy={busy === h.id}
                 aria-pressed={isDone} onClick={() => toggle(h.id)}>
@@ -162,6 +177,7 @@ export default function Homework() {
       {handed && <div className="mb-4"><Alert tone="success" title={t('handin.doneTitle')}>{handed}</Alert></div>}
       {!rows ? <Skeleton lines={5} /> : (
         <div className="space-y-8">
+          {student && <Milestones schoolId={active?.school?.id ?? ''} today={today} />}
           {upcoming.length === 0 ? (
             <Card title={t('sHomework.comingUp')}><EmptyState icon={BookOpen} title={t('sHomework.nothingDue')}>{t('sHomework.noHomeworkSetFor')}</EmptyState></Card>
           ) : <Group title={t('sHomework.comingUp')}>{list(upcoming)}</Group>}
@@ -169,6 +185,44 @@ export default function Homework() {
         </div>
       )}
     </>
+  );
+}
+
+const TRACK_BADGE: Record<TrackStatus, 'neutral' | 'warning' | 'pending' | 'approved' | 'overdue'> = {
+  assigned: 'neutral', dueSoon: 'warning', submitted: 'pending', graded: 'approved', overdue: 'overdue',
+};
+
+/** Checkpoint 3: countdowns to the school's exams (the Term Calendar) and the student's next SBA stages. */
+function Milestones({ schoolId, today }: { schoolId: string; today: string }) {
+  const cal = useRpc<{ exams: { id: string; title: string; details: string | null; from: string }[] }>(schoolId ? 'term_calendar' : null, { p_school: schoolId });
+  const sba = useRpc<{ student_id: string; sbas: FamilySba[] }[]>('sba_family');
+  if (!cal.data && !sba.data) return cal.error && sba.error ? null : <Skeleton lines={2} />;
+  const items: Milestone[] = [
+    ...(cal.data?.exams ?? []).map((e) => ({ key: `e-${e.id}`, kind: 'exam' as const, title: e.title, detail: e.details, on: e.from })),
+    ...(sba.data ?? []).flatMap((k) => k.sbas.flatMap((s) => (s.stages ?? []).filter((st) => !st.done)
+      .map((st) => ({ key: `s-${st.id}`, kind: 'sba' as const, title: `${s.subject}: ${st.title}`, detail: s.title, on: st.due_on })))),
+  ];
+  const list = upcomingMilestones(items, today);
+  return (
+    <Card title={t('track.milestones')}>
+      {list.length === 0 ? <p className="text-ink-600">{t('track.milestonesEmpty')}</p> : (
+        <ul className="divide-y divide-line" data-milestones="">
+          {list.map((m) => {
+            const n = daysUntil(m.on, today);
+            return (
+              <li key={m.key} className="flex items-center gap-4 py-2" data-milestone={m.kind}>
+                <span className="sh-count" aria-hidden="true"><b className="sh-num">{n}</b></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{m.title}</span>
+                  <span className="block text-caption text-ink-600">{m.kind === 'exam' ? t('track.exam') : t('track.sba')} · {formatDay(m.on)}{m.detail ? ` · ${m.detail}` : ''}</span>
+                </span>
+                <span className="text-caption font-semibold">{n === 0 ? t('track.today') : tn('track.daysLeft', n)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -226,10 +280,38 @@ export function SetHomework({ classSubjectId }: { classSubjectId: string }) {
 
 interface HandIn { student_id: string; name: string; done_at: string | null; file_path: string | null }
 
+/** Checkpoint 3: a short grade and feedback for one student's handed-in homework. */
+function FeedbackForm({ homeworkId, studentId, name, onDone }: { homeworkId: string; studentId: string; name: string; onDone: () => void }) {
+  const [grade, setGrade] = useState('');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.rpc('grade_homework', { p_homework: homeworkId, p_student: studentId, p_grade: grade, p_feedback: text });
+    setBusy(false);
+    if (err) return setError(friendlyError(err));
+    setSaved(true);
+  }
+  if (saved) return <div className="w-full"><Alert tone="success" title={t('track.feedbackSaved', { name })} action={<Button variant="ghost" onClick={onDone}>{t('sheet.done')}</Button>} /></div>;
+  return (
+    <form onSubmit={save} className="w-full space-y-2 pb-2" data-feedback-form="">
+      {error && <Alert tone="error" title={t('study.notSaved')}>{error}</Alert>}
+      <TextField label={t('track.gradeLabel')} value={grade} maxLength={12} help={t('track.gradeHelp')} onChange={(e) => setGrade(e.target.value)} />
+      <TextField label={t('track.feedbackLabel')} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />
+      <Button type="submit" busy={busy} disabled={!grade.trim() && text.trim().length < 2}>{t('track.saveFeedback')}</Button>
+    </form>
+  );
+}
+
 /** Step 4b: for the subject teacher, who has handed in one homework, with their files. */
 export function HandIns({ homeworkId, title }: { homeworkId: string; title: string }) {
   const state = useRpc<HandIn[]>('homework_handins', { p_homework: homeworkId });
   const [error, setError] = useState<string | null>(null);
+  const [grading, setGrading] = useState<string | null>(null);
   async function open(path: string) {
     try { window.open(await storage.openUrl('homework', path), '_blank', 'noopener'); } catch (e) { setError(friendlyError(e)); }
   }
@@ -242,14 +324,17 @@ export function HandIns({ homeworkId, title }: { homeworkId: string; title: stri
       <h4 className="font-semibold">{t('handin.in', { n: inn.length, total: state.data.length })}</h4>
       <ul className="divide-y divide-line">
         {inn.map((r) => (
-          <li key={r.student_id} className="flex min-h-11 items-center gap-2">
+          <li key={r.student_id} className="flex min-h-11 flex-wrap items-center gap-2">
             <span className="flex-1">{r.name}</span>
+            <Button variant="ghost" onClick={() => setGrading(grading === r.student_id ? null : r.student_id)} aria-expanded={grading === r.student_id}
+              aria-label={t('track.feedbackFor', { name: r.name })} data-give-feedback="">{t('track.giveFeedback')}</Button>
             <span className="text-caption text-ink-600">{formatDay(r.done_at!)}</span>
             {r.file_path && (
               <Button variant="ghost" icon={Paperclip} onClick={() => void open(r.file_path!)} aria-label={t('handin.openFor', { name: r.name })}>
                 <span className="sr-only">{t('handin.open')}</span>
               </Button>
             )}
+            {grading === r.student_id && <FeedbackForm homeworkId={homeworkId} studentId={r.student_id} name={r.name} onDone={() => setGrading(null)} />}
           </li>
         ))}
       </ul>
