@@ -37,3 +37,10 @@ Fireworks and confetti are drawn by the script at the bottom of `poster.html` (s
 - Source `blue-gold.html#1` / `#2`; export with `node render-bluegold.js`.
 - Fireworks are real photographs (Unsplash) cut into bursts (`real-photos/burst-*.jpg`) and tinted gold/blue;
   `person-soft.png` is the untouched photo, enlarged without sharpening, cut out with the local mask.
+
+## All-in-one image (latest)
+
+- `new-year-2027-all-in-one.jpg` (1080x2400; PNG 2160x4800): every word of the message on one image.
+- Source `one-page.html`; export with `node render-one.js`.
+- No cut-out: `photo-fade.png` is his whole photo with the daytime sky dissolved above a smoothed skyline and
+  soft fades on every edge (`python3 make_fade.py`), so it melts into the blue.

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Happy New Year 2027: Christopher Lewis, Sealand Foods</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,800;1,900&display=swap">
+<style>
+  /* One image with every word. Royal blue + gold. His whole photo fades into the poster (no cut-out). 1080 x 2400 */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:2400px;background:#020B26;-webkit-font-smoothing:antialiased}
+  .page{position:relative;width:1080px;height:2400px;overflow:hidden;color:#fff;font-family:"Montserrat",Arial,sans-serif;
+    background:radial-gradient(80% 30% at 70% 14%,#1756C4 0%,#0C3290 40%,#061A54 75%,#030D2E 100%),#030D2E}
+  svg.streaks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .fw{position:absolute;mix-blend-mode:screen;pointer-events:none}
+  .gold{filter:sepia(1) saturate(3.2) hue-rotate(-14deg) brightness(1.25) contrast(1.1)}
+  .blue{filter:sepia(1) saturate(4) hue-rotate(170deg) brightness(1.2)}
+
+  /* his full photo, faded in: soft on every side, so it melts into the blue */
+  .photo{position:absolute;left:400px;top:96px;width:900px;height:auto;filter:saturate(1.05) contrast(1.04)}
+  /* blue light washing over the edges of the photo, and darker blue behind the message */
+  .wash{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(40% 18% at 100% 8%,rgba(20,70,190,.55),transparent 70%),
+               linear-gradient(180deg,rgba(3,13,46,0) 0%,rgba(3,13,46,0) 30%,rgba(4,16,55,.6) 38%,rgba(4,16,55,.82) 45%,rgba(3,13,46,.86) 100%)}
+
+  svg.title{position:absolute;left:24px;top:20px;overflow:visible}
+  .lead{position:absolute;left:56px;top:470px;width:470px;font:700 37px/1.2 "Montserrat";text-shadow:0 3px 14px rgba(0,0,0,.7)}
+
+  .body{position:absolute;left:54px;right:54px;top:820px;text-align:center}
+  .body p{font:600 var(--fs,31px)/1.42 "Montserrat";color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);text-wrap:pretty}
+  .body p+p{margin-top:14px}
+  .body b{color:#FFD98A}
+  .body .rule{position:relative;height:3px;margin:20px auto;width:62%;background:linear-gradient(90deg,transparent,#F5C451 20%,#FFE9A8 50%,#F5C451 80%,transparent)}
+  .body .rule::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);background:radial-gradient(circle,#FFF8DA 0 8%,rgba(255,220,130,.85) 14%,rgba(255,200,90,0) 55%)}
+  .body .quote{font:italic 700 37px/1.28 "Playfair Display";color:#F7D37A;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+  .body .closing{margin-top:22px;font:italic 700 38px/1.28 "Playfair Display";color:#F7D37A}
+  .body .cheers{margin-top:20px;font:800 42px/1.2 "Montserrat"}
+  .emo{font-family:"Noto Color Emoji",sans-serif;font-weight:400}
+  .body .name{margin-top:8px;font:900 italic 64px/1.1 "Playfair Display"}
+  .body .name span.g{background:linear-gradient(180deg,#FFF4C7,#F7D774 30%,#D49A33 55%,#FFE7A0 85%,#B57A1E);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+  .body .name .emo{font-size:46px}
+
+  .band{position:absolute;left:0;right:0;bottom:0;height:210px;background:linear-gradient(180deg,#071A4E,#04102F)}
+  .band::before{content:"";position:absolute;left:-5%;right:-5%;top:-30px;height:60px;border-radius:50%;border-top:4px solid #3A8BFF;box-shadow:0 -6px 22px rgba(58,139,255,.75)}
+  .band .in{position:relative;display:flex;align-items:center;gap:26px;height:100%;padding:0 50px}
+  .band img{width:160px;height:160px;flex:none;filter:drop-shadow(0 0 16px rgba(58,139,255,.55))}
+  .band .bar{width:4px;align-self:stretch;margin:34px 0;background:linear-gradient(180deg,transparent,#3A8BFF,transparent)}
+  .band h3{font:800 34px/1.15 "Montserrat"}
+  .band h3 span{display:block;font-weight:700;font-size:26px;color:#DDE7FF}
+  .band .c{display:flex;align-items:center;gap:9px;margin-top:8px;font:700 23px/1.2 "Montserrat";white-space:nowrap}
+  .band svg{width:26px;height:26px;color:#4C9BFF;flex:none}
+</style>
+</head>
+<body>
+<main class="page">
+  <svg class="streaks" viewBox="0 0 1080 2400" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <img class="fw gold" src="real-photos/burst-big.jpg" alt="" style="left:690px;top:-80px;width:450px">
+  <img class="fw blue" src="real-photos/burst-cluster.jpg" alt="" style="left:-150px;top:170px;width:420px;opacity:.85">
+  <img class="fw gold" src="real-photos/burst-cluster.jpg" alt="" style="left:380px;top:-80px;width:290px;opacity:.65">
+
+  <img class="photo" src="photo-fade.png" alt="Christopher Lewis in a navy suit on a rooftop">
+  <div class="wash" aria-hidden="true"></div>
+
+  <svg class="title" width="700" height="440" viewBox="0 0 700 440" aria-label="Happy New Year 2027"></svg>
+  <p class="lead">As we welcome another year, I want to take this opportunity to wish my family and friends a truly prosperous, happy, and fulfilling New Year!</p>
+
+  <div class="body">
+    <p>May this year be one of <b>renewed purpose</b>, <b>greater opportunities</b>, <b>personal growth</b>, <b>good health</b>, <b>peace of mind</b>, <b>financial blessings</b>, and <b>endless happiness</b>.</p>
+    <p>As you step into 2027, take the time to set your New Year's resolutions, establish your goals, and, most importantly, commit to living by them. Don't just make promises to yourself; put in the work, stay focused, remain disciplined, and believe in your ability to achieve great things.</p>
+    <p>Be intentional about the life you want to create. Protect your peace, surround yourself with positive energy, let go of what no longer serves you, and always position yourself to attract the very best that life has to offer.</p>
+    <p>Remember, you deserve happiness, success, love, abundance, and every good thing that comes your way. Don't limit yourself, don't settle for less, and never stop believing in your dreams.</p>
+    <div class="rule" aria-hidden="true"></div>
+    <p class="quote">May God order your steps, bless your endeavours, and make 2027 a year of remarkable achievements and beautiful testimonies.</p>
+    <div class="rule" aria-hidden="true"></div>
+    <p>Here's to <b>new beginnings</b>, <b>bigger dreams</b>, <b>greater accomplishments</b>, and living our very best lives!</p>
+    <p class="closing">Wishing you and your loved ones a blessed, abundant, and prosperous New Year!</p>
+    <p class="cheers"><span class="emo">🥂</span> Cheers to 2027! <span class="emo">🙏❤️✨</span></p>
+    <p class="name"><span class="g">Christopher Lewis</span>&nbsp;<span class="emo">❤️</span></p>
+  </div>
+
+  <div class="band">
+    <div class="in">
+      <img src="logo-round.png" alt="Sealand Foods International Co. Ltd. logo">
+      <div class="bar"></div>
+      <div>
+        <h3>Sealand Foods International Co. Ltd.<span>Crawford, Long Acre, St. Elizabeth</span></h3>
+        <div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>876-649-0963 / 876-217-7171
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:14px"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>sealandfoodscoltd@gmail.com</div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const s = document.querySelector('svg.streaks');
+s.innerHTML = `<defs><linearGradient id="ls" x1="0" x2="1"><stop offset="0" stop-color="#5FB0FF" stop-opacity="0"/><stop offset=".5" stop-color="#9AD0FF" stop-opacity=".9"/><stop offset="1" stop-color="#5FB0FF" stop-opacity="0"/></linearGradient>
+  <filter id="lg" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+  ${[[330, -110, 3], [380, -50, 1.4], [1500, 90, 2], [1540, 130, 1], [2080, -80, 1.6]].map(([Y, bend, w]) => {
+    const d = `M -40 ${Y + 110} C 300 ${Y + bend}, 760 ${Y - bend}, 1120 ${Y - 150}`;
+    return `<path d="${d}" stroke="url(#ls)" stroke-width="${w * 4}" fill="none" filter="url(#lg)" opacity=".5"/><path d="${d}" stroke="url(#ls)" stroke-width="${w}" fill="none" opacity=".8"/>`;
+  }).join('')}
+  ${Array.from({ length: 70 }, (_, i) => { const x = (i * 197) % 1080, y = (i * 331) % 2400, r = (i % 5) + 1.5; return `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 3 ? '#9CCBFF' : '#FFE08A'}" opacity="${0.1 + (i % 4) * 0.07}"/>`; }).join('')}`;
+
+const t = document.querySelector('svg.title');
+t.innerHTML = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#FFF6CC"/><stop offset=".25" stop-color="#FAD877"/><stop offset=".48" stop-color="#E0A83C"/>
+  <stop offset=".6" stop-color="#A86D18"/><stop offset=".75" stop-color="#EDBE57"/><stop offset=".92" stop-color="#FFE9A3"/><stop offset="1" stop-color="#C08422"/></linearGradient>
+  <filter id="bevel" x="-10%" y="-20%" width="120%" height="150%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="b"/>
+    <feSpecularLighting in="b" surfaceScale="5" specularConstant="1.15" specularExponent="30" lighting-color="#FFF9E6" result="s"><fePointLight x="-150" y="-300" z="380"/></feSpecularLighting>
+    <feComposite in="s" in2="SourceAlpha" operator="in" result="si"/>
+    <feComposite in="SourceGraphic" in2="si" operator="arithmetic" k1="0" k2="1" k3=".8" k4="0" result="lit"/>
+    <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="th"/>
+    <feOffset in="th" dx="0" dy="6" result="ex"/><feFlood flood-color="#5A3606"/><feComposite in2="ex" operator="in" result="extr"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="14" result="glowb"/><feFlood flood-color="#FFC75A" flood-opacity=".5"/><feComposite in2="glowb" operator="in" result="glow"/>
+    <feDropShadow in="SourceAlpha" dx="0" dy="12" stdDeviation="10" flood-color="#000" flood-opacity=".6" result="sh"/>
+    <feMerge><feMergeNode in="glow"/><feMergeNode in="sh"/><feMergeNode in="extr"/><feMergeNode in="lit"/></feMerge>
+  </filter></defs>
+  <g filter="url(#bevel)" fill="url(#g)" font-family="Playfair Display" font-style="italic" font-weight="900">
+    <text x="190" y="108" font-size="112">Happy</text>
+    <text x="50" y="226" font-size="122">New Year</text>
+    <text x="90" y="398" font-size="196" letter-spacing="4">2027</text>
+  </g>
+  <path d="M 44 428 C 200 398, 460 396, 610 414" stroke="url(#g)" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#bevel)"/>`;
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
