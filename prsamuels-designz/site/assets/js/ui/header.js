@@ -95,4 +95,6 @@ function cartBadge() {
   onCart(() => landed().then(paint)); // the count changes when the chart lands
 }
 
-export function initHeader() { searchToggle(); menuGlow(); shrink(); tuck(); browsePanel(); cartBadge(); initCartPanel(); }
+/* The bar works at once; what needs the charts follows when they are here. */
+export function initBar() { searchToggle(); menuGlow(); shrink(); tuck(); }
+export function initHeader() { browsePanel(); cartBadge(); initCartPanel(); }

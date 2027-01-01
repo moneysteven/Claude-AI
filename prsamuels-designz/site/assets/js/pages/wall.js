@@ -7,6 +7,7 @@ import { esc, money, plural } from '../core/format.js';
 import { addGroup, hang, loadWall, onWall, saveWall, tidy, wallTotal } from '../core/wall.js';
 import { sampleTag, whyNot } from '../ui/card.js';
 import { flyToCart } from '../ui/fly.js';
+import { arrive } from '../ui/arrive.js';
 import { icon } from '../ui/icon.js';
 import { calm, curve } from '../ui/motion.js';
 import { setupSheet } from '../ui/sheet.js';
@@ -350,7 +351,7 @@ export default function wallPage() {
   stripName.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); menu.close(); } });
   phone.addEventListener('change', () => paint());
 
-  stock();
+  stock(); arrive(shelf.children); arrive($('.wall-start div').children);
   const add = new URLSearchParams(location.search).get('add');
   if (add) { history.replaceState(null, '', 'wall.html'); const p = getProduct(add); if (p && groupOf(add)) say(`${p.title} is already on your wall`); else if (hang(wall, add)) { saveWall(wall); say(`${p.title} is on your wall`); } }
   paint();

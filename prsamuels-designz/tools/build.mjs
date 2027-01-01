@@ -1,6 +1,7 @@
 /* Stamps the shared header, footer and <head> around tools/pages/*.html
    and writes plain HTML into site/. Run:  node tools/build.mjs
    No dependencies. Edit pages here, not in site/. */
+import { skeletons } from './skeletons.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { config, isFilled } from '../site/site.config.js';
@@ -47,7 +48,7 @@ const SERVICES = [['wall', 'My classroom wall'], ['custom', 'Custom charts'], ['
 const MENU = [['index', 'Home'], ['shop', 'Shop'], ['wall', 'Wall'], ['custom', 'Custom']];
 const TABS = [['index', 'Home', 'home'], ['shop', 'Shop', 'shop'], ['wall', 'Wall', 'wall'], ['cart', 'Cart', 'cart'], ['order', 'Orders', 'orders']];
 const CSS = { index: ['hero', 'home'], shop: ['shop'], product: ['product'], checkout: ['forms', 'legal'], order: ['forms'], custom: ['forms', 'legal'], schools: ['forms', 'legal'], cart: ['forms'], wall: ['wall'], privacy: ['legal'], terms: ['legal'], 'delivery-returns': ['legal'], copyright: ['legal'] };
-const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'ui/form', 'ui/guard', 'ui/theme', 'core/orders', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
+const PRELOAD = ['site.config.js', 'data/products.js', ...['core/backend', 'core/pictures', 'core/catalog', 'core/cart', 'core/format', 'core/search', 'core/settings', 'core/storage', 'ui/card', 'ui/cart', 'ui/flip', 'ui/fly', 'ui/sheet', 'ui/icon', 'ui/glass', 'ui/header', 'ui/motion', 'ui/searchbar', 'ui/accordion', 'ui/controls', 'ui/fill', 'ui/papers', 'ui/form', 'ui/guard', 'ui/arrive', 'ui/theme', 'core/orders', 'pages/legal'].map((m) => `assets/js/${m}.js`)];
 const PREFETCH = '{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}';
 const cartIcon = `<span class="cart-icon">${icon('cart')}<span class="count" hidden></span></span>`;
 
@@ -170,7 +171,7 @@ ${base && page !== '404' && page !== 'product' ? `<link rel="canonical" href="${
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-${['tokens', 'base', 'glass', 'layout', 'components', 'controls', 'cards', ...(CSS[page] || []), 'motion', 'guard'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
+${['tokens', 'base', 'glass', 'layout', 'components', 'controls', 'cards', ...(CSS[page] || []), 'motion', 'skeleton', 'guard'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n')}
 <link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
 ${page === 'product' ? '<link rel="expect" href="#product-media" blocking="render">\n' : ''}<script src="assets/js/theme.js"></script>
 <script src="assets/js/boot.js"></script>
@@ -182,7 +183,7 @@ ${PRELOAD.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
 <body data-page="${page}">
 ${header(page)}
 <main id="main" tabindex="-1">
-${(meta.paper ? paper(page, meta, body) : body).replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ faq, independent, window: config.delivery.window, makes: config.content.about.list.map((t) => `<li>${attr(t)}</li>`).join(''), about: config.content.about.text, aboutTitle: config.content.about.title, phone, email, tiktok, tel, tagline })[k]).trim()}
+${(meta.paper ? paper(page, meta, body) : body).replace(/\{\{icon (\w+)\}\}/g, (_, i) => icon(i)).replace(/\{\{hold (\w+)\}\}/g, (_, k) => skeletons[k]).replace(/\{\{(\w+)\}\}/g, (_, k) => ({ faq, independent, window: config.delivery.window, makes: config.content.about.list.map((t) => `<li>${attr(t)}</li>`).join(''), about: config.content.about.text, aboutTitle: config.content.about.title, phone, email, tiktok, tel, tagline })[k]).trim()}
 </main>
 ${footer(page)}
 </body>
@@ -194,7 +195,7 @@ ${footer(page)}
 const done = readdirSync(new URL('pages/', here)).filter((f) => f.endsWith('.html')).map(render);
 writeFileSync(new URL('owner/index.html', site), text('owner.html')
   .replaceAll('{{base}}', base)
-  .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'controls', 'cards', 'forms', 'motion', 'owner'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
+  .replace('{{css}}', ['tokens', 'base', 'glass', 'components', 'controls', 'cards', 'forms', 'motion', 'owner', 'skeleton'].map((c) => `<link rel="stylesheet" href="assets/css/${c}.css">`).join('\n') + '\n<link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">')
   .replaceAll('{{name}}', name)
   .replace('{{crown}}', `<a class="wordmark script" href="owner/#/home" aria-label="${name}, owner home">${crownSvg}<span>${name}</span></a>`));
 

@@ -2,6 +2,7 @@
    nothing to show stays hidden. */
 import { bundlePrice, getBundles, getFeatured, getGrades, getItem, getProduct, getProducts, getTypes, pic } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
+import { arrive } from '../ui/arrive.js';
 import { addButton, card, sampleTag } from '../ui/card.js';
 import { calm } from '../ui/motion.js';
 
@@ -18,17 +19,19 @@ function grades() {
   const row = $('.grade-row'), mid = (tiles.length - 1) / 2;
   row.innerHTML = tiles.map((t, i) => { const o = (i - mid) / (mid || 1); return `<li data-o="${o.toFixed(3)}" data-reveal><a class="glass" href="${esc(t.href)}"><b aria-hidden="true">${esc(t.big)}</b><span>${esc(t.name)}</span>${t.p ? `<img class="${t.p.wide ? 'wide' : ''}" src="${esc(pic(t.p.previews.small))}" alt="" loading="lazy" draggable="false" width="259" height="400">` : ''}</a></li>`; }).join('');
   row.querySelectorAll('[data-o]').forEach((li) => { const o = Number(li.dataset.o); li.style.setProperty('--o', o); li.style.setProperty('--q', (o * o).toFixed(3)); });
+  rise(row.children, 'a');
 }
 
 /* A real scroller, so it works with a finger, a wheel or the keyboard. The tilt
    follows each card's distance from the middle. */
 function featured() {
   const list = getFeatured(), box = $('.featured');
+  box.hidden = !list.length;
   if (!list.length) return;
-  box.hidden = false;
   const rail = box.querySelector('.rail');
   rail.innerHTML = list.map((p) => `<li><div>${card(p)}</div></li>`).join('');
   const items = [...rail.children];
+  rise(items, '.card');
   const go = (way) => rail.scrollBy({ left: way * items[0].offsetWidth, behavior: calm() ? 'auto' : 'smooth' });
   box.querySelector('[data-prev]').addEventListener('click', () => go(-1));
   box.querySelector('[data-next]').addEventListener('click', () => go(1));
@@ -52,8 +55,8 @@ function featured() {
 
 function bundles() {
   const list = getBundles(), box = $('.bundles');
+  box.hidden = !list.length;
   if (!list.length) return;
-  box.hidden = false;
   box.querySelector('ul').innerHTML = list.map((b) => {
     const inside = b.products.map(getProduct), show = inside.slice(0, 5), m = (show.length - 1) / 2;
     return `<li class="bundle glass" data-reveal><div class="fan" aria-hidden="true">${show.map((p, i) => `<span class="preview small" data-f="${i - m}"><img src="${esc(pic(p.previews.small))}" alt="" loading="lazy" draggable="false" width="259" height="400"></span>`).join('')}</div>
@@ -61,4 +64,13 @@ function bundles() {
       <div class="card-buy"><data value="${bundlePrice(b)}">${money(bundlePrice(b))}</data>${addButton(getItem(`bundle:${b.id}`))}</div></li>`;
   }).join('');
   box.querySelectorAll('[data-f]').forEach((el) => el.style.setProperty('--f', el.dataset.f));
+  rise(box.querySelectorAll('.bundle'), '.fan');
+}
+
+/* Already on screen when the charts come in: they take their placeholders' place.
+   Anything lower down keeps its entrance on scroll. */
+function rise(list, inner) {
+  const now = [...list].filter((li) => li.getBoundingClientRect().top < innerHeight);
+  now.forEach((li) => li.removeAttribute('data-reveal'));
+  arrive(now.map((li) => li.querySelector(inner)));
 }

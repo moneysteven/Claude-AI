@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="assets/css/cards.css">
 <link rel="stylesheet" href="assets/css/wall.css">
 <link rel="stylesheet" href="assets/css/motion.css">
+<link rel="stylesheet" href="assets/css/skeleton.css">
 <link rel="stylesheet" href="assets/css/guard.css">
 <link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
 <script src="assets/js/theme.js"></script>
@@ -64,6 +65,7 @@
 <link rel="modulepreload" href="assets/js/ui/papers.js">
 <link rel="modulepreload" href="assets/js/ui/form.js">
 <link rel="modulepreload" href="assets/js/ui/guard.js">
+<link rel="modulepreload" href="assets/js/ui/arrive.js">
 <link rel="modulepreload" href="assets/js/ui/theme.js">
 <link rel="modulepreload" href="assets/js/core/orders.js">
 <link rel="modulepreload" href="assets/js/pages/legal.js">
@@ -120,7 +122,7 @@
   <div class="stage-wall empty">
     <div class="floor" aria-hidden="true"></div>
     <div class="wall-scroll" tabindex="0" role="region" aria-label="Your wall"><div class="board"></div></div>
-    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.<span class="on-phone"> To move a chart later, press and hold it.</span></p><div></div></div>
+    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.<span class="on-phone"> To move a chart later, press and hold it.</span></p><div><span class="sk starts" aria-hidden="true"><i class="sh start"></i><i class="sh start"></i><i class="sh start"></i><i class="sh start"></i><i class="sh start"></i><i class="sh start"></i><i class="sh start"></i></span></div></div>
   </div>
   <div class="wall-dock">
     <div class="wall-sum glass">
@@ -133,7 +135,7 @@
   <div class="wall-more"><p>Your wall is saved on this device.</p><button class="btn clear" type="button" data-copy data-needs disabled><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#copy"/></svg>Copy list</button><button class="btn clear" type="button" data-clear data-needs disabled>Clear wall</button></div>
   <section class="shelf" aria-labelledby="shelf-title">
     <div class="shelf-head"><h2 id="shelf-title">Choose charts</h2><label class="shelf-find"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg><input type="search" placeholder="Search charts" aria-label="Search charts to hang" autocomplete="off"></label><select aria-label="Grade"></select></div>
-    <ul class="shelf-list" aria-label="Charts to hang"></ul>
+    <ul class="shelf-list" aria-label="Charts to hang"><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li><li class="sk" aria-hidden="true"><button type="button" disabled tabindex="-1"><span class="preview small"><i class="sh sheet"></i></span><strong><i class="sh w4"></i></strong><small><i class="sh w3"></i></small></button></li></ul>
     <button class="btn clear" type="button" data-more-charts hidden>Show more charts</button>
     <p class="shelf-none" hidden>No charts match. <a href="custom.html">Request a custom chart</a>.</p>
   </section>
@@ -150,6 +152,7 @@
   </dialog>
   <noscript><p>Please turn on JavaScript to arrange your wall.</p></noscript>
 </div>
+<script src="assets/js/hold.js"></script>
 </main>
 
 <footer class="site-footer">

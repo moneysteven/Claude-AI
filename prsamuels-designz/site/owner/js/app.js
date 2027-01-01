@@ -10,6 +10,8 @@ import { getSettings } from '../../assets/js/core/settings.js';
 import { read } from '../../assets/js/core/storage.js';
 import { initTheme, readySwitches } from '../../assets/js/ui/theme.js';
 import { arrival, askReset, connected, demo, live, loadAll, S, setPassword, signIn, signOut, start, tidy } from './data.js';
+import { waitingDoor, waitingScreen } from './waiting.js';
+import { arrive, initPictures } from '../../assets/js/ui/arrive.js';
 import { ask, go, icon, latest, to, toast } from './ui.js';
 import home from './screens/home.js';
 import charts, { chart } from './screens/charts.js';
@@ -26,19 +28,23 @@ const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'orders'], ['request
 const waiting = (id) => (id === 'orders' || id === 'requests' ? S[id].filter((r) => r.status === 'received').length : 0);
 
 const ROUTES = { home: () => home(), charts: (id) => (id ? chart(id) : charts()), grades: () => grades(), bundles: (id) => (id ? bundle(id) : bundles()), orders: (id, x) => (id && id !== 'show' ? order(id) : orders(x)), requests: (id, x) => (id && id !== 'show' ? request(id) : requests(x)), website: (tab) => website(tab), settings: () => settings() };
-let screen = null, at = null, holding = false;
+let screen = null, at = null, holding = false, first = true;
 const route = () => (location.hash.replace(/^#\/?/, '') || 'home').split('/').map(decodeURIComponent);
+
+const here = (name) => document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === (ROUTES[name] ? name : 'home')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+/* The frame stands at once; each screen shows its shape until the data is here. */
+function hold() { const r = route(); $('#main').innerHTML = waitingScreen(r); here(r[0]); glide(); }
 
 function draw(quiet) {
   const main = $('#main'), [name, ...rest] = route(), y = scrollY;
   screen = (ROUTES[name] || ROUTES.home)(...rest);
   const box = Object.assign(document.createElement('div'), { className: 'screen', innerHTML: screen.html });
   main.replaceChildren(box); screen.mount?.(box, () => draw(true));
-  document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === (ROUTES[name] ? name : 'home')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  badges(); glide();
+  here(name); badges(); glide();
   if (quiet) { scrollTo(0, y); return; }
   scrollTo(0, 0);
   const h1 = box.querySelector('h1'); document.title = `${h1.textContent} | PRS Owner`; h1.focus({ preventScroll: true });
+  if (first) { first = false; arrive(box.querySelectorAll('.top, .notice, .tiles > li, .screen > :not(.top, .tiles, .cols, .editor, .notice), .cols > *, .editor > *')); return; }
   if (!calm()) box.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: curve.out });
 }
 /* Ask before unsaved work is lost. */
@@ -85,11 +91,14 @@ function shell() {
     document.querySelectorAll('.more-menu[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.more-menu button')) d.open = false; });
   });
   const mark = () => document.body.classList.toggle('scrolled', scrollY > 6);
-  addEventListener('scroll', mark, { passive: true });
-  addEventListener('hashchange', change); addEventListener('resize', glide);
+  addEventListener('scroll', mark, { passive: true }); addEventListener('resize', glide);
+  document.fonts.ready.then(glide);
+}
+/* Once the data is in: the real screen, then live updates. */
+function begin() {
+  addEventListener('hashchange', change);
   addEventListener('beforeunload', (e) => { if (screen?.dirty?.()) e.preventDefault(); });
   change();
-  document.fonts.ready.then(glide);
   live(({ orders: o, requests: r }) => {
     badges();
     const n = [...o, ...r];
@@ -111,8 +120,9 @@ function notify(o, r) {
   } catch { /* some phones allow these only from installed apps */ }
 }
 async function open() {
-  try { await loadAll(); } catch (err) { console.warn(err); $('.door').innerHTML = `<h1>The shop could not be loaded</h1><p>Check your connection, then try again.</p><button class="btn" type="button">Try again</button>`; $('.door button').addEventListener('click', () => location.reload()); return; }
-  shell(); readySwitches();
+  shell(); readySwitches(); hold(); addEventListener('hashchange', hold);
+  try { await loadAll(); } catch (err) { console.warn(err); $('#main').innerHTML = '<div class="screen"><div class="none card-glass" role="alert"><h1>The shop could not be loaded</h1><p>Check your connection, then try again.</p><button class="btn" type="button" data-reload>Try again</button></div></div>'; $('[data-reload]').addEventListener('click', () => location.reload()); return; } finally { removeEventListener('hashchange', hold); }
+  begin();
 }
 
 /* ---------- The door: sign in, or get back in ---------- */
@@ -142,6 +152,8 @@ function forgot() {
 initGlass(); initTheme();
 initFolds();
 initControls();
+initPictures();
+$('.door').innerHTML = waitingDoor;
 const inside = await start().catch(() => false);
 if (arrival === 'reset' && inside) newPassword(door, async (next) => { await setPassword(next); history.replaceState(null, '', location.pathname); await open(); toast('Your new password is saved'); });
 else if (inside) await open();

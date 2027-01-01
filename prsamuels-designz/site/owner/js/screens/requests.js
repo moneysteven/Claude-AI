@@ -1,3 +1,4 @@
+import { waitingDetail, waitingRows } from '../waiting.js';
 import { REQUEST_STATUSES } from '../../../assets/js/core/orders.js';
 import { customerPicture, eraseDetails, findOne, older, removeRecord, S, update } from '../data.js';
 import { ask, attempt, chips, code, empty, esc, go, head, icon, personal, reach, tag, to, toast, when } from '../ui.js';
@@ -19,7 +20,7 @@ export default function requests(kind) {
       root.addEventListener('change', (e) => { if (e.target.name === 'kind') { filter.kind = e.target.value; paint(); } });
       const more = root.querySelector('[data-older]');
       more.hidden = !S.more.requests;
-      more.addEventListener('click', () => attempt(async () => { more.disabled = true; try { await older('requests'); } finally { more.disabled = false; } more.hidden = !S.more.requests; paint(); }));
+      more.addEventListener('click', () => attempt(async () => { more.disabled = true; box.insertAdjacentHTML('beforeend', waitingRows()); try { await older('requests'); } finally { more.disabled = false; box.querySelectorAll('.sk').forEach((x) => x.remove()); } more.hidden = !S.more.requests; paint(); }));
       paint();
     },
   };
@@ -27,7 +28,7 @@ export default function requests(kind) {
 const LABELS = { topic: 'Topic', school: 'School', grade: 'Grade', grades: 'Grades', subject: 'Subject', quantity: 'How many', personalization: 'Personalization', delivery: 'Delivery', notes: 'Notes' };
 export function request(ref) {
   const r = S.requests.find((x) => x.reference === ref);
-  if (!r) return { html: head('Request not found', { back: ['requests', 'Requests'] }), mount: (_, again) => findOne('requests', ref).then((ok) => ok && again(), () => {}) };
+  if (!r) return { html: waitingDetail(ref), mount: (root, again) => findOne('requests', ref).catch(() => false).then((ok) => { if (ok) again(); else { root.innerHTML = head('Request not found', { back: ['requests', 'Requests'] }); root.querySelector('h1').focus({ preventScroll: true }); } }) };
   return {
     live: true,
     html: `${head(about(r), { back: ['requests', 'Requests'], sub: `${r.kind === 'school' ? 'School order' : 'Custom chart'} ${code(r.reference)}, ${when(r.createdAt)}` })}
@@ -41,6 +42,7 @@ export function request(ref) {
       root.querySelector('[data-destroy]').addEventListener('click', async () => { if (await ask(`Delete request ${ref}?`, 'The whole request and its picture are removed for good. This cannot be undone.', 'Delete request')) attempt(async () => { await removeRecord('requests', ref); go('requests'); toast('Request deleted'); }); });
       root.addEventListener('change', (e) => { if (e.target.name === 'status') attempt(async () => { await update('requests', ref, { status: e.target.value }); again(); toast(`Marked as ${label(e.target.value).toLowerCase()}`); }); });
       root.querySelector('[data-note]').addEventListener('submit', (e) => { e.preventDefault(); attempt(async () => { await update('requests', ref, { ownerNote: root.querySelector('#note').value.trim() }); again(); toast('Note saved'); }); });
+      if (r.picture) root.querySelector('[data-picture]').innerHTML = '<div class="sk"><i class="sh pic-sh"></i></div>';
       if (r.picture) customerPicture(r.picture).then((u) => { if (!u) root.querySelector('[data-picture]').innerHTML = '<p class="soft">Their picture did not come through. Ask them to text or email it.</p>'; else root.querySelector('[data-picture]').innerHTML = `<p class="soft">Their picture</p><a href="${esc(u)}" target="_blank" rel="noopener"><img class="their-pic" src="${esc(u)}" alt="Picture sent by the customer"></a>`; });
     },
   };

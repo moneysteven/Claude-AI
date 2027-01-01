@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="assets/css/cards.css">
 <link rel="stylesheet" href="assets/css/product.css">
 <link rel="stylesheet" href="assets/css/motion.css">
+<link rel="stylesheet" href="assets/css/skeleton.css">
 <link rel="stylesheet" href="assets/css/guard.css">
 <link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
 <link rel="expect" href="#product-media" blocking="render">
@@ -65,6 +66,7 @@
 <link rel="modulepreload" href="assets/js/ui/papers.js">
 <link rel="modulepreload" href="assets/js/ui/form.js">
 <link rel="modulepreload" href="assets/js/ui/guard.js">
+<link rel="modulepreload" href="assets/js/ui/arrive.js">
 <link rel="modulepreload" href="assets/js/ui/theme.js">
 <link rel="modulepreload" href="assets/js/core/orders.js">
 <link rel="modulepreload" href="assets/js/pages/legal.js">
@@ -109,8 +111,8 @@
 </dialog>
 <main id="main" tabindex="-1">
 <div class="wrap product" data-product>
-  <div class="product-media" id="product-media"><div class="gallery-stage"><span class="preview wall growing"><img alt="" width="518" height="800" decoding="sync" fetchpriority="high" draggable="false"></span><button class="btn clear closer" type="button" data-closer aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg>See it up close</button></div></div>
-  <div class="product-info"><h1>&nbsp;</h1></div>
+  <div class="product-media" id="product-media"><div class="gallery-stage"><span class="preview wall growing wait"><img alt="" width="518" height="800" decoding="sync" fetchpriority="high" draggable="false"></span><button class="btn clear closer hold" type="button" data-closer aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#search"/></svg>See it up close</button></div></div>
+  <div class="product-info"><h1><i class="sh w4"></i></h1><div class="sk product-info" aria-hidden="true"><p><i class="sh w3"></i></p><p class="price"><i class="sh w2"></i></p><p><i class="sh w5"></i></p><ul class="facts"><li><i class="sh dot"></i><i class="sh w4"></i></li><li><i class="sh dot"></i><i class="sh w3"></i></li><li><i class="sh dot"></i><i class="sh w4"></i></li><li><i class="sh dot"></i><i class="sh w3"></i></li></ul><i class="sh btn-bar"></i><i class="sh btn-bar"></i></div></div>
   <script src="assets/js/open-chart.js"></script>
 </div>
 </main>

@@ -1,9 +1,12 @@
 /* Search box with suggestions (ARIA combobox). Without JavaScript the
    form still submits to shop.html?q=... */
 import { searchPlaces, searchProducts, normalise } from '../core/search.js';
-import { pic, placeOf, priceOf } from '../core/catalog.js';
+import { allData, pic, placeOf, priceOf } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
+import { arrive } from './arrive.js';
 import { icon } from './icon.js';
+
+const WAITING = `<div aria-hidden="true">${'<div class="suggest-item sk"><i class="sh thumb-sh"></i><span><i class="sh w4"></i><small><i class="sh w3"></i></small></span></div>'.repeat(4)}</div>`;
 
 /* Bold the start of each word that matches what was typed. */
 function mark(text, q) {
@@ -21,7 +24,7 @@ export function initSearch() {
   const clear = form.querySelector('.search-clear');
   const live = form.querySelector('[role=status]');
   let active = -1;
-  let typed = '';
+  let typed = '', waiting = false;
 
   input.value = new URLSearchParams(location.search).get('q') || '';
   clear.hidden = !input.value;
@@ -38,6 +41,8 @@ export function initSearch() {
     typed = input.value;
     clear.hidden = !typed;
     if (!normalise(typed)) { live.textContent = ''; return close(); }
+    waiting = !allData();
+    if (waiting) { if (!box.querySelector('.sk')) box.innerHTML = WAITING; box.hidden = false; live.textContent = 'Searching'; return; }
     const found = searchProducts(typed);
     const charts = found.slice(0, 5);
     const places = searchPlaces(typed).slice(0, 4);
@@ -92,4 +97,6 @@ export function initSearch() {
   clear.addEventListener('click', () => { input.value = ''; render(); input.focus(); });
   form.addEventListener('focusout', (e) => { if (!form.contains(e.relatedTarget)) close(); });
   box.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box while clicking
+  /* Called once the charts are here: answers whatever was typed meanwhile. */
+  return () => { if (waiting && !box.hidden) { render(); arrive(options()); } };
 }

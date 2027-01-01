@@ -34,12 +34,12 @@ description: Custom-made charts for teachers, students and parents. Laminated 11
   </div>
 </section>
 
-<section class="home-part mid" aria-labelledby="by-grade"><div class="wrap"><h2 id="by-grade">Shop by grade</h2></div><ul class="grade-row"></ul></section>
-<section class="home-part featured home-silk" aria-labelledby="featured" hidden>
+<section class="home-part mid" aria-labelledby="by-grade"><div class="wrap"><h2 id="by-grade">Shop by grade</h2></div><ul class="grade-row">{{hold grades}}</ul></section>
+<section class="home-part featured home-silk" aria-labelledby="featured" data-hold>
   <div class="wrap part-head"><h2 id="featured">Featured charts</h2><div><button class="round glass" type="button" data-prev aria-label="Previous charts">{{icon left}}</button><button class="round glass" type="button" data-next aria-label="More charts">{{icon right}}</button></div></div>
-  <ul class="rail" aria-label="Featured charts"></ul>
+  <ul class="rail" aria-label="Featured charts">{{hold rail}}</ul>
 </section>
-<section class="home-part bundles" id="bundles" aria-labelledby="bundles-title" hidden><div class="wrap"><h2 id="bundles-title">Bundles for one wall</h2><ul></ul></div></section>
+<section class="home-part bundles" id="bundles" aria-labelledby="bundles-title" data-hold><div class="wrap"><h2 id="bundles-title">Bundles for one wall</h2><ul>{{hold bundles}}</ul></div></section>
 <section class="home-part how" aria-labelledby="how"><div class="wrap"><h2 id="how">How ordering works</h2><ol>
   <li data-reveal><b>1</b>Choose your charts.</li><li data-reveal><b>2</b>Send your order request. PRSamuels Designz confirms it.</li><li data-reveal><b>3</b><span data-pay="both">Pay by bank transfer, or in person when you collect.</span><span data-pay="bank" hidden>Pay by bank transfer once your order is confirmed.</span><span data-pay="person" hidden>Meet to collect your charts, and pay in person.</span></li><li data-reveal><b>4</b><span data-pay="both bank">Receive your charts within <span data-text="window">2-5 business days after payment is received</span>, or at the pickup time you agree.</span><span data-pay="person" hidden>Take your charts to your classroom wall.</span></li>
 </ol></div></section>

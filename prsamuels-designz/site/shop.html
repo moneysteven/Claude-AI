@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="assets/css/cards.css">
 <link rel="stylesheet" href="assets/css/shop.css">
 <link rel="stylesheet" href="assets/css/motion.css">
+<link rel="stylesheet" href="assets/css/skeleton.css">
 <link rel="stylesheet" href="assets/css/guard.css">
 <link rel="stylesheet" href="assets/css/phone.css" media="(max-width: 767px)">
 <script src="assets/js/theme.js"></script>
@@ -64,6 +65,7 @@
 <link rel="modulepreload" href="assets/js/ui/papers.js">
 <link rel="modulepreload" href="assets/js/ui/form.js">
 <link rel="modulepreload" href="assets/js/ui/guard.js">
+<link rel="modulepreload" href="assets/js/ui/arrive.js">
 <link rel="modulepreload" href="assets/js/ui/theme.js">
 <link rel="modulepreload" href="assets/js/core/orders.js">
 <link rel="modulepreload" href="assets/js/pages/legal.js">
@@ -110,18 +112,18 @@
 <div class="wrap shop">
   <nav class="crumbs" aria-label="Breadcrumb" hidden><ol></ol></nav>
   <div class="shop-top">
-    <div><h1 tabindex="-1">All charts</h1><p data-total role="status">&nbsp;</p></div>
+    <div><h1 tabindex="-1">All charts</h1><p data-total role="status"><span class="sr-only">Loading charts</span>&nbsp;</p></div>
     <div class="shop-tools">
       <button class="btn clear" type="button" data-open-filters aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#filter"/></svg>Filters<b data-filter-count hidden></b></button>
       <label class="sort"><span>Sort by</span><select id="sort"><option value="featured">Featured</option><option value="name">Name A-Z</option><option value="low">Price low to high</option><option value="high">Price high to low</option><option value="newest">Newest</option></select></label>
     </div>
   </div>
   <div class="shop-cols">
-    <aside class="filter-side" aria-label="Filters"><form id="filters"></form></aside>
+    <aside class="filter-side" aria-label="Filters"><form id="filters"><div class="sk" aria-hidden="true"><fieldset><legend><i class="sh w2"></i></legend><div class="check"><i class="sh box"></i><i class="sh w3"></i></div><div class="check"><i class="sh box"></i><i class="sh w4"></i></div><div class="check"><i class="sh box"></i><i class="sh w3"></i></div><div class="check"><i class="sh box"></i><i class="sh w4"></i></div><div class="check"><i class="sh box"></i><i class="sh w3"></i></div><div class="check"><i class="sh box"></i><i class="sh w4"></i></div><div class="check"><i class="sh box"></i><i class="sh w3"></i></div></fieldset><fieldset><legend><i class="sh w2"></i></legend><div class="check"><i class="sh box"></i><i class="sh w3"></i></div><div class="check"><i class="sh box"></i><i class="sh w4"></i></div><div class="check"><i class="sh box"></i><i class="sh w3"></i></div><div class="check"><i class="sh box"></i><i class="sh w4"></i></div><div class="check"><i class="sh box"></i><i class="sh w3"></i></div><div class="check"><i class="sh box"></i><i class="sh w4"></i></div></fieldset></div></form></aside>
     <div>
       <ul class="chips" aria-label="Active filters" hidden></ul>
       <h2 class="sr-only">Charts in this view</h2>
-      <ul class="shop-grid" aria-label="Charts"></ul>
+      <ul class="shop-grid" aria-label="Charts"><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li><li class="sk" aria-hidden="true"><div class="card"><div class="card-media"><span class="preview wall wait"></span></div><h3><i class="sh w4"></i></h3><p class="card-place"><i class="sh w3"></i></p><div class="card-buy"><data><i class="sh w2"></i></data><i class="sh pill"></i></div></div></li></ul>
       <div class="empty" hidden>
         <h2></h2>
         <ul><li>Check the spelling, or try one shorter word</li><li>Search for a subject or a grade</li><li>Ask for the topic you need as a custom chart</li></ul>

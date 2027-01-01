@@ -5,18 +5,18 @@ description: Browse laminated 11"x17" classroom charts by grade and subject, fro
 <div class="wrap shop">
   <nav class="crumbs" aria-label="Breadcrumb" hidden><ol></ol></nav>
   <div class="shop-top">
-    <div><h1 tabindex="-1">All charts</h1><p data-total role="status">&nbsp;</p></div>
+    <div><h1 tabindex="-1">All charts</h1><p data-total role="status"><span class="sr-only">Loading charts</span>&nbsp;</p></div>
     <div class="shop-tools">
       <button class="btn clear" type="button" data-open-filters aria-haspopup="dialog">{{icon filter}}Filters<b data-filter-count hidden></b></button>
       <label class="sort"><span>Sort by</span><select id="sort"><option value="featured">Featured</option><option value="name">Name A-Z</option><option value="low">Price low to high</option><option value="high">Price high to low</option><option value="newest">Newest</option></select></label>
     </div>
   </div>
   <div class="shop-cols">
-    <aside class="filter-side" aria-label="Filters"><form id="filters"></form></aside>
+    <aside class="filter-side" aria-label="Filters"><form id="filters">{{hold filters}}</form></aside>
     <div>
       <ul class="chips" aria-label="Active filters" hidden></ul>
       <h2 class="sr-only">Charts in this view</h2>
-      <ul class="shop-grid" aria-label="Charts"></ul>
+      <ul class="shop-grid" aria-label="Charts">{{hold cards}}</ul>
       <div class="empty" hidden>
         <h2></h2>
         <ul><li>Check the spelling, or try one shorter word</li><li>Search for a subject or a grade</li><li>Ask for the topic you need as a custom chart</li></ul>

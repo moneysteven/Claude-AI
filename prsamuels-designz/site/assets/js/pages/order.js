@@ -1,5 +1,5 @@
 /* Order placed, and order tracking. Both show the same card. */
-import { bankReady, hasOrders, isMine, isPickup, myOrder, myOrders, PAYMENTS, payOf, statusLabel, stepsOf, trackOrder } from '../core/orders.js';
+import { bankReady, hasOrders, orderCount, isMine, isPickup, myOrder, myOrders, PAYMENTS, payOf, statusLabel, stepsOf, trackOrder } from '../core/orders.js';
 import { connected } from '../core/backend.js';
 import { addToCart } from '../core/cart.js';
 import { canOrder, getItem } from '../core/catalog.js';
@@ -7,6 +7,7 @@ import { code, dial, esc, money, plural } from '../core/format.js';
 import { gctNote, getSettings, known } from '../core/settings.js';
 import { onChange } from '../core/storage.js';
 import { busy, canForget, check, clearAsYouType, field, forgetLine, values } from '../ui/form.js';
+import { arrive } from '../ui/arrive.js';
 import { icon } from '../ui/icon.js';
 import { calm } from '../ui/motion.js';
 import { chartRows, mini } from '../ui/summary.js';
@@ -125,22 +126,24 @@ export default function order() {
   form.innerHTML = `<h2>Track an order</h2>${field('ref', 'Order reference', { value: ref, hint: 'On your order page or email, starting with <span class="code">PRS-</span>', attrs: 'class="code" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="16"' })}${field('contact', 'Phone or email', { hint: 'The one you used for the order', attrs: 'autocomplete="tel" maxlength="200"' })}<p class="error" data-problem role="alert"></p><button class="btn" type="submit">Track my order</button>`;
   clearAsYouType(form);
   let look = null, seen = '', latest = null, fresh = false, filled = 0;
-  const show = (o) => { latest = o; const now = JSON.stringify(o); if (now === seen) return; seen = now; out.innerHTML = view(o, calm() ? 99 : filled, fresh); filled = Math.max(0, stepsOf(o).findIndex((s) => s.id === o.status)); };
+  const show = (o) => { latest = o; const now = JSON.stringify(o); if (now === seen) return; const first = !out.querySelector('.order-cards:not([aria-hidden])'); seen = now; out.innerHTML = view(o, calm() ? 99 : filled, fresh); if (first) arrive(out.querySelectorAll('.note-card')); filled = Math.max(0, stepsOf(o).findIndex((s) => s.id === o.status)); };
 
   /* The list. It asks the shop each time; only references and tokens are on the device. */
   let list = [], drawn = '';
   async function fill() {
     if (!hasOrders()) { box.innerHTML = ''; drawn = ''; return; }
-    if (!drawn) box.innerHTML = '<p class="soft" role="status">Loading your orders...</p>';
+    if (!drawn && !box.querySelector('.sk')) box.innerHTML = window.prsHold.orders(orderCount());
     try { list = await myOrders(); } catch (err) {
       if (!drawn) { box.innerHTML = `<div class="note-card stack"><p>${esc(err.message)}</p><div class="btn-row"><button class="btn clear" type="button" data-retry>Try again</button></div></div>`; }
       return;
     }
     const now = JSON.stringify(list) || '[]';
     if (now === drawn) return;
+    const first = !drawn;
     drawn = now;
     box.innerHTML = `${list.length ? `<ul class="mine-list">${list.map(card).join('')}</ul>` : '<p class="soft">The orders from this device are no longer kept by the shop.</p>'}${forgetLine('Your order list is kept on this device only.')}`;
     box.querySelectorAll('[data-part]').forEach((i) => { i.style.transform = `scaleX(${i.dataset.part})`; });
+    if (first) arrive(box.querySelectorAll('.mine, .soft, .forget'));
   }
   canForget(box, () => { list = []; drawn = ''; box.querySelector('.mine-list')?.remove(); });
   box.addEventListener('click', (e) => {
@@ -168,7 +171,7 @@ export default function order() {
   } else if (ref && isMine(ref)) {
     head.innerHTML = '<a class="back-link" href="order.html">All my orders</a><h1>Your order</h1>';
     form.hidden = true; box.hidden = true;
-    out.innerHTML = '<p class="soft" role="status">Loading your order...</p>';
+    if (!out.querySelector('.sk')) out.innerHTML = window.prsHold.order;
     look = () => myOrder(ref);
     look().then((o) => { if (o) show(o); else { out.innerHTML = '<p class="notice">The shop no longer keeps this order.</p>'; look = null; } }, (err) => { out.innerHTML = `<p class="notice">${esc(err.message)}</p>`; });
   } else { if (hasOrders()) { $('[data-lede]').textContent = 'Where each order has reached, straight from the shop.'; form.querySelector('h2').textContent = 'Track another order'; } if (!ref) fill(); }
@@ -177,7 +180,8 @@ export default function order() {
     if (!check(form)) return;
     const v = values(form);
     busy(form.querySelector('.btn'), form.querySelector('[data-problem]'), async () => {
-      const o = await trackOrder(v.ref, v.contact);
+      look = null; seen = ''; out.innerHTML = window.prsHold.order;
+      const o = await trackOrder(v.ref, v.contact).catch((err) => { out.innerHTML = ''; throw err; });
       if (!o) { out.innerHTML = ''; seen = ''; throw new Error('No order matches that reference and contact. Please check both, or call us.'); }
       look = () => trackOrder(v.ref, v.contact); filled = 0; show(o); out.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }).catch(() => {});

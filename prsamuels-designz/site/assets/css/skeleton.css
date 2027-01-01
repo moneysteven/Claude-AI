@@ -1,0 +1,84 @@
+/* ---------- While things load ----------
+   Soft shapes in the place of what is coming, with a light moving over them.
+   They hold their space from the start but stay unseen for 150 ms, so a quick
+   page never flashes. Only transform and opacity move. */
+:root { --sk: rgb(var(--line-rgb) / .5); --sk-light: linear-gradient(100deg, rgb(var(--hi-rgb) / 0) 22%, rgb(var(--hi-rgb) / .26) 36%, rgb(var(--hi-rgb) / .6) 50%, rgb(var(--hi-rgb) / .26) 64%, rgb(var(--hi-rgb) / 0) 78%); }
+@keyframes sk-in { to { opacity: 1; } }
+@keyframes sk-light { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.sk { position: relative; overflow: hidden; overflow: clip; opacity: 0; pointer-events: none; animation: sk-in 220ms ease-out 150ms forwards; }
+.sk::after { content: ''; position: absolute; z-index: 2; inset: 0; background: var(--sk-light); transform: translateX(-100%); animation: sk-light 1.8s var(--ease-soft) 150ms infinite; }
+html:not(.js) :is(.sk, [data-hold]) { display: none; }
+
+.sh { display: inline-block; height: .72em; max-width: 100%; vertical-align: middle; border-radius: 1em; background: var(--sk); }
+.sh.w2 { width: 34%; min-width: 1.2em; } .sh.w3 { width: 52%; } .sh.w4 { width: 76%; } .sh.w5 { width: 92%; }
+.sh.pill { flex: none; width: 116px; height: 44px; border-radius: var(--pill); }
+.sh.box { flex: none; width: 24px; height: 24px; border-radius: 9px; } .sh.dot { flex: none; width: 24px; height: 24px; border-radius: 50%; }
+.sh.disc-sh { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+.sh.sheet { display: block; width: 100%; height: auto; aspect-ratio: 518 / 800; border-radius: 4.5% / 3%; }
+.sh.btn-bar { display: block; width: 100%; height: 52px; border-radius: var(--pill); } .sh.field-sh { display: block; width: 100%; height: 58px; border-radius: 20px; }
+.sh.start { width: 104px; height: 48px; border-radius: var(--pill); }
+data > .sh, .price > .sh { width: 84px; }
+
+/* In their own places */
+.sk .card-place .sh { vertical-align: baseline; }
+.sk.product-info h1, .product-info h1 .sh { max-width: 100%; }
+.hold { visibility: hidden; }
+.rail:has(> .sk) { justify-content: center; padding-inline: 0; overflow: hidden; }
+.grade-row .sk { overflow: visible; } .grade-row .sk::after { inset: 0; border-radius: var(--r-lg); display: none; } .grade-row .sk a { position: relative; }
+.grade-row .sk a::before { content: ''; position: absolute; z-index: 2; inset: 0; background: var(--sk-light); transform: translateX(-100%); animation: sk-light 1.8s var(--ease-soft) 150ms infinite; }
+.grade-row .sk:nth-child(1) { --o: -1; --q: 1; } .grade-row .sk:nth-child(2) { --o: -.75; --q: .563; } .grade-row .sk:nth-child(3) { --o: -.5; --q: .25; } .grade-row .sk:nth-child(4) { --o: -.25; --q: .063; } .grade-row .sk:nth-child(5) { --o: 0; --q: 0; } .grade-row .sk:nth-child(6) { --o: .25; --q: .063; } .grade-row .sk:nth-child(7) { --o: .5; --q: .25; } .grade-row .sk:nth-child(8) { --o: .75; --q: .563; } .grade-row .sk:nth-child(9) { --o: 1; --q: 1; }
+.grade-row .sh.sheet { width: 78%; margin: 6px auto 0; }
+.fan .preview:nth-child(1) { --f: -1; } .fan .preview:nth-child(2) { --f: 0; } .fan .preview:nth-child(3) { --f: 1; }
+.sk .fan .preview::after { display: none; } .sk .fan .sheet, .shelf-list .sk .sheet { background: color-mix(in srgb, rgb(var(--line-rgb)) 55%, rgb(var(--hi-rgb))); }
+.shelf-list .sk .sheet { width: 92px; } .starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sk .lines { display: block; }
+.js .bar-links > [hidden] { display: inline-flex !important; visibility: hidden; }
+@media (max-width: 1023px) { .filter-side .sk { display: none; } }
+/* A narrowed shop view has a trail and filter chips: their line is kept free */
+.narrowed .crumbs[hidden] { display: block !important; min-height: 44px; } .picked-view .chips[hidden] { display: flex !important; min-height: 48px; }
+.sort > select { visibility: hidden; } @media (max-width: 767px) { .shop-tools .sort { display: none; } } /* ready once it has its own menu */
+/* Nothing below may sit on screen and then be pushed away */
+:is([data-cart], [data-checkout-form]):empty { min-height: 72svh; }
+[data-track]:empty { min-height: 340px; visibility: hidden; }
+
+/* ---------- Pictures still on their way ---------- */
+.preview.wait img, img.wait { opacity: 0; }
+.preview.wait:not(.wall) { overflow: hidden; }
+.preview.wait::before { content: ''; position: absolute; inset: 0; border-radius: 4.5% / 3%; background: var(--sk); opacity: 0; animation: sk-in 220ms ease-out 150ms forwards; }
+.preview.wall.wait::before { inset: 9% 20.800%; } .preview.wall.wide.wait::before { inset: 25.500% 8.500%; }
+html .preview.wait::after { background: var(--sk-light); mix-blend-mode: normal; transform: translateX(-100%); animation: sk-light 1.8s var(--ease-soft) 150ms infinite; }
+.sk .preview.wait::after { display: none; } .sk .preview.wait::before { opacity: 1; animation: none; }
+:is(.mini, .shot, .thumb, .suggest-item):has(> img.wait) { position: relative; }
+:is(.mini, .shot, .thumb):has(> img.wait)::before { content: ''; position: absolute; inset: 0; border-radius: 6px; background: var(--sk); opacity: 0; animation: sk-in 220ms ease-out 150ms forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still shapes, still only after 150 ms */
+  html .sk, html .preview.wait:not(.sk *)::before, html :is(.mini, .shot, .thumb):has(> img.wait)::before { animation: sk-in 1ms linear 150ms forwards !important; }
+  html .sk::after, html .preview.wait::after, html .grade-row .sk a::before { animation: none !important; display: none; }
+}
+
+/* Cart, checkout, orders, wall (assets/js/hold.js) */
+.sh.half { flex: 1 1 140px; width: auto; } .lines .sk .preview::after { display: none; }
+.peek-hold { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 18px 8px 16px; } .peek-hold > .sh { width: 88px; }
+.mini > .sheet { width: 36px; } .form-hold { display: grid; gap: 20px; } .steps.sk { overflow: visible; } .steps.sk::after { display: none; } .steps .sk span { box-shadow: none; }
+.order-cards .sk .timeline span { flex: 1; } .timeline .sh { vertical-align: baseline; } .timeline .sh.w3 { width: 170px; } .timeline .sh.w2 { width: 90px; } .mine-body span .sh.w5 { width: 180px; } .mine-body span .sh.w4 { width: 140px; }
+.forget-hold { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; } .forget-hold > .w3 { width: 270px; } .mine .meter:empty { background: var(--line); } .mine-body data { min-width: 76px; }
+.sh.tab-sh { flex: none; width: 124px; height: 44px; border-radius: var(--pill); } .strip-head.sk { min-height: 46px; } .head-sh { width: 130px; margin-right: 18px; } .strip-head.sk, .pin.sk { border-radius: 14px; } .pin.sk .sheet { height: 100%; aspect-ratio: auto; background: color-mix(in srgb, rgb(var(--line-rgb)) 55%, rgb(var(--hi-rgb))); }
+.suggest .sk { display: flex; } .suggest .sk .thumb-sh { flex: none; width: 32px; height: 46px; border-radius: 5px; }
+
+/* Dashboard (owner/js/waiting.js) */
+.top h1 .sk { display: block; } .top h1 .sh { height: .8em; } .act-sh { width: 168px !important; max-width: none; } .tiles .sk { border-radius: var(--r-lg); } .tiles .sk a { pointer-events: none; }
+.door-hold { display: grid; gap: 18px; } .card-glass.sk { border-radius: var(--r-lg); }
+.finder.sk { display: flex; } .finder .field-sh { width: auto; height: 52px; border-radius: 26px; } .finder .pick-sh { flex: 0 1 210px; border-radius: 20px; }
+.rows .sk .who > span:last-child { flex: 1; } .rows .sk .who :is(strong, small) { max-width: 290px; } .rows .sk .cost .sh { width: 78px; } .sh.tag-sh { flex: none; width: 138px; height: 30px; border-radius: var(--pill); }
+.rows .sk .grip, .rows .sk .icon-btn { pointer-events: none; } .rows .sk .icon-btn .dot { width: 20px; height: 20px; } .rows .sk .thumb .sheet { background: color-mix(in srgb, rgb(var(--line-rgb)) 55%, rgb(var(--hi-rgb))); }
+.line-sh { display: flex; align-items: center; justify-content: space-between; min-height: 34px; } .line-sh .w2 { width: 16%; }
+.next-sh { display: flex; align-items: center; justify-content: space-between; gap: 18px; } .next-sh > div { flex: 1; } .next-sh > div .sh { max-width: 220px; }
+.grades-sh { display: grid; gap: 14px; } .grade-sh { display: grid; align-content: center; gap: 6px; min-height: 124px; padding-left: 62px !important; } .grade-sh .sh { max-width: 180px; }
+.sk > .grip::before { content: ''; width: 12px; height: 18px; border-radius: 5px; background: var(--sk); }
+.pic-sh { display: block; width: 220px; height: 220px; margin-top: 14px; border-radius: 18px; }
+@media (max-width: 767px) { .top-act.sk .act-sh, .next-sh .act-sh { width: 100% !important; } .next-sh { display: block; } .next-sh .act-sh { margin-top: 14px; }
+  .finder:not(.always) .pick-sh + .pick-sh { display: none; } .finder:not(.always) .pick-sh { flex: 0 0 52px; } .finder.always .pick-sh { flex: 1 1 100%; } }
+@media (max-width: 767px) { .mine.sk .mine-body { min-height: 104px; } .mine-body > span:not(.stacked) .sh { width: 84px !important; } .cart-foot .sh.half { flex: none; width: 100%; } }
+@media (max-width: 767px) { .rows > .sk.option-sh { flex-wrap: nowrap !important; } .rows > .sk.option-sh .who { flex: 1 1 0 !important; } .option-sh .cost { margin: 0 !important; }
+  .rows:not(.sort) > .sk:not(.option-sh) .cost { flex: 1 1 100%; } .sort:not(.bundles-sh) .tag-sh { display: none; } .bundles-sh > .sk > :is(.cost, .tag-sh) { grid-column: 2 / -1; justify-self: start; margin: 0 0 0 82px; text-align: left; } .bundles-sh .tag-sh { width: 88px; } }

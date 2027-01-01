@@ -1,5 +1,6 @@
 /* Product page. The picture is already in the HTML (see tools/pages/product.html)
    so that a tapped chart can grow straight into it. */
+import { arrive } from '../ui/arrive.js';
 import { canOrder, finishOf, getProduct, getProducts, inStock, pic, placeOf, priceOf, sizeOf, typeName } from '../core/catalog.js';
 import { esc, money } from '../core/format.js';
 import { amount, getSettings, timing } from '../core/settings.js';
@@ -26,6 +27,7 @@ function describe(p) {
 export default function product() {
   const root = document.querySelector('[data-product]'), p = getProduct(new URLSearchParams(location.search).get('id'));
   const title = root.querySelector('h1');
+  root.querySelector('.sk').remove();
   describe(p);
   if (!p) {
     title.textContent = 'Chart not found';
@@ -52,10 +54,11 @@ export default function product() {
     ${p.personalizable && canOrder(p) ? `<div class="field float"><label for="note">Personalization request <small>(optional)</small></label><input id="note" name="personalization" placeholder=" " maxlength="200" autocomplete="off" aria-describedby="note-price"><small id="note-price">${extra !== null ? (extra ? `${money(extra)} extra for each chart` : 'No extra charge') : 'Price confirmed by PRSamuels Designz'}</small></div>` : ''}
     <div class="quick-buy buy-bar"><data class="buy-price" value="${priceOf(p)}">${money(priceOf(p))}</data>${canOrder(p) ? stepper() : ''}${addButton(p)}</div>
     ${inStock(p) ? `<a class="btn clear" href="wall.html?add=${encodeURIComponent(p.id)}">See on my wall</a>` : ''}`);
+  arrive([...root.querySelector('.product-info').children].slice(1));
   // The larger front preview, on request.
   let front = p.previews.front;
   const closer = root.querySelector('[data-closer]');
-  closer.hidden = !front;
+  closer.hidden = !front; closer.classList.remove('hold');
   closer.addEventListener('click', () => {
     let d = document.querySelector('#closer');
     if (!d) {

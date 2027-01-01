@@ -88,7 +88,8 @@ function checkSender({ agreed, trap }, phone) {
    always asked for again, and the database answers only to the token. */
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => n.toString(16).padStart(2, '0')).join('');
 const mine = () => { const all = read('mine', []); return Array.isArray(all) ? all.filter((m) => m?.token && m.reference) : []; };
-export const hasOrders = () => mine().length > 0;
+export const orderCount = () => mine().length;
+export const hasOrders = () => orderCount() > 0;
 export const isMine = (ref) => mine().some((m) => refKey(m.reference) === refKey(ref));
 export const keepOrder = ({ reference, token }) => { if (token) write('mine', [{ reference, token }, ...mine().filter((m) => m.reference !== reference)].slice(0, 50)); };
 async function byToken(tokens) {

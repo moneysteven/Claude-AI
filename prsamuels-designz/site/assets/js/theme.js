@@ -7,6 +7,7 @@
     localStorage.removeItem('prs:theme'); // choices saved while the switch was being tested
     dark = localStorage.getItem('prs:look') === '"dark"';
   } catch (e) { /* storage blocked: light */ }
+  h.classList.add('js');
   h.classList.toggle('dark', dark);
   if (dark) document.querySelector('meta[name="theme-color"]').content = '#221D19';
 })(document.documentElement);

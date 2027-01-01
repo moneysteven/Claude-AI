@@ -4,6 +4,7 @@ import { getGrades, getProducts, getSubjects, getTypes, priceOf } from '../core/
 import { searchProducts } from '../core/search.js';
 import { esc, plural } from '../core/format.js';
 import { card } from '../ui/card.js';
+import { arrive } from '../ui/arrive.js';
 import { flip } from '../ui/flip.js';
 import { icon } from '../ui/icon.js';
 import { setupSheet } from '../ui/sheet.js';
@@ -120,12 +121,14 @@ export default function shop() {
       if (!nodes.has(p.id)) {
         const li = document.createElement('li');
         li.innerHTML = card(p, { eager: first && i < 6 });
-        if (first) li.firstElementChild.dataset.reveal = '';
         nodes.set(p.id, li);
       }
       return nodes.get(p.id);
     });
-    if (first) list.replaceChildren(...items); else flip(list, items);
+    if (!first) { flip(list, items); return; }
+    items.slice(0, 4).forEach((li) => { const img = li.querySelector('img'); if (img) { img.loading = 'eager'; img.fetchPriority = 'high'; } }); // on screen at once
+    list.replaceChildren(...items);
+    arrive(items).forEach((li) => { li.firstElementChild.dataset.reveal = ''; });
   }
 
   function change(next, keepFocus) {

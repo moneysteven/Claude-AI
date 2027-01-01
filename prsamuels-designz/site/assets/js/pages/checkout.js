@@ -4,6 +4,7 @@ import { bankReady, collects, keepOrder, PAYMENTS, placeOrder, waysToPay } from 
 import { esc, money, plural } from '../core/format.js';
 import { amount, gctNote, getSettings, known, paused } from '../core/settings.js';
 import { agreement, busy, forgetForm, check, clearAsYouType, contactFields, field, flag, human, keepDetails, rememberMe, saved, sentOnce, signed, values } from '../ui/form.js';
+import { arrive } from '../ui/arrive.js';
 import { icon } from '../ui/icon.js';
 import { calm, curve } from '../ui/motion.js';
 import { chartRows, peek } from '../ui/summary.js';
@@ -120,4 +121,5 @@ export default function checkout() {
   document.querySelector('[data-count]').textContent = `${plural(cart.lines.reduce((n, l) => n + l.qty, 0), 'item')}.`;
   if (PAYMENTS[me.payment]) form.elements.payment.value = me.payment; // the usual way, when it still applies
   fit(); show(0, true);
+  arrive(root.children);
 }

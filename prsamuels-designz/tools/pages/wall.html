@@ -15,7 +15,7 @@ description: Arrange laminated charts on a classroom wall, group them under head
   <div class="stage-wall empty">
     <div class="floor" aria-hidden="true"></div>
     <div class="wall-scroll" tabindex="0" role="region" aria-label="Your wall"><div class="board"></div></div>
-    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.<span class="on-phone"> To move a chart later, press and hold it.</span></p><div></div></div>
+    <div class="wall-start"><h2>Your wall is ready</h2><p>Start with a grade, or pick charts below.<span class="on-phone"> To move a chart later, press and hold it.</span></p><div>{{hold starts}}</div></div>
   </div>
   <div class="wall-dock">
     <div class="wall-sum glass">
@@ -28,7 +28,7 @@ description: Arrange laminated charts on a classroom wall, group them under head
   <div class="wall-more"><p>Your wall is saved on this device.</p><button class="btn clear" type="button" data-copy data-needs disabled>{{icon copy}}Copy list</button><button class="btn clear" type="button" data-clear data-needs disabled>Clear wall</button></div>
   <section class="shelf" aria-labelledby="shelf-title">
     <div class="shelf-head"><h2 id="shelf-title">Choose charts</h2><label class="shelf-find">{{icon search}}<input type="search" placeholder="Search charts" aria-label="Search charts to hang" autocomplete="off"></label><select aria-label="Grade"></select></div>
-    <ul class="shelf-list" aria-label="Charts to hang"></ul>
+    <ul class="shelf-list" aria-label="Charts to hang">{{hold shelf}}</ul>
     <button class="btn clear" type="button" data-more-charts hidden>Show more charts</button>
     <p class="shelf-none" hidden>No charts match. <a href="custom.html">Request a custom chart</a>.</p>
   </section>
@@ -45,3 +45,4 @@ description: Arrange laminated charts on a classroom wall, group them under head
   </dialog>
   <noscript><p>Please turn on JavaScript to arrange your wall.</p></noscript>
 </div>
+<script src="assets/js/hold.js"></script>

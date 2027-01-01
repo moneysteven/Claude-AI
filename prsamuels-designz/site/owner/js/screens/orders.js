@@ -1,3 +1,4 @@
+import { waitingDetail, waitingRows } from '../waiting.js';
 import { isPickup, ORDER_STATUSES, PAYMENTS, payOf, statusLabel, stepsOf, totalOf } from '../../../assets/js/core/orders.js';
 import { money, plural } from '../../../assets/js/core/format.js';
 import { amount, getSettings, known } from '../../../assets/js/core/settings.js';
@@ -41,7 +42,7 @@ export default function orders(show) {
       const tabs = () => { root.querySelector('[data-tabs]').innerHTML = chips('show', [['open', 'Open', n(isOpen)], ...ORDER_STATUSES.map((s) => [s.id, s.short, S.more.orders && !isOpen({ status: s.id }) ? 0 : n((o) => o.status === s.id)]), ['all', 'All']], filter.show); };
       const more = root.querySelector('[data-older]'), showMore = () => { more.hidden = !S.more.orders; };
       tabs(); showMore();
-      more.addEventListener('click', () => attempt(async () => { more.disabled = true; try { await older('orders'); } finally { more.disabled = false; } if (filter.show === 'open') filter.show = 'all'; tabs(); paint(); showMore(); }));
+      more.addEventListener('click', () => attempt(async () => { more.disabled = true; box.insertAdjacentHTML('beforeend', waitingRows()); try { await older('orders'); } finally { more.disabled = false; box.querySelectorAll('.sk').forEach((x) => x.remove()); } if (filter.show === 'open') filter.show = 'all'; tabs(); paint(); showMore(); }));
       root.querySelector('[data-tabs]').addEventListener('change', (e) => { filter.show = e.target.value; paint(); });
       root.querySelector('[data-pay]').addEventListener('change', (e) => { filter.pay = e.target.value; if (filter.pay === 'person' && filter.show === 'paid') filter.show = 'open'; tabs(); paint(); });
       root.querySelector('.find input').addEventListener('input', (e) => { filter.q = e.target.value; paint(); });
@@ -60,7 +61,7 @@ const nextOf = (o) => {
 const TIMES = Array.from({ length: 31 }, (_, i) => { const m = 360 + i * 30, h = Math.floor(m / 60); return [`${String(h).padStart(2, '0')}:${m % 60 ? '30' : '00'}`, `${h % 12 || 12}:${m % 60 ? '30' : '00'} ${h < 12 ? 'am' : 'pm'}`]; });
 export function order(ref) {
   const o = S.orders.find((x) => x.reference === ref);
-  if (!o) return { html: head('Order not found', { back: ['orders', 'Orders'] }), mount: (_, again) => findOne('orders', ref).then((ok) => ok && again(), () => {}) };
+  if (!o) return { html: waitingDetail(ref), mount: (root, again) => findOne('orders', ref).catch(() => false).then((ok) => { if (ok) again(); else { root.innerHTML = head('Order not found', { back: ['orders', 'Orders'] }); root.querySelector('h1').focus({ preventScroll: true }); } }) };
   const [to_, nextLabel] = nextOf(o), person = payOf(o) === 'person', pickup = isPickup(o), total = totalOf(o), marked = o.items.some((i) => i.personalization);
   const each = amount(getSettings().pricing.personalization), guess = each === null ? '' : each * o.items.filter((i) => i.personalization).reduce((n, i) => n + i.qty, 0);
   const plusGct = getSettings().legal.gct === 'extra' && !o.paidAt && isOpen(o); // your prices do not include it
