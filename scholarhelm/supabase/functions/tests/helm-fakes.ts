@@ -102,6 +102,8 @@ export const SLOTS = { free: [
 ] };
 export const FEES = [{ statement: { balance: 10000, charged: 22000, paid: 12000, student: { name: 'Jaheim Demofamily' },
   payments: [{ amount_jmd: 12000, received_on: '2026-09-21', receipt_number: 'DHS-000002', voided: false }] } }];
+export const TEACHER_DAY = { date: '2027-01-06', lessons: [{ class: '7A', subject: 'Mathematics', starts_at: '09:45:00', ends_at: '10:30:00', room: 'Room 7' }],
+  form_classes: [{ class: '7A', pupils: ['Dwayne Examplar', 'Tyrese Mockley'] }] };
 /** 8:02 am in Jamaica on Friday 1 January 2027. */
 export const NOW = new Date('2027-01-01T13:02:00Z');
 
@@ -144,6 +146,34 @@ export function setup(opts: SetupOptions = {}) {
       return ok({ id: a.p_action, school_id: x.p_school, role: x.p_role, tool: x.p_tool, payload: x.p_payload });
     },
     helm_action_finish: (a) => { const x = actions.get(String(a.p_action)); if (x) { x.status = a.p_ok ? 'done' : 'failed'; x.receipt = a.p_receipt; } return ok(null); },
+    // Stage 4: multi-step plans (each step is an action with the plan's id), watches, a teacher's day, the calendar.
+    helm_plan_propose: (a) => {
+      const plan = `abababab-0000-4000-8000-${String(actions.size + 1).padStart(12, '0')}`;
+      const ids = (a.p_steps as Record<string, unknown>[]).map((st) => {
+        const id = `ffffffff-0000-4000-8000-${String(actions.size + 1).padStart(12, '0')}`;
+        actions.set(id, { p_school: a.p_school, p_role: a.p_role, p_tool: st.tool, p_payload: st.payload, p_title: st.title, plan, status: 'pending' });
+        return id;
+      });
+      return ok({ plan_id: plan, ids });
+    },
+    helm_plan_take: (a) => {
+      const mine = [...actions.entries()].filter(([, x]) => x.plan === a.p_plan);
+      if (!mine.length) return fail(404, 'not_found');
+      if (mine.some(([, x]) => x.status !== 'pending')) return fail(400, 'invalid_input', 'This has already been done or cancelled.');
+      const keep = a.p_include as string[];
+      for (const [id, x] of mine) x.status = keep.includes(id) ? 'running' : 'cancelled';
+      return ok({ school_id: mine[0]![1].p_school, role: mine[0]![1].p_role,
+        steps: mine.filter(([id]) => keep.includes(id)).map(([id, x]) => ({ id, tool: x.p_tool, payload: x.p_payload, title: x.p_title })) });
+    },
+    helm_plan_cancel: (a) => {
+      const mine = [...actions.values()].filter((x) => x.plan === a.p_plan && x.status === 'pending');
+      if (!mine.length) return fail(404, 'not_found');
+      for (const x of mine) x.status = 'cancelled';
+      return ok(mine.length);
+    },
+    helm_watch_add: (a) => ok({ id: '12121212-0000-4000-8000-000000000001', label: a.p_kind === 'absent' ? 'If Kemar is marked absent' : 'Maths marks posted for Kemar', existing: false }),
+    helm_teacher_day: ok(TEACHER_DAY),
+    school_calendar: ok([{ from: '2027-01-06', to: '2027-01-06', kind: 'term', title: 'Easter term starts' }]),
     helm_action_cancel: (a) => { const x = actions.get(String(a.p_action)); if (!x || x.status !== 'pending') return fail(400, 'not_found'); x.status = 'cancelled'; return ok(null); },
     submit_absence_note: ok('note-id'), answer_permission_slip: ok({ answer: true }), book_meeting: ok('meeting-id'),
     set_bus_tracking: ok({ tracking_on: false }), set_my_bus_zone: ok({}), helm_reminder_add: ok({ id: 'r' }),

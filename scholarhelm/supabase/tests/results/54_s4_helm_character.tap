@@ -1,0 +1,97 @@
+ok 1 - s4 › nobody writes a look directly
+ok 2 - s4: nor changes one
+ok 3 - s4: nor the student locks
+ok 4 - s4 › nobody writes a watch directly
+ok 5 - s4: nor deletes one
+ok 6 - s4: row rules are on for looks, locks and watches
+ok 7 - s4: a signed-out visitor cannot save a look
+ok 8 - s4: nor add a watch
+ok 9 - s4: nor propose a plan
+ok 10 - s4: the browser cannot fire a watch
+
+ok 11 - customise › the default is the living Helm
+ok 12 - customise › a parent saves their look
+ok 13 - customise › and reads it back (on any device)
+ok 14 - customise: the speed is kept
+ok 15 - customise › a nickname with a bad word is refused by the server too
+ok 16 - customise: numbers for letters do not get round it
+ok 17 - customise: 16 characters at most
+ok 18 - customise › no photo style (only the styles on the list)
+ok 19 - customise: not at a school where they are not a member
+
+ok 20 - customise › RLS: nobody else reads another person's look
+ok 21 - customise: another parent still has the default
+
+ok 22 - customise › Reset to default
+ok 23 - customise: the saved look is gone
+
+ok 24 - lock › a teacher cannot fix options
+
+ok 25 - lock › nor another school's admin
+
+ok 26 - lock: only the options on the list
+ok 27 - lock › the admin fixes colour and nickname for students
+
+ok 28 - lock › the student sees what is fixed
+ok 29 - lock › a student cannot change a fixed option
+ok 30 - lock › but can change the rest
+
+ok 31 - lock: parents are never locked
+
+ok 32 - watch › a parent watches their own child for absence
+ok 33 - watch › and for new Maths marks
+ok 34 - watch: the same watch twice is kept once
+ok 35 - watch › Not your child
+ok 36 - watch: nor a child at another school
+ok 37 - watch: a subject not on the school's list
+ok 38 - watch: the parent sees their two watches
+
+ok 39 - watch › RLS: nobody else sees them
+ok 40 - watch › nor can delete them
+
+ok 41 - watch › a student watches their own marks
+ok 42 - watch: not another student
+
+ok 43 - watch: the parent now has 10 watches
+
+ok 44 - watch › an 11th watch is refused
+ok 45 - watch › marked absent: the parent is alerted
+ok 46 - watch: in plain words
+ok 47 - watch › once a day, not again
+ok 48 - watch: nobody else is told
+ok 49 - watch: nothing before the marks are released
+ok 50 - watch › marks released: the parent is alerted
+ok 51 - watch › and the student who asked
+ok 52 - watch: it opens Progress
+ok 53 - watch › a parent no longer linked is not told
+
+ok 54 - watch › delete one
+ok 55 - watch › delete all
+ok 56 - watch: none left
+
+ok 57 - plan › both steps wait, pending
+ok 58 - plan: two steps at least
+
+ok 59 - plan › nobody else can confirm it
+ok 60 - plan: nor cancel it
+
+ok 61 - plan › Confirm all with one step unticked: only the kept step is handed back to run
+ok 62 - plan › the unticked step is cancelled, never run
+ok 63 - plan › a second Confirm all does nothing
+
+ok 64 - tomorrow › a form teacher gets their own form class list
+ok 65 - tomorrow: only their own form class
+
+ok 66 - tomorrow › a parent cannot read a teacher's day
+
+ok 67 - launch › under 13: no Customise
+ok 68 - launch › under 13: no watch
+ok 69 - launch › under 13: no plan
+
+ok 70 - launch › a real school before approval: no Customise
+ok 71 - launch: no watch
+ok 72 - launch: no plan
+
+ok 73 - launch: no drafts pack
+ok 74 - launch › a watch never fires at a real school before approval
+1..74

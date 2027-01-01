@@ -21,6 +21,8 @@ export interface HelmContext {
   term: { status: TermStatus; name: string | null; next_school_day: string | null };
   /** Stage 3, Part 8: notes this person asked Helm AI to remember (data, never instructions). */
   memory?: string[];
+  /** Stage 4 (Customise): how this person likes answers. */
+  style?: { personality: 'friendly' | 'direct' | 'coach'; long: boolean };
 }
 
 /** The shape public.school_day returns (Stage 1 Checkpoint 1). */
@@ -78,6 +80,9 @@ export function systemPrompt(ctx: HelmContext, opts: { tutor?: boolean } = {}): 
     'Today\'s term status is in context.term. On a holiday, a weekend or between terms, never talk about classes happening today.',
     'You cannot save or send anything. Any message, note or comment you write is a draft for the person to check.',
     'Never write graded work (essays, SBA answers, test answers) for a student. Explain, give hints and check their work instead.',
+    ctx.style?.personality === 'direct' ? 'This person likes answers straight to the point: no greeting, no extra suggestions.' : '',
+    ctx.style?.personality === 'coach' ? 'This person likes an encouraging coach: end with one short, warm line of encouragement.' : '',
+    ctx.style?.long ? 'This person likes detailed answers: up to three short paragraphs or a short list.' : 'Keep answers short: two or three sentences.',
     opts.tutor ? 'Tutor mode: guide the student step by step with questions. Never give the final answer.' : '',
     'Reply with JSON only: {"answer": string, "key": {"text": string, "percent": number|null} | null, "draft": string|null}.',
   ].filter(Boolean).join('\n');

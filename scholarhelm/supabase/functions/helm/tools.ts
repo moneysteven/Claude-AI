@@ -12,6 +12,7 @@
 // keeps this registry and the same propose -> confirm -> receipt flow, and lets the model choose a
 // tool by its name, description and inputs instead; `match` then stays as the offline fallback.
 import { todayLine } from './identity.ts';
+import { calendarAdd, prepareTomorrow, watch, weekPlan } from './agent.ts';
 import type { RpcResult } from '../_shared/http.ts';
 import type { ActionCard, Answer, CardField, ChildRow, Homework, Progress, Receipt, Role, Source } from './rules.ts';
 import type { HelmContext } from './identity.ts';
@@ -66,7 +67,7 @@ export interface Tool {
 // ---------------------------------------------------------------------------------------------
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const weekdayOf = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 
 /** Every day named in the text, in order ("today", "tomorrow", "Friday", "8 January", "8/1"). */
@@ -101,6 +102,8 @@ export function timeIn(text: string): string | null {
   const ap = (m[3] ?? '').toLowerCase();
   if (ap.startsWith('p') && h < 12) h += 12;
   if (ap.startsWith('a') && h === 12) h = 0;
+  // Stage 4: "at 3" with no am or pm means the afternoon (nobody means 3 in the morning at school).
+  if (!ap && h >= 1 && h <= 6) h += 12;
   if (h > 23 || min > 59) return null;
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
@@ -122,6 +125,8 @@ async function read<T>(p: Promise<RpcResult<T>>): Promise<T | null> {
   const r = await p.catch(() => null);
   return r && r.ok ? r.data : null;
 }
+/** A read-only database function, with the person's own token; null when it fails. */
+export const readRpc = <T>(env: ToolEnv, fn: string, args: Record<string, unknown>) => read(env.deps.rpc<T>(fn, args, env.token));
 function failed(r: RpcResult<unknown>): string {
   return r.detail && r.detail.length > 3 ? r.detail : r.code === 'not_allowed' ? 'That is not allowed for your account.' : 'It could not be done just now. Please try again.';
 }
@@ -143,8 +148,8 @@ export function childFor(q: string, env: ToolEnv): ChildRow | 'which' | null {
   if (env.kids.length === 1) return env.kids[0]!;
   return env.kids.length ? 'which' : null;
 }
-const whichChild = (env: ToolEnv): Answer => ({ answer: `Which child is this for? Say their name: ${env.kids.map((k) => k.first_name).join(' or ')}.`, sources: [], agent: true });
-const noChild: Answer = { answer: 'There is no child linked to your account at this school yet.', sources: [], agent: true };
+export const whichChild = (env: ToolEnv): Answer => ({ answer: `Which child is this for? Say their name: ${env.kids.map((k) => k.first_name).join(' or ')}.`, sources: [], agent: true });
+export const noChild: Answer = { answer: 'There is no child linked to your account at this school yet.', sources: [], agent: true };
 
 async function pupils(env: ToolEnv): Promise<Pupil[]> {
   return (await read(env.deps.rpc<Pupil[]>('my_pupils', {}, env.token))) ?? [];
@@ -511,6 +516,7 @@ const feeBalance: Tool = {
     const receipt = last ? ` Last payment: ${jmd(last.amount_jmd)} on ${longDay(last.received_on)}${last.receipt_number ? `, receipt ${last.receipt_number}` : ''}.` : ' No payments yet.';
     return { answer: { answer: `${child.first_name}'s balance is ${jmd(s.balance)} (charged ${jmd(s.charged)}, paid ${jmd(s.paid)}).${receipt}`,
       key: { text: jmd(s.balance), band: s.balance > 0 ? 'watch' : 'good' }, sources: [{ label: 'Fees', route: '/fees' }], agent: true, tool: 'fee_balance',
+      card: { kind: 'fee', child: child.first_name, balance: s.balance, charged: s.charged, paid: s.paid },
       ...(s.balance > 0 ? { followUp: `Remind me to pay ${child.first_name}'s fees on Friday` } : {}) } };
   },
 };
@@ -578,10 +584,12 @@ const principalReport: Tool = {
   roles: ['school_admin'], risk: 'read',
   match: (q) => (/\b(principal'?s? report|weekly report|report for the principal|week'?s report)\b/i.test(q) ? {} : null),
   async prepare(_a, env) {
-    const [trend, warning, path] = await Promise.all([
+    // Stage 4, Part D ("Prepare the weekly report"): the notices of the last seven days too.
+    const [trend, warning, path, notices] = await Promise.all([
       read(env.deps.rpc<{ weeks?: { week: string; percent: number | null }[] }>('helm_school_trend', { p_school: env.school }, env.token)),
       read(env.deps.rpc<{ students?: unknown[] }>('early_warning', { p_school: env.school }, env.token)),
       read(env.deps.rpc<Watch>('path_watchlist', { p_school: env.school }, env.token)),
+      env.deps.rest<{ title: string; publish_at: string }[]>(`notices?select=title,publish_at&school_id=eq.${env.school}&deleted_at=is.null&publish_at=gte.${addDays(env.day, -7)}&order=publish_at.desc&limit=8`, env.token),
     ]);
     const weeks = (trend?.weeks ?? []).filter((w) => typeof w.percent === 'number');
     const last = weeks[weeks.length - 1];
@@ -591,6 +599,7 @@ const principalReport: Tool = {
       last ? `Attendance: ${last.percent}% in the week of ${longDay(last.week)}.` : 'Attendance: [no registers recorded this week]',
       `Early warning: ${(warning?.students ?? []).length} student${(warning?.students ?? []).length === 1 ? '' : 's'} on the list.`,
       path ? `PATH: ${path.students.filter((s) => s.percent < path.line).length} below the ${path.line}% line.` : 'PATH: [not available]',
+      (notices ?? []).length ? `Notices this week: ${(notices ?? []).map((n) => n.title).join('; ')}.` : 'Notices this week: none.',
       '',
       'Highlights: [add]',
       'Concerns: [add]',
@@ -735,7 +744,7 @@ const explainBand: Tool = {
 };
 
 // Part 8: "Why is Maths on Watch?" in plain words, from the child's own marks and the school's cut-offs.
-const SUBJECT_WORDS: [RegExp, string][] = [[/\bmaths?\b|\bmathematics\b/i, 'math'], [/\benglish\b/i, 'english'], [/\bscience\b/i, 'science'], [/\bspanish\b/i, 'spanish'],
+export const SUBJECT_WORDS: [RegExp, string][] = [[/\bmaths?\b|\bmathematics\b/i, 'math'], [/\benglish\b/i, 'english'], [/\bscience\b/i, 'science'], [/\bspanish\b/i, 'spanish'],
   [/\bsocial studies\b/i, 'social'], [/\bhistory\b/i, 'history'], [/\bgeography\b/i, 'geography'], [/\bit\b|\binformation technology\b/i, 'information']];
 const explainSubject: Tool = {
   name: 'explain_subject',
@@ -772,11 +781,15 @@ const explainSubject: Tool = {
 };
 
 export const TOOLS: Tool[] = [
+  // Stage 4: a watch first ("let me know if Kemar is marked absent" is not an absence note).
+  watch,
   morningBrief, remember, memoryList, explainBand, explainSubject,
   reminder, absenceNote, permissionSlip, bookMeeting, busAlerts, feeBalance,
   register, merit, notice('class_announcement', ['teacher'], 'class'), followUp, lessonPlan,
   notice('school_notice', ['school_admin'], 'everyone'), pathWatchlist, principalReport,
   revisionPlan,
+  // Stage 4, Part D.
+  calendarAdd, weekPlan, prepareTomorrow,
 ];
 export const toolNamed = (name: string) => TOOLS.find((t) => t.name === name) ?? null;
 
