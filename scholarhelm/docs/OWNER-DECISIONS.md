@@ -676,6 +676,13 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 429 | ID code and School setup | While a list is empty, or still holds samples, School setup shows the "[Owner to fill in: ...]" placeholder. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
 | 430 | ID code and School setup | Teachers and admins get a "Check an ID code" screen. It takes a typed code or a barcode scanner that types. A camera scanner was not built. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
 
+## Tab bar glide and the Progress number
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 431 | Tab bar | One glass capsule glides between the tabs (app and preview), as on iPhone. It moves with transform only on the graphics chip, starts when the finger lands (before the next screen is drawn), lands on the tab, and a finger can slide it along the bar; letting go opens the tab under it. The pill behind each icon is gone. Reduce Motion: it jumps. | Owner, Friday 1 January 2027 ("smooth iOS gliding, no glitch, only 60 fps") | `app/src/shell/TabBar.tsx`, preview layer v54; test `e2e/tabbar-glide.spec.ts` |
+| 432 | Progress (preview) | The ring's centre number counts up to the term average again (it stayed at 0). The average is the rounded mean of the subject percentages under it and matches Home. | Owner comment, Friday 1 January 2027 | `scripts/demo-parts/v48.js`; test `e2e/progress-count-preview.spec.ts` |
+
 ## N+1 pass, 29 December 2026
 
 Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.

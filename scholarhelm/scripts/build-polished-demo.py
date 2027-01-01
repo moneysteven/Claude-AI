@@ -982,6 +982,9 @@ exec(open(os.path.join(HERE, "demo-v51-patches.py"), encoding="utf-8").read())
 # family's ID card with Report lost, and School setup (uniform, booklist, exam topics, lost cards). Own files. Runs
 # after V51 (keep this line below the V51 line).
 exec(open(os.path.join(HERE, "demo-v52-patches.py"), encoding="utf-8").read())
+# ---- V54 (owner, Friday 1 January 2027): the tab bar capsule glides between tabs like iOS, transform only, starting on
+# touch. Own files. Runs after V52 (V53 is Stage 4; keep this line last of the numbered layers).
+exec(open(os.path.join(HERE, "demo-v54-patches.py"), encoding="utf-8").read())
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,

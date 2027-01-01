@@ -81,8 +81,11 @@
   // ---------- Part 3 on Progress: the ring, the number and each subject on one progress ----------
   const v48Render0 = render;
   render = function () {
-    const enter = S.v29enter;
+    // 1 January 2027 (owner: "this says 0"): the value is set during the draw, so read it after; reading it
+    // before left the centre number at 0.
+    S.v48enter = null;
     v48Render0();
+    const enter = S.v48enter; S.v48enter = null;
     const prog = $("#view .v29-prog");
     if (prog && enter != null) v48Progress(prog, enter);
     v48CountUnits($("#view"));

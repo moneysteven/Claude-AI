@@ -107,7 +107,11 @@
     }
     bar.addEventListener("pointerup", (e) => end(e, false));
     bar.addEventListener("pointercancel", (e) => end(e, true));
-    bar.addEventListener("lostpointercapture", (e) => { if (st && st.moved) end(e, false); });
+    // The capture can be taken back mid-drag (1 January 2027: it was, on the first move, so the lens stopped
+    // following the finger); the drag goes on and ends on the finger's own lift, wherever it is.
+    document.addEventListener("pointerup", (e) => end(e, false), true);
+    document.addEventListener("pointercancel", (e) => end(e, true), true);
+    document.addEventListener("pointermove", (e) => { if (st && st.moved && !bar.contains(e.target)) bar.dispatchEvent(new PointerEvent("pointermove", e)); }, true);
     bar.addEventListener("click", (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
     // Keyboard: arrow keys move between tabs (Enter or Space opens one, as before).
     bar.addEventListener("keydown", (e) => {

@@ -11,7 +11,7 @@ if "</script" in _v48_js.lower() or "</style" in _v48_css.lower():
     fail("[v48] a part closes its own tag")
 # The V29 Progress count hands over to the shared count-up (the ring and the rows move with it).
 rep("v48 progress count", "    if (n && target != null && !reduced) {\n      const t0 = performance.now(), dur = 900;",
-    "    if (n && target != null && !reduced && !window.__v48) {\n      const t0 = performance.now(), dur = 900;")
+    "    S.v48enter = target; // V48 counts the ring and number itself (read after the draw, when it is set)\n    if (n && target != null && !reduced && !window.__v48) {\n      const t0 = performance.now(), dur = 900;")
 rep("v48 JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _v48_js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
 rep("v48 CSS", "\n</style>\n\n<header", "\n" + _v48_css + "</style>\n\n<header")
 log.append("v48: the Board Pack (cover, key numbers, section cards), the Map (warm style, pin, glass controls, sheet), one count-up")

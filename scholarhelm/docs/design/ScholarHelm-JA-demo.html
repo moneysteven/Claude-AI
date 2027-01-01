@@ -9137,6 +9137,29 @@ html body .v50-sw-row > .switch { flex: 0 0 auto; margin-left: auto; }
 .v52-edit .main { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .v52-lost-row .main { display: flex; flex-direction: column; gap: 2px; }
 [data-school-setup] > .footnote { margin-bottom: 16px; }
+/* V54 (owner, Friday 1 January 2027: "smooth iOS gliding, no glitch, only 60 fps"). One glass capsule glides
+   from tab to tab, as on iPhone. It moves with transform only, so the graphics chip runs it even while the next
+   screen is drawn, and it starts on touch, before the tap ends. The per-tab pill behind each icon is gone. */
+html body.v13-on #tabbar .tab-thumb {
+  display: block !important; position: absolute !important; top: 6px !important; bottom: 6px !important; left: 6px !important; right: auto !important;
+  width: calc((100% - 12px) / var(--n, 4)) !important; height: auto !important; border-radius: 999px !important; z-index: 0 !important;
+  background: var(--ck2-capsule) !important; box-shadow: inset 0 0 0 1px var(--ck2-capsule-edge) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: 1 !important;
+  transform: translate3d(calc(var(--i, 0) * 100%), 0, 0); transition: transform .5s var(--spring) !important; will-change: transform;
+}
+html body.v13-on #tabbar .tab { position: relative; z-index: 1; }
+html body.v13-on #tabbar .tab svg, html body.v13-on #tabbar .tab[aria-selected="true"] svg { background: transparent !important; box-shadow: none !important; transition: transform .35s var(--spring) !important; }
+html body.v13-on #tabbar.lens-press .tab-thumb { transform: translate3d(calc(var(--i, 0) * 100%), 0, 0) scale(1.06, 1.1); }
+html body.v13-on #tabbar.lens-drag .tab-thumb { transition: none !important; z-index: 0 !important; }
+/* The tab under the finger lights at once; the old one dims (colour swaps, nothing animates but the capsule). */
+html body.v13-on #tabbar .tab.v54-lit { color: var(--ck2-emerald) !important; }
+html body.v13-on #tabbar .tab.v54-lit span { font-weight: 700 !important; }
+html body.v13-on #tabbar.v54-going .tab[aria-selected="true"]:not(.v54-lit) { color: var(--ck2-ink2) !important; }
+html body.v13-on #tabbar.v54-going .tab[aria-selected="true"]:not(.v54-lit) span { font-weight: 500 !important; }
+html.hc body.v13-on #tabbar .tab-thumb { background: transparent !important; box-shadow: inset 0 0 0 2px var(--ck2-ink) !important; }
+@media (prefers-reduced-motion: reduce) { html body.v13-on #tabbar .tab-thumb { transition: none !important; } }
+:root[data-motion="reduce"] body.v13-on #tabbar .tab-thumb { transition: none !important; }
+html body.v13-on #tabbar.tabbar { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -18107,7 +18130,11 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     }
     bar.addEventListener("pointerup", (e) => end(e, false));
     bar.addEventListener("pointercancel", (e) => end(e, true));
-    bar.addEventListener("lostpointercapture", (e) => { if (st && st.moved) end(e, false); });
+    // The capture can be taken back mid-drag (1 January 2027: it was, on the first move, so the lens stopped
+    // following the finger); the drag goes on and ends on the finger's own lift, wherever it is.
+    document.addEventListener("pointerup", (e) => end(e, false), true);
+    document.addEventListener("pointercancel", (e) => end(e, true), true);
+    document.addEventListener("pointermove", (e) => { if (st && st.moved && !bar.contains(e.target)) bar.dispatchEvent(new PointerEvent("pointermove", e)); }, true);
     bar.addEventListener("click", (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
     // Keyboard: arrow keys move between tabs (Enter or Space opens one, as before).
     bar.addEventListener("keydown", (e) => {
@@ -24791,6 +24818,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     document.body.classList.toggle("v29-onprog", on && S.role === "parent");
     const n = $("#view .v29-prog [data-count]"), target = S.v29enter;
     S.v29enter = null;
+    S.v48enter = target; // V48 counts the ring and number itself (read after the draw, when it is set)
     if (n && target != null && !reduced && !window.__v48) {
       const t0 = performance.now(), dur = 900;
       const step = (now) => { const x = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - x, 3); n.textContent = String(Math.round(target * e)); if (x < 1 && n.isConnected) requestAnimationFrame(step); };
@@ -27313,8 +27341,11 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // ---------- Part 3 on Progress: the ring, the number and each subject on one progress ----------
   const v48Render0 = render;
   render = function () {
-    const enter = S.v29enter;
+    // 1 January 2027 (owner: "this says 0"): the value is set during the draw, so read it after; reading it
+    // before left the centre number at 0.
+    S.v48enter = null;
     v48Render0();
+    const enter = S.v48enter; S.v48enter = null;
     const prog = $("#view .v29-prog");
     if (prog && enter != null) v48Progress(prog, enter);
     v48CountUnits($("#view"));
@@ -29027,6 +29058,24 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       banner({ app: "ScholarHelm JA", title: "Saved", body: `${topic} is saved.` });
     }
   }, true);
+  // ---- V54 (owner, Friday 1 January 2027): the tab bar capsule glides on touch, before the tap ends, so it is
+  //      already moving on the graphics chip while the next screen is drawn. A cancelled touch puts it back.
+  (function v54Glide() {
+    const bar = document.getElementById("tabbar"); if (!bar) return;
+    const list = () => Array.prototype.slice.call(bar.querySelectorAll(".tab"));
+    const settle = () => { bar.classList.remove("v54-going"); list().forEach((x) => x.classList.remove("v54-lit")); };
+    const home = () => { const l = list(), i = l.findIndex((x) => x.getAttribute("aria-selected") === "true"); if (i >= 0) bar.style.setProperty("--i", i); settle(); };
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      const t = e.target.closest && e.target.closest(".tab"); if (!t || t.getAttribute("aria-selected") === "true") return;
+      const l = list(), i = l.indexOf(t); if (i < 0) return;
+      bar.style.setProperty("--i", i); bar.classList.add("v54-going"); l.forEach((x, j) => x.classList.toggle("v54-lit", j === i));
+    }, { passive: true });
+    bar.addEventListener("pointercancel", () => { if (!bar.classList.contains("lens-drag")) home(); }, { passive: true });
+    // Once the screen has changed, the real selected tab takes over; a touch that never became a tap goes home.
+    new MutationObserver(settle).observe(bar, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
+    document.addEventListener("pointerup", () => { setTimeout(() => { if (bar.classList.contains("v54-going")) home(); }, 700); }, { passive: true });
+  })();
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();
