@@ -1,4 +1,4 @@
-// @Helm (29 December 2026): sends the app's @Helm calls to HELM_URL when it is set (a separately
+// Helm AI (29 December 2026): sends the app's Helm AI calls to HELM_URL when it is set (a separately
 // served copy of the `helm` Edge Function), and can hold an answer back to test the Stop button.
 import type { BrowserContext } from '@playwright/test';
 

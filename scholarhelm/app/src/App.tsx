@@ -129,7 +129,7 @@ export function App() {
             <Gate>
               {/* Checkpoint 3 (1 January 2027): the optional shared-phone quick lock (a PIN on this phone). */}
               <QuickLockGate><AppShell /></QuickLockGate>
-              {/* 29 December 2026: @Helm, the school assistant (its own checkpoint). */}
+              {/* 29 December 2026: Helm AI, the school assistant (its own checkpoint). */}
               <HelmLauncher />
             </Gate>
           </Suspense>

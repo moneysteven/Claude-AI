@@ -1,7 +1,7 @@
-// @Helm - the Edge Function's work, testable on its own (tests/helm.test.ts runs it against fakes).
+// Helm AI - the Edge Function's work, testable on its own (tests/helm.test.ts runs it against fakes).
 // index.ts wires it to the real database API with the person's own token.
 //
-// Contract (docs/API.md, "@Helm"):
+// Contract (docs/API.md, "Helm AI"):
 //   POST { question, school_id, role, student_id?, tutor? } with the person's own token
 //   200 { answer, key?, sources[], draft?, quiz?, steps?, refused?, remaining, limit, mode }
 //   400 invalid_input            no or bad body
@@ -12,13 +12,14 @@
 //
 // Safety, in code:
 //   - Every read goes through deps.rpc / deps.rest with the person's token. There is no service key
-//     here at all, so the database's row rules decide what @Helm can see.
+//     here at all, so the database's row rules decide what Helm AI can see.
 //   - Nothing is written except the person's own question log row (helm_begin / helm_finish).
 //     Drafts are returned for the person to save or send with the app's own buttons.
 //   - Demo answers are built only from the rows read; a provider's answer is used only when every
 //     percentage in it is in those rows, otherwise the demo answer is given instead.
 import { bearer, preflight, readJson, reply, type RpcResult } from '../_shared/http.ts';
-import { askProvider, systemPrompt, type ProviderConfig } from './provider.ts';
+import { askProvider, type ProviderConfig } from './provider.ts';
+import { schoolNameOf, systemPrompt, termStatusOf, todayLine, type HelmContext, type SchoolDay } from './identity.ts';
 import {
   adminAnswer, intentOf, parentAnswer, percentsGrounded, safetyCheck, studentAnswer, teacherAnswer,
   type AdminFacts, type Answer, type ChildRow, type Day, type Homework, type Intent, type Lesson, type ParentFacts,
@@ -90,8 +91,15 @@ async function data<T>(p: Promise<RpcResult<T>>): Promise<T | null> {
 async function answerFor(deps: HelmDeps, token: string, role: Role, school: string, question: string, studentId: string | null,
                          tutor: boolean, day: string): Promise<{ answer: Answer; mode: 'demo' | 'provider' }> {
   const intent: Intent = intentOf(role, question, tutor);
-  const ctx = await data(deps.rpc<{ profile?: { first_name?: string } | null }>('my_context', {}, token));
+  // Part 1: who is asking, at which school, and what today is there (school day, holiday, weekend or
+  // between terms). Both read with the person's own token, together.
+  const [ctx, schoolDay] = await Promise.all([
+    data(deps.rpc<{ profile?: { first_name?: string } | null }>('my_context', {}, token)),
+    data(deps.rpc<SchoolDay>('school_day', { p_school: school, p_date: day }, token)),
+  ]);
   const me = ctx?.profile?.first_name ?? '';
+  const context: HelmContext = { role, first_name: me, school_name: schoolNameOf(ctx, school), children: [], classes: [], today: day, term: termStatusOf(schoolDay) };
+  const noSchoolToday = context.term.status !== 'school_day' && context.term.status !== 'unknown';
   let facts: unknown = null;
   let demo: Answer;
 
@@ -103,6 +111,7 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
       ? new Set(((await deps.rest<{ id: string }[]>(`students?select=id&school_id=eq.${school}&id=in.(${all.map((k) => k.id).join(',')})`, token)) ?? []).map((r) => r.id))
       : new Set<string>();
     const kids = all.filter((k) => here.has(k.id));
+    context.children = kids.map((k) => ({ first_name: k.first_name, class: k.class }));
     const stop = safetyCheck(role, question, [me, ...kids.map((k) => `${k.first_name} ${k.last_name}`)]);
     if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
     const q = question.toLowerCase();
@@ -127,11 +136,15 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
     const f: StudentFacts = { first_name: me, lessons: home?.lessons ?? [], homework: home?.homework ?? [] };
     if (home?.student?.id && (intent === 'quiz' || intent === 'tutor')) f.progress = await data(deps.rpc<Progress>('family_progress', { p_student: home.student.id }, token));
+    // On a holiday, a weekend or between terms there are no lessons today, whatever the timetable says.
+    if (intent === 'timetable' && noSchoolToday) f.lessons = [];
     demo = studentAnswer(intent, f, question, topicFor(question));
+    if (intent === 'timetable' && noSchoolToday) demo = { ...demo, answer: `${todayLine(context.term)} ${demo.answer}`.trim() };
     facts = f;
   } else if (role === 'teacher') {
     const cf = await data(deps.rpc<{ term?: { name: string } | null; students?: TeacherFacts['students'] }>('helm_class_facts', { p_school: school }, token));
     const f: TeacherFacts = { first_name: me, term: cf?.term ?? null, students: cf?.students ?? [] };
+    context.classes = [...new Set(f.students.map((s) => s.class))].sort();
     const stop = safetyCheck(role, question, [me, ...f.students.map((s) => s.name)]);
     if (stop) return { answer: { answer: stop.answer, sources: [], refused: stop.refused }, mode: 'demo' };
     const cut = await cutoffs(deps, token, school);
@@ -152,7 +165,7 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
 
   // 2. A provider, when one is set up: the same facts, strict rules, and a check of its numbers.
   if (deps.provider.name === 'demo' || (demo.refused && demo.refused !== 'off_topic')) return { answer: demo, mode: 'demo' };
-  const got = await askProvider(deps.provider, systemPrompt(role, tutor || intent === 'tutor'), question, facts, deps.fetchFn);
+  const got = await askProvider(deps.provider, systemPrompt(context, { tutor: tutor || intent === 'tutor' }), question, { context, facts }, deps.fetchFn);
   if (!got) return { answer: demo, mode: 'demo' };
   const merged: Answer = {
     ...demo,

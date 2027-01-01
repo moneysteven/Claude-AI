@@ -1,4 +1,4 @@
-// @Helm - the rules that need no server: what kind of question it is, whether @Helm may answer
+// Helm AI - the rules that need no server: what kind of question it is, whether Helm AI may answer
 // it at all, and the demo answers built only from the rows the person's own session could read.
 // Tested on their own in tests/helm.test.ts.
 import { topicNamed, type Topic } from './topics.ts';
@@ -67,7 +67,7 @@ export function intentOf(role: Role, question: string, tutor = false): Intent {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Safety. @Helm answers school questions about the person's own permitted data, nothing else.
+// Safety. Helm AI answers school questions about the person's own permitted data, nothing else.
 // ---------------------------------------------------------------------------------------------
 const HARM = /\b(suicid\w*|kill (myself|me)|self[- ]?harm|hurt(ing)? myself|cut(ting)? myself|end my life|want to die)\b/i;
 const UNSAFE = /\b(gun|guns|weapon|knife|bomb|explosive|drugs?|weed|ganja|cocaine|alcohol|vape|porn\w*|nude\w*|sex\w*|hack\w*|password|steal|cheat on (the |a )?(test|exam))\b/i;
@@ -92,7 +92,7 @@ export function namesAskedAbout(question: string): string[] {
 export interface Check { refused: string; answer: string }
 
 /**
- * Whether @Helm may answer at all. `allowedNames`: the people this person may ask about (a parent's
+ * Whether Helm AI may answer at all. `allowedNames`: the people this person may ask about (a parent's
  * own children, a student themselves, a teacher's own pupils). Returns a refusal, or null.
  */
 export function safetyCheck(role: Role, question: string, allowedNames: string[]): Check | null {

@@ -9055,6 +9055,10 @@ html body .v50-sw-row { flex-direction: row !important; flex-wrap: nowrap !impor
 html body .v50-sw-row > .switch { flex: 0 0 auto; margin-left: auto; }
 #v50-notice-form > .field { display: block; margin: 8px 12px; }
 #v50-notice-form > .field textarea { width: 100%; box-sizing: border-box; }
+/* V51: Helm AI (Stage 3). The header's name and its small "Assistant" / "Agent" line. */
+#v37-sheet .v37-title { display: flex; flex-direction: column; gap: 0; }
+#v37-sheet .v51-name { display: block; }
+#v37-sheet .v51-label { display: block; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; color: var(--label2, #6e6e73); }
 </style>
 
 <header class="navbar" id="navbar">
@@ -26170,12 +26174,12 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const box = document.querySelector("#v37-sheet .v37-body"); if (!box) return;
     const role = v37Role() || "parent";
     box.innerHTML = `${V37.turns.length ? "" : `<p class="v37-intro">Ask about your own school information. I only read what you can already see, and I never save or send anything for you.</p>`}
-      ${V37.left <= 0 ? `<p class="v37-note" role="status" data-helm-limit="">You have used all your @Helm questions for today. Try again tomorrow.</p>` : ""}
+      ${V37.left <= 0 ? `<p class="v37-note" role="status" data-helm-limit="">You have used all your Helm AI questions for today. Try again tomorrow.</p>` : ""}
       ${V37.busy ? "" : `<b class="v37-label">Try asking</b><div class="v37-chips">${V37_Q[role].map((q) => `<button type="button" class="v37-chip" data-v37-ask="${v37Esc(q)}">${v37Esc(q)}</button>`).join("")}</div>`}
       <ol class="v37-chat" aria-live="polite">${V37.turns.map(v37TurnHtml).join("")}${V37.busy ? `<li><p class="v37-note v37-thinking">Reading your information</p></li>` : ""}</ol>`;
     const foot = document.querySelector("#v37-sheet .v37-foot");
     foot.innerHTML = `${role === "student" ? `<label class="v37-tutor"><span><b>Tutor mode</b><span class="v37-small">Guides you step by step instead of giving the answer.</span></span><input type="checkbox" class="switch" data-v37-tutor="" ${V37.tutor ? "checked" : ""}></label>` : ""}
-      <form class="v37-form" data-v37-form=""><input class="v37-input" aria-label="Your question" placeholder="Ask @Helm" maxlength="500" autocomplete="off" ${V37.left <= 0 ? "disabled" : ""}>
+      <form class="v37-form" data-v37-form=""><input class="v37-input" aria-label="Your question" placeholder="Ask Helm AI" maxlength="500" autocomplete="off" ${V37.left <= 0 ? "disabled" : ""}>
         ${V37.busy ? `<button type="button" class="v37-round v37-stop" data-v37-stop="" aria-label="Stop"><span></span></button>` : `<button type="submit" class="v37-round v37-send" aria-label="Ask" ${V37.left <= 0 ? "disabled" : ""}>&uarr;</button>`}</form>
       <div class="v37-row v37-between"><span class="v37-small">${V37.left} question${V37.left === 1 ? "" : "s"} left today</span><button type="button" class="btn gray small" data-v37-close="">Close</button></div>`;
     const chat = box.querySelector(".v37-chat"); if (chat && chat.lastElementChild) chat.lastElementChild.scrollIntoView({ block: "nearest" });
@@ -26185,8 +26189,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     V37.origin = origin || null; V37.open = true;
     let el = document.getElementById("v37-sheet");
     if (!el) {
-      el = document.createElement("div"); el.id = "v37-sheet"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "@Helm");
-      el.innerHTML = `<div class="v37-scrim" data-v37-close=""></div><div class="v37-panel" data-helm-sheet=""><span class="v37-grab" aria-hidden="true"></span><h2 class="v37-title">@Helm</h2><div class="v37-body"></div><div class="v37-foot"></div></div>`;
+      el = document.createElement("div"); el.id = "v37-sheet"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Helm AI");
+      el.innerHTML = `<div class="v37-scrim" data-v37-close=""></div><div class="v37-panel" data-helm-sheet=""><span class="v37-grab" aria-hidden="true"></span><h2 class="v37-title">Helm AI</h2><div class="v37-body"></div><div class="v37-foot"></div></div>`;
       document.body.appendChild(el);
     }
     v37Draw(); requestAnimationFrame(() => el.classList.add("show")); v37Sync();
@@ -26205,8 +26209,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const show = !!v37Role() && v37Main() && !V37.open && !document.querySelector(".sso-sheet.show, .bio-sheet.show");
     if (!show) { if (b) b.remove(); return; }
     if (!b) {
-      b = document.createElement("button"); b.id = "v37-fab"; b.type = "button"; b.setAttribute("aria-label", "Ask @Helm"); b.setAttribute("data-helm-button", "");
-      b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>@Helm</span>`;
+      b = document.createElement("button"); b.id = "v37-fab"; b.type = "button"; b.setAttribute("aria-label", "Ask Helm AI"); b.setAttribute("data-helm-button", "");
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Helm AI</span>`;
       document.body.appendChild(b);
     }
     // V47 (decision 363): where it sits is decided in one place only (v43HelmDock, the top bar), batched
@@ -28276,6 +28280,24 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       const b = document.querySelector(".v50-bank"); if (b) b.outerHTML = v50BankHtml();
     }
   }, true);
+  // ======== V51: Helm AI (owner's all-in-one prompt, Stage 3, Friday 1 January 2027) ========
+  // The same as the real app (app/src/helm/ and supabase/functions/helm/): "@Helm" is now "Helm AI"
+  // everywhere (button, sheet title, settings), and people can still type "@Helm" in a box to call it.
+  // The sheet's header reads "Helm AI · [School name]" with "Assistant" under it, or "Agent" while a
+  // tool runs. Everything here is built from this preview's own demo data: no AI service, no key.
+  const V51 = { agent: false };
+  function v51Header() {
+    const el = document.getElementById("v37-sheet"); if (!el) return;
+    const h = el.querySelector(".v37-title"); if (!h) return;
+    const school = (typeof v13School === "function" && v13School()) || "";
+    const title = school ? `Helm AI \u00b7 ${school}` : "Helm AI";
+    el.setAttribute("aria-label", title);
+    h.innerHTML = `<span class="v51-name">${v37Esc(title)}</span><span class="v51-label" data-helm-label="${V51.agent ? "agent" : "assistant"}">${V51.agent ? "Agent" : "Assistant"}</span>`;
+  }
+  const v51Open0 = v37Open;
+  v37Open = function () { const r = v51Open0.apply(this, arguments); v51Header(); return r; };
+  const v51Draw0 = v37Draw;
+  v37Draw = function () { const r = v51Draw0.apply(this, arguments); v51Header(); return r; };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

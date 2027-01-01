@@ -1,4 +1,4 @@
-// @Helm, the school assistant (29 December 2026, its own checkpoint). Runs against the local
+// Helm AI, the school assistant (29 December 2026, its own checkpoint). Runs against the local
 // Supabase with the demo schools loaded and the `helm` Edge Function served (HELM_URL can point
 // the app's calls at a separately served copy). Demo answers only; no AI provider is called.
 //   helm › the floating button on every main screen (not on inner screens), and the sheet
@@ -126,7 +126,7 @@ test('helm › "@Helm" typed in a message box opens the sheet, and the draft goe
   await expect(body).toHaveValue(/^Good morning,\n\n.{20,}/s);
 });
 
-test('helm › an under-13 student has no @Helm button', async ({ page }) => {
+test('helm › an under-13 student has no Helm AI button', async ({ page }) => {
   sql(`update public.students set date_of_birth = (current_date - interval '12 years')::date where id = '${kemar[0]}'`);
   try {
     await signedIn(page, DEMO_STUDENT);
@@ -146,10 +146,10 @@ test('helm › the 13+ student has the button and tutor mode', async ({ page }) 
   await expect(page.locator('[data-helm-steps] li')).toHaveCount(3, { timeout: 20_000 });
 });
 
-test('helm › the school admin switches @Helm off for parents, and the parent has no button', async ({ page, browser }) => {
+test('helm › the school admin switches Helm AI off for parents, and the parent has no button', async ({ page, browser }) => {
   await signedIn(page, ADMIN);
   await page.goto('/school-settings');
-  await page.getByRole('button', { name: /@Helm assistant/ }).click();
+  await page.getByRole('button', { name: /Helm AI assistant/ }).click();
   const admin = page.locator('dialog[open] [data-helm-admin]');
   await expect(admin.getByRole('switch', { name: 'Parents' })).toBeVisible({ timeout: 15_000 });
   await expect(admin.getByRole('switch', { name: 'Parents' })).toHaveAttribute('aria-checked', 'true');
@@ -179,6 +179,6 @@ test('helm › the daily limit: a plain message, and no more questions today', a
   await expect(page.locator('[data-helm-answer]').last()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-helm-left]')).toHaveText('0 questions left today');
   await expect(page.getByLabel('Your question')).toBeDisabled();
-  await expect(page.locator('[data-helm-limit]')).toHaveText('You have used all your @Helm questions for today. Try again tomorrow.');
+  await expect(page.locator('[data-helm-limit]')).toHaveText('You have used all your Helm AI questions for today. Try again tomorrow.');
   putBack();
 });

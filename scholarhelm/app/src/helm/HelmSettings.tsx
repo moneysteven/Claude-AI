@@ -1,4 +1,4 @@
-// @Helm in School settings (29 December 2026), for the school admin: switch @Helm on or off for
+// Helm AI in School settings (29 December 2026), for the school admin: switch Helm AI on or off for
 // the whole school or one role, set the questions each person may ask a day, and read what
 // people asked (newest first, a page at a time). A card in School settings opens it as a sheet.
 import { useCallback, useEffect, useState } from 'react';

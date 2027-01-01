@@ -441,7 +441,7 @@ export default function SchoolSettings() {
         <IncidentTypes school={active.school.id} />
         <AbsencePhotos school={active.school.id} />
         <SchoolCrest school={active.school.id} />
-        {/* 29 December 2026: @Helm, the school assistant (switches, daily limit, questions asked). */}
+        {/* 29 December 2026: Helm AI, the school assistant (switches, daily limit, questions asked). */}
         <HelmSettingsCard school={active.school.id} />
       </div>
     </FreshContext.Provider>

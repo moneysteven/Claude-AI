@@ -607,7 +607,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
         )}
         {/* The credits the licences ask for, behind a small "i" (a popover). */}
         <MapInfo glass>{credits.join(' · ')}</MapInfo>
-        {/* The full-screen map has no top bar on phones: @Helm docks here, with the map's own buttons. */}
+        {/* The full-screen map has no top bar on phones: Helm AI docks here, with the map's own buttons. */}
         <div data-helm-slot="map" className="empty:hidden" />
       </div>
 

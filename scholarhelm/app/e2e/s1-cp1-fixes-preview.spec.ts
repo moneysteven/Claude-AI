@@ -1,6 +1,6 @@
 // Stage 1, Checkpoint 1 of the owner's all-in-one prompt (31 December 2026), in the preview file
 // (docs/design/ScholarHelm-JA-demo.html, layer V43). No server needed.
-//  1. @Helm is a compact pill in the top bar and covers no other control;
+//  1. Helm AI is a compact pill in the top bar and covers no other control;
 //  2. one shared term state: between terms, Student and Teacher Home say "No school today" (no live
 //     class, no register hero with "Support"), the Register says so; Test controls bring a school day back;
 //  3. the offline map's view box falls back to a finite box (no "-Infinity" viewBox);
@@ -51,11 +51,11 @@ async function signIn(page: Page, role: Role, school = /Little London High/) {
 const go = async (page: Page, hash: string) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(900); };
 const tabs = (page: Page) => page.locator('#tabbar [role="tab"], #tabbar .tab');
 
-/** Every visible control other than the @Helm pill that its box overlaps. */
+/** Every visible control other than the Helm AI pill that its box overlaps. */
 async function helmOverlaps(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const b = document.getElementById('v37-fab');
-    if (!b) return ['no @Helm button'];
+    if (!b) return ['no Helm AI button'];
     const r = b.getBoundingClientRect();
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>('a, button, [role="tab"], input, select, .demo-pill, .v13-switch, .v36-school')) {
@@ -74,7 +74,7 @@ test.setTimeout(240_000);
 
 for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   for (const role of Object.keys(ROLE_INDEX) as Role[]) {
-    test(`s1-cp1 preview › ${role} at ${size.width}x${size.height}: every tab, no console errors, @Helm in the bar covering nothing`, async ({ browser }) => {
+    test(`s1-cp1 preview › ${role} at ${size.width}x${size.height}: every tab, no console errors, Helm AI in the bar covering nothing`, async ({ browser }) => {
       const { ctx, page, errors } = await open(browser, role, { size });
       const n = await tabs(page).count();
       expect(n).toBeGreaterThan(0);
@@ -82,7 +82,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) 
         await tabs(page).nth(i).click();
         await page.waitForTimeout(700);
         const fab = page.locator('#v37-fab');
-        await expect(fab, `@Helm on tab ${i + 1}`).toBeVisible();
+        await expect(fab, `Helm AI on tab ${i + 1}`).toBeVisible();
         // In the top bar; on the parent's Home between its two top pills; on a screen with neither, top right of the page.
         await expect(page.locator('#navbar #v37-fab, #view .v27-headrow > #v37-fab, body > #v37-fab.v43-helm-top')).toHaveCount(1);
         const b = (await fab.boundingBox())!;

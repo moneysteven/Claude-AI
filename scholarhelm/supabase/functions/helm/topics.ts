@@ -1,4 +1,4 @@
-// @Helm - the small topic library used in demo mode (no AI provider, no key).
+// Helm AI - the small topic library used in demo mode (no AI provider, no key).
 // One entry per topic the demo school's marks use. Plain, general school explanations; no facts
 // about any person. Tutor steps guide and end with a question: they never give the final answer.
 

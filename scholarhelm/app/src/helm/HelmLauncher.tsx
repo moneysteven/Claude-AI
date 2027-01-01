@@ -1,5 +1,5 @@
-// @Helm (29 December 2026): the small glass "@Helm" button on every main screen, and
-// "@Helm" typed in any notes or message box. Both open the @Helm sheet, which loads only when
+// Helm AI (29 December 2026): the small glass "Helm AI" button on every main screen, and
+// "@Helm" typed in any notes or message box. Both open the Helm AI sheet, which loads only when
 // first opened, so no screen opens any slower. Mounted beside the frame in App.tsx.
 //
 // Stage 1 Checkpoint 1 (owner's all-in-one prompt, 31 December 2026): the button is no longer
@@ -8,7 +8,7 @@
 // the map's credits. On the full-screen Map on phones (no top bar there) it docks as a round glass
 // button with the map's own buttons ([data-helm-slot="map"], LiveMap.tsx).
 //
-// The button shows only when the server says @Helm is open to this person here (helm_status):
+// The button shows only when the server says Helm AI is open to this person here (helm_status):
 // not for an under-13 student, not when the school admin has switched it off for the school or
 // the role, and not for a real school until the attorney has approved real data.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -121,7 +121,7 @@ export function HelmLauncher() {
       {toast && <p role="status" className="sh-helm-toast sh-glass">{toast}</p>}
       {loaded && (
         <Suspense fallback={null}>
-          <HelmSheet open={open} role={role!} school={school!} origin={origin} status={status!}
+          <HelmSheet open={open} role={role!} school={school!} schoolName={active.school?.name ?? ''} origin={origin} status={status!}
             onStatus={(remaining) => setStatus((s) => (s ? { ...s, remaining } : s))}
             onPlaced={() => say(t('helm.draftPlaced'))}
             onClose={() => { setOpen(false); setOrigin(null); }} />

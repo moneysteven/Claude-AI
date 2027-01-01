@@ -1,13 +1,17 @@
-// English lines for @Helm, the school assistant (29 December 2026, its own checkpoint).
+// English lines for Helm AI, the school assistant (29 December 2026, its own checkpoint; renamed from
+// "Helm AI" to "Helm AI" in Stage 3, 1 January 2027. People can still type "Helm AI" in a box to call it).
 // Merged into EN in strings.en.ts. British spelling, no em dashes, plain words.
 export const HELM_EN = {
-  'helm.name': '@Helm',
-  'helm.open': 'Ask @Helm',
-  'helm.sheetTitle': '@Helm',
+  'helm.name': 'Helm AI',
+  'helm.open': 'Ask Helm AI',
+  'helm.sheetTitle': 'Helm AI · {school}',
+  'helm.sheetTitleBare': 'Helm AI',
+  'helm.label.assistant': 'Assistant',
+  'helm.label.agent': 'Agent',
   'helm.intro': 'Ask about your own school information. I only read what you can already see, and I never save or send anything for you.',
   'helm.suggested': 'Try asking',
   'helm.askLabel': 'Your question',
-  'helm.askPlaceholder': 'Ask @Helm',
+  'helm.askPlaceholder': 'Ask Helm AI',
   'helm.ask': 'Ask',
   'helm.stop': 'Stop',
   'helm.stopped': 'Stopped. Ask again when you are ready.',
@@ -28,9 +32,9 @@ export const HELM_EN = {
   'helm.draftCopy': 'Copy',
   'helm.draftCopied': 'Copied',
   'helm.draftPlaced': 'Draft added. Check it, then tap Save or Send yourself.',
-  'helm.err.limit': 'You have used all your @Helm questions for today. Try again tomorrow.',
-  'helm.err.off': '@Helm is switched off for you at the moment.',
-  'helm.err.network': 'Could not reach @Helm. Check your signal and try again.',
+  'helm.err.limit': 'You have used all your Helm AI questions for today. Try again tomorrow.',
+  'helm.err.off': 'Helm AI is switched off for you at the moment.',
+  'helm.err.network': 'Could not reach Helm AI. Check your signal and try again.',
   'helm.err.other': 'Something went wrong. Please try again.',
 
   // Suggested questions, per role.
@@ -54,13 +58,13 @@ export const HELM_EN = {
   'helm.q.admin.bus': 'Bus status',
   'helm.q.admin.trend': 'Attendance trend',
 
-  // School settings, @Helm section (admins).
-  'helm.admin.title': '@Helm',
-  'helm.admin.open': '@Helm assistant',
+  // School settings, Helm AI section (admins).
+  'helm.admin.title': 'Helm AI',
+  'helm.admin.open': 'Helm AI assistant',
   'helm.admin.openHelp': 'Switch it on or off, set the daily limit, and see what people asked.',
-  'helm.admin.sheetTitle': '@Helm assistant',
-  'helm.admin.demoOnly': 'Demo mode: answers come from demo data only. @Helm stays off for real school data until the attorney has approved it.',
-  'helm.admin.enabled': '@Helm for this school',
+  'helm.admin.sheetTitle': 'Helm AI assistant',
+  'helm.admin.demoOnly': 'Demo mode: answers come from demo data only. Helm AI stays off for real school data until the attorney has approved it.',
+  'helm.admin.enabled': 'Helm AI for this school',
   'helm.admin.enabledHelp': 'Switch off to hide it for everyone at this school.',
   'helm.admin.parent': 'Parents',
   'helm.admin.student': 'Students (13 and over)',

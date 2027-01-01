@@ -1,10 +1,10 @@
-// @Helm (29 December 2026): the iOS-style glass bottom sheet with the chat, the suggested
+// Helm AI (29 December 2026): the iOS-style glass bottom sheet with the chat, the suggested
 // questions for this role, and a Stop button while it answers. Loaded only when first opened.
 //
 // Every answer: the key number first, coloured by the one shared grading function, short plain
 // words, and where it came from ("From: Attendance, Christmas term"), which opens that screen.
 // A draft (a message, a parent note, a report card comment) is only ever put into the box on
-// its screen; the person checks it and taps that screen's own Save or Send. @Helm saves nothing.
+// its screen; the person checks it and taps that screen's own Save or Send. Helm AI saves nothing.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowUp, Copy, PenLine, Square } from 'lucide-react';
@@ -20,8 +20,8 @@ import {
 
 type Turn = { id: number; who: 'me'; text: string } | { id: number; who: 'helm'; answer: HelmAnswer } | { id: number; who: 'note'; text: string };
 
-export default function HelmSheet({ open, role, school, origin, status, onStatus, onPlaced, onClose }: {
-  open: boolean; role: HelmRole; school: string; origin: OpenRequest['origin']; status: HelmStatus;
+export default function HelmSheet({ open, role, school, schoolName, origin, status, onStatus, onPlaced, onClose }: {
+  open: boolean; role: HelmRole; school: string; schoolName: string; origin: OpenRequest['origin']; status: HelmStatus;
   onStatus: (remaining: number) => void; onPlaced: () => void; onClose: () => void;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -29,6 +29,8 @@ export default function HelmSheet({ open, role, school, origin, status, onStatus
   const [busy, setBusy] = useState(false);
   const [tutor, setTutor] = useState(false);
   const [remaining, setRemaining] = useState(status.remaining);
+  // Stage 3, Part 3: the label under the name reads "Agent" while a tool runs, "Assistant" otherwise.
+  const [agent] = useState(false);
   const stopper = useRef<AbortController | null>(null);
   const seq = useRef(0);
   const end = useRef<HTMLDivElement>(null);
@@ -71,7 +73,7 @@ export default function HelmSheet({ open, role, school, origin, status, onStatus
   const navigate = useNavigate();
   function putDraft(kindOf: NonNullable<HelmAnswer['draft']>['kind'], text: string, target: string | null) {
     if (origin && origin.isConnected) {
-      // Opened by "@Helm" typed in a box: the draft goes back into that box.
+      // Opened by "Helm AI" typed in a box: the draft goes back into that box.
       fillBox(origin, origin.value.trim() ? `${origin.value.trim()}\n\n${text}` : text);
       onClose();
       window.setTimeout(() => origin.focus(), 320);
@@ -86,7 +88,8 @@ export default function HelmSheet({ open, role, school, origin, status, onStatus
   }
 
   return (
-    <Dialog open={open} title={t('helm.sheetTitle')} onClose={onClose}
+    <Dialog open={open} title={schoolName ? t('helm.sheetTitle', { school: schoolName }) : t('helm.sheetTitleBare')} onClose={onClose}
+      subtitle={<span data-helm-label={agent ? 'agent' : 'assistant'}>{agent ? t('helm.label.agent') : t('helm.label.assistant')}</span>}
       actions={
         <div className="w-full space-y-4" data-helm-sheet="">
           {role === 'student' && <Toggle label={t('helm.tutor')} help={t('helm.tutorHelp')} checked={tutor} onChange={setTutor} />}

@@ -1,6 +1,6 @@
-// @Helm, the school assistant (29 December 2026): the parts with no screen, shared by the
+// Helm AI, the school assistant (29 December 2026): the parts with no screen, shared by the
 // floating button, the sheet and the tests. The answers come from the `helm` Edge Function,
-// which reads only with the person's own sign-in (docs/API.md, "@Helm").
+// which reads only with the person's own sign-in (docs/API.md, "Helm AI").
 import { supabase, supabaseAnon, supabaseBase } from '../lib/supabase';
 import { BAND_WORD, registrationColour, gradeColour, type GradeColour, type SchoolCutoffs } from '../lib/gradeColour';
 import type { StringKey } from '../lib/i18n';
@@ -155,7 +155,7 @@ export async function helmStatus(school: string, role: HelmRole): Promise<HelmSt
   return data as HelmStatus;
 }
 
-/** Forget the saved answers (after an admin changes the @Helm settings). */
+/** Forget the saved answers (after an admin changes the Helm AI settings). */
 export function forgetHelmStatus(): void {
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {

@@ -1,12 +1,12 @@
-# Setting up @Helm with a real AI service (later)
+# Setting up Helm AI with a real AI service (later)
 
-@Helm works today in **demo mode**: no key, no cost, answers built from the demo school's own records. You do not need to do anything for that. This page is for later, if you want answers written by a real AI service.
+Helm AI works today in **demo mode**: no key, no cost, answers built from the demo school's own records. You do not need to do anything for that. This page is for later, if you want answers written by a real AI service.
 
-**Do not do this for real school data until the attorney has approved @Helm** (step 5). Until then @Helm stays off for every real school, whatever is set here.
+**Do not do this for real school data until the attorney has approved Helm AI** (step 5). Until then Helm AI stays off for every real school, whatever is set here.
 
 ## 1. Choose a provider and a paid plan
 
-@Helm can use either:
+Helm AI can use either:
 
 - **Anthropic (Claude API)**, or
 - **xAI (Grok API)**.
@@ -38,7 +38,7 @@ supabase secrets set HELM_MODEL=<model id from your provider>
 - `HELM_PROVIDER`: `demo` (the default), `anthropic` or `xai`. This one setting swaps the service.
 - `HELM_MODEL`: the model name exactly as your provider's paid plan lists it. There is no default on purpose; you choose it from your provider's current list.
 
-If the provider, the model or the key is missing, @Helm quietly stays in demo mode. Deploy the function after changing settings:
+If the provider, the model or the key is missing, Helm AI quietly stays in demo mode. Deploy the function after changing settings:
 
 ```
 supabase functions deploy helm
@@ -46,7 +46,7 @@ supabase functions deploy helm
 
 ## 5. The attorney gate (real data)
 
-@Helm stays off for every real (not demo) school until you record the attorney's approval. Only you do this, in Supabase **SQL Editor > New query**, after the attorney has approved @Helm in writing:
+Helm AI stays off for every real (not demo) school until you record the attorney's approval. Only you do this, in Supabase **SQL Editor > New query**, after the attorney has approved Helm AI in writing:
 
 ```sql
 update private.helm_launch set real_data_approved = true, approved_at = now(),
@@ -71,4 +71,4 @@ This is separate from the main live-mode switch in `BEFORE-REAL-DATA.md`; both m
 
 ## Costs
 
-Each question sends a small amount of text (the question plus that person's own records, at most about 24,000 characters) and asks for a short answer (at most 1,024 tokens). With 30 questions per person a day as the limit, set your provider's monthly spending cap to what you are happy to pay; @Helm cannot spend past it.
+Each question sends a small amount of text (the question plus that person's own records, at most about 24,000 characters) and asks for a short answer (at most 1,024 tokens). With 30 questions per person a day as the limit, set your provider's monthly spending cap to what you are happy to pay; Helm AI cannot spend past it.

@@ -249,7 +249,7 @@ export function AppShell() {
               <span className="hidden text-caption text-ink-600 lg:inline">· {ROLE_LABEL[active.role]}</span>
             </span>
           </div>
-          {/* Stage 1 Checkpoint 1 (31 December 2026): the @Helm pill sits here, in the top bar, so it never
+          {/* Stage 1 Checkpoint 1 (31 December 2026): the Helm AI pill sits here, in the top bar, so it never
               covers a screen (helm/HelmLauncher.tsx renders into this slot). */}
           <div data-helm-slot="bar" className="flex shrink-0 items-center empty:hidden" />
           <Link
@@ -266,7 +266,7 @@ export function AppShell() {
           </Link>
         </div>
       </header>
-      {/* A screen that hides the top bar on phones (the parent's Progress): the @Helm button sits at the
+      {/* A screen that hides the top bar on phones (the parent's Progress): the Helm AI button sits at the
           top right of the page instead, and scrolls away with it. */}
       <div data-helm-slot="page" className="sh-helm-page-slot empty:hidden" />
 

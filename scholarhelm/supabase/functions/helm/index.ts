@@ -1,8 +1,8 @@
-// ScholarHelm JA - `helm` Edge Function: @Helm, the school assistant (owner, 29 December 2026).
-// Contract: docs/API.md, "@Helm". Setup: docs/HELM-SETUP.md.
+// ScholarHelm JA - `helm` Edge Function: Helm AI, the school assistant (owner, 29 December 2026).
+// Contract: docs/API.md, "Helm AI". Setup: docs/HELM-SETUP.md.
 //
 // Every read uses the signed-in person's own token with the public (anon) key, so the database's
-// row rules decide what @Helm sees. This function never reads the service key. The AI provider's
+// row rules decide what Helm AI sees. This function never reads the service key. The AI provider's
 // key (when one is set up) is read from the function's secrets and never leaves the server.
 import { env, reply, type RpcResult } from '../_shared/http.ts';
 import { makeHandler } from './handler.ts';

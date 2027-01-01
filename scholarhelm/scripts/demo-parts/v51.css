@@ -1,0 +1,4 @@
+/* V51: Helm AI (Stage 3). The header's name and its small "Assistant" / "Agent" line. */
+#v37-sheet .v37-title { display: flex; flex-direction: column; gap: 0; }
+#v37-sheet .v51-name { display: block; }
+#v37-sheet .v51-label { display: block; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; color: var(--label2, #6e6e73); }

@@ -24,7 +24,7 @@ The app enforces this. The production switch (`app_settings.live_mode`) can only
 
 **App store review (Checkpoint 8):** Apple and Google review the iPhone and Android apps with a demo sign-in (`docs/APP-STORES.md`, "App Review"). Removing the demo logins for live mode also removes that sign-in, and Apple reviews every update. Decide how reviewers will sign in after go-live (for example a separate review project) before the first update after live mode is on. Never give a reviewer a real person's account.
 
-**@Helm, the school assistant (29 December 2026):** stays off for every real school until the owner records the attorney's approval in `private.helm_launch` (`docs/HELM-SETUP.md`, step 5). Before that, the attorney also decides how long the @Helm question log is kept and whether the asker's name belongs in the school admin's view (decision 304), and any real AI service must be a paid plan that does not train on the data (decision 306).
+**Helm AI, the school assistant (29 December 2026; called "@Helm" until Stage 3):** stays off for every real school until the owner records the attorney's approval in `private.helm_launch` (`docs/HELM-SETUP.md`, step 5). Before that, the attorney also decides how long the @Helm question log is kept and whether the asker's name belongs in the school admin's view (decision 304), and any real AI service must be a paid plan that does not train on the data (decision 306).
 
 ScholarHelm JA is designed to support compliance with Jamaica's Data Protection Act, 2020, pending attorney review. It is not "compliant" or "certified" until the attorney says what is required and it has been done.
 
