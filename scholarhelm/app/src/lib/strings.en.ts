@@ -20,6 +20,7 @@ import { CP3_EN } from './strings.cp3';
 import { S2_EN } from './strings.s2';
 import { S3_EN } from './strings.s3';
 import { IDCODE_EN } from './strings.idcode';
+import { S4_EN } from './strings.s4';
 
 export const EN = {
   // Shared
@@ -655,4 +656,5 @@ export const EN = {
   ...S2_EN,
   ...S3_EN,
   ...IDCODE_EN,
+  ...S4_EN,
 } as const;

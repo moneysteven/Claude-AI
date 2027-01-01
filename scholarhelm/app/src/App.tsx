@@ -81,6 +81,7 @@ const GatePin = lazy(() => import('./screens/account/GatePin'));
 const SchoolInfo = lazy(() => import('./helm/SchoolInfo'));
 const KnowledgeAdmin = lazy(() => import('./helm/KnowledgeAdmin'));
 const HelmAdmin = lazy(() => import('./helm/HelmAdmin'));
+const HelmCustomise = lazy(() => import('./helm/HelmCustomise'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 const Sba = lazy(() => import('./screens/academics/Sba'));
@@ -149,6 +150,7 @@ export function App() {
         <Route path="/settings" element={wrap('/settings', <Settings />)} />
         <Route path="/settings/devices" element={wrap('/settings/devices', <Devices />)} />
         <Route path="/settings/security" element={wrap('/settings/security', <Security />)} />
+        <Route path="/settings/helm-customise" element={wrap('/settings/helm-customise', <HelmCustomise />)} />
         <Route path="/privacy" element={wrap('/privacy', <Privacy />)} />
         <Route path="/help" element={wrap('/help', <Help />)} />
         <Route path="/about" element={wrap('/about', <About />)} />

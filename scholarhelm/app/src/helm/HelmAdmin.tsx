@@ -12,6 +12,7 @@ import { formatDay, formatTime } from '../lib/format';
 import { t, tn, type StringKey } from '../lib/i18n';
 import { friendlyError, supabase } from '../lib/supabase';
 import { HelmSettingsCard } from './HelmSettings';
+import { StudentLocks } from './StudentLocks';
 
 interface Overview {
   asked_today: number; asked_month: number; thumbs_up: number; thumbs_down: number; demo: boolean;
@@ -164,6 +165,7 @@ export default function HelmAdmin() {
         )}
         {note && <Alert tone={note.ok ? 'success' : 'error'} title={note.ok ? t('kids.done') : t('kids.notDone')}>{note.text}</Alert>}
         {school && <HelmSettingsCard school={school} onOverview />}
+        {school && <StudentLocks school={school} />}
         <HowItWorks id="helm-admin-how"><p>{t('s3.adm.how')}</p></HowItWorks>
       </div>
     </>

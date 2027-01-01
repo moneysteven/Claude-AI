@@ -107,11 +107,11 @@ export function allowedPaths(role: Role): string[] {
     // Checkpoint 4: staff open the Live Map of their own school's buses from More.
     // 28 December 2026: Bus settings and Buses (trackers and routes) for the school admin, and
     // (Checkpoint 6) one student's parent link slip. 30 December 2026: the school's exact gate pin.
-    school_admin: ['/school-setup', '/check-id', '/school-info', '/school-knowledge', '/helm-ai', '/bus', '/board-pack', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/school-settings/gate-pin', '/overview', '/people/invite', '/people/add-student', '/people/import', '/people/link-slip', ...ACADEMICS.school_admin],
-    teacher: ['/check-id', '/school-info', '/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
+    school_admin: ['/settings/helm-customise', '/school-setup', '/check-id', '/school-info', '/school-knowledge', '/helm-ai', '/bus', '/board-pack', '/bus-settings', '/buses', '/register', '/notices', '/messages', '/fees', '/school-settings', '/school-settings/gate-pin', '/overview', '/people/invite', '/people/add-student', '/people/import', '/people/link-slip', ...ACADEMICS.school_admin],
+    teacher: ['/settings/helm-customise', '/check-id', '/school-info', '/bus', '/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
     // 28 December 2026: My Children and Add child (the QR scanner) are for parents only.
-    parent: ['/school-info', '/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
-    student: ['/school-info', '/marks', '/bus', ...ACADEMICS.student],
+    parent: ['/settings/helm-customise', '/school-info', '/attendance', '/messages', '/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', '/children', '/children/add', ...ACADEMICS.parent],
+    student: ['/settings/helm-customise', '/school-info', '/marks', '/bus', ...ACADEMICS.student],
   };
   const life = role in SCHOOL_LIFE ? SCHOOL_LIFE[role as keyof typeof SCHOOL_LIFE] : [];
   return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? []), ...life])];

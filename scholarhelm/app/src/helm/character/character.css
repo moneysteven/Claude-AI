@@ -1,0 +1,51 @@
+/* Stage 4 (Friday 1 January 2027): Helm, the living Helm AI character. Colours are tokens (styles.css,
+   Stage 4 block), so Day, Night and high contrast follow. Nothing here moves by itself: the engine sets
+   transform and opacity each frame. */
+.hc { display: block; overflow: hidden; }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch) { --helm-body: var(--helm-sw-app); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="emerald"] { --helm-body: var(--helm-sw-emerald); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="champagne"] { --helm-body: var(--helm-sw-champagne); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="ocean"] { --helm-body: var(--helm-sw-ocean); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="plum"] { --helm-body: var(--helm-sw-plum); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="coral"] { --helm-body: var(--helm-sw-coral); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="slate"] { --helm-body: var(--helm-sw-slate); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="gold"] { --helm-body: var(--helm-sw-gold); }
+:is(.hc, .sh-helm-immersive, .sh-helm-swatch)[data-colour="teal"] { --helm-body: var(--helm-sw-teal); }
+.hc-body { fill: var(--helm-body); }
+.hc-rim { stroke: var(--helm-tassel); stroke-width: 1.6; }
+.hc-body-stroke { fill: none; stroke: var(--helm-body); stroke-linecap: round; }
+.hc-body-stroke .hc-wheel { fill: none; stroke: var(--helm-body); }
+.hc-body-stroke-thin { fill: none; stroke: var(--helm-body); stroke-width: 3; stroke-linecap: round; }
+.hc-on-body .hc-wheel { fill: none; stroke: var(--helm-eye); stroke-linecap: round; }
+.hc-wheel { fill: none; stroke-linecap: round; }
+.hc-page-r { opacity: 0.86; }
+.hc-page-line { fill: none; stroke: var(--helm-eye); stroke-width: 1.6; stroke-linecap: round; opacity: 0.8; }
+.hc-beak { fill: var(--helm-ink); }
+.hc-initials { fill: var(--helm-eye); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+.hc-gloss-a { fill: var(--helm-gloss-a); }
+.hc-gloss-b { fill: var(--helm-gloss-b); }
+.hc-shine { fill: var(--helm-shine); opacity: 0.55; }
+.hc-eye { fill: var(--helm-eye); }
+.hc-arc { fill: none; stroke: var(--helm-eye); stroke-width: 3.4; stroke-linecap: round; }
+.hc-shadow { fill: var(--helm-shadow); }
+.hc-cap { fill: var(--helm-ink); }
+.hc-button { fill: var(--helm-tassel); }
+.hc-cord { fill: none; stroke: var(--helm-tassel); stroke-width: 1.6; stroke-linecap: round; }
+.hc-tassel { fill: var(--helm-tassel); }
+.hc-ink-line { fill: none; stroke: var(--helm-ink); stroke-width: 4.5; stroke-linecap: round; }
+.hc-ink-fill { fill: var(--helm-ink); }
+.hc-glasses { fill: var(--helm-glass-lens); stroke: var(--helm-ink); stroke-width: 2.2; }
+.hc-tie path { fill: var(--helm-ink); }
+.hc-flag-green { fill: var(--helm-flag-green); }
+.hc-flag-black { fill: var(--helm-flag-black); }
+.hc-flag-gold { fill: none; stroke: var(--helm-flag-gold); stroke-width: 1.8; }
+.hc-ring { fill: none; stroke: var(--helm-body); stroke-width: 2.2; }
+.hc-orbit { fill: var(--helm-tassel); }
+.hc-sparkle { fill: var(--helm-tassel); }
+.hc-confetti-0 { fill: var(--color-grade-good); }
+.hc-confetti-1 { fill: var(--helm-tassel); }
+.hc-confetti-2 { fill: var(--helm-body); }
+.hc[data-band="watch"] .hc-confetti-0 { fill: var(--color-grade-watch); }
+.hc[data-band="support"] .hc-confetti-0 { fill: var(--color-grade-support); }
+.hc-dot { fill: var(--helm-tassel); stroke: var(--helm-dot-edge); stroke-width: 3; }
+html[data-contrast="high"] .hc-body { stroke: var(--color-black); stroke-width: 2; }
