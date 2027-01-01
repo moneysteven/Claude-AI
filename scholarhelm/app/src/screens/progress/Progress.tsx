@@ -25,7 +25,8 @@ import { setSelectedChild, useSelectedChild } from '../../lib/child';
 import { BAND_FILL, gradeColour, type SchoolCutoffs } from '../../lib/gradeColour';
 import { tap } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
-import { averageCaption, initials, legendItems, progressHeader, summaryLine, type FamilyProgress, type ProgressSubject } from '../../lib/progress';
+import { averageCaption, initials, legendItems, progressHeader, statPills, type FamilyProgress, type ProgressSubject } from '../../lib/progress';
+import { SectionHeader, StatPill } from '../../design';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { DEFAULT_SCALE, type GradeBand } from '../../lib/grades';
@@ -163,7 +164,7 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
   const avg = p.term_average;
   const g = gradeColour(avg, 'grade', cut);
   const count = useCountUp(avg, 'percent');
-  const line = summaryLine(p);
+  const pills = statPills(p);
   const header = progressHeader(p);
   return (
     <>
@@ -206,12 +207,25 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
               <li key={l.band} data-band={l.band}><i aria-hidden="true" style={{ background: BAND_FILL[l.band] }} />{l.text}</li>
             ))}
           </ul>
-          {line && <p className="sh-prog-line" data-progress-line="">{line}</p>}
+          {/* Stage 2, Checkpoint 2: the one summary line is now two stat pills side by side. */}
+          {pills.length > 0 && (
+            <p className="sh-stat-pills sh-prog-pills" data-progress-line="">
+              {pills.map((x) => (
+                <StatPill key={x.key} testid={x.key} label={`${x.label}:`} value={x.value}
+                  colour={x.key === 'attendance' ? gradeColour(x.pct ?? null, 'attendance', cut)?.ink : undefined} />
+              ))}
+            </p>
+          )}
 
-          <h2 className="sr-only">{t('ck5.subjects')}</h2>
-          <ul className="sh-prog-list" data-subjects="">
-            {p.subjects.map((s, i) => <SubjectRow key={s.subject} s={s} i={i} cut={cut} onOpen={setOpen} />)}
-          </ul>
+          {/* Stage 2, Checkpoint 2: the subjects live in one grouped card under a SUBJECTS header. */}
+          <section className="sh-group-block sh-prog-group" aria-labelledby="prog-subjects-h">
+            <SectionHeader id="prog-subjects-h" title={t('ck5.subjects')} action={<span className="sh-section-hint">{t('s2.progHint')}</span>} />
+            <div className="sh-card sh-group-card rounded-card border border-transparent bg-white px-4 py-1 shadow-card">
+              <ul className="sh-prog-list" data-subjects="">
+                {p.subjects.map((s, i) => <SubjectRow key={s.subject} s={s} i={i} cut={cut} onOpen={setOpen} />)}
+              </ul>
+            </div>
+          </section>
 
           {p.spotlight && (
             <figure className="sh-prog-spot" data-spotlight="">

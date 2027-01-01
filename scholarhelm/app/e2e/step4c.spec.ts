@@ -66,6 +66,9 @@ test.describe.serial('step 4c import', () => {
     await signInWithEmail(page, 'demo.admin@demohigh.example');
     await getThrough(page);
     await page.goto('/people/import');
+    // Stage 2, Checkpoint 2 (owner, 1 January 2027): the long helper moved into "How this works", under a
+    // one-sentence summary; it is there once the accordion is opened.
+    await page.locator('.sh-how summary').first().click();
     await expect(page.getByText('Choose an Excel (.xlsx) or CSV file')).toBeVisible();
     const n = Date.now() % 100000;
     // Students sign in with an email since 27 December 2026 (owner); with one, they get a set-up code.
@@ -90,6 +93,7 @@ test.describe.serial('step 4c import', () => {
     await signInWithEmail(page, 'demo.admin@demohigh.example');
     await getThrough(page);
     await page.goto('/people/import');
+    await page.locator('.sh-how summary').first().click(); // the helper is in "How this works" (Stage 2, CP2)
     await expect(page.getByText(/Parents and their children can be in the same file/)).toBeVisible();
     const n = Date.now() % 100000;
     // The parent comes first in the file; the server makes the student first all the same.

@@ -1,0 +1,126 @@
+
+ok 1 - late note › a parent sends a late note for their child
+ok 2 - late note › a late note is for one day
+ok 3 - late note › only absent or late
+ok 4 - late note › a parent cannot send a note for another family's child
+ok 5 - late note › it is stored as late
+
+ok 6 - late note › another parent cannot see it
+
+ok 7 - late note › the form teacher approves it
+ok 8 - late note › approving a late note never turns a mark into excused
+ok 9 - late note › the parent is told the late note was approved
+
+ok 10 - safety › the school admin saves the card
+ok 11 - safety › a phone number must be digits
+ok 12 - safety › a contact needs a phone number
+
+ok 13 - safety › the child's parent sees the card
+ok 14 - safety › the card lists the first contact's phone
+ok 15 - safety › a parent cannot edit
+ok 16 - safety › a parent cannot change the card
+ok 17 - safety › a parent asks for an update
+ok 18 - safety › the parent sees their open request
+ok 19 - safety › all of a parent's cards come in one call
+ok 20 - safety › a child asked for twice gives one card
+ok 21 - safety › no children, no cards
+ok 22 - safety › with no list, the parent gets their own children's cards
+
+ok 23 - safety › another family's parent sees no card
+ok 24 - safety › another family's parent sees no request
+ok 25 - safety › another family's parent cannot open the card
+ok 26 - safety › another family's parent cannot open the card in a batch either
+ok 27 - safety › with no list, another family's parent never gets this child's card
+ok 28 - safety › another family's parent cannot ask for an update
+
+ok 29 - safety › teachers do not see the card (parents and admin only)
+
+ok 30 - safety › the student does not see the card
+
+ok 31 - safety › the admin sees the open request
+ok 32 - safety › the admin is told about the request
+
+ok 33 - safety › another school's admin cannot list the requests
+ok 34 - safety › another school's admin cannot edit the card
+ok 35 - safety › another school's admin sees no card
+
+ok 36 - safety › the admin saves the change
+ok 37 - safety › saving closes the request
+
+ok 38 - notes › the form teacher logs a Spotlight
+ok 39 - notes › the form teacher logs a concern
+ok 40 - notes › only Spotlight or concern
+
+ok 41 - notes › a teacher who does not teach the student is refused
+ok 42 - notes › that teacher sees none of the notes
+
+ok 43 - notes › the parent sees the Spotlight only
+ok 44 - notes › concern notes are for staff only
+
+ok 45 - notes › the student sees their Spotlight
+
+ok 46 - notes › another family's parent sees nothing
+
+ok 47 - notes › a parent cannot write a note
+
+ok 48 - notes › the school admin sees both
+ok 49 - notes › the parent is told about the Spotlight
+
+ok 50 - homework › the subject teacher grades with feedback
+ok 51 - homework › a student outside the class cannot be graded
+ok 52 - homework › a grade or feedback is needed
+
+ok 53 - homework › another teacher cannot grade it
+
+ok 54 - homework › the student reads the feedback
+
+ok 55 - homework › the parent sees the grade
+
+ok 56 - homework › another family's parent sees nothing
+
+ok 57 - homework › another student sees nothing
+
+ok 58 - terms › a parent at the school reads the term list
+ok 59 - terms › a parent cannot edit
+ok 60 - terms › Jamaican public holidays are listed
+ok 61 - terms › a parent cannot change term dates
+
+ok 62 - terms › a teacher cannot change term dates
+
+ok 63 - terms › the admin adds Term 2
+ok 64 - terms › terms cannot overlap
+ok 65 - terms › a term must be inside the school year
+ok 66 - terms › the list shows both terms
+ok 67 - terms › the new term drives the shared term state
+
+ok 68 - terms › another school's admin cannot change them
+
+ok 69 - terms › a parent at another school is refused
+
+ok 70 - fees › the admin adds an exam fee
+ok 71 - fees › only the four kinds of fee
+ok 72 - fees › a bank payment is recorded
+
+ok 73 - fees › the parent sees the kind of fee
+ok 74 - fees › the receipt names the school
+ok 75 - fees › the payment has a receipt number
+
+ok 76 - fees › another family's parent cannot read the statement
+
+ok 77 - path › the line is 85%
+ok 78 - path › the student who missed the day is listed
+ok 79 - path › under 85% is "below"
+ok 80 - path › students at 100% are not listed
+ok 81 - path › filtered by class
+
+ok 82 - path › teachers cannot open the school watchlist
+
+ok 83 - path › parents cannot open it
+
+ok 84 - path › another school's admin cannot open it
+
+ok 85 - path › the admin needs the authenticator code
+
+ok 86 - signed out › cannot read the term list
+ok 87 - signed out › cannot read the medical cards
+1..87

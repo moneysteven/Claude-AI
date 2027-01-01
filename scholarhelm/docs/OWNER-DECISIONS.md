@@ -620,6 +620,19 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 388 | Stage 1 CP4 | live mode needs both the build (`VITE_DEMO_MODE=false` with a robot-check site key) and the database switch (`live_mode`). | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
 | 389 | Stage 1 CP4 | @Helm stays on demo answers unless `REAL_DATA_ATTORNEY_APPROVED` is exactly `true`. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage1-cp2-4.md` |
 
+## Stage 2, Checkpoints 2 and 3
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 390 | Stage 2 CP2 | Screen titles stay 22 px (decisions 340 and 343). The other steps of the Checkpoint 2 type scale are used as the prompt gives them. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+| 391 | Stage 2 CP2 | The card corner stays 24 px (decision 339, one card corner). The prompt's 22 px is not used; see the open questions. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+| 392 | Stage 2 CP3 | Urgent alerts cannot be turned off. Quiet hours hold back every other alert, and the bell counts only urgent alerts during them. The choices are kept on the server, and in the preview on the phone only. No push service is signed up for. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+| 393 | Stage 2 CP3 | Alerts a person turns off are kept, not deleted. "Show N muted" brings them back in the list. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+| 394 | Stage 2 CP3 | The ID card is for the student only. Only the student can read their own parent code. It shows initials, never a photo. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+| 395 | Stage 2 CP3 | The Uniform and booklist list and the revision topics are samples. A real school's list and the official syllabus are "[Owner to fill in: ...]". | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+| 396 | Stage 2 CP3 | Read receipts are counts, never names. A class notice shows "Read by N", because the row rules do not show a teacher every family account. A school-wide notice shows "Read by N of M" to the office. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+| 397 | Stage 2 CP2 | On Home, the term average is asked for at most once every five minutes per child. The server counts each request against a per-minute limit. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage2-cp2-3.md` |
+
 ## N+1 pass, 29 December 2026
 
 Decisions 318 to 321. Details, request counts and what was checked in `N-PLUS-ONE-2026-12-29.md`.

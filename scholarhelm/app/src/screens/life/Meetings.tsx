@@ -1,9 +1,9 @@
 // Parent and teacher meetings (step 4b). A teacher opens times; a parent
 // books one with a teacher who teaches their child. The database lets a
 // time be booked only once. Either side can cancel.
-import { useState, type FormEvent } from 'react';
-import { CalendarCheck, CalendarPlus, CalendarX, Users } from 'lucide-react';
-import { Alert, Button, Card, DateField, EmptyState, Loadable, PageHeader, TextField } from '../../design';
+import { useMemo, useState, type FormEvent } from 'react';
+import { CalendarPlus, CalendarX, Users } from 'lucide-react';
+import { Alert, Button, Card, Chip, ChipRow, DateField, EmptyState, Group, Loadable, PageHeader, SectionHeader, TextField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lib/i18n';
 import { formatDay, formatTime, todayJm } from '../../lib/format';
@@ -68,26 +68,60 @@ function FamilyMeetings() {
                 </ul>
               )}
             </Card>
-            <Card title={t('meet.free')}>
-              {d.free.length === 0 ? <EmptyState icon={Users} title={t('meet.noFree')} /> : (
-                <ul className="divide-y divide-line">
-                  {d.free.map((f) => (
-                    <li key={`${f.slot_id}-${f.student_id}`} className="flex min-h-14 flex-wrap items-center gap-2 py-2">
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{t('meet.with', { teacher: f.teacher, child: f.child })}</span>
-                        <span className="block text-caption text-ink-600">{when(f.starts_at, f.minutes, f.place)}</span>
-                      </span>
-                      <Button icon={CalendarCheck} busy={busy === f.slot_id} onClick={() => void book(f)}
-                        aria-label={t('meet.bookLabel', { teacher: f.teacher, when: when(f.starts_at, f.minutes, null) })}>{t('meet.book')}</Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+            {/* Stage 2, Checkpoint 3: a grouped date and time pill picker. Pick a day (or all days); each day is a
+                section, each teacher a row of time pills. One tap on a time books it; Cancel is in Your bookings. */}
+            {d.free.length === 0 ? <Card title={t('meet.free')}><EmptyState icon={Users} title={t('meet.noFree')} /></Card> : (
+              <SlotPicker free={d.free} busy={busy} onBook={(f) => void book(f)} />
+            )}
           </>
         )}
       </Loadable>
     </div>
+  );
+}
+
+/** The free times grouped by day, then by teacher and child; day pills on top filter the list. */
+function SlotPicker({ free, busy, onBook }: { free: Free[]; busy: string | null; onBook: (f: Free) => void }) {
+  const days = useMemo(() => [...new Set(free.map((f) => todayJm(new Date(f.starts_at))))].sort(), [free]);
+  const [day, setDay] = useState<string>('all');
+  const shown = day === 'all' || !days.includes(day) ? days : [day];
+  const dayPill = (iso: string) => new Date(`${iso}T12:00:00-05:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Jamaica' });
+  return (
+    <section className="space-y-4" aria-labelledby="meet-free-h" data-slot-picker="">
+      <SectionHeader id="meet-free-h" title={t('meet.free')} count={free.length} />
+      <ChipRow label={t('meet2.pickDay')}>
+        <Chip selected={day === 'all'} onClick={() => setDay('all')} data-day-pill="all">{t('meet2.allDays')}</Chip>
+        {days.map((iso) => <Chip key={iso} selected={day === iso} onClick={() => setDay(iso)} data-day-pill={iso}>{dayPill(iso)}</Chip>)}
+      </ChipRow>
+      {shown.map((iso) => {
+        const onDay = free.filter((f) => todayJm(new Date(f.starts_at)) === iso);
+        const groups = Object.values(onDay.reduce<Record<string, { key: string; teacher: string; child: string; place: string | null; slots: Free[] }>>((acc, f) => {
+          const key = `${f.teacher}|${f.student_id}`;
+          (acc[key] ??= { key, teacher: f.teacher, child: f.child, place: f.place, slots: [] }).slots.push(f);
+          return acc;
+        }, {}));
+        return (
+          <Group key={iso} title={formatDay(iso)} count={onDay.length} flush={false} testid={`day-${iso}`}>
+            <div className="divide-y divide-line">
+              {groups.map((g) => (
+                <div key={g.key} className="py-3 first:pt-0 last:pb-0">
+                  <p className="sh-row-title">{t('meet.with', { teacher: g.teacher, child: g.child })}</p>
+                  <p className="sh-row-detail text-caption text-ink-600">{[t('meet.minutes', { n: g.slots[0]!.minutes }), g.place].filter(Boolean).join(' · ')}</p>
+                  <div className="sh-time-pills" role="group" aria-label={t('meet2.times', { teacher: g.teacher })}>
+                    {g.slots.sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((f) => (
+                      <button key={`${f.slot_id}-${f.student_id}`} type="button" className="sh-time-pill sh-num" disabled={busy === f.slot_id} onClick={() => onBook(f)}
+                        aria-label={t('meet.bookLabel', { teacher: f.teacher, when: when(f.starts_at, f.minutes, null) })} data-time-pill="">
+                        {formatTime(f.starts_at)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Group>
+        );
+      })}
+    </section>
   );
 }
 

@@ -1,0 +1,117 @@
+ok 1 - alerts › an attendance alert is in Attendance
+ok 2 - alerts › released marks are in Grades
+ok 3 - alerts › a homework alert is in Homework
+ok 4 - alerts › an emergency is Urgent
+ok 5 - alerts › anything else is Other
+ok 6 - quiet hours › 10:30 pm is inside 9 pm to 6 am
+ok 7 - quiet hours › 5:59 am is inside 9 pm to 6 am
+ok 8 - quiet hours › noon is outside 9 pm to 6 am
+ok 9 - quiet hours › a daytime window works too
+
+ok 10 - alerts › with no choices saved, every unread alert counts
+ok 11 - alerts › a parent saves their own choices
+ok 12 - alerts › attendance alerts turned off no longer count
+ok 13 - alerts › the parent turns quiet hours on
+ok 14 - alerts › in quiet hours only the urgent alert counts
+ok 15 - alerts › the browser cannot write the choices table directly (only through the function, for the signed-in person)
+ok 16 - alerts › nor update it directly
+ok 17 - alerts › quiet hours must start and end at different times
+
+ok 18 - alerts › another parent cannot see the choices
+ok 19 - alerts › another parent's bell does not count the first parent's alerts
+ok 20 - alerts › another parent saves their own choices ...
+ok 21 - alerts › ... which leave the first parent's unchanged
+
+ok 22 - alerts › even the school admin cannot read a parent's choices
+
+ok 23 - supplies › the school admin adds an item to the Grade 7 list
+
+ok 24 - supplies › even the admin cannot write the list table directly
+ok 25 - supplies › only uniform, book or stationery
+
+ok 26 - supplies › a teacher cannot change the list
+ok 27 - supplies › a teacher at the school can read the list
+
+ok 28 - supplies › another school's admin cannot add to this school's list
+ok 29 - supplies › another school's admin sees none of it
+ok 30 - supplies › another school's admin cannot remove this school's item
+
+ok 31 - supplies › the item is unchanged
+ok 32 - supplies › a parent at the school sees the list
+ok 33 - supplies › a parent ticks an item for their own child
+ok 34 - supplies › a parent cannot tick for another family's child
+ok 35 - supplies › ticks cannot be written directly
+
+ok 36 - supplies › the student sees their family's tick
+
+ok 37 - supplies › another family sees no ticks
+ok 38 - supplies › another family cannot untick it
+
+ok 39 - supplies › a parent at another school sees no list
+
+ok 40 - supplies › teachers do not see a family's ticks
+ok 41 - supplies › ... and the tick is still there
+
+ok 42 - revision › a student ticks a topic
+ok 43 - revision › topic keys are short lower-case words
+ok 44 - revision › a student cannot tick for another student
+ok 45 - revision › revision ticks cannot be written directly
+
+ok 46 - revision › the parent sees their child's ticks
+
+ok 47 - revision › another family sees none
+
+ok 48 - revision › another school's teacher sees none
+
+ok 49 - notices › a teacher schedules a notice for their class
+ok 50 - notices › no more than 60 days ahead
+ok 51 - notices › a teacher cannot schedule for a class they do not teach
+ok 52 - notices › a teacher posts an urgent notice now
+ok 53 - notices › the author sees the scheduled notice
+
+ok 54 - notices › the class does not see it before its time
+ok 55 - notices › the class sees the urgent notice, marked urgent
+ok 56 - notices › the student opens it
+
+ok 57 - notices › the author sees one read
+ok 58 - notices › a class notice has no "out of" (the row rules do not show a teacher every family account)
+
+ok 59 - notices › the office sees the school's urgent notices
+ok 60 - notices › the office posts an urgent notice to all parents
+ok 61 - notices › the office sees it is out of every parent account at the school
+
+ok 62 - notices › another teacher does not see read counts for notices that are not theirs
+
+ok 63 - notices › another school's admin sees nothing
+
+ok 64 - notices › a parent sees no read counts
+
+ok 65 - comments › a teacher adds a comment to the school's bank
+ok 66 - comments › it is always in the signed-in teacher's own name
+
+ok 67 - comments › the comment bank cannot be written directly
+
+ok 68 - comments › another teacher at the school can use it
+ok 69 - comments › another teacher cannot remove it
+ok 70 - comments › it is still there
+
+ok 71 - comments › a teacher at another school sees none
+ok 72 - comments › a teacher at another school cannot add to it
+
+ok 73 - comments › parents never see the comment bank
+
+ok 74 - comments › students never see the comment bank
+
+ok 75 - comments › the office can delete a comment
+ok 76 - comments › it is gone
+ok 77 - logged › saving alert choices writes to the audit log
+ok 78 - logged › a tick writes to the audit log
+ok 79 - logged › a revision tick writes to the audit log
+
+ok 80 - signed out › cannot read alert choices
+ok 81 - signed out › cannot read the lists
+ok 82 - signed out › cannot read the comment bank
+ok 83 - signed out › cannot count alerts
+ok 84 - signed out › cannot save alert choices
+ok 85 - signed out › cannot add to the comment bank
+1..85

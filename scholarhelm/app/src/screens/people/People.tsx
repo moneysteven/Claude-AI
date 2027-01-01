@@ -7,7 +7,7 @@ import { andListOfLine } from '../../lib/andList';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { FileUp, GraduationCap, HeartPulse, KeyRound, MailPlus, Search, UserPlus, UserRound, Users } from 'lucide-react';
-import { Alert, Button, ButtonLink, Card, DataTable, Dialog, EmptyState, ListRow, Loadable, PageHeader, TextField, useWide, useWidePage } from '../../design';
+import { Alert, Button, ButtonLink, Card, DataTable, Dialog, EmptyState, HowItWorks, ListRow, Loadable, PageHeader, TextField, useWide, useWidePage } from '../../design';
 import { useFreshCheck } from '../../auth/FreshCheck';
 import { CodeCard, type MadeAccount } from './Codes';
 import { useAuth } from '../../auth/AuthProvider';
@@ -156,7 +156,8 @@ export default function People() {
           <Button type="submit" icon={Search} className="min-h-12!">{t('invite.find')}</Button>
         </form>
         <Card title={t('people.add')}>
-          <p className="mb-4 text-ink-600">{t('people.addIntro')}</p>
+          {/* Stage 2, Checkpoint 2: one short sentence, with the rest under "How this works". */}
+          <div className="mb-4"><HowItWorks summary={t('ppl2.summary')}><p>{t('people.addIntro')}</p></HowItWorks></div>
           <div className="flex flex-wrap gap-2">
             <ButtonLink to="/people/invite" icon={UserPlus}>{t('people.invite')}</ButtonLink>
             <ButtonLink to="/people/add-student" variant="secondary" icon={GraduationCap}>{t('people.addStudent')}</ButtonLink>

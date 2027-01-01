@@ -297,16 +297,14 @@ export function QuickActions({ items }: { items: QuickAction[] }) {
 /* ------------------------------------------------------------ sections and cards (C) */
 export function Section({ title, count, action, children, id }: { title: string; count?: number; action?: ReactNode; children: ReactNode; id?: string }) {
   const hid = `${id ?? title.replace(/\W+/g, '-').toLowerCase()}-h`;
+  // Stage 2, Checkpoint 2: the section header is small, uppercase and tracked; the count or the action sits on the right.
   return (
     <section aria-labelledby={hid} data-group="">
-      <div className="mb-4 flex items-center justify-between gap-4 px-1">
-        <h2 id={hid} className="sh-title flex items-center gap-2">
-          {title}
-          {count != null && count > 0 && (
-            <span data-centre="text" className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 font-sans text-caption font-semibold text-ink"><span className="sh-cap"><CountUp value={count} /></span></span>
-          )}
-        </h2>
-        {action && <div className="shrink-0 text-subhead font-semibold">{action}</div>}
+      <div className="sh-section-head">
+        <h2 id={hid} className="sh-group-title min-w-0">{title}</h2>
+        {action ? <div className="sh-section-action">{action}</div> : count != null && count > 0 ? (
+          <span data-centre="text" className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 font-sans text-caption font-semibold text-ink"><span className="sh-cap"><CountUp value={count} /></span></span>
+        ) : null}
       </div>
       {children}
     </section>
@@ -333,8 +331,8 @@ export function TaskCard({ to, icon: Icon, title, detail, pill, summary = false 
     <>
       <span aria-hidden="true" data-area={areaOf(to)} className="sh-area-chip grid size-11 shrink-0 place-items-center rounded-[14px]"><Icon className="size-[22px]" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-row font-semibold text-ink">{title}</span>
-        {detail && <span className="block text-meta text-ink-600">{detail}</span>}
+        <span className="sh-row-title block text-ink">{title}</span>
+        {detail && <span className="sh-row-detail block text-meta text-ink-600">{detail}</span>}
       </span>
       {pill}
     </>

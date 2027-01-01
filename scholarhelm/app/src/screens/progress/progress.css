@@ -121,3 +121,9 @@ html[data-contrast="high"] dialog.sh-subj { border: 2px solid var(--color-black)
   .sh-prog-legend { flex-wrap: wrap; }
   .sh-prog-btn { grid-template-columns: minmax(0, 1fr) 72px 52px 12px; gap: 8px; }
 }
+/* Stage 2, Checkpoint 2: the stat pills and the grouped SUBJECTS card. */
+.sh-prog-pills { margin: 12px 0 0; }
+.sh-prog-group { margin-top: 24px; }
+.sh-prog-group .sh-prog-list { margin: 0; }
+.sh-prog-group .sh-prog-row + .sh-prog-row { border-top: var(--hairline, 0.5px) solid var(--color-line); }
+.sh-section-hint { font-weight: 500; color: var(--color-ink-600); }

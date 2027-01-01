@@ -2202,3 +2202,164 @@ html[data-edge-back] .sh-page, html[data-edge-back] .sh-page * { animation: none
 .sh-path-below .sh-path-dot { background: var(--color-grade-support); }
 .sh-path-near { color: var(--color-warn); }
 .sh-path-near .sh-path-dot { background: var(--color-grade-watch); }
+
+/* ===================================================================
+   Stage 2, Checkpoint 2 (owner's all-in-one prompt, Friday 1 January 2027): readability and the
+   section system. Screen titles stay 22 (decisions 340 and 343). Section headers 11.5 uppercase and
+   tracked with a count or action on the right; card and row titles 15 semibold; metadata 13; a
+   subtitle under a screen title 13.5; no scannable line longer than 65 characters. Lists sit in one
+   grouped card with 0.5 px hairlines and 34 x 34 rounded-square icon badges. Long helpers fold into
+   an accordion. Selects, dates, times, checkboxes and radios get the soft iOS look with an emerald
+   focus ring (native controls underneath, so keyboards and screen readers work as before).
+   Only transform and opacity move.
+   =================================================================== */
+:root {
+  --type-section: 0.71875rem;     /* 11.5: section headers */
+  --type-section-lh: 1rem;
+  --type-subtitle: 0.84375rem;    /* 13.5: the one line under a screen title */
+  --type-subtitle-lh: 1.25rem;
+  --type-card-title: 0.9375rem;   /* 15: card and row titles */
+  --type-card-title-lh: 1.25rem;
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 34%, transparent);
+  --hairline: 0.5px;
+}
+.sh-group-title { font-family: var(--font-sans); font-size: var(--type-section); line-height: var(--type-section-lh); font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--area-ink, var(--ink-2, var(--color-ink-600))); }
+.sh-section-head { display: flex; min-height: 24px; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 8px; padding: 0 4px; }
+.sh-section-action { flex: none; white-space: nowrap; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; color: var(--color-accent); }
+.sh-section-action a, .sh-section-action button { color: inherit; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+.sh-section-count { flex: none; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; color: var(--color-ink-600); }
+.sh-row-title { font-size: var(--type-card-title); line-height: var(--type-card-title-lh); font-weight: 600; }
+.sh-row-detail { max-width: 65ch; overflow-wrap: anywhere; }
+.sh-subtitle { max-width: 65ch; margin-top: 2px; font-size: var(--type-subtitle); line-height: var(--type-subtitle-lh); color: var(--ink-2, var(--color-ink-600)); }
+.sh-readable { max-width: 65ch; }
+.sh-summary { font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--color-ink-600); }
+/* The 34 x 34 icon badge: a soft emerald tint, the line icon in brand emerald (gold and neutral kinds too). */
+.sh-icon-badge { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; line-height: 1;
+  background: color-mix(in srgb, var(--color-accent) 11%, transparent); color: var(--color-accent); }
+.sh-icon-badge .sh-area-icon { color: inherit; }
+.sh-icon-badge[data-tone="gold"] { background: color-mix(in srgb, var(--champagne) 20%, transparent); color: var(--color-gold-ink); }
+.sh-icon-badge[data-tone="neutral"] { background: var(--color-fill); color: var(--color-ink-600); }
+.sh-icon-badge[data-tone="urgent"] { background: var(--color-danger-50); color: var(--color-danger); }
+html[data-contrast="high"] .sh-icon-badge { background: var(--color-white); color: var(--color-black); box-shadow: inset 0 0 0 1px var(--color-black); }
+/* Hairlines inside a grouped card are half a point, as in iOS. */
+.sh-card .divide-y.divide-line > :not(:last-child), .sh-group-card .sh-rows > :not(:last-child) { border-bottom-width: var(--hairline); }
+.sh-group-card .sh-rows > :not(:last-child) { border-bottom-style: solid; border-color: var(--color-line); }
+.sh-group-block + .sh-group-block { margin-top: 24px; }
+/* The accordion: tap "How this works" to open the longer story. The chevron turns (transform only). */
+.sh-how { display: flex; flex-direction: column; gap: 4px; }
+.sh-accordion { border-radius: 14px; }
+.sh-accordion-head { display: flex; min-height: 44px; cursor: pointer; align-items: center; justify-content: space-between; gap: 8px; list-style: none;
+  font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); font-weight: 600; color: var(--color-accent); }
+.sh-accordion-head::-webkit-details-marker { display: none; }
+.sh-accordion-head:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 10px; }
+.sh-accordion-chev { flex: none; transition: transform 0.28s var(--ease); }
+.sh-accordion[open] .sh-accordion-chev { transform: rotate(180deg); }
+.sh-accordion-body { padding: 0 0 12px; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); color: var(--color-ink-600); }
+.sh-accordion-body > * + * { margin-top: 8px; }
+:root:not([data-motion="reduce"]) .sh-accordion[open] .sh-accordion-body { animation: sh-acc-in 0.28s var(--ease) both; }
+@keyframes sh-acc-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sh-accordion-chev { transition: none; } .sh-accordion[open] .sh-accordion-body { animation: none; } }
+/* Stat pills side by side ("Attendance: 100%" | "Term trend: -3%"). */
+.sh-stat-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sh-stat-pill { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 16px; border-radius: 999px;
+  background: var(--color-white); box-shadow: var(--shadow-card); font-size: var(--type-caption); line-height: var(--type-caption-lh); }
+.sh-stat-label { color: var(--color-ink-600); font-weight: 500; }
+.sh-stat-value { color: var(--color-ink); font-weight: 700; }
+html[data-contrast="high"] .sh-stat-pill { box-shadow: inset 0 0 0 1px var(--color-black); }
+/* The pill segmented control (radio buttons underneath). */
+.sh-seg { display: flex; gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: 999px; background: var(--color-fill); min-width: 0; }
+.sh-seg-opt { position: relative; display: flex; flex: 1 1 0; min-height: 40px; min-width: 0; cursor: pointer; align-items: center; justify-content: center;
+  padding: 0 12px; border-radius: 999px; text-align: center; font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); font-weight: 600; color: var(--color-ink-600); }
+.sh-seg-opt[data-on] { background: var(--color-seg-on, var(--color-white)); color: var(--color-ink); box-shadow: var(--shadow-card); }
+.sh-seg-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sh-seg-opt:has(.sh-seg-input:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+html[data-contrast="high"] .sh-seg-opt[data-on] { box-shadow: inset 0 0 0 2px var(--color-black); }
+/* Soft-filled fields with an emerald focus ring. */
+[data-shell] :is(select, textarea, input[type="date"], input[type="time"], input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="search"], input[type="password"]):not(.sh-float-input):not(.sh-ba-time) {
+  background-color: var(--color-fill); border-radius: var(--radius-control); }
+[data-shell] :is(select, textarea, input[type="date"], input[type="time"], input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="search"], input[type="password"]):not(.sh-float-input):focus-visible {
+  outline: none; border-color: var(--color-accent); box-shadow: var(--focus-ring); }
+[data-shell] select { appearance: none; -webkit-appearance: none; padding-right: 40px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-ink-600) 50%), linear-gradient(135deg, var(--color-ink-600) 50%, transparent 50%);
+  background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; }
+[data-shell] input[type="checkbox"]:not([role="switch"]):not(.sh-glass-switch) { appearance: none; -webkit-appearance: none; position: relative; display: inline-grid;
+  flex: none; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: 7px; border: 1.5px solid var(--color-ink-500); background: var(--color-white); cursor: pointer; }
+[data-shell] input[type="checkbox"]:not([role="switch"]):not(.sh-glass-switch)::after { content: ""; width: 6px; height: 11px; margin-top: -2px; border: solid var(--color-on-accent);
+  border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0.6); opacity: 0; transition: opacity 0.15s var(--ease), transform 0.2s var(--spring); }
+[data-shell] input[type="checkbox"]:not([role="switch"]):not(.sh-glass-switch):checked { background: var(--color-accent); border-color: var(--color-accent); }
+[data-shell] input[type="checkbox"]:not([role="switch"]):not(.sh-glass-switch):checked::after { opacity: 1; transform: rotate(45deg) scale(1); }
+[data-shell] input[type="radio"]:not(.sh-seg-input) { appearance: none; -webkit-appearance: none; display: inline-grid; flex: none; place-items: center; width: 22px; height: 22px;
+  margin: 0; border-radius: 999px; border: 1.5px solid var(--color-ink-500); background: var(--color-white); cursor: pointer; }
+[data-shell] input[type="radio"]:not(.sh-seg-input)::after { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--color-on-accent); opacity: 0; transform: scale(0.4);
+  transition: opacity 0.15s var(--ease), transform 0.2s var(--spring); }
+[data-shell] input[type="radio"]:not(.sh-seg-input):checked { background: var(--color-accent); border-color: var(--color-accent); }
+[data-shell] input[type="radio"]:not(.sh-seg-input):checked::after { opacity: 1; transform: none; }
+[data-shell] :is(input[type="checkbox"]:not([role="switch"]):not(.sh-glass-switch), input[type="radio"]:not(.sh-seg-input)):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (prefers-reduced-motion: reduce) { [data-shell] input::after { transition: none !important; } }
+html[data-contrast="high"] [data-shell] :is(select, textarea, input) { border-color: var(--color-black); }
+/* Stage 2, Checkpoint 2: Parent Home sections (TODAY AT A GLANCE, NEEDS YOUR ATTENTION, TEACHER SPOTLIGHT). */
+.sh-home-group { margin-top: 24px; }
+.sh-home-group + .sh-home-group { margin-top: 24px; }
+.sh-glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sh-glance-tile { display: flex; min-height: 112px; flex-direction: column; gap: 8px; padding: 16px; color: var(--color-ink); text-decoration: none; }
+.sh-glance-tile:hover { text-decoration: none; }
+.sh-glance-tile:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.sh-glance-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sh-glance-label { min-width: 0; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; color: var(--color-ink-600); }
+.sh-glance-num { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 700; letter-spacing: var(--type-title-track); }
+.sh-glance-word { display: inline-flex; align-items: center; gap: 8px; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; }
+.sh-glance-word i { width: 8px; height: 8px; border-radius: 999px; }
+.sh-home-seeall { display: inline-flex; min-height: 44px; align-items: center; gap: 2px; margin: -12px -4px -12px 0; padding: 0 4px; font: inherit; color: var(--color-accent); }
+.sh-home-seeall:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 8px; }
+.sh-home-spot .sh-note-card { margin: 0; }
+.sh-spot-quote-badge { position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px;
+  background: var(--champagne); color: var(--emerald-deep); }
+.sh-spot-card .sh-note-main { position: relative; }
+.sh-spot-card { border-color: color-mix(in srgb, var(--champagne) 45%, transparent); }
+/* Stage 2, Checkpoint 2: message preview rows (who, the student badge and the time; then two lines of preview). */
+.sh-msg-row { display: flex; min-height: 72px; align-items: flex-start; gap: 12px; padding: 12px 0; color: var(--color-ink); text-decoration: none; }
+.sh-msg-row:hover { text-decoration: none; }
+.sh-msg-row:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 12px; }
+.sh-msg-line1 { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.sh-student-badge { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--color-accent) 11%, transparent); color: var(--color-accent); font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); font-weight: 600; }
+.sh-msg-time { margin-left: auto; flex: none; font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); }
+.sh-msg-preview { display: -webkit-box; max-width: 65ch; margin-top: 2px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  font-size: var(--type-caption); line-height: var(--type-caption-lh); color: var(--color-ink-600); overflow-wrap: anywhere; }
+.sh-msg-subject { font-weight: 600; color: var(--color-ink); }
+/* Stage 2, Checkpoint 3: meeting time pills (44 px tall; one tap books). */
+.sh-time-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sh-time-pill { display: inline-flex; min-height: 44px; min-width: 88px; align-items: center; justify-content: center; padding: 0 16px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent); background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  color: var(--color-accent); font-size: var(--type-body-sm); line-height: var(--type-body-sm-lh); font-weight: 600; }
+.sh-time-pill:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.sh-time-pill:disabled { opacity: 0.5; }
+html[data-contrast="high"] .sh-time-pill { border-color: var(--color-black); color: var(--color-black); background: var(--color-white); }
+/* Stage 2, Checkpoint 3: the student's digital ID card. Solid emerald header strip with a champagne rule;
+   no gradient; initials instead of a photo. */
+.sh-id-card { overflow: hidden; border-radius: 24px; background: var(--color-white); box-shadow: var(--shadow-card);
+  border: 1px solid color-mix(in srgb, var(--champagne) 55%, transparent); max-width: 420px; margin-inline: auto; }
+.sh-id-head { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--emerald); color: var(--color-on-solid);
+  border-bottom: 3px solid var(--champagne); }
+html[data-contrast="high"] .sh-id-head { background: var(--color-black); color: var(--color-white); }
+.sh-id-school { font-size: var(--type-card-title); font-weight: 600; line-height: 1.3; }
+.sh-id-kind { font-size: var(--type-section); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.sh-id-body { display: flex; align-items: center; gap: 16px; padding: 16px; }
+.sh-id-name { font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 700; color: var(--color-ink); margin: 0; }
+.sh-id-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sh-id-facts dt { font-size: var(--type-section); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-600); }
+.sh-id-facts dd { margin: 0; font-size: var(--type-card-title); font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+.sh-id-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px 24px; }
+.sh-id-qr .sh-qr-tile { width: min(200px, 60vw); }
+.sh-id-code { font-size: var(--type-card-title); font-weight: 700; letter-spacing: 0.06em; color: var(--color-ink); }
+html[data-contrast="high"] .sh-id-card { border-color: var(--color-black); }
+/* Stage 2, Checkpoint 3: a checklist row (the whole row is the 44 px target; the box is on the right). */
+.sh-check-row { cursor: pointer; }
+.sh-check-row input[type="checkbox"] { flex-shrink: 0; }
+/* Stage 2, Checkpoint 3: report comment bank rows (a whole-width tap target; wraps, never truncates). */
+.sh-cb-chip { display: flex; flex: 1; min-width: 0; min-height: 44px; align-items: flex-start; gap: 8px; padding: 10px 14px; border-radius: 14px;
+  background: var(--color-fill); color: var(--color-ink); text-align: left; font-size: var(--type-body-sm); line-height: 1.4; }
+.sh-cb-chip:focus-visible, .sh-cb-remove:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.sh-cb-remove { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; color: var(--color-ink-600); }
+html[data-contrast="high"] .sh-cb-chip { border: 1px solid var(--color-black); }

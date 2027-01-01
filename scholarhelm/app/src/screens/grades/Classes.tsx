@@ -3,7 +3,7 @@ import { QuickNoteButton } from '../academics/QuickNote';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { BookOpen, Check, ClipboardList, Plus, Send } from 'lucide-react';
-import { Alert, Badge, Button, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField, useWide, useWidePage } from '../../design';
+import { Alert, Badge, Button, Card, Dialog, EmptyState, ErrorState, Group, ListRow, PageHeader, Skeleton, TextField, useWide, useWidePage } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -62,16 +62,17 @@ export function ClassesHome() {
   const { rows, error, load } = useMySubjects();
   return (
     <>
-      <PageHeader title={t('quick.classes')} subtitle="Your subjects and their marks" />
-      <Card>
+      <PageHeader title={t('quick.classes')} subtitle={t('cls2.subtitle')} />
+      {/* Stage 2, Checkpoint 2: one grouped card under YOUR CLASSES, with the count on the right. */}
+      <Group title={t('cls2.yours')} count={rows?.length ?? null} testid="classes">
         {error ? <ErrorState message={error} onRetry={load} /> : !rows ? <Skeleton lines={4} /> : rows.length === 0 ? (
           <EmptyState icon={BookOpen} title={t('sClasses.noSubjectsYet')}>{t('sClasses.theSchoolOfficeLinks')}</EmptyState>
         ) : (
           <div className="divide-y divide-line">
-            {rows.map((r) => <ListRow key={r.id} to={`/classes/${r.id}`} icon={BookOpen} title={`${r.classes.name} · ${r.subjects.name}`} />)}
+            {rows.map((r) => <ListRow key={r.id} to={`/classes/${r.id}`} icon={BookOpen} title={`${r.classes.name} · ${r.subjects.name}`} detail={t('cls2.rowDetail')} />)}
           </div>
         )}
-      </Card>
+      </Group>
     </>
   );
 }
@@ -178,7 +179,7 @@ export function SubjectAssessments() {
           <SetHomework classSubjectId={csId} />
         </div>
         <RecentHomework classSubjectId={csId} />
-        <Card title={t('sClasses.assessments')}>
+        <Card title={t('sClasses.assessments')} action={list && list.length > 0 ? <span className="sh-section-count">{list.length}</span> : undefined}>
           {error ? <ErrorState message={error} onRetry={load} /> : !list ? <Skeleton lines={3} /> : list.length === 0 ? (
             <EmptyState icon={ClipboardList} title={t('sClasses.noAssessmentsYet')}>{t('sClasses.createOneThenEnter')}</EmptyState>
           ) : (

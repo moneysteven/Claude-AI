@@ -50,6 +50,18 @@ export function summaryLine(p: Pick<FamilyProgress, 'trend' | 'attendance'>): st
   return parts.length ? parts.join(' · ') : null;
 }
 
+/** Stage 2, Checkpoint 2: the summary line split into two stat pills, "Attendance: 100%" and "Term trend: −3%"
+ *  (a true minus sign; "+5%" when up, "Steady" when level). Pills that cannot be worked out are left out. */
+export function statPills(p: Pick<FamilyProgress, 'trend' | 'attendance'>): { key: 'attendance' | 'trend'; label: string; value: string; pct?: number }[] {
+  const out: { key: 'attendance' | 'trend'; label: string; value: string; pct?: number }[] = [];
+  if (p.attendance) out.push({ key: 'attendance', label: 'Attendance', value: `${p.attendance.percent}%`, pct: p.attendance.percent });
+  const tr = p.trend;
+  if (tr && Number.isFinite(tr.points)) {
+    out.push({ key: 'trend', label: 'Term trend', value: tr.points > 0 ? `+${tr.points}%` : tr.points < 0 ? `\u2212${Math.abs(tr.points)}%` : 'Steady' });
+  }
+  return out;
+}
+
 /** "Term average · 6 subjects" (one subject: "1 subject"). */
 export function averageCaption(n: number): string {
   return `Term average · ${n} ${n === 1 ? 'subject' : 'subjects'}`;

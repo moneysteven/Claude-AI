@@ -23,13 +23,14 @@ export function Card({ title, action, children, className = '', as: Tag = 'secti
   if (!title && !action) return <Tag className={`${box} ${className}`}>{children}</Tag>;
   return (
     <Tag className={className} aria-labelledby={title ? id : undefined}>
-      <div className="mb-2 flex min-h-6 items-end justify-between gap-4 px-1">
+      {/* Stage 2, Checkpoint 2: the one section header (11.5 px uppercase, tracked) with its action on the right. */}
+      <div className="sh-section-head" data-section-head="">
         {title && (
           <h2 id={id} className="sh-group-title min-w-0">
             {title}
           </h2>
         )}
-        {action && <div className="shrink-0 whitespace-nowrap text-subhead">{action}</div>}
+        {action && <div className="sh-section-action">{action}</div>}
       </div>
       <div className={box}>{children}</div>
     </Tag>
@@ -92,10 +93,11 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
   { to?: string; onClick?: () => void; icon?: LucideIcon; title: ReactNode; detail?: ReactNode; trailing?: ReactNode }) {
   const inner = (
     <>
-      {Icon && <Icon aria-hidden="true" className="sh-area-icon size-5 shrink-0" />}
+      {/* Stage 2, Checkpoint 2: a 34 x 34 rounded-square icon badge, a 15 px semibold title, a 13 px detail. */}
+      {Icon && <span className="sh-icon-badge" data-tone="brand" data-centre="icon" aria-hidden="true"><Icon className="sh-area-icon size-[18px]" strokeWidth={1.9} /></span>}
       <span className="min-w-0 flex-1">
-        <span className="block text-row font-medium text-ink">{title}</span>
-        {detail && <span className="block text-meta text-ink-600">{detail}</span>}
+        <span className="sh-row-title block text-ink">{title}</span>
+        {detail && <span className="sh-row-detail block text-meta text-ink-600">{detail}</span>}
       </span>
       {trailing}
       {(to || onClick) && <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-500" />}
@@ -132,7 +134,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
         <h1 className="sh-large-title" tabIndex={-1} id="page-title">
           {title}
         </h1>
-        {subtitle && <p className="text-ink-600">{subtitle}</p>}
+        {subtitle && <p className="sh-subtitle">{subtitle}</p>}
       </div>
       {action}
     </div>

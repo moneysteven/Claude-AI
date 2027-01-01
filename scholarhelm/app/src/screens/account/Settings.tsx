@@ -7,11 +7,12 @@
 // phone, and copied to this phone for the Home row (prefs.setBusOnHome).
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Alert } from '../../design';
+import { Bell, Bus, Contrast, Feather, MoveHorizontal, Type } from 'lucide-react';
+import { Alert, Group, HowItWorks, ListRow } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { busOnHome, setBusOnHome } from '../../lib/prefs';
 import { friendlyError, supabase } from '../../lib/supabase';
-import { Card, PageHeader, Toggle } from '../../design';
+import { PageHeader, Toggle } from '../../design';
 import { UnlockSwitch } from '../../auth/UnlockScreens';
 import { QuickLockCard } from '../../auth/QuickLock';
 import { DevicesSignedIn } from './Devices';
@@ -43,12 +44,13 @@ function BusSwitch() {
     }
   }
   return (
-    <Card>
+    <Group title={t('set2.bus')} testid="bus">
       <div data-testid="bus-switch" id="bus">
-        <Toggle label={t('settings.busTitle')} help={t('settings.busHelp')} checked={on} onChange={(v) => void change(v)} />
+        <Toggle icon={Bus} label={t('settings.busTitle')} help={t('set2.busShort')} checked={on} onChange={(v) => void change(v)} />
+        <div className="pb-2"><HowItWorks><p>{t('settings.busHelp')}</p></HowItWorks></div>
         {error && <Alert tone="error" title={t('sSecurity.somethingWentWrong')}>{error}</Alert>}
       </div>
-    </Card>
+    </Group>
   );
 }
 
@@ -70,17 +72,30 @@ export default function Settings() {
   };
   return (
     <>
-      <PageHeader title={t('sSettings.displayAndDataSaver')} subtitle="These choices are saved on this phone or computer only." />
-      <Card>
+      <PageHeader title={t('sSettings.displayAndDataSaver')} subtitle={t('set2.subtitle')} />
+      {/* Stage 2, Checkpoint 2: one grouped card with icon badges and one-line helpers; the longer story folds away. */}
+      <Group title={t('set2.display')} testid="display">
         <div className="divide-y divide-line">
-          <Toggle label={t('sSettings.largerText')} help="Makes all writing about a quarter bigger." checked={prefs.largeText} onChange={(v) => change({ largeText: v })} />
-          <Toggle label={t('sSettings.highContrast')} help="Stronger colours and borders, easier to read in bright sun." checked={prefs.highContrast} onChange={(v) => change({ highContrast: v })} />
-          <Toggle label={t('sSettings.dataSaver')} help="Does not load photos until you tap them, and checks for updates less often." checked={prefs.lite} onChange={(v) => change({ lite: v })} />
-          <Toggle label={t('sSettings.reduceMotion')} help={t('sSettings.reduceMotionHelp')} checked={prefs.reduceMotion} onChange={(v) => change({ reduceMotion: v })} />
+          <Toggle icon={Type} label={t('sSettings.largerText')} help={t('set2.largeShort')} checked={prefs.largeText} onChange={(v) => change({ largeText: v })} />
+          <Toggle icon={Contrast} label={t('sSettings.highContrast')} help={t('set2.contrastShort')} checked={prefs.highContrast} onChange={(v) => change({ highContrast: v })} />
+          <Toggle icon={Feather} label={t('sSettings.dataSaver')} help={t('set2.liteShort')} checked={prefs.lite} onChange={(v) => change({ lite: v })} />
+          <Toggle icon={MoveHorizontal} label={t('sSettings.reduceMotion')} help={t('set2.motionShort')} checked={prefs.reduceMotion} onChange={(v) => change({ reduceMotion: v })} />
+          <div className="pb-1">
+            <HowItWorks>
+              <p>{t('set2.howDisplay1')}</p>
+              <p>{t('set2.howDisplay2')}</p>
+              <p>{t('set2.howDisplay3')}</p>
+              <p>{t('set2.howDisplay4')}</p>
+            </HowItWorks>
+          </div>
         </div>
-      </Card>
+      </Group>
       {/* Owner, 15 December 2026: Face ID or fingerprint, and the devices signed in. */}
       <div className="mt-6 space-y-6">
+        {/* Stage 2, Checkpoint 3: what to be told about, and quiet hours. */}
+        <Group title={t('set2.alerts')} testid="alerts">
+          <ListRow to="/notifications#choices" icon={Bell} title={t('set2.alertChoices')} detail={t('set2.alertChoicesDetail')} />
+        </Group>
         {family && <BusSwitch />}
         <UnlockSwitch />
         <QuickLockCard />

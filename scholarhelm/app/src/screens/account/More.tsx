@@ -1,5 +1,5 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { Map as MapIcon, Settings2 as BusCog, Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal, Presentation } from 'lucide-react';
+import { Backpack, IdCard as IdCardIcon, ListChecks, Map as MapIcon, Settings2 as BusCog, Send, CalendarDays, FileSignature, Users as UsersIcon, Newspaper, FileText, Search as SearchIcon, Award, Bus, BookOpenCheck, ClipboardList, TriangleAlert, BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal, Presentation } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Button, Card, ListRow, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -36,12 +36,15 @@ export function schoolLifeRows(role: Role | undefined): { to: string; title: str
     { to: '/meetings', title: t('life.meetings'), detail: family ? t('life.meetingsDetailFamily') : t('life.meetingsDetailStaff') },
     { to: '/progress', title: t('life.progress'), detail: t('life.progressDetail') },
     { to: '/report', title: t('life.report'), detail: family ? t('life.reportDetailFamily') : t('life.reportDetailStaff') },
+    { to: '/id-card', title: t('idc.title'), detail: t('idc.rowDetail') },
+    { to: '/revision', title: t('rev.title'), detail: t('rev.rowDetail') },
+    { to: '/supplies', title: t('sup.title'), detail: role === 'school_admin' ? t('sup.rowDetailAdmin') : t('sup.rowDetail') },
     { to: '/search', title: t('life.search'), detail: t('life.searchDetail') },
   ];
   return rows.filter((r) => allowed.includes(r.to));
 }
 
-const LIFE_ICON = { '/calendar': CalendarDays, '/summary': Newspaper, '/progress': Send, '/slips': FileSignature, '/meetings': UsersIcon, '/report': FileText, '/search': SearchIcon } as const;
+const LIFE_ICON = { '/calendar': CalendarDays, '/summary': Newspaper, '/progress': Send, '/slips': FileSignature, '/meetings': UsersIcon, '/report': FileText, '/search': SearchIcon, '/id-card': IdCardIcon, '/revision': ListChecks, '/supplies': Backpack } as const;
 
 const ACADEMIC_ICON = { '/sba': ClipboardList, '/study': BookOpenCheck, '/merits': Award, '/early-warning': TriangleAlert } as const;
 

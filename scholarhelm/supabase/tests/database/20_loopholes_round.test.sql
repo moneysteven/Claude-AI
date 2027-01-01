@@ -59,6 +59,8 @@ select is_empty($$
      and p.proname not in ('my_context', 'my_school_kind', 'current_privacy_notice', 'app_status', 'absence_photos_enabled',
                            'absence_photos_status', 'calendar_warnings', 'route_readiness', 'school_route_readiness',
                            'school_setup_problems', 'messaging_open_now', 'notice_read_count',
+                           -- notice_receipts (Stage 2 CP3): counts of readers, never a name, like notice_read_count.
+                           'notice_receipts',
                            'my_school_pins', 'my_bus_settings', 'my_remembered_phones', 'my_pin_phones', 'list_my_sessions', 'family_bus_location')$$,
   'lists › no read-only function that touches names or profiles is left unlogged');
 

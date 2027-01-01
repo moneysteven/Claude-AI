@@ -64,6 +64,10 @@ const PrivacyPolicy = lazy(() => import('./screens/legal/PrivacyPolicy'));
 const CalendarPage = lazy(() => import('./screens/life/Calendar'));
 const Slips = lazy(() => import('./screens/life/Slips'));
 const Meetings = lazy(() => import('./screens/life/Meetings'));
+// Stage 2, Checkpoint 3 (1 January 2027).
+const Supplies = lazy(() => import('./screens/life/Supplies'));
+const IdCard = lazy(() => import('./screens/life/IdCard'));
+const Revision = lazy(() => import('./screens/life/Revision'));
 const Summary = lazy(() => import('./screens/life/Summary'));
 const Report = lazy(() => import('./screens/life/Report'));
 const Search = lazy(() => import('./screens/life/Search'));
@@ -178,6 +182,9 @@ export function App() {
         <Route path="/calendar" element={wrap('/calendar', <CalendarPage />)} />
         <Route path="/slips" element={wrap('/slips', <Slips />)} />
         <Route path="/meetings" element={wrap('/meetings', <Meetings />)} />
+        <Route path="/supplies" element={wrap('/supplies', <Supplies />)} />
+        <Route path="/id-card" element={wrap('/id-card', <IdCard />)} />
+        <Route path="/revision" element={wrap('/revision', <Revision />)} />
         <Route path="/summary" element={wrap('/summary', <Summary />)} />
         <Route path="/report" element={wrap('/report', <Report />)} />
         <Route path="/search" element={wrap('/search', <Search />)} />

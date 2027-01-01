@@ -1,0 +1,154 @@
+/* ======== V50 (1 January 2027): Stage 2 Checkpoints 2 and 3. System fonts, 8-point spacing, solid colours,
+   transform and opacity only for movement. Screen titles stay 22 px (decisions 340 and 343). ======== */
+:root { --v50-emerald: #0F5C43; --v50-champagne: #C8A45D; --v50-emerald-deep: #0E3B2C; --v50-accent-ink: #0F5C43; --v50-hair: 0.5px; }
+:root[data-theme="dark"] { --v50-accent-ink: #34C08F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --v50-accent-ink: #34C08F; } }
+
+/* ---- 1. The type scale: section headers 11.5 px uppercase tracked; row titles 15 px; metadata 13 px ---- */
+html body .group-head .group-title, html body .v50-head .group-title {
+  font-size: 11.5px !important; line-height: 16px !important; font-weight: 700 !important; letter-spacing: 0.08em !important;
+  text-transform: uppercase !important; color: var(--ck2-ink2, var(--label2)) !important; margin: 0;
+}
+html body .group-head { align-items: center; gap: 8px; }
+.v50-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin: 0 4px 8px; }
+.v50-head-right { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ck2-ink2, var(--label2)); }
+.v50-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  font-variant-numeric: tabular-nums; background: rgba(120, 120, 128, .14); color: var(--ck2-ink, inherit); }
+.v50-hint { font-size: 13px; color: var(--ck2-ink2, var(--label2)); }
+html body .card.list .row .title { font-size: 15px; font-weight: 600; }
+html body .card.list .row .detail { font-size: 13px; line-height: 18px; max-width: 65ch; }
+html body .largetitle p { font-size: 13.5px !important; line-height: 20px; max-width: 65ch; }
+/* Hairlines between rows: half a pixel. */
+html body .card.list > .row + .row, html body .card.list > .row + label.row, html body .card.list > label.row + .row, html body .card.list > label.row + label.row {
+  border-top-width: var(--v50-hair) !important; }
+
+/* ---- 2. 34 x 34 rounded-square line icon badges ---- */
+.v50-badge { display: inline-grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px;
+  background: rgba(15, 92, 67, .12); color: var(--v50-accent-ink); }
+.v50-badge[data-tone="gold"] { background: rgba(200, 164, 93, .22); color: #6B4F00; }
+.v50-badge[data-tone="urgent"] { background: rgba(214, 54, 43, .12); color: #D6362B; }
+:root[data-theme="dark"] .v50-badge[data-tone="gold"] { color: #E3C68A; }
+:root[data-theme="dark"] .v50-badge[data-tone="urgent"] { color: #FF453A; }
+.v50-row { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.v50-row .main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.v50-check { cursor: pointer; }
+.v50-box { flex: 0 0 auto; width: 24px; height: 24px; accent-color: #0F5C43; }
+.v50-icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--ck2-ink2, var(--label2)); cursor: pointer; }
+
+/* ---- 3. Parent Home: glance tiles, attention, spotlight ---- */
+.v50-home-sec, .v50-spot-sec { width: 100%; margin: 16px 0 0; text-align: left; }
+.v50-glance { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v50-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 112px; padding: 16px; border: 0; border-radius: 20px; font: inherit;
+  text-align: left; color: var(--ck2-ink, inherit); background: var(--card, #fff); box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); cursor: pointer; }
+.v50-tile:active { transform: scale(.98); }
+.v50-tile-top { display: flex; align-items: center; gap: 8px; }
+.v50-tile-label { font-size: 13px; line-height: 18px; color: var(--ck2-ink2, var(--label2)); }
+.v50-tile-num { font-size: 22px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.v50-tile-word { font-size: 13px; font-weight: 600; }
+.v50-seeall { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px;
+  font-weight: 600; color: var(--v50-accent-ink); cursor: pointer; }
+.v50-group { border-radius: 20px; background: var(--card, #fff); box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); padding: 4px 16px; }
+.v50-group.v13-tasks { display: flex; flex-direction: column; gap: 0; }
+.v50-group.v13-tasks .v13-task { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding-left: 0; padding-right: 0; }
+.v50-group.v13-tasks .v13-task + .v13-task { border-top: var(--v50-hair) solid rgba(60, 60, 67, .29); }
+.v50-spot-frame { position: relative; border: 1px solid rgba(200, 164, 93, .5); border-radius: 22px; }
+.v50-spot-frame .v49-spot { padding-left: 44px; }
+.v50-quote { position: absolute; left: 12px; top: 14px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: #C8A45D; color: #0E3B2C; z-index: 1; }
+
+/* ---- 3. Progress: stat pills and the SUBJECTS card ---- */
+.v50-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
+.v50-stat { display: inline-flex; align-items: baseline; gap: 6px; min-height: 36px; padding: 8px 14px; border-radius: 999px; background: var(--card, #fff);
+  box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.05); font-size: 15px; }
+.v50-stat-label { color: var(--ck2-ink2, var(--label2)); }
+.v50-stat-val { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ck2-ink, inherit); }
+.v50-subjects { width: 100%; margin-top: 16px; }
+.v50-subjects .v50-group { padding: 0 16px; }
+.v50-subjects .v29-list { margin: 0; }
+.v50-subjects .v29-row + .v29-row { border-top: var(--v50-hair) solid rgba(60, 60, 67, .29); }
+
+/* ---- 3. Teacher Messages rows ---- */
+.v50-convo { display: flex; align-items: flex-start; gap: 12px; text-align: left; }
+.v50-convo-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.v50-convo-l1 { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; }
+.v50-convo-l1 b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v50-convo-l1 time { margin-left: auto; flex: 0 0 auto; font-size: 13px; color: var(--ck2-ink2, var(--label2)); font-variant-numeric: tabular-nums; }
+.v50-kid-badge { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(15, 92, 67, .12); color: var(--v50-accent-ink); }
+.v50-convo-prev { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 65ch; font-size: 13px; line-height: 18px; color: var(--ck2-ink2, var(--label2)); }
+.v50-convo-prev b { color: var(--ck2-ink, inherit); font-weight: 600; }
+.v50-convo-end { display: flex; align-items: center; gap: 6px; align-self: center; }
+
+/* ---- 3. How this works ---- */
+.v50-how { margin: 0 4px 16px; }
+.v50-summary { margin: 0 0 8px; font-size: 15px; line-height: 22px; max-width: 65ch; color: var(--ck2-ink, inherit); }
+.v50-acc { border-radius: 16px; background: var(--card, #fff); box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.05); }
+.v50-acc > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600;
+  color: var(--v50-accent-ink); cursor: pointer; list-style: none; }
+.v50-acc > summary::-webkit-details-marker { display: none; }
+.v50-acc > summary:focus-visible { outline: 3px solid #0F5C43; outline-offset: 2px; border-radius: 16px; }
+.v50-acc-chev { display: inline-grid; transition: transform .2s ease; }
+.v50-acc[open] .v50-acc-chev { transform: rotate(180deg); }
+.v50-acc-body { padding: 0 16px 16px; font-size: 15px; line-height: 22px; max-width: 65ch; color: var(--ck2-ink2, var(--label2)); animation: v50-in .2s ease both; }
+.v50-acc-body p { margin: 0 0 8px; } .v50-acc-body ul { margin: 0; padding-left: 20px; }
+@keyframes v50-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---- 4. Controls: segmented pills, soft-filled fields with an emerald focus ring, 44 px targets ---- */
+.v50-seg { display: flex; gap: 4px; margin: 8px 12px; padding: 4px; border: 0; border-radius: 999px; background: rgba(120, 120, 128, .12); }
+.v50-seg-opt { position: relative; flex: 1 1 0; display: grid; place-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 15px; font-weight: 600;
+  color: var(--ck2-ink2, var(--label2)); cursor: pointer; }
+.v50-seg-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.v50-seg-opt[data-on="true"] { background: var(--card, #fff); color: var(--ck2-ink, inherit); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.v50-seg-opt:focus-within { outline: 3px solid #0F5C43; outline-offset: 1px; }
+html body input.ios:focus-visible, html body select.ios:focus-visible, html body textarea.ios:focus-visible { outline: 3px solid #0F5C43 !important; outline-offset: 1px; }
+:root[data-theme="dark"] input.ios:focus-visible, :root[data-theme="dark"] select.ios:focus-visible, :root[data-theme="dark"] textarea.ios:focus-visible { outline-color: #34C08F !important; }
+.v50-sw-row { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.v50-sw-row .lbl { flex: 1 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+/* ---- CP3: meeting times as grouped pills (restyles the existing slot grid) ---- */
+html body .slot-grid { grid-template-columns: 1fr; gap: 12px; }
+html body .slot-grid > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 20px; background: var(--card, #fff);
+  box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.05); }
+html body .slot-grid > div > b { flex: 1 0 100%; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ck2-ink2, var(--label2)); }
+html body .slot-grid .slot { min-height: 44px; min-width: 88px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(15, 92, 67, .4); background: rgba(15, 92, 67, .08);
+  color: var(--v50-accent-ink); box-shadow: none; }
+html body .slot-grid .slot.taken { border-color: transparent; background: rgba(120, 120, 128, .12); color: var(--ck2-ink2, var(--label2)); }
+
+/* ---- CP3: the student ID card (solid emerald strip, champagne rule; initials, no photo) ---- */
+.v50-id { max-width: 420px; margin: 0 auto 16px; overflow: hidden; border-radius: 24px; border: 1px solid rgba(200, 164, 93, .55); background: var(--card, #fff);
+  box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.08); }
+.v50-id-head { display: flex; align-items: center; gap: 12px; padding: 16px; background: #0F5C43; color: #fff; border-bottom: 3px solid #C8A45D; }
+.v50-id-crest { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.14); color: #fff; }
+.v50-id-crest svg { width: 22px; height: 22px; }
+.v50-id-school { display: block; font-size: 15px; } .v50-id-kind { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.v50-id-body { display: flex; align-items: center; gap: 16px; padding: 16px; }
+.v50-id-av { display: inline-grid; place-items: center; flex: 0 0 64px; width: 64px; height: 64px; border-radius: 999px; font-size: 22px; font-weight: 700; }
+.v50-id-main { min-width: 0; flex: 1 1 auto; }
+.v50-id-name { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--ck2-ink, inherit); }
+.v50-id-facts { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 16px; margin: 8px 0 0; }
+.v50-id-facts dt { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ck2-ink2, var(--label2)); }
+.v50-id-facts dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; color: var(--ck2-ink, inherit); }
+.v50-id-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px 24px; }
+.v50-id-qr .v31-qr { width: min(200px, 60vw); }
+.v50-id-code { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: var(--ck2-ink, inherit); }
+
+/* ---- CP3: comment bank ---- */
+.v50-bank-body { display: flex; flex-direction: column; gap: 12px; }
+.v50-bank .v50-seg { margin: 0; }
+.v50-bank-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.v50-bank-list li { display: flex; align-items: flex-start; gap: 8px; }
+.v50-bank-chip { flex: 1 1 auto; display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 14px; font: inherit; font-size: 15px;
+  line-height: 20px; text-align: left; background: rgba(120, 120, 128, .12); color: var(--ck2-ink, inherit); cursor: pointer; }
+.v50-bank-chip svg { flex: 0 0 auto; margin-top: 2px; color: var(--v50-accent-ink); }
+.v50-bank-chip:focus-visible, .v50-icon-btn:focus-visible, .v50-tile:focus-visible, .v50-seeall:focus-visible { outline: 3px solid #0F5C43; outline-offset: 2px; }
+.v50-bank-form { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.v50-bank-form .field { width: 100%; }
+.v50-receipt { font-weight: 600; }
+
+html.hc .v50-acc, html.hc .v50-tile, html.hc .v50-group, html.hc .v50-stat, html.hc .v50-bank-chip { border: 1px solid #000; }
+@media (prefers-reduced-motion: reduce) {
+  .v50-acc-chev { transition: none; } .v50-acc-body { animation: none; } .v50-tile:active { transform: none; }
+}
+/* Switch rows keep the switch on the right; the notice box lines up with the rows. */
+html body .v50-sw-row { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: space-between; padding: 8px 12px; }
+html body .v50-sw-row > .switch { flex: 0 0 auto; margin-left: auto; }
+#v50-notice-form > .field { display: block; margin: 8px 12px; }
+#v50-notice-form > .field textarea { width: 100%; box-sizing: border-box; }

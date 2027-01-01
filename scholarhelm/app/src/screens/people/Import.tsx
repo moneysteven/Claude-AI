@@ -6,7 +6,7 @@
 // and gives back one set-up code per person to print on slips.
 import { useState, type FormEvent } from 'react';
 import { FileUp, Users } from 'lucide-react';
-import { Alert, Button, Card, PageHeader } from '../../design';
+import { Alert, Button, Card, HowItWorks, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { useFreshCheck } from '../../auth/FreshCheck';
 import { t, type StringKey } from '../../lib/i18n';
@@ -94,8 +94,16 @@ export default function Import() {
           <>
             <Card>
               <div className="space-y-4">
-                <p>{t('import.intro')}</p>
-                <p className="text-caption text-ink-600">{t('import.columns')}</p>
+                {/* Stage 2, Checkpoint 2: one short sentence; the column list and the rules fold into "How this works". */}
+                <HowItWorks summary={t('imp2.summary')} id="import-how">
+                  <p>{t('import.intro')}</p>
+                  <p>{t('imp2.cols')}</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>{t('imp2.rule1')}</li>
+                    <li>{t('imp2.rule2')}</li>
+                    <li>{t('imp2.rule3')}</li>
+                  </ul>
+                </HowItWorks>
                 <div className="space-y-1">
                   <label htmlFor="import-file" className="block px-1 text-caption font-semibold text-ink-600">{t('import.file')}</label>
                   <input id="import-file" type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

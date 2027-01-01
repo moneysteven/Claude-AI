@@ -10,10 +10,12 @@
 //   * one floating card near the bottom with the latest teacher note and, only
 //     when the child rides a bus, the bus strip.
 // "Things to do" (consent, homework, SBA stages) is one quiet row that opens a sheet.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Bus, ChevronRight, FlaskConical, NotebookPen, Plus, ShieldCheck, UserRound } from 'lucide-react';
-import { Dialog, Button, ButtonLink, EmptyState, Loadable, Skeleton } from '../../design';
+import { Bus, CalendarCheck, ChevronRight, FlaskConical, NotebookPen, Plus, Quote, ShieldCheck, TrendingUp, UserRound } from 'lucide-react';
+import { Dialog, Button, ButtonLink, EmptyState, IconBadge, Loadable, SectionHeader, Skeleton } from '../../design';
+import { gradeColour } from '../../lib/gradeColour';
+import type { FamilyProgress } from '../../lib/progress';
 import { StatusPill, TaskCard } from '../../design/bold';
 import { SchoolGlyph } from '../../design/SchoolBadge';
 import { formatDay, todayJm } from '../../lib/format';
@@ -202,10 +204,33 @@ function ChildDay({ family }: { family: FamilyToday }) {
         )}
         {!st && <h1 id="page-title" tabIndex={-1} className="sr-only">{formatDay(date)}</h1>}
 
+        {/* Stage 2, Checkpoint 2: TODAY AT A GLANCE (attendance and term average side by side). */}
+        <Glance kid={kid} />
+
+        {/* Stage 2, Checkpoint 2: NEEDS YOUR ATTENTION, the first three things in one grouped card; "See all" opens the sheet. */}
         {todo.count > 0 && (
-          <button type="button" className="sh-home-quiet" onClick={() => setThings(true)} aria-haspopup="dialog" data-things="">
-            {tn('day.thingsToDo', todo.count)}<ChevronRight aria-hidden="true" className="size-4" />
-          </button>
+          <section className="sh-home-group" aria-labelledby="home-attn-h" data-home-attention="">
+            <SectionHeader id="home-attn-h" title={t('home2.attention')} action={
+              <button type="button" className="sh-home-seeall" onClick={() => setThings(true)} aria-haspopup="dialog" data-things=""
+                aria-label={`${t('home2.seeAll', { n: todo.count })}: ${tn('day.thingsToDo', todo.count)}`}>
+                {t('home2.seeAll', { n: todo.count })}<ChevronRight aria-hidden="true" className="size-4" />
+              </button>} />
+            <ul className="sh-card sh-group-card sh-rows rounded-card bg-white px-4 py-1 shadow-card">
+              {todo.consent.slice(0, 3).map((c) => (
+                <li key={`c-${c.id}`}><AttnRow to="/privacy" icon={ShieldCheck} title={t('family.consentNeeded', { name: c.first_name })}
+                  pill={<StatusPill tone="waiting">{t('pill.waiting')}</StatusPill>} /></li>
+              ))}
+              {todo.hw.slice(0, Math.max(0, 3 - todo.consent.length)).map((h) => {
+                const p = duePill(h.due_on, family.today, h.done);
+                return <li key={h.id}><AttnRow icon={NotebookPen} title={h.title} detail={`${andList(h.kids)} · ${h.subject}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} /></li>;
+              })}
+              {todo.stages.slice(0, Math.max(0, 3 - todo.consent.length - todo.hw.length)).map(({ kid: k, sba: s, stage, n }) => {
+                const p = duePill(stage.due_on, family.today, false);
+                return <li key={stage.id + k}><AttnRow to="/sba" icon={FlaskConical} title={t('family.sbaStage', { title: s.title, n })}
+                  detail={`${todo.name(k)} · ${stage.title}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} /></li>;
+              })}
+            </ul>
+          </section>
         )}
 
         {/* Checkpoint 3 (1 January 2027): one tap to the child's absence or late note. */}
@@ -260,10 +285,14 @@ function SpotlightCard({ studentId }: { studentId: string }) {
   }, [studentId]);
   if (!spot) return null;
   const teacher = [spot.profiles?.first_name, spot.profiles?.last_name].filter(Boolean).join(' ');
+  // Stage 2, Checkpoint 2: a framed TEACHER SPOTLIGHT quote card with its champagne and emerald accent.
   return (
+    <section className="sh-home-spot" aria-labelledby="home-spot-h">
+    <SectionHeader id="home-spot-h" title={t('home2.spotlight')} />
     <div className="sh-note-card sh-spot-card" data-home-spotlight="">
       <div className="sh-note-main">
         <span className="sh-note-bar sh-spot-bar" aria-hidden="true" />
+        <span className="sh-spot-quote-badge" aria-hidden="true"><Quote className="size-[14px]" strokeWidth={2.2} /></span>
         <span className="sh-note-text">
           <span className="sh-note-top"><b>{teacher ? t('spot.homeTitle', { teacher }) : t('spot.homeTitleNoName')}</b></span>
           <span className="sh-note-quote">“{spot.body}”</span>
@@ -271,6 +300,75 @@ function SpotlightCard({ studentId }: { studentId: string }) {
         </span>
       </div>
     </div>
+    </section>
+  );
+}
+
+/** One row in NEEDS YOUR ATTENTION: icon badge, title and detail on the left, the status pill on the right. */
+function AttnRow({ to, icon, title, detail, pill }: { to?: string; icon: typeof ShieldCheck; title: string; detail?: string; pill: ReactNode }) {
+  const inner = (
+    <>
+      <IconBadge icon={icon} />
+      <span className="min-w-0 flex-1">
+        <span className="sh-row-title block truncate text-ink">{title}</span>
+        {detail && <span className="sh-row-detail block truncate text-meta text-ink-600">{detail}</span>}
+      </span>
+      {pill}
+    </>
+  );
+  const cls = 'flex min-h-14 w-full items-center gap-4 py-2 text-left text-ink no-underline hover:no-underline';
+  return to ? <Link to={to} className={`sh-row ${cls}`}>{inner}</Link> : <div className={cls}>{inner}</div>;
+}
+
+// The term average changes only when a teacher releases marks, so Home asks for it at most once every five
+// minutes per child (family_progress counts as a request against the per-minute limit; Home is opened often).
+const GLANCE_TTL = 5 * 60_000;
+const glanceCache = new Map<string, { at: number; data: FamilyProgress }>();
+
+function useGlanceProgress(id: string): FamilyProgress | null {
+  const hit = glanceCache.get(id);
+  const fresh = hit && Date.now() - hit.at < GLANCE_TTL ? hit.data : null;
+  const [data, setData] = useState<FamilyProgress | null>(fresh);
+  useEffect(() => {
+    const c = glanceCache.get(id);
+    if (c && Date.now() - c.at < GLANCE_TTL) { setData(c.data); return; }
+    let live = true;
+    void supabase.rpc('family_progress', { p_student: id }).then(({ data: d, error }) => {
+      if (error || !d) return;
+      glanceCache.set(id, { at: Date.now(), data: d as FamilyProgress });
+      if (live) setData(d as FamilyProgress);
+    });
+    return () => { live = false; };
+  }, [id]);
+  return data && data.student.id === id ? data : null;
+}
+
+/** TODAY AT A GLANCE: this term's attendance and term average, each in its solid band colour with its word. */
+function Glance({ kid }: { kid: Child }) {
+  const p = useGlanceProgress(kid.id);
+  const cut = p ? {
+    grade: { good: Number(p.cutoffs.grade.good), watch: Number(p.cutoffs.grade.watch) },
+    attendance: { good: Number(p.cutoffs.attendance.good), watch: Number(p.cutoffs.attendance.watch) },
+  } : undefined;
+  const att = kid.attendance_rate == null ? null : Math.round(kid.attendance_rate);
+  const avg = p?.term_average ?? null;
+  const tiles = [
+    { key: 'attendance', icon: CalendarCheck, label: t('home2.attendance'), pct: att, g: gradeColour(att, 'attendance', cut), to: '/attendance' },
+    { key: 'average', icon: TrendingUp, label: t('home2.average'), pct: avg, g: gradeColour(avg, 'grade', cut), to: '/marks' },
+  ] as const;
+  return (
+    <section className="sh-home-group" aria-labelledby="home-glance-h" data-home-glance="">
+      <SectionHeader id="home-glance-h" title={t('home2.glance')} />
+      <div className="sh-glance">
+        {tiles.map((x) => (
+          <Link key={x.key} to={x.to} className="sh-card sh-glance-tile rounded-card bg-white shadow-card" data-glance={x.key} data-band={x.g?.band}>
+            <span className="sh-glance-top"><IconBadge icon={x.icon} /><span className="sh-glance-label">{x.label}</span></span>
+            <span className="sh-glance-num sh-num" style={x.g ? { color: x.g.ink } : undefined}>{x.pct == null ? t('home2.notYet') : `${x.pct}%`}</span>
+            {x.g && <span className="sh-glance-word" style={{ color: x.g.ink }}><i aria-hidden="true" style={{ background: x.g.colour }} />{x.g.word}</span>}
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

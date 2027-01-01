@@ -91,10 +91,11 @@ export const ACADEMICS: Record<'student' | 'parent' | 'teacher' | 'school_admin'
 
 /** Step 4b: the School life pages each role may open (a card in More / Me). */
 export const SCHOOL_LIFE: Record<'student' | 'parent' | 'teacher' | 'school_admin', string[]> = {
-  student: ['/calendar', '/report'],
-  parent: ['/calendar', '/summary', '/slips', '/meetings', '/report'],
+  // Stage 2, Checkpoint 3 (1 January 2027): Uniform and booklist, Revision checklist, and the student's ID card.
+  student: ['/calendar', '/report', '/id-card', '/revision', '/supplies'],
+  parent: ['/calendar', '/summary', '/slips', '/meetings', '/report', '/revision', '/supplies'],
   teacher: ['/calendar', '/slips', '/meetings', '/progress', '/report', '/search'],
-  school_admin: ['/calendar', '/slips', '/report', '/search'],
+  school_admin: ['/calendar', '/slips', '/report', '/search', '/supplies'],
 };
 
 /** Every route a role may open (tabs plus pages reached from them). */

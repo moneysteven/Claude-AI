@@ -1,0 +1,9 @@
+1..8
+ok 1 - signed-out browsers cannot call it
+ok 2 - signed-in browsers cannot call it
+ok 3 - the set-up function (server) can
+ok 4 - finds by part of the name, any parish, any case
+ok 5 - names that start with the words come first
+ok 6 - each result says its parish
+ok 7 - one letter: nothing (too broad)
+ok 8 - wildcards are taken as plain letters
