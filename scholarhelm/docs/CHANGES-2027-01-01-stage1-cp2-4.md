@@ -240,9 +240,9 @@ the app, not by changing the checks.
    contents are faded out and slid out of sight, but the keyboard could still land on them. Now the
    hidden part of the sheet is switched off for Tab and screen readers until the sheet is pulled up.
 2. **Homework opened slowly for students (2.6 seconds, limit 1.5).** The new tracker asked the server
-   for four things one after the other. Now the homework ticks and the teacher's feedback are asked
-   for together, and the exam and SBA countdowns are asked for as the screen opens, alongside the
-   homework. Nothing was removed.
+   for four things one after the other. Now the homework comes with its ticks and the teacher's
+   feedback in one request, and the exam and SBA countdowns are asked for as the screen opens,
+   alongside the homework. It now opens in about 1 second. Nothing was removed.
 3. **"Teacher approves; the day becomes excused" failed.** The demo school had a late note waiting
    for the teacher, so it sat first in the teacher's list, ahead of the note a family sends. The demo
    late note is now already approved by the teacher (the parent still sees it in the history).

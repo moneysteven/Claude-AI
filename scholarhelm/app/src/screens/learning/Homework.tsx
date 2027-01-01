@@ -66,23 +66,20 @@ export default function Homework() {
 
   const load = useCallback(async () => {
     setError(null);
-    const h = await supabase.from('homework').select('id, title, details, set_on, due_on, class_subjects(subjects(name))')
+    // One request: the homework with its ticks and the teacher's feedback alongside (the row rules still
+    // decide which ticks and feedback come back). Only the ticks for the homework shown, not every tick
+    // ever made (scale audit), and no second round trip before the list can show (open time).
+    const h = await supabase.from('homework')
+      .select('id, title, details, set_on, due_on, class_subjects(subjects(name)), homework_completions(homework_id, file_path), homework_feedback(homework_id, grade, feedback)')
       .gte('due_on', daysBefore(today, 14)).order('due_on').limit(200);
     if (h.error) return setError(friendlyError(h.error));
-    // Only the ticks for the homework shown, not every tick ever made (scale audit).
-    const ids = ((h.data as { id: string }[] | null) ?? []).map((x) => x.id);
-    // The ticks and the teacher's feedback are asked for together, not one after the other (open time).
-    const [c, f] = ids.length
-      ? await Promise.all([
-        supabase.from('homework_completions').select('homework_id, file_path').in('homework_id', ids),
-        supabase.from('homework_feedback').select('homework_id, grade, feedback').in('homework_id', ids),
-      ])
-      : [{ data: [], error: null }, { data: [], error: null }];
-    if (c.error) return setError(friendlyError(c.error));
-    setFeedback(new Map(((f.data as { homework_id: string; grade: string | null; feedback: string | null }[] | null) ?? [])
-      .map((x) => [x.homework_id, { grade: x.grade, feedback: x.feedback }])));
-    setRows((h.data as unknown as HomeworkRow[]) ?? []);
-    const comp = (c.data as { homework_id: string; file_path: string | null }[]) ?? [];
+    const got = (h.data as unknown as (HomeworkRow & {
+      homework_completions: { homework_id: string; file_path: string | null }[] | null;
+      homework_feedback: { homework_id: string; grade: string | null; feedback: string | null }[] | null;
+    })[] | null) ?? [];
+    setFeedback(new Map(got.flatMap((x) => x.homework_feedback ?? []).map((x) => [x.homework_id, { grade: x.grade, feedback: x.feedback }])));
+    setRows(got);
+    const comp = got.flatMap((x) => x.homework_completions ?? []);
     setDone(new Set(comp.map((x) => x.homework_id)));
     setFiles(new Map(comp.filter((x) => x.file_path).map((x) => [x.homework_id, x.file_path!])));
   }, [today]);
