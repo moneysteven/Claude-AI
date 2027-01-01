@@ -2389,3 +2389,61 @@ html[data-contrast="high"] .sh-cb-chip { border: 1px solid var(--color-black); }
 /* Friday 1 January 2027: School setup, the Lost cards row (Reissue and Card found side by side, wrapping on small phones). */
 .sh-lost-row { flex-wrap: wrap; }
 .sh-lost-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ===================================================================
+   Stage 4 (Friday 1 January 2027): Helm, the living Helm AI character, and its immersive mode.
+   The body colours are the 8 accent swatches of Settings > Helm AI > Customise (none of them is a
+   grade colour's meaning) and "Match app": the owner's character emerald, #168A5F by Day and
+   #30D158 by Night. Used only by helm/character/character.css and helm/immersive.css.
+   =================================================================== */
+:root {
+  --helm-sw-app: #168a5f;
+  --helm-sw-emerald: #0f5c43;
+  --helm-sw-champagne: #c8a45d;
+  --helm-sw-ocean: #1f6fb2;
+  --helm-sw-plum: #7a3e8e;
+  --helm-sw-coral: #e8847a;
+  --helm-sw-slate: #4f5d6b;
+  --helm-sw-gold: #b8860b;
+  --helm-sw-teal: #12857e;
+  --helm-eye: #ffffff;
+  --helm-ink: #1c1c1e;
+  --helm-tassel: #c8a45d;
+  --helm-flag-green: #009b3a;
+  --helm-flag-gold: #fed100;
+  --helm-flag-black: #000000;
+  --helm-gloss-a: rgba(255, 255, 255, 0.55);
+  --helm-gloss-b: rgba(255, 255, 255, 0.18);
+  --helm-gloss-c: rgba(0, 0, 0, 0.14);
+  --helm-shine: rgba(255, 255, 255, 0.7);
+  --helm-shadow: rgba(20, 22, 26, 1);
+  --helm-dot-edge: #fffdf8;
+  --helm-glass-lens: rgba(255, 255, 255, 0.16);
+  /* Immersive mode: the calm living light in the person's Helm colour, on the warm canvas. */
+  --helm-amb-base: #f7f3ea;
+  --helm-amb-soft: rgba(255, 253, 248, 0.0);
+  --helm-amb-gold: rgba(200, 164, 93, 0.22);
+  --helm-amb-ivory: rgba(255, 250, 238, 0.85);
+  --helm-scrim-top: rgba(247, 243, 234, 0.72);
+  --helm-caption-bg: rgba(255, 253, 248, 0.86);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    --helm-sw-app: #30d158;
+    --helm-sw-emerald: #2bb673;
+    --helm-sw-champagne: #d9b877;
+    --helm-sw-ocean: #4ba3e3;
+    --helm-sw-plum: #b07cc6;
+    --helm-sw-coral: #f29a8f;
+    --helm-sw-slate: #8d9baa;
+    --helm-sw-gold: #e0b43c;
+    --helm-sw-teal: #3cc2b8;
+    --helm-ink: #2a2f33;
+    --helm-dot-edge: #181e1b;
+    --helm-amb-base: #101412;
+    --helm-amb-gold: rgba(217, 184, 119, 0.14);
+    --helm-amb-ivory: rgba(40, 46, 42, 0.7);
+    --helm-scrim-top: rgba(16, 20, 18, 0.7);
+    --helm-caption-bg: rgba(24, 30, 27, 0.9);
+  }
+}

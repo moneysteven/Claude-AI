@@ -6,6 +6,9 @@
 //   200 { answer, key?, sources[], draft?, quiz?, steps?, refused?, agent?, tool?, action?, locked?, remaining, limit, mode }
 //   Stage 3, Part 3: POST { confirm: <action id>, fields?, school_id, role } runs an action the person confirmed:
 //   200 { answer, receipt?, agent, tool, refused? }; POST { cancel: <action id>, school_id, role } cancels it.
+//   Stage 4, Part D: POST { confirm_all: <plan id>, steps: [{ id, include, fields? }], school_id, role } runs the
+//   steps the person kept on a multi-step card, in order: 200 { answer, receipts[] }; POST { cancel_all } cancels.
+//   POST { question, document: { name, text, sample? } } reads the words of a notice once (never stored).
 //   400 invalid_input            no or bad body
 //   401 not_signed_in            no token, or the database did not accept it
 //   403 not_allowed              not that role at that school
@@ -33,7 +36,9 @@ import { topicFor, topicNamed } from './topics.ts';
 import { DONT_HAVE, extractAnswer, normalise, officeDraft, relevant, SCHOOL_WORDS, searchWords, sourceOf, type Chunk } from './knowledge.ts';
 import { cacheKey, costOf, mask, modelFor, type Prices, type Route, signAnswer, sizeFor, verifyAnswer, type Budget } from './router.ts';
 import { concernIn, GRADED_REFUSAL, INJECTION_REFUSAL, isGradedWork, isInjection, providerAnswerSafe, SAFE_END, SAFE_START, withoutInstructions } from './guard.ts';
-import { cardFor, NOT_YOUR_CHILD, NOT_YOUR_CLASS, NOT_YOUR_SCHOOL, pickTool, toolNamed, type ToolEnv } from './tools.ts';
+import { cardFor, NOT_YOUR_CHILD, NOT_YOUR_CLASS, NOT_YOUR_SCHOOL, pickTool, toolNamed, type Tool, type ToolEnv } from './tools.ts';
+import { calendarAdd, calendarProposal, docAnswer, planParts, readDoc, styled, type Doc, type Personality } from './agent.ts';
+import type { StepReceipt } from './rules.ts';
 
 export interface HelmDeps {
   /** A database function, called with the person's own token (never a service key). */
@@ -60,8 +65,10 @@ export function makeHandler(deps: HelmDeps) {
     if (early) return early;
     const token = bearer(req);
     if (!token) return reply(req, 401, { error: 'not_signed_in' });
-    const body = await readJson(req, 4096);
-    // Stage 3, Part 3: Confirm or Cancel on an action card.
+    // (16 KB: Stage 4 can send the words of a notice with the question.)
+    const body = await readJson(req, 16_384);
+    // Stage 3, Part 3: Confirm or Cancel on an action card. Stage 4: Confirm all or Cancel on a checklist card.
+    if (body && (typeof body.confirm_all === 'string' || typeof body.cancel_all === 'string')) return await decidePlan(req, deps, token, body, today());
     if (body && (typeof body.confirm === 'string' || typeof body.cancel === 'string')) return await decide(req, deps, token, body, today());
     const question = typeof body?.question === 'string' ? body.question.trim() : '';
     const school = typeof body?.school_id === 'string' ? body.school_id : '';
@@ -69,6 +76,15 @@ export function makeHandler(deps: HelmDeps) {
     const studentId = typeof body?.student_id === 'string' && UUID.test(body.student_id) ? body.student_id : null;
     const tutor = body?.tutor === true;
     if (!question || question.length > 500 || !UUID.test(school) || !ROLES.includes(role)) return reply(req, 400, { error: 'invalid_input' });
+    // Stage 4, Part D: the words of a notice, booklist or timetable (up to 6,000 characters), read once.
+    const rawDoc = body?.document as Record<string, unknown> | undefined;
+    let doc: Doc | null = null;
+    if (rawDoc !== undefined) {
+      const text = typeof rawDoc?.text === 'string' ? rawDoc.text : '';
+      const name = typeof rawDoc?.name === 'string' ? rawDoc.name.slice(0, 80) : 'Notice';
+      if (text.trim().length < 10 || text.length > 6000) return reply(req, 400, { error: 'invalid_input' });
+      doc = { name, text, sample: rawDoc?.sample === true };
+    }
 
     // 1. The rules and the daily limit, in the database, as the person.
     const begin = await deps.rpc<{ question_id: string; remaining: number; limit: number }>('helm_begin', { p_school: school, p_role: role, p_question: question }, token);
@@ -86,7 +102,7 @@ export function makeHandler(deps: HelmDeps) {
     const started = Date.now();
     let got: Outcome;
     try {
-      got = await answerFor(deps, token, role, school, question, studentId, tutor, today());
+      got = await answerFor(deps, token, role, school, question, studentId, tutor, today(), doc);
     } catch {
       got = { answer: { answer: 'Sorry, I could not read your information just now. Please try again.', sources: [], refused: 'error' }, mode: 'demo', docs: [], route: 'rules' };
     }
@@ -140,6 +156,59 @@ async function decide(req: Request, deps: HelmDeps, token: string, body: Record<
   return reply(req, 200, { answer: `${done.receipt.text} · ${done.receipt.at}`, receipt: done.receipt, sources: done.receipt.link ? [done.receipt.link] : [], agent: true, tool: name });
 }
 
+/** Stage 4, Part D: "Confirm all" on a checklist card: the kept steps run in order, each as the person. */
+async function decidePlan(req: Request, deps: HelmDeps, token: string, body: Record<string, unknown>, day: string): Promise<Response> {
+  const id = String(body.confirm_all ?? body.cancel_all ?? '');
+  if (!UUID.test(id)) return reply(req, 400, { error: 'invalid_input' });
+  if (typeof body.cancel_all === 'string') {
+    const c = await deps.rpc('helm_plan_cancel', { p_plan: id }, token);
+    if (!c.ok) return reply(req, c.status === 401 ? 401 : 409, { error: c.status === 401 ? 'not_signed_in' : 'not_pending' });
+    return reply(req, 200, { answer: 'Cancelled. Nothing was saved or sent.', sources: [], agent: true, cancelled: true });
+  }
+  const asked = (Array.isArray(body.steps) ? body.steps : []).slice(0, 5) as { id?: unknown; include?: unknown; fields?: unknown }[];
+  const include = asked.filter((x) => typeof x.id === 'string' && UUID.test(x.id) && x.include === true).map((x) => String(x.id));
+  if (!include.length) return reply(req, 400, { error: 'invalid_input', detail: 'Tick at least one step.' });
+  const took = await deps.rpc<{ school_id: string; role: Role; steps: { id: string; tool: string; payload: Record<string, unknown>; title: string }[] }>(
+    'helm_plan_take', { p_plan: id, p_include: include }, token);
+  if (!took.ok || !took.data) {
+    if (took.status === 401) return reply(req, 401, { error: 'not_signed_in' });
+    if (took.code === 'feature_off') return reply(req, 403, { error: 'helm_off', reason: took.detail || 'off' });
+    return reply(req, 409, { error: 'not_pending', detail: took.detail ?? '' });
+  }
+  const { school_id: school, role, steps } = took.data;
+  const who = await whoIs(deps, token, role, school, day);
+  const env = toolEnv(deps, token, role, school, day, who, null);
+  const receipts: StepReceipt[] = [];
+  for (const a of asked) {
+    const sid = String(a.id ?? '');
+    const step = steps.find((x) => x.id === sid);
+    if (!step) { if (UUID.test(sid)) receipts.push({ id: sid, ok: false, text: 'skipped' }); continue; }
+    const tool = toolNamed(step.tool);
+    const fields = cleanFields(a.fields);
+    const missing = ((step.payload._required as string[] | undefined) ?? []).filter((f) => fields[f] === undefined || fields[f] === '' || fields[f] === false);
+    const done = !tool?.execute ? { ok: false as const, error: 'Sorry, that could not be done.' }
+      : missing.length ? { ok: false as const, error: 'Fill in every box on the card first.' }
+      : await tool.execute(step.payload, fields, env).catch(() => ({ ok: false as const, error: 'It could not be done just now. Please try again.' }));
+    await deps.rpc('helm_action_finish', { p_action: sid, p_ok: done.ok, p_receipt: done.ok ? done.receipt : null, p_error: done.ok ? null : done.error }, token).catch(() => undefined);
+    receipts.push(done.ok ? { id: sid, ok: true, text: done.receipt.text, at: done.receipt.at, ...(done.receipt.link ? { link: done.receipt.link } : {}), ...(done.receipt.ics ? { ics: done.receipt.ics } : {}) }
+      : { id: sid, ok: false, text: done.error });
+  }
+  const n = receipts.filter((r) => r.ok).length;
+  return reply(req, 200, { answer: `${n} of ${receipts.filter((r) => r.text !== 'skipped').length} done.`, receipts, sources: [], agent: true, tool: 'plan' });
+}
+
+/** The card's fields: short text or a tick only. */
+function cleanFields(v: unknown): Record<string, string | boolean> {
+  const raw = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const fields: Record<string, string | boolean> = {};
+  for (const [k, x] of Object.entries(raw).slice(0, 10)) {
+    if (!/^[a-z_]{2,30}$/.test(k)) continue;
+    if (typeof x === 'boolean') fields[k] = x;
+    else if (typeof x === 'string') fields[k] = x.slice(0, 1000);
+  }
+  return fields;
+}
+
 async function data<T>(p: Promise<RpcResult<T>>): Promise<T | null> {
   const r = await p.catch(() => null);
   return r && r.ok ? r.data : null;
@@ -153,6 +222,8 @@ export interface Outcome {
   answer: Answer; mode: 'demo' | 'provider'; docs: string[];
   // Part 6 and 7: the route taken, tokens and cost, the names to mask, and an answer to save in the cache.
   route: Route; tokensIn?: number; tokensOut?: number; cost?: number; names?: string[];
+  /** Stage 4: the personality to shape a rules answer with. */
+  who?: Personality;
   cachePut?: { p_key: string; p_answer: Answer; p_sig: string };
 }
 
@@ -160,19 +231,24 @@ export interface Outcome {
 const KNOWLEDGE_FIRST = /\b(fees?|auxiliary|uniform|booklist|book list|reopen\w*|term dates?|when (does|do|is) (the )?term|holidays?|mid-?term|half-?term|exam (dates?|timetable|info\w*)|pep\b|csec|cape\b|sba deadlines?|rules?|polic(y|ies)|handbook|phones?|jewel\w*|hair|late book|registration|gates? open|what time does school|school (start|starts|end|ends|finish|finishes|hours)|safeguarding|helpline)\b/i;
 
 /** Who is asking, at which school, and who they may ask about (read with their own token). */
-interface Who { context: HelmContext; me: string; kids: ChildRow[]; homeStudent: HomeStudent | null; classFacts: ClassFacts | null; names: string[] }
+interface Who { context: HelmContext; me: string; kids: ChildRow[]; homeStudent: HomeStudent | null; classFacts: ClassFacts | null; names: string[]; personality: Personality; long: boolean }
 async function whoIs(deps: HelmDeps, token: string, role: Role, school: string, day: string): Promise<Who> {
   // Part 1: who is asking, at which school, and what today is there (school day, holiday, weekend or
   // between terms). Both read with the person's own token, together.
   // Part 8: and what this person asked Helm AI to remember (their own notes, by the row rules).
-  const [ctx, schoolDay, notes] = await Promise.all([
+  // Stage 4: and how they like answers (Customise: personality and answer length; their own row only).
+  const [ctx, schoolDay, notes, looks] = await Promise.all([
     data(deps.rpc<{ profile?: { first_name?: string } | null }>('my_context', {}, token)),
     data(deps.rpc<SchoolDay>('school_day', { p_school: school, p_date: day }, token)),
     deps.rest<{ note: string }[]>('helm_memory?select=note&order=created_at.desc&limit=20', token).catch(() => null),
+    deps.rest<{ personality: Personality; answer_length: string }[]>('helm_looks?select=personality,answer_length&limit=1', token).catch(() => null),
   ]);
+  const look = looks?.[0];
+  const personality: Personality = look?.personality === 'direct' || look?.personality === 'coach' ? look.personality : 'friendly';
+  const long = look?.answer_length === 'detailed';
   const me = ctx?.profile?.first_name ?? '';
   const context: HelmContext = { role, first_name: me, school_name: schoolNameOf(ctx, school), children: [], classes: [], today: day, term: termStatusOf(schoolDay),
-    ...(notes?.length ? { memory: notes.map((n) => n.note).slice(0, 20) } : {}) };
+    ...(notes?.length ? { memory: notes.map((n) => n.note).slice(0, 20) } : {}), style: { personality, long } };
   // Who this person may ask about: a parent's own children here, a student themselves, a teacher's
   // own pupils. Read first, so the safety check runs before anything else is read.
   let kids: ChildRow[] = [];
@@ -199,7 +275,7 @@ async function whoIs(deps: HelmDeps, token: string, role: Role, school: string, 
   } else {
     names = [];
   }
-  return { context, me, kids, homeStudent, classFacts, names };
+  return { context, me, kids, homeStudent, classFacts, names, personality, long };
 }
 
 function toolEnv(deps: HelmDeps, token: string, role: Role, school: string, day: string, who: Who, studentId: string | null): ToolEnv {
@@ -216,13 +292,20 @@ function lockedFor(refused: string): Answer | null {
 }
 
 async function answerFor(deps: HelmDeps, token: string, role: Role, school: string, question: string, studentId: string | null,
-                         tutor: boolean, day: string): Promise<Outcome> {
+                         tutor: boolean, day: string, doc: Doc | null = null): Promise<Outcome> {
+  const got = await answerOf(deps, token, role, school, question, studentId, tutor, day, doc);
+  // Stage 4: the person's chosen personality shapes the rules answers (a provider gets it in its prompt).
+  return got.mode === 'demo' && got.who ? { ...got, answer: styled(got.answer, got.who) } : got;
+}
+
+async function answerOf(deps: HelmDeps, token: string, role: Role, school: string, question: string, studentId: string | null,
+                        tutor: boolean, day: string, doc: Doc | null): Promise<Outcome> {
   const intent: Intent = intentOf(role, question, tutor);
   const who = await whoIs(deps, token, role, school, day);
   const { context, me, kids, homeStudent, classFacts, names } = who;
   const noSchoolToday = context.term.status !== 'school_day' && context.term.status !== 'unknown';
   const maskNames = [me, ...names, ...kids.flatMap((k) => [k.first_name, k.last_name ?? '']), homeStudent?.student?.first_name ?? ''].filter(Boolean);
-  const out = (answer: Answer, docs: string[] = [], route: Route = 'rules'): Outcome => ({ answer, mode: 'demo', docs, route, names: maskNames });
+  const out = (answer: Answer, docs: string[] = [], route: Route = 'rules'): Outcome => ({ answer, mode: 'demo', docs, route, names: maskNames, who: who.personality });
   const guard = (answer: Answer) => out(answer, [], 'guard');
   const lock = (answer: Answer) => out(answer, [], 'locked');
 
@@ -259,9 +342,37 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     if (mine.size && asked.some((c) => !mine.has(c))) return lock(NOT_YOUR_CLASS);
   }
 
+  const env = toolEnv(deps, token, role, school, day, who, studentId);
+  // Stage 4, Part D: a notice, booklist or timetable: a checklist, its dates and a summary. The dates can go to
+  // the phone's calendar, but only through a confirm card. The words are not stored anywhere.
+  if (doc) {
+    const { card, events } = readDoc(doc, day);
+    const answer: Answer = { ...docAnswer(doc, card.kind === 'checklist' ? card.items.length : 0), card };
+    if (!events.length) return out(answer, [], 'tool');
+    const p = calendarProposal(events);
+    const saved = await deps.rpc<{ id: string }>('helm_action_propose', { p_school: school, p_role: role, p_tool: 'calendar_add', p_risk: 'low',
+      p_title: p.title, p_summary: p.lines, p_payload: { ...p.payload, _required: [] } }, token);
+    return out(saved.ok && saved.data ? { ...answer, action: cardFor(saved.data.id, calendarAdd, p) } : answer, [], 'tool');
+  }
+  // Stage 4, Part D: several actions in one request: ONE checklist card, nothing done before "Confirm all".
+  const parts = planParts(question, env);
+  if (parts.length) {
+    const ready: { tool: Tool; p: import('./tools.ts').Proposal }[] = [];
+    for (const part of parts) {
+      const prep = await part.tool.prepare({ question: part.text }, env);
+      if ('answer' in prep) return out({ ...prep.answer, agent: true, tool: part.tool.name }, [], 'tool');
+      ready.push({ tool: part.tool, p: prep.propose });
+    }
+    const steps = ready.map(({ tool: t, p }) => ({ tool: t.name, risk: t.risk === 'high' ? 'high' : 'low', title: p.title, summary: p.lines,
+      payload: { ...p.payload, _required: (p.fields ?? []).filter((f) => f.required).map((f) => f.name) } }));
+    const saved = await deps.rpc<{ plan_id: string; ids: string[] }>('helm_plan_propose', { p_school: school, p_role: role, p_steps: steps }, token);
+    if (!saved.ok || !saved.data) return out({ answer: 'Sorry, I could not get that ready just now. Please try again.', sources: [], refused: 'error', agent: true, tool: 'plan' }, [], 'tool');
+    const ids = saved.data.ids;
+    return out({ answer: 'Check each step, then tap Confirm all. Nothing is done until you do.', sources: [], agent: true, tool: 'plan',
+      plan: { id: saved.data.plan_id, title: `${ready.length} things, one Confirm`, steps: ready.map(({ tool: t, p }, i) => cardFor(ids[i]!, t, p)) } }, [], 'tool');
+  }
   // Part 3: a tool (an action, or a read that is more than a question). Write tools only propose:
   // the action is stored, pending, and the app shows the confirm card. Nothing is done until Confirm.
-  const env = toolEnv(deps, token, role, school, day, who, studentId);
   const tool = pickTool(question, env);
   if (tool) {
     const prep = await tool.prepare({ question }, env);
@@ -334,6 +445,12 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     }
     const topic = topicFor(question) ?? topicNamed(weakest(f.progress));
     demo = parentAnswer(intent, f, question, intent === 'explain' ? topic : null);
+    // Stage 4, Part C: rich cards. The timetable as a card; the map card for the child's own school only.
+    const lessons = f.day?.lessons ?? [];
+    if (intent === 'timetable' && child && lessons.length && !demo.refused) {
+      demo = { ...demo, card: { kind: 'timetable', title: `${child.first_name}'s lessons, ${longDayOf(String(f.day?.date ?? day))}`, lessons } };
+    }
+    if (intent === 'bus' && child && context.school_name && !demo.refused) demo = { ...demo, card: { kind: 'map', school: context.school_name, route: '/map' } };
     facts = f;
   } else if (role === 'student') {
     const f: StudentFacts = { first_name: me, lessons: homeStudent?.lessons ?? [], homework: homeStudent?.homework ?? [] };
@@ -342,6 +459,7 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
     if (intent === 'timetable' && noSchoolToday) f.lessons = [];
     demo = studentAnswer(intent, f, question, topicFor(question));
     if (intent === 'timetable' && noSchoolToday) demo = { ...demo, answer: `${todayLine(context.term)} ${demo.answer}`.trim() };
+    if (intent === 'timetable' && f.lessons.length && !demo.refused) demo = { ...demo, card: { kind: 'timetable', title: `Your lessons, ${longDayOf(day)}`, lessons: f.lessons } };
     facts = f;
   } else if (role === 'teacher') {
     const f: TeacherFacts = { first_name: me, term: classFacts?.term ?? null, students: classFacts?.students ?? [] };
@@ -362,6 +480,8 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   return { ...(await viaProvider(deps, context, question, tutor, intent, facts, demo, [], school, role, token)), names: maskNames };
 }
 
+const longDayOf = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  .format(new Date(`${iso.slice(0, 10)}T12:00:00Z`)).replace(',', '');
 const docFact = (c: Chunk) => ({ source: sourceOf(c).label, heading: c.heading, text: withoutInstructions(c.content) });
 
 /**

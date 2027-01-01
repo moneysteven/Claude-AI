@@ -676,6 +676,30 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 429 | ID code and School setup | While a list is empty, or still holds samples, School setup shows the "[Owner to fill in: ...]" placeholder. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
 | 430 | ID code and School setup | Teachers and admins get a "Check an ID code" screen. It takes a typed code or a barcode scanner that types. A camera scanner was not built. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-id-code-school-setup.md` |
 
+## Stage 4, the living Helm character
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 433 | Stage 4 Helm character | One Customise screen and one immersive mode for both prompts, as asked. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 434 | Stage 4 Helm character | "Match app" is the owner's character emerald (#168A5F Day, #30D158 Night); the 8 swatches are accent colours, none of them a grade colour's meaning. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 435 | Stage 4 Helm character | The glossy highlight uses two see-through solid shapes instead of a gradient (the app's no-gradient rule for SVG). | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 436 | Stage 4 Helm character | On phones 360 px wide or less Helm is drawn at 40 pt inside a 44 pt button, so the tap target never shrinks. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 437 | Stage 4 Helm character | The float is small (about 4 units of 120) so Helm never leaves its button. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 438 | Stage 4 Helm character | The 6 built-in characters are ready-made looks for Helm (Scholar, DJ, Prefect, Reader, Patriot, Dreamer), so every character still moves and reacts. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 439 | Stage 4 Helm character | Initials style uses the nickname, or the school's name when there is no nickname. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 440 | Stage 4 Helm character | "Battery saver" means the browser reports the battery at 20% or less and not charging; where the browser does not say, the loop runs. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 441 | Stage 4 Helm character | The needs-you dot is champagne gold, not red, so it is never read as a grade colour. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 442 | Stage 4 Helm character | The nickname filter is strict on purpose and may refuse an innocent word that contains a bad one (for example "peacock"). The same list is used on the phone, on the server and in the preview. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 443 | Stage 4 Helm character | Calm mode, voice and speed can never be fixed by the admin (comfort and access). | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 444 | Stage 4 Helm character | "At 3" with no am or pm means 3 pm for a school reminder (1 to 6 are read as afternoon). | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 445 | Stage 4 Helm character | The calendar file is made on the phone after Confirm; nothing calendar-related is written on the server. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 446 | Stage 4 Helm character | Personality changes the built-in (demo) answers: Encouraging coach adds one encouraging line, Straight to the point drops the follow-up offer. Answer length only changes answers from the AI provider (the built-in ones are already short). | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 447 | Stage 4 Helm character | Students cannot add photos to Helm AI at all (not only faces), because face detection needs a service the app does not have yet. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 448 | Stage 4 Helm character | Photos and PDFs are not read without the AI service; the labelled sample notice shows how it works. Nothing is shown as working before it works. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 449 | Stage 4 Helm character | Watches fire from the database (triggers), so an alert is sent even when the app is closed. Absent watches fire once per day of register; marks watches once per release. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 450 | Stage 4 Helm character | The preview runs the app's own engine (generated file, checked by a unit test), so the two cannot drift. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+| 451 | Stage 4 Helm character | The preview's button keeps its id (`#v37-fab`) and the app's keeps `data-helm-button` and the `.sh-helm-pill` class, so earlier alignment and placement tests still measure it. | Owner, Friday 1 January 2027 | `CHANGES-2027-01-01-stage4-helm-character.md` |
+
 ## Tab bar glide and the Progress number
 
 | # | Decision | Default in use | Who, when | How to change |

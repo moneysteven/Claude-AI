@@ -1830,3 +1830,7 @@ Done on Friday 1 January 2027: decisions 398 to 409 in `OWNER-DECISIONS.md`; `CH
 Owner answers, Friday 1 January 2027: card corners stay 24 px; a separate school-only ID code and QR on the ID card (never links a parent, admin can reissue); the parent-linking QR only on the printable slip; Admin > School setup for uniform, booklist and PEP/CSEC/CAPE topics; parents see the ID card with no code and can report it lost.
 
 Done on Friday 1 January 2027: decisions 410 to 430 in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-id-code-school-setup.md`; pictures in `design/id-code-school-setup/`; preview layer v52.
+
+Stage 4 (the living Helm character prompt Parts 1 to 6, then all-in-one Stage 4 Parts B to D): character, idle life, reactions, immersive mode, Customise, voice mode, multi-step Confirm all, notice to checklist, watches, Prepare tomorrow, weekly report.
+
+Done on Friday 1 January 2027: decisions 433 onwards in `OWNER-DECISIONS.md`; `CHANGES-2027-01-01-stage4-helm-character.md`; pictures and recordings in `design/stage4-helm-character/`; preview layer v53. Also: the tab bar capsule glides like iOS (decision 431, layer v54) and the preview Progress number counts to the average (432).

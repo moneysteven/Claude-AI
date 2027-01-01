@@ -87,7 +87,9 @@ test.beforeEach(() => {
 test('s3 › part 1: the button says Helm AI; the header reads "Helm AI · Demo High School" with "Assistant" under it', async ({ page }) => {
   await signedIn(page, PARENT);
   await page.goto('/today');
-  await expect(page.locator('[data-helm-button]')).toHaveAccessibleName('Ask Helm AI');
+  // Stage 4 (owner's living-character prompt): the button is now the living Helm with the VoiceOver label
+  // "Helm AI assistant" (it replaced the Stage 3 pill labelled "Ask Helm AI").
+  await expect(page.locator('[data-helm-button]')).toHaveAccessibleName('Helm AI assistant');
   await openHelm(page);
   const dlg = page.locator('dialog[open]');
   await expect(dlg.locator('h2').first()).toHaveText('Helm AI · Demo High School');

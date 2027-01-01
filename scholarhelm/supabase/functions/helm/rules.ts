@@ -31,14 +31,30 @@ export interface Answer {
   cached?: boolean;
   // Part 8: a smart reminder to offer (the app shows it as a chip that asks it).
   followUp?: string;
+  // Stage 4, Part C: a rich card (timetable, fee, map, week plan, checklist, drafts pack).
+  card?: Card;
+  // Stage 4, Part D: several actions on one checklist card, run only after "Confirm all"; and their receipts.
+  plan?: { id: string; title: string; steps: ActionCard[] };
+  receipts?: StepReceipt[];
 }
+
+/** Stage 4: an event for the phone's calendar (.ics): an all-day date, or a start and end time. */
+export interface IcsEvent { title: string; start: string; end?: string; allDay?: boolean; where?: string }
+export type Card =
+  | { kind: 'timetable'; title: string; lessons: { subject: string; starts_at: string; ends_at: string; room?: string | null }[] }
+  | { kind: 'fee'; child: string; balance: number; charged: number; paid: number }
+  | { kind: 'map'; school: string; route: string }
+  | { kind: 'week'; title: string; days: { day: string; label: string; items: { kind: string; text: string; time?: string }[] }[] }
+  | { kind: 'checklist'; title: string; items: string[]; dates: { day: string; label: string; text: string }[]; sample?: boolean; summary?: string }
+  | { kind: 'pack'; title: string; sections: { heading: string; lines: string[] }[] };
+export interface StepReceipt { id: string; ok: boolean; text: string; at?: string; link?: Source; ics?: IcsEvent[] }
 
 /** A field the person fills in on the confirm card (a typed name for a permission slip, a reason). */
 export interface CardField { name: string; label: string; kind: 'text' | 'name' | 'check'; value?: string; required?: boolean; help?: string }
 /** What the glass confirm card shows. Nothing is saved until Confirm. */
 export interface ActionCard { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: CardField[]; note?: string; link?: Source }
 /** What the receipt card shows after Confirm. */
-export interface Receipt { text: string; at: string; link?: Source; followUp?: string }
+export interface Receipt { text: string; at: string; link?: Source; followUp?: string; ics?: IcsEvent[] }
 
 export type Intent =
   | 'summary' | 'attendance' | 'grades' | 'homework' | 'timetable' | 'bus' | 'explain' | 'draft_message'

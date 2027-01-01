@@ -3,11 +3,13 @@
 //   child has no Helm AI button and the server refuses their questions and actions.
 //   Part 8: the morning brief (opt-in, with its time; never in quiet hours), "What Helm AI remembers"
 //   (delete one or all), and the reminders Helm AI has set.
+// Stage 4 (Friday 1 January 2027): Customise Helm AI (its own screen), and Watches: what Helm AI is watching
+//   for this person ("tell me when Maths marks are posted"), at most 10, each deletable, or all at once.
 // Every change goes through a checked, logged function (helm_child_set); reads use the person's own
 // sign-in and the row rules (a parent sees only their own children's switches).
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, Check, Sparkles, Sunrise, Trash2 } from 'lucide-react';
-import { Alert, Button, Group, Toggle } from '../design';
+import { Bell, Brain, Check, Palette, Sparkles, Sunrise, Trash2 } from 'lucide-react';
+import { Alert, Button, ButtonLink, Group, Toggle } from '../design';
 import { useAuth } from '../auth/AuthProvider';
 import { formatDay, formatTime } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -22,8 +24,10 @@ export function HelmMySettings() {
     <Group title={t('s3.set.title')} testid="helm">
       <div id="helm" className="divide-y divide-line">
         <p className="py-3 text-subhead text-ink-600">{t('s3.set.intro')}</p>
+        <div className="py-3"><ButtonLink to="/settings/helm-customise" variant="secondary" icon={Palette} data-helm-customise-link="">{t('s4.cu.open')}</ButtonLink></div>
         {active.role === 'parent' && <ChildSwitches />}
         <Mine />
+        {(active.role === 'parent' || active.role === 'student') && <Watches />}
       </div>
     </Group>
   );
@@ -134,5 +138,44 @@ function Mine() {
       </div>
       {msg && <Alert tone={msg.ok ? 'success' : 'error'} title={msg.ok ? t('kids.done') : t('kids.notDone')}>{msg.text}</Alert>}
     </>
+  );
+}
+
+// Stage 4, Part D: Settings > Helm AI > Watches. Their own watches only (row rules); delete through helm_watch_remove.
+interface WatchRow { id: string; label: string; created_at: string; fired_count: number; last_fired_at: string | null }
+function Watches() {
+  const [rows, setRows] = useState<WatchRow[] | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('helm_watches').select('id, label, created_at, fired_count, last_fired_at').order('created_at', { ascending: false }).limit(10);
+    setRows((data ?? []) as WatchRow[]);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  async function remove(id: string | null) {
+    setMsg(null);
+    const { error } = await supabase.rpc('helm_watch_remove', { p_id: id });
+    setMsg(error ? { ok: false, text: friendlyError(error) } : { ok: true, text: id ? t('s4.w.deleted') : t('s4.w.deletedAll') });
+    void load();
+  }
+  return (
+    <div id="helm-watches" className="py-3" data-helm-watches="">
+      <p className="flex items-center gap-2 font-semibold"><Bell aria-hidden="true" className="size-5" strokeWidth={1.9} />{t('s4.w.title')}</p>
+      <p className="text-subhead text-ink-600">{t('s4.w.intro')}</p>
+      {rows && rows.length === 0 && <p className="text-subhead text-ink-600" data-helm-watches-none="">{t('s4.w.none')}</p>}
+      {rows && rows.length > 0 && (
+        <ul className="sh-rows">
+          {rows.map((w) => (
+            <li key={w.id} className="sh-row" data-helm-watch="">
+              <span className="min-w-0 flex-1"><span className="sh-row-title block">{w.label}</span>
+                <span className="sh-row-detail block text-meta text-ink-600">{w.last_fired_at ? t('s4.w.fired', { day: formatDay(w.last_fired_at.slice(0, 10)) }) : t('s4.w.since', { day: formatDay(w.created_at.slice(0, 10)) })}</span></span>
+              <Button variant="ghost" icon={Trash2} aria-label={t('s4.w.deleteLabel', { label: w.label })} onClick={() => void remove(w.id)}>{t('s4.w.delete')}</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rows && rows.length > 0 && <p className="pt-1 text-caption text-ink-600">{t('s4.w.count', { n: rows.length })}</p>}
+      {rows && rows.length > 1 && <Button variant="secondary" icon={Trash2} data-helm-watch-delete-all="" onClick={() => void remove(null)}>{t('s4.w.deleteAll')}</Button>}
+      {msg && <Alert tone={msg.ok ? 'success' : 'error'} title={msg.ok ? t('kids.done') : t('kids.notDone')}>{msg.text}</Alert>}
+    </div>
   );
 }

@@ -1,0 +1,29 @@
+ok - demo logins sign in
+ok - s4 › customise: a parent saves their look
+ok - s4 › customise: and gets it back on another device
+ok - s4 › customise: RLS: another parent reads no one else's look
+ok - s4 › customise: nobody writes a look directly
+ok - s4 › customise: a bad nickname is refused by the server
+ok - s4 › customise: Reset to default
+ok - s4 › customise: a teacher cannot fix options for students
+ok - s4 › customise: the admin fixes colour; the student sees it
+ok - s4 › customise: the student cannot change the fixed colour
+ok - s4 › watch: a confirm card first, nothing stored
+ok - s4 › watch: Confirm stores it
+ok - s4 › watch: RLS: another parent sees no one else's watches
+ok - s4 › watch: another parent cannot watch Kemar
+ok - s4 › watch: marked absent: the parent gets the alert
+ok - s4 › watch: nobody else is told
+ok - s4 › watch: another parent cannot delete it
+ok - s4 › watch: the parent deletes all their watches
+ok - s4 › plan: one checklist card with two steps
+ok - s4 › plan: nothing saved or sent before Confirm all
+ok - s4 › plan: another parent cannot confirm it
+ok - s4 › plan: Confirm all runs both, with a receipt each
+ok - s4 › plan: the note is sent and the reminder is at 3:00 pm
+ok - s4 › notice: a checklist from the words; the hidden instruction is left out
+ok - s4 › notice: the notice's words are not stored
+ok - s4 › prepare tomorrow: a drafts pack from the teacher's own day
+ok - s4 › plan my week: one card, five school days
+
+# api-s4-helm: 27 passed, 0 failed

@@ -68,6 +68,11 @@ export interface AnimateNumberOptions {
  * Counts a number from `from` to `to`. Returns a function that stops it cleanly (leaving the
  * screen, or the value changing again). The last frame is always exactly `to`, with progress 1.
  */
+// Stage 4 (Helm AI living character, Part 2): how many count-ups are running right now, so Helm waits
+// for a calm moment before an idle trick ("never while watching a count-up animation").
+let running = 0;
+export function countUpsRunning(): number { return running; }
+
 export function animateNumber(o: AnimateNumberOptions): () => void {
   const to = Number(o.to);
   const from = Number(o.from ?? 0);
@@ -84,6 +89,9 @@ export function animateNumber(o: AnimateNumberOptions): () => void {
   let id = 0;
   let stopped = false;
   let start = -1;
+  let counted = true;
+  running++;
+  const finish = () => { if (counted) { counted = false; running = Math.max(0, running - 1); } };
   const delay = Math.max(0, o.delay ?? 0);
   o.onFrame(from, 0);
   const step = (t: number) => {
@@ -93,6 +101,7 @@ export function animateNumber(o: AnimateNumberOptions): () => void {
     // Reduce Motion turned on while it counts (the app's own setting): jump to the end.
     const k = o.reduce === undefined && prefersReducedMotion() ? 1 : (time - start) / duration;
     if (k >= 1) {
+      finish();
       o.onFrame(to, 1);
       o.onDone?.();
       return;
@@ -104,7 +113,7 @@ export function animateNumber(o: AnimateNumberOptions): () => void {
     id = raf(step);
   };
   id = raf(step);
-  return () => { stopped = true; caf(id); };
+  return () => { stopped = true; finish(); caf(id); };
 }
 
 // ---------------------------------------------------------------------------

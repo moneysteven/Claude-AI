@@ -62,6 +62,7 @@ export default function Settings() {
   useEffect(() => {
     if (location.hash === '#bus') document.getElementById('bus')?.scrollIntoView({ block: 'center' });
     if (location.hash === '#helm') document.getElementById('helm')?.scrollIntoView({ block: 'start' });
+    if (location.hash === '#helm-watches') document.getElementById('helm-watches')?.scrollIntoView({ block: 'start' });
     if (location.hash === '#delete-account') document.getElementById('delete-account')?.scrollIntoView({ block: 'center' });
   }, [location.hash]);
   const family = active?.role === 'parent' || active?.role === 'student';

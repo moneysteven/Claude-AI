@@ -53,7 +53,8 @@ test.setTimeout(120_000);
 
 test('s3 preview › part 1: the header reads "Helm AI · Little London High" with "Assistant" under it', async ({ browser }) => {
   const { ctx, page, errors } = await openPreview(browser, 'parent');
-  await expect(page.locator('#v37-fab')).toHaveAccessibleName('Ask Helm AI');
+  // Stage 4 (owner's living-character prompt): the button is Helm, labelled "Helm AI assistant" (it replaced "Ask Helm AI").
+  await expect(page.locator('#v37-fab')).toHaveAccessibleName('Helm AI assistant');
   await page.locator('#v37-fab').click();
   const title = page.locator('#v37-sheet .v37-title');
   await expect(title.locator('.v51-name')).toHaveText(/^Helm AI · Little London High/);

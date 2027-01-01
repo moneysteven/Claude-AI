@@ -15,7 +15,19 @@ export interface HelmKey { text: string; percent?: number; kind?: 'grade' | 'att
 // Stage 3, Part 3: actions. A write only ever comes back as a card to confirm; nothing is saved until Confirm.
 export interface HelmField { name: string; label: string; kind: 'text' | 'name' | 'check'; value?: string; required?: boolean; help?: string }
 export interface HelmAction { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: HelmField[]; note?: string; link?: HelmSource }
-export interface HelmReceipt { text: string; at: string; link?: HelmSource; followUp?: string }
+export interface HelmReceipt { text: string; at: string; link?: HelmSource; followUp?: string; /** Stage 4, Part D: events for the phone's calendar (.ics). */ ics?: HelmEvent[] }
+// Stage 4, Part D: an event for the phone's calendar, and the rich cards (timetable, fee, map, week plan, checklist, drafts pack).
+export interface HelmEvent { title: string; start: string; end?: string; allDay?: boolean; where?: string }
+export type HelmCard =
+  | { kind: 'timetable'; title: string; lessons: { subject: string; starts_at: string; ends_at: string; room?: string | null }[] }
+  | { kind: 'fee'; child: string; balance: number; charged: number; paid: number }
+  | { kind: 'map'; school: string; route: string }
+  | { kind: 'week'; title: string; days: { day: string; label: string; items: { kind: string; text: string; time?: string }[] }[] }
+  | { kind: 'checklist'; title: string; items: string[]; dates: { day: string; label: string; text: string }[]; sample?: boolean; summary?: string }
+  | { kind: 'pack'; title: string; sections: { heading: string; lines: string[] }[] };
+/** Stage 4, Part D: a multi-step task: one checklist card of every action, run only after "Confirm all". */
+export interface HelmPlan { id: string; title: string; steps: HelmAction[] }
+export interface HelmStepReceipt { id: string; ok: boolean; text: string; at?: string; link?: HelmSource; ics?: HelmEvent[] }
 export interface HelmAnswer {
   answer: string;
   agent?: boolean;
@@ -40,6 +52,10 @@ export interface HelmAnswer {
   trace_id?: string;
   // Part 8: a smart reminder to offer.
   followUp?: string;
+  // Stage 4: a rich card, a multi-step plan, and the receipts after "Confirm all".
+  card?: HelmCard;
+  plan?: HelmPlan;
+  receipts?: HelmStepReceipt[];
 }
 export interface HelmStatus { available: boolean; reason: string | null; limit: number; used: number; remaining: number }
 
@@ -133,7 +149,9 @@ export function selectedChild(): string | null {
 export type AskResult = { ok: true; data: HelmAnswer } | { ok: false; error: 'stopped' | 'network' | 'rate_limited' | 'helm_off' | 'other'; detail?: string; reason?: string };
 
 /** One question to the `helm` function, with the person's own sign-in. `signal` is the Stop button. */
-export async function askHelm(body: { question: string; school_id: string; role: HelmRole; student_id?: string | null; tutor?: boolean },
+export async function askHelm(body: { question: string; school_id: string; role: HelmRole; student_id?: string | null; tutor?: boolean;
+                                /** Stage 4, Part D: the text of a notice, booklist or timetable to read (never kept). */
+                                document?: { name: string; text: string; sample?: boolean } },
                               signal?: AbortSignal): Promise<AskResult> {
   let res: Response;
   try {
@@ -154,8 +172,9 @@ export async function askHelm(body: { question: string; school_id: string; role:
   return { ok: false, error: 'other' };
 }
 
-/** Stage 3, Part 3: Confirm or Cancel an action card, with the person's own sign-in. */
-export async function decideAction(body: { confirm?: string; cancel?: string; fields?: Record<string, string | boolean>; school_id: string; role: HelmRole }): Promise<AskResult> {
+/** Stage 3, Part 3: Confirm or Cancel an action card, with the person's own sign-in. Stage 4: or "Confirm all" on a plan. */
+export async function decideAction(body: { confirm?: string; cancel?: string; fields?: Record<string, string | boolean>; school_id: string; role: HelmRole;
+  confirm_all?: string; steps?: { id: string; include: boolean; fields?: Record<string, string | boolean> }[]; cancel_all?: string }): Promise<AskResult> {
   let res: Response;
   try {
     const { data } = await supabase.auth.getSession();
@@ -204,7 +223,14 @@ export function forgetHelmStatus(): void {
 }
 
 // The sheet opens from the floating button and from "@Helm" typed in a box.
-export interface OpenRequest { origin?: HTMLTextAreaElement | HTMLInputElement | null; /** Stage 3, Part 8: a question to ask at once (the morning brief). */ ask?: string }
+export interface OpenRequest {
+  origin?: HTMLTextAreaElement | HTMLInputElement | null;
+  /** Stage 3, Part 8: a question to ask at once (the morning brief). */
+  ask?: string;
+  /** Stage 4: the quick actions. New chat starts an empty conversation; Voice mode opens with the mic on. */
+  fresh?: boolean;
+  voice?: boolean;
+}
 const openers = new Set<(r: OpenRequest) => void>();
 export function onHelmOpen(f: (r: OpenRequest) => void): () => void {
   openers.add(f);

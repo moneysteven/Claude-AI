@@ -982,6 +982,9 @@ exec(open(os.path.join(HERE, "demo-v51-patches.py"), encoding="utf-8").read())
 # family's ID card with Report lost, and School setup (uniform, booklist, exam topics, lost cards). Own files. Runs
 # after V51 (keep this line below the V51 line).
 exec(open(os.path.join(HERE, "demo-v52-patches.py"), encoding="utf-8").read())
+# ---- V53 (owner, Friday 1 January 2027): Stage 4, Helm, the living Helm AI character, with immersive mode, voice
+# mode, the multi-step checklist, watches and Customise. Own files. Runs after V52 (keep this line below the V52 line).
+exec(open(os.path.join(HERE, "demo-v53-patches.py"), encoding="utf-8").read())
 # ---- V54 (owner, Friday 1 January 2027): the tab bar capsule glides between tabs like iOS, transform only, starting on
 # touch. Own files. Runs after V52 (V53 is Stage 4; keep this line last of the numbered layers).
 exec(open(os.path.join(HERE, "demo-v54-patches.py"), encoding="utf-8").read())
