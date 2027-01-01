@@ -30,3 +30,10 @@ Fireworks and confetti are drawn by the script at the bottom of `poster.html` (s
 - `photo-card.html#1` and `#2`; export both with `node render-card.js`.
 - Backgrounds are real fireworks photographs from Unsplash (free to use, see `real-photos/SOURCES.md`);
   his photo is used exactly as supplied (`photo-original.png`), as a framed print. Nothing is cut out or faked.
+
+## Blue-and-gold flyer (after the client's reference flyer)
+
+- `new-year-2027-flyer.jpg`: the flyer (1080x1620, 2:3; PNG 2160x3240). `new-year-2027-full-message.jpg`: the whole message (1080x1920).
+- Source `blue-gold.html#1` / `#2`; export with `node render-bluegold.js`.
+- Fireworks are real photographs (Unsplash) cut into bursts (`real-photos/burst-*.jpg`) and tinted gold/blue;
+  `person-soft.png` is the untouched photo, enlarged without sharpening, cut out with the local mask.
