@@ -33,6 +33,11 @@ export interface HelmAnswer {
   remaining?: number;
   limit?: number;
   mode?: 'demo' | 'provider';
+  // Stage 3, Parts 6 and 7: how the answer was made, whether it was a saved one, and its trace (for thumbs).
+  route?: 'cache' | 'rules' | 'small' | 'big' | 'tool' | 'guard' | 'locked';
+  cached?: boolean;
+  safeguarding?: boolean;
+  trace_id?: string;
 }
 export interface HelmStatus { available: boolean; reason: string | null; limit: number; used: number; remaining: number }
 
@@ -205,4 +210,10 @@ export function onHelmOpen(f: (r: OpenRequest) => void): () => void {
 }
 export function openHelm(r: OpenRequest = {}): void {
   openers.forEach((f) => f(r));
+}
+
+/** Stage 3, Part 7: thumbs up or down on one's own answer, with an optional reason (checked and logged on the server). */
+export async function rateAnswer(trace: string, up: boolean, reason?: string): Promise<boolean> {
+  const { error } = await supabase.rpc('helm_rate', { p_trace: trace, p_up: up, p_reason: reason ?? null });
+  return !error;
 }

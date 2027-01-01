@@ -231,3 +231,96 @@
     const html = v51Turn1(x);
     return x.who === "helm" && x.a.refused ? html.replace('<article class="v37-answer" data-helm-answer="">', `<article class="v37-answer" data-helm-answer="" data-refused="${v37Esc(x.a.refused)}">`) : html;
   };
+
+  // ---------- Parts 6 and 7: saved answers, a trace per answer, thumbs, and the Admin "Helm AI" overview ----------
+  // As in the real app: an answer from the school's documents is saved per role, so a similar question is
+  // answered from it; every answer leaves a short record with names masked; thumbs up or down with an
+  // optional reason; the school admin sees questions, cost against the cap, answers to review and
+  // safeguarding alerts. This preview calls no AI service, so every cost is J$0.
+  V51.log = []; V51.cache = {}; V51.cap = null; V51.alerts = [];
+  const V51_FILL = new Set("a an the is are was be do does did will can could would please me i you we us my our tell know what when which date day time to of for at on in it this that there school again so just like hi hello miss sir".split(" "));
+  const v51Key = (role, q) => role + "|" + String(q).toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w && !V51_FILL.has(w)).map((w) => (w.length > 4 ? w.replace(/(ing|es|s|ed)$/, "") : w)).filter((w, i, all) => all.indexOf(w) === i).sort().join(" ");
+  function v51Mask(q) {
+    let m = String(q).replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, "[id]").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]").replace(/\+?\d[\d\s-]{6,}\d/g, "[number]");
+    const names = (S.students || []).flatMap((k) => String(k.name || "").split(/\s+/)).filter((n) => n.length > 2);
+    for (const n of [...new Set(names)]) m = m.replace(new RegExp(`\\b${n.replace(/[^A-Za-z'-]/g, "")}\\b`, "g"), "[name]");
+    return m.replace(/\[name\](\s\[name\])+/g, "[name]");
+  }
+  const v51Ask3 = v37Answer;
+  v37Answer = function (role, q) {
+    const key = v51Key(role, q);
+    let a = V51.cache[key] ? Object.assign({}, V51.cache[key], { cached: true }) : v51Ask3(role, q);
+    const fromDocs = !a.cached && (a.sources || []).length && a.sources.every((s) => String(s.tab).startsWith("doc:")) && !a.refused;
+    if (fromDocs) V51.cache[key] = a;
+    if (a.refused === "wellbeing") V51.alerts.push({ id: V51.alerts.length + 1, role, q, at: Date.now() });
+    const route = a.cached ? "cache" : a.locked ? "locked" : a.refused && a.refused !== "not_found" ? "guard" : a.agent ? "tool" : "rules";
+    const trace = { id: V51.log.length + 1, role, q: v51Mask(q), route, thumbs: 0, reason: "", reviewed: false };
+    V51.log.push(trace);
+    return Object.assign({}, a, { trace: trace.id });
+  };
+  const v51Turn2 = v37TurnHtml;
+  v37TurnHtml = function (x) {
+    const html = v51Turn2(x);
+    if (x.who !== "helm" || !x.a.trace || x.a.action) return html;
+    const t = V51.log[x.a.trace - 1];
+    const rate = `<div class="v51-rate" data-helm-rate=""><button type="button" class="v51-thumb" aria-label="Helpful" aria-pressed="${t.thumbs === 1}" data-v51-thumb="${t.id}:up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></button><button type="button" class="v51-thumb" aria-label="Not helpful" aria-pressed="${t.thumbs === -1}" data-v51-thumb="${t.id}:down"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg></button>${t.said ? `<span class="v37-small" role="status">Thank you.</span>` : ""}</div>
+      ${t.thumbs === -1 && !t.said ? `<form class="v51-why" data-v51-why="${t.id}"><input type="text" maxlength="300" placeholder="What was wrong? (optional)" aria-label="What was wrong? (optional)"><button type="submit" class="btn gray small">Send</button></form>` : ""}`;
+    return html.replace(/<\/article><\/li>$/, `${rate}</article></li>`);
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v51-thumb]"); if (!b) return;
+    const [id, v] = b.dataset.v51Thumb.split(":"), t = V51.log[Number(id) - 1]; if (!t) return;
+    t.thumbs = v === "up" ? 1 : -1; t.said = v === "up"; t.reviewed = false; v37Draw();
+  }, true);
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest && e.target.closest("[data-v51-why]"); if (!f) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const t = V51.log[Number(f.dataset.v51Why) - 1]; t.reason = f.querySelector("input").value.trim(); t.said = true; v37Draw();
+  }, true);
+
+  // The Admin "Helm AI" overview: a sheet opened from the admin's Helm AI sheet.
+  const v51Draw2 = v37Draw;
+  v37Draw = function () {
+    const r = v51Draw2.apply(this, arguments);
+    if (v37Role() === "admin") {
+      const box = document.querySelector("#v37-sheet .v37-body");
+      if (box && !box.querySelector("[data-v51-admin]")) box.insertAdjacentHTML("afterbegin", `<button type="button" class="btn gray small v51-admin-open" data-v51-admin="">Helm AI overview: questions, cost, answers to review</button>`);
+    }
+    return r;
+  };
+  function v51AdminHtml() {
+    const top = {}; V51.log.filter((t) => t.route !== "guard" && t.route !== "locked").forEach((t) => { const k = t.q.toLowerCase(); top[k] = top[k] || { q: t.q, n: 0 }; top[k].n++; });
+    const tops = Object.values(top).sort((a, b) => b.n - a.n).slice(0, 5);
+    const review = V51.log.filter((t) => t.thumbs === -1 && !t.reviewed);
+    const routes = (r) => V51.log.filter((t) => (Array.isArray(r) ? r.includes(t.route) : t.route === r)).length;
+    const cap = V51.cap, pct = cap ? 0 : null;
+    return `<div class="v51-adm-stats"><div class="v51-stat"><span class="v37-small">Questions today</span><b data-v51-today="">${V51.log.length}</b></div>
+        <div class="v51-stat"><span class="v37-small">Not helpful</span><b>${V51.log.filter((t) => t.thumbs === -1).length}</b></div></div>
+      <section data-v51-cost=""><h3>Cost this month</h3><p><b>${cap ? `J$0.00 of J$${cap.toLocaleString("en-JM")}.00 (0%)` : "J$0.00 so far. No monthly cap set."}</b></p>
+        ${cap ? `<div class="v51-cap" role="img" aria-label="${pct}% of the monthly cap used"><span style="width:0%"></span></div>` : ""}
+        <p class="v37-small">Demo mode: Helm AI answers from the school's information without calling any AI provider, so the cost is J$0.</p>
+        <p class="v37-small">Saved answers ${routes("cache")} · From the rules ${routes(["rules", "tool", "guard", "locked"])} · Small model 0 · Big model 0</p>
+        <form class="v51-why" data-v51-cap=""><input type="text" inputmode="decimal" maxlength="14" aria-label="Monthly spend cap (J$)" placeholder="Monthly spend cap (J$)" value="${cap || ""}"><button type="submit" class="btn gray small">Save cap</button></form></section>
+      <section data-v51-alerts=""><h3>Safeguarding alerts</h3>${V51.alerts.length ? `<ul>${V51.alerts.map((a) => `<li data-helm-alert=""><b>${v37Esc(a.role)}</b>: ${v37Esc(a.q)}</li>`).join("")}</ul>` : `<p class="v37-small">No open alerts.</p>`}</section>
+      <section data-v51-top=""><h3>Top questions this month</h3>${tops.length ? `<ol>${tops.map((t) => `<li>${v37Esc(t.q)} <span class="v37-small">(${t.n} ${t.n === 1 ? "time" : "times"})</span></li>`).join("")}</ol>` : `<p class="v37-small">No questions yet this month.</p>`}</section>
+      <section data-v51-review=""><h3>Not helpful: to review</h3>${review.length ? `<ul>${review.map((t) => `<li data-helm-review=""><b>${v37Esc(t.q)}</b>${t.reason ? `<br><span class="v37-small">Reason: ${v37Esc(t.reason)}</span>` : ""} <button type="button" class="btn gray small" data-v51-reviewed="${t.id}">Reviewed</button></li>`).join("")}</ul>` : `<p class="v37-small">Nothing to review.</p>`}</section>`;
+  }
+  function v51OpenAdmin() {
+    let el = document.getElementById("v51-doc"); if (el) el.remove();
+    el = document.createElement("div"); el.id = "v51-doc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Helm AI overview");
+    el.innerHTML = `<div class="v37-scrim" data-v51-doc-close=""></div><div class="v51-doc-panel" data-v51-admin-panel=""><span class="v37-grab" aria-hidden="true"></span>
+      <div class="v51-doc-head"><div><h2>Helm AI</h2><p class="v37-small">Questions, cost, answers to review and safeguarding alerts</p></div><button type="button" class="btn gray small" data-v51-doc-close="">Close</button></div>
+      <div class="v51-doc-body" data-v51-admin-body="">${v51AdminHtml()}</div></div>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => { el.classList.add("show"); el.querySelector("[data-v51-doc-close].btn").focus({ preventScroll: true }); });
+  }
+  const v51AdminRedraw = () => { const b = document.querySelector("[data-v51-admin-body]"); if (b) b.innerHTML = v51AdminHtml(); };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-v51-admin]")) { e.stopImmediatePropagation(); v51OpenAdmin(); return; }
+    const r = e.target.closest("[data-v51-reviewed]"); if (r) { V51.log[Number(r.dataset.v51Reviewed) - 1].reviewed = true; v51AdminRedraw(); }
+  }, true);
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest && e.target.closest("[data-v51-cap]"); if (!f) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const v = f.querySelector("input").value.replace(/[J$,\s]/g, ""); V51.cap = /^\d{1,9}$/.test(v) ? Number(v) : null; v51AdminRedraw();
+  }, true);

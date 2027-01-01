@@ -16,12 +16,12 @@ export interface DocSource { label: string; route: string }
 // Jamaican Patois and casual spelling, to plain English words (whole words only). Kept short and
 // common; the reply is always in clear simple English.
 const PATOIS: [RegExp, string][] = [
-  [/\bwen\b/g, 'when'], [/\bwha(t|d)?\b/g, 'what'], [/\bwah\b/g, 'what'], [/\bweh\b/g, 'where'], [/\bwhey\b/g, 'where'],
+  [/\bwen\b/g, 'when'], [/\bwha(t|d)?\b|\bwat\b/g, 'what'], [/\bwah\b/g, 'what'], [/\bweh\b/g, 'where'], [/\bwhey\b/g, 'where'],
   [/\bskool\b|\bskul\b|\bschol\b/g, 'school'], [/\bpickney\b|\bpikni\b|\bpickni\b/g, 'child'], [/\bdem\b/g, 'them'],
   [/\bfi\b/g, 'to'], [/\bdi\b/g, 'the'], [/\bnuh\b|\bnah\b/g, 'not'], [/\bting\b/g, 'thing'], [/\bbout\b/g, 'about'], [/\bseh\b/g, 'say'],
   [/\byuh\b|\byu\b|\bu\b/g, 'you'], [/\bur\b|\byuh\b/g, 'your'], [/\bmi\b/g, 'my'], [/\baffi\b|\bhaffi\b/g, 'have to'],
   [/\btmrw\b|\btmr\b|\btomoz\b|\btumaro\b|\btomorow\b/g, 'tomorrow'], [/\b2day\b|\btday\b/g, 'today'], [/\bpls\b|\bplz\b/g, 'please'],
-  [/\bcyaan\b|\bcaan\b/g, 'cannot'], [/\bgwaan\b/g, 'going on'], [/\bdeh\b/g, 'is'], [/\bbwoy\b/g, 'boy'], [/\bgyal\b/g, 'girl'],
+  [/\bcarry (it |them |one )?(go|to) (school|class)\b|\bcarry\b/g, 'bring'], [/\bcyaan\b|\bcaan\b/g, 'cannot'], [/\bgwaan\b/g, 'going on'], [/\bdeh\b/g, 'is'], [/\bbwoy\b/g, 'boy'], [/\bgyal\b/g, 'girl'],
   [/\bfee dem\b/g, 'fees'], [/\bbook list\b/g, 'booklist'], [/\bunifrom\b|\buniforn\b/g, 'uniform'], [/\bexamz\b/g, 'exams'],
   [/\bhow much it cost\b|\bhow much fi pay\b/g, 'how much is the fee'],
   // "When school start back?" / "open back" / "go back": the day school reopens.
@@ -39,7 +39,9 @@ const GENERIC = new Set(['school', 'schools', 'student', 'students', 'child', 'c
   'parents', 'teacher', 'teachers', 'helm', 'ai', 'please', 'tell', 'know', 'want', 'need', 'help', 'find', 'show', 'give', 'get', 'can',
   'could', 'would', 'should', 'may', 'does', 'do', 'did', 'is', 'are', 'was', 'what', 'when', 'where', 'which', 'who', 'how', 'why', 'my',
   'our', 'your', 'the', 'a', 'an', 'this', 'that', 'it', 'me', 'i', 'we', 'you', 'about', 'any', 'some', 'there', 'thing', 'things',
-  'year', 'demo', 'high', 'scholarhelm', 'app', 'much', 'many', 'say', 'going', 'on', 'bring',
+  'year', 'demo', 'high', 'scholarhelm', 'app', 'much', 'many', 'say', 'going', 'on', 'bring', 'go',
+  // Stage 3 evals: "day" and "time" alone matched "The school day" for "When is sports day?".
+  'day', 'days', 'time', 'times',
   // Common English small words (the database's own search leaves these out too).
   'to', 'in', 'of', 'for', 'at', 'and', 'or', 'be', 'will', 'with', 'from', 'by', 'if', 'have', 'has', 'had', 'am', 'im', 'its', 'so',
   'not', 'no', 'yes', 'them', 'they', 'he', 'she', 'his', 'her', 'their', 'us', 'all', 'up', 'out', 'into', 'than', 'then', 'too', 'very']);

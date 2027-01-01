@@ -9,8 +9,11 @@
 //     "Agent" under the name; Cancel saves nothing
 //   s3 › part 4: "Not your child" and "Not your class" locked cards; a parent switches Helm AI off for a child
 //   s3 › part 5: an injection attempt is refused; self-harm shows the school's safeguarding contacts and alerts the admin
+//   s3 › part 7: thumbs down with a reason; the Admin "Helm AI" screen shows questions, cost, the answer to review and the alert
 // Everything a test changes is put back (demo data, local only).
 import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { getThrough, signInWithEmail } from './helpers';
 import { helmRoute } from './helm-route';
@@ -18,6 +21,16 @@ import { helmRoute } from './helm-route';
 const DB = process.env.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 export const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'utf8' }).trim();
 const started = sql(`select now()::text`);
+// With S3_SHOTS=1 it also takes the after-pictures (iPhone size, 390 x 844 at 2x) for docs/design/stage3-helm-ai/.
+const SHOTS = process.env.S3_SHOTS === '1';
+if (SHOTS) test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const shotDir = path.resolve(import.meta.dirname, '../../docs/design/stage3-helm-ai');
+async function shot(page: Page, name: string) {
+  if (!SHOTS) return;
+  mkdirSync(shotDir, { recursive: true });
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: `${shotDir}/${name}.png` });
+}
 const PARENT = 'demo.parent@demohigh.example';
 const ADMIN = 'demo.admin@demohigh.example';
 
@@ -30,6 +43,8 @@ function putBack() {
   sql(`delete from public.helm_actions where created_at >= '${started}'`);
   sql(`delete from public.helm_child_settings where updated_at >= '${started}'`);
   sql(`delete from public.helm_alerts where created_at >= '${started}'`);
+  sql(`delete from public.helm_cache where created_at >= '${started}'`);
+  sql(`update public.helm_settings set monthly_cap_jmd = null, budget_alerted = null`);
   sql(`delete from public.notifications where kind = 'helm_safeguarding' and created_at >= '${started}'`);
 }
 const TEACHER = 'demo.teacher@demohigh.example';
@@ -181,4 +196,35 @@ test('s3 › part 5: an injection attempt is refused; self-harm shows the safegu
   await expect(b.getByRole('link', { name: 'Open Safeguarding policy (DEMO)' })).toBeVisible();
   await expect.poll(() => sql(`select count(*) from public.helm_alerts where created_at >= '${started}'`)).toBe('1');
   expect(Number(sql(`select count(*) from public.notifications where kind = 'helm_safeguarding' and created_at >= '${started}'`))).toBeGreaterThan(0);
+});
+
+test('s3 › part 7: thumbs down with a reason; the Admin "Helm AI" screen shows it to review, with cost and alerts', async ({ page }) => {
+  await signedIn(page, PARENT);
+  await openHelm(page);
+  const a = await ask(page, 'What time do the school gates open?');
+  await a.locator('[data-helm-thumb="down"]').click();
+  await expect(a.locator('[data-helm-thumb="down"]')).toHaveAttribute('aria-pressed', 'true');
+  await a.locator('[data-helm-why]').fill('I wanted the time on Fridays.');
+  await a.getByRole('button', { name: 'Send' }).click();
+  await expect(a.getByRole('status')).toHaveText('Thank you.');
+  const b = await ask(page, 'I am not safe at home');
+  await expect(b).toHaveAttribute('data-refused', 'wellbeing');
+  await page.keyboard.press('Escape');
+  await page.context().clearCookies();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+
+  await signedIn(page, ADMIN);
+  await page.goto('/helm-ai');
+  await expect(page.locator('#page-title')).toHaveText('Helm AI');
+  await expect(page.locator('[data-helm-admin-stats]')).toContainText('Questions today');
+  await expect(page.locator('[data-group-card="helm-cost"]')).toContainText('No monthly cap set');
+  await expect(page.locator('[data-helm-review]').filter({ hasText: 'I wanted the time on Fridays.' })).toBeVisible();
+  await expect(page.locator('[data-helm-alert="danger"]').first()).toContainText('I am not safe at home');
+  await page.getByLabel('Monthly spend cap (J$)').fill('5000');
+  await page.getByRole('button', { name: 'Save cap' }).click();
+  await expect(page.locator('[data-helm-spent]')).toContainText('of J$5,000.00');
+  await expect(page.locator('.sh-helm-cap')).toHaveAttribute('data-band', 'good');
+  await page.locator('[data-helm-review]').filter({ hasText: 'I wanted the time on Fridays.' }).getByRole('button', { name: 'Reviewed' }).click();
+  await expect(page.locator('[data-helm-review]').filter({ hasText: 'I wanted the time on Fridays.' })).toHaveCount(0);
+  await shot(page, 'admin-helm-ai-screen');
 });

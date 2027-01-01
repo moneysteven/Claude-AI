@@ -105,7 +105,8 @@ export const FEES = [{ statement: { balance: 10000, charged: 22000, paid: 12000,
 /** 8:02 am in Jamaica on Friday 1 January 2027. */
 export const NOW = new Date('2027-01-01T13:02:00Z');
 
-export interface SetupOptions { cacheSecret?: string; prices?: import('../helm/router.ts').Prices; cache?: Map<string, { answer: unknown; sig: string }>; budget?: string;
+export interface SetupOptions {
+  begin?: RpcResult<unknown>; cacheSecret?: string; prices?: import('../helm/router.ts').Prices; cache?: Map<string, { answer: unknown; sig: string }>; budget?: string;
   answers?: Record<string, RpcResult<unknown> | ((args: Record<string, unknown>) => RpcResult<unknown>)>;
   provider?: ProviderConfig;
   fetchFn?: typeof fetch;
@@ -121,7 +122,7 @@ export function setup(opts: SetupOptions = {}) {
   const first = { parent: 'Andrea', student: 'Kemar', teacher: 'Marcia', school_admin: 'Dorrett' } as Record<string, string>;
   let role = 'parent';
   const answers: Record<string, RpcResult<unknown> | ((args: Record<string, unknown>) => RpcResult<unknown>)> = {
-    helm_begin: (a) => { role = String(a.p_role); return ok({ question_id: QUESTION_ID, remaining: 29, limit: 30 }); },
+    helm_begin: (a) => { role = String(a.p_role); return opts.begin ?? ok({ question_id: QUESTION_ID, remaining: 29, limit: 30 }); },
     helm_finish: ok(null),
     my_context: () => ok(CONTEXT(first[role] ?? 'Andrea')),
     school_day: ok(opts.day ?? HOLIDAY),

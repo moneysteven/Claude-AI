@@ -76,3 +76,14 @@ html[data-contrast="high"] :is(.sh-helm-chip, .sh-helm-answer, .sh-helm-note, .s
 @media (prefers-reduced-motion: reduce) { .sh-helm-pill, .sh-helm-pill:active { transition: none; scale: 1; } .sh-helm-thinking::after { animation: none; width: 1.5em; } }
 html[data-motion="reduce"] :is(.sh-helm-pill, .sh-helm-pill:active) { transition: none; scale: 1; }
 html[data-motion="reduce"] .sh-helm-thinking::after { animation: none; width: 1.5em; }
+
+/* Stage 3, Part 7: cost against the monthly cap. A solid grade colour, no gradient, no movement. */
+.sh-helm-cap { height: 8px; border-radius: 999px; background: var(--color-line); overflow: hidden; }
+.sh-helm-cap > span { display: block; height: 100%; border-radius: 999px; background: var(--color-grade-good); }
+.sh-helm-cap[data-band="watch"] > span { background: var(--color-grade-watch); }
+.sh-helm-cap[data-band="support"] > span { background: var(--color-grade-support); }
+/* Thumbs on an answer: 44pt targets. */
+.sh-helm-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sh-helm-thumb { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 999px; color: var(--color-ink-600); }
+.sh-helm-thumb[aria-pressed="true"] { color: var(--color-accent); }
+.sh-helm-thumb:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }

@@ -136,3 +136,28 @@ test('s3 preview › part 5: injection refused; safeguarding contacts from the s
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+test('s3 preview › parts 6 and 7: a similar question is answered from the saved answer; thumbs; the admin overview', async ({ browser }) => {
+  const { ctx, page, errors } = await openPreview(browser, 'admin');
+  const a = await askPreview(page, 'When does school reopen?');
+  await expect(a.locator('.v37-src')).toContainText('Term calendar');
+  await a.locator('[data-v51-thumb$=":down"]').click();
+  const sheet = sheetOf(page);
+  await sheet.locator('[data-v51-why] input').fill('I wanted the Easter term end date too.');
+  await sheet.locator('[data-v51-why] button').click();
+  await expect(sheet.locator('[data-helm-rate] [role="status"]').last()).toHaveText('Thank you.');
+  await askPreview(page, 'what date does the school reopen');
+  await sheet.locator('[data-v51-admin]').click();
+  const panel = page.locator('[data-v51-admin-panel]');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('[data-v51-today]')).toHaveText('2');
+  await expect(panel.locator('[data-v51-cost]')).toContainText('No monthly cap set');
+  await expect(panel.locator('[data-v51-cost]')).toContainText('Saved answers 1');
+  await expect(panel.locator('[data-helm-review]')).toContainText('I wanted the Easter term end date too.');
+  await panel.locator('[data-v51-cap] input').fill('5000');
+  await panel.locator('[data-v51-cap] button').click();
+  await expect(panel.locator('[data-v51-cost]')).toContainText('J$0.00 of J$5,000.00 (0%)');
+  await shot(page, 'preview-admin-helm-ai-screen');
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

@@ -77,6 +77,7 @@ const GatePin = lazy(() => import('./screens/account/GatePin'));
 // Stage 3 (Helm AI): the school's documents for everyone there, and School knowledge for the admin.
 const SchoolInfo = lazy(() => import('./helm/SchoolInfo'));
 const KnowledgeAdmin = lazy(() => import('./helm/KnowledgeAdmin'));
+const HelmAdmin = lazy(() => import('./helm/HelmAdmin'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 const Sba = lazy(() => import('./screens/academics/Sba'));
@@ -199,6 +200,7 @@ export function App() {
         <Route path="/school-settings/gate-pin" element={wrap('/school-settings/gate-pin', <GatePin />)} />
         <Route path="/school-info" element={wrap('/school-info', <SchoolInfo />)} />
         <Route path="/school-knowledge" element={wrap('/school-knowledge', <KnowledgeAdmin />)} />
+        <Route path="/helm-ai" element={wrap('/helm-ai', <HelmAdmin />)} />
         <Route path="/sba" element={wrap('/sba', <Sba />)} />
         <Route path="/sba/:id" element={wrap('/sba/:id', <SbaGrid />)} />
         <Route path="/study" element={wrap('/study', <Study />)} />

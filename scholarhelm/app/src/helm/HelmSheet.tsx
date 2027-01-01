@@ -7,14 +7,14 @@
 // its screen; the person checks it and taps that screen's own Save or Send. Helm AI saves nothing.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowUp, Check, CircleCheck, Copy, Lock, PenLine, Square, X } from 'lucide-react';
+import { ArrowUp, Check, CircleCheck, Copy, Lock, PenLine, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { Button, Dialog, Toggle } from '../design';
 import { useCutoffs } from '../lib/cutoffs';
 import { t, tn } from '../lib/i18n';
 import { allowedPaths, navFor } from '../lib/nav';
 import { useSchoolKind } from '../lib/schoolKind';
 import {
-  askHelm, decideAction, draftBox, fillBox, keyColour, placeDraft, selectedChild, sourceRoute, SUGGESTED,
+  askHelm, decideAction, draftBox, fillBox, keyColour, placeDraft, rateAnswer, selectedChild, sourceRoute, SUGGESTED,
   type HelmAction, type HelmAnswer, type HelmReceipt, type HelmRole, type HelmStatus, type OpenRequest,
 } from './helm';
 
@@ -214,7 +214,41 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace, school, r
           })}
         </ul>
       )}
+      {answer.trace_id && !answer.action && <Rate trace={answer.trace_id} />}
     </article>
+  );
+}
+
+// Stage 3, Part 7: thumbs up or down on the answer, and after a thumbs down an optional reason.
+function Rate({ trace }: { trace: string }) {
+  const [vote, setVote] = useState<'up' | 'down' | null>(null);
+  const [reason, setReason] = useState('');
+  const [said, setSaid] = useState<'thanks' | 'failed' | null>(null);
+  async function send(up: boolean, why?: string) {
+    setVote(up ? 'up' : 'down');
+    const ok = await rateAnswer(trace, up, why);
+    setSaid(ok ? (up || why !== undefined ? 'thanks' : null) : 'failed');
+  }
+  return (
+    <div className="space-y-2" data-helm-rate="">
+      <div className="sh-helm-rate">
+        <button type="button" className="sh-helm-thumb" aria-pressed={vote === 'up'} aria-label={t('s3.rate.up')} onClick={() => void send(true)} data-helm-thumb="up">
+          <ThumbsUp aria-hidden="true" className="size-5" strokeWidth={2} />
+        </button>
+        <button type="button" className="sh-helm-thumb" aria-pressed={vote === 'down'} aria-label={t('s3.rate.down')} onClick={() => void send(false)} data-helm-thumb="down">
+          <ThumbsDown aria-hidden="true" className="size-5" strokeWidth={2} />
+        </button>
+        {said && <span className="text-caption text-ink-600" role="status">{said === 'thanks' ? t('s3.rate.thanks') : t('s3.rate.failed')}</span>}
+      </div>
+      {vote === 'down' && said !== 'thanks' && (
+        <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void send(false, reason.trim()); }}>
+          <label htmlFor={`why-${trace}`} className="sr-only">{t('s3.rate.why')}</label>
+          <input id={`why-${trace}`} type="text" value={reason} maxLength={300} placeholder={t('s3.rate.why')} onChange={(e) => setReason(e.currentTarget.value)}
+            className="min-h-11 min-w-0 flex-1 rounded-full border border-ink-500 bg-white px-4 text-body focus:border-2 focus:border-helm" data-helm-why="" />
+          <Button variant="secondary" type="submit">{t('s3.rate.send')}</Button>
+        </form>
+      )}
+    </div>
   );
 }
 
