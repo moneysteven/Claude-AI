@@ -48,6 +48,8 @@ begin
   -- Checkpoint 4: My Bus Zone and the bus switch belong to the account.
   delete from public.bus_zones where user_id = any (v_users);
   delete from public.bus_prefs where user_id = any (v_users);
+  -- Stage 2, Checkpoint 3: alert choices and quiet hours belong to the account.
+  delete from public.notification_prefs where user_id = any (v_users);
   -- Rate-limit counters keyed by a demo school or demo person (so a reloaded demo starts fresh).
   delete from public.rate_limit_counters
    where subject in (select unnest(v_schools)::text union all select unnest(v_users)::text);

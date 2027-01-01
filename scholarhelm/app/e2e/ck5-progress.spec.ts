@@ -66,8 +66,14 @@ test('Progress: header, ring in the band of its number, legend, the line, solid 
 
   // The legend comes from the school's cut-offs (the owner's 75 and 55 here).
   await expect(page.locator('[data-legend] li')).toHaveText(['Good · 75%+', 'Watch · 55–74%', 'Support · under 55%']);
-  // "Up N% this term · N% attendance", from the data.
-  await expect(page.locator('[data-progress-line]')).toHaveText(/^(Up|Down) \d+% this term · \d+% attendance$|^Steady this term · \d+% attendance$/);
+  // Stage 2, Checkpoint 2 (owner's prompt, 1 January 2027): the one summary line became two stat pills,
+  // "Attendance: N%" | "Term trend: +N%" (or "−N%", or "Steady"), from the data.
+  const pills = page.locator('[data-progress-line] [data-stat-pill]');
+  await expect(pills).toHaveCount(2);
+  await expect(pills.nth(0).locator('.sh-stat-label')).toHaveText('Attendance:');
+  await expect(pills.nth(0).locator('.sh-stat-value')).toHaveText(/^\d+%$/);
+  await expect(pills.nth(1).locator('.sh-stat-label')).toHaveText('Term trend:');
+  await expect(pills.nth(1).locator('.sh-stat-value')).toHaveText(/^(\+\d+%|\u2212\d+%|Steady)$/);
 
   // Every subject: one bar and its number in one solid colour, the word beside it, no gradient.
   const rows = page.locator('[data-subjects] [data-subject]');

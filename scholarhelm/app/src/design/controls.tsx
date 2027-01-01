@@ -163,21 +163,25 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type
 });
 
 /** An on/off switch with a visible label and state word. */
-export function Toggle({ label, help, checked, onChange }: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, help, checked, onChange, icon: Icon, disabled }:
+  { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void; icon?: LucideIcon; disabled?: boolean }) {
   const id = useId();
   return (
     <div className="flex min-h-14 items-center justify-between gap-4 py-2">
-      <div>
-        <label htmlFor={id} className="block font-semibold">
+      {/* Stage 2, Checkpoint 2: an optional 34 x 34 icon badge, a 15 px title and a one-line helper. */}
+      {Icon && <span className="sh-icon-badge" data-tone="brand" data-centre="icon" aria-hidden="true"><Icon className="size-[18px]" strokeWidth={1.9} /></span>}
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className={`block font-semibold ${Icon ? 'sh-row-title' : ''}`}>
           {label}
         </label>
-        {help && <p className="text-caption text-ink-600">{help}</p>}
+        {help && <p className="sh-row-detail text-caption text-ink-600">{help}</p>}
       </div>
       <button
         id={id}
         type="button"
         role="switch"
         aria-checked={checked}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
         className="inline-flex min-h-11 min-w-[51px] shrink-0 items-center justify-center rounded-full"
       >

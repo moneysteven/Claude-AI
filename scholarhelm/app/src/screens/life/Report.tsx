@@ -6,6 +6,7 @@ import { ChevronLeft, Download, FileText, Printer, Send, Save } from 'lucide-rea
 import { Alert, Badge, Button, Card, EmptyState, Loadable, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lib/i18n';
+import { CommentBank } from './CommentBank';
 import { GradeValue } from '../../design/bold';
 import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -235,6 +236,8 @@ function EditReport({ pupil, term, onBack }: { pupil: Pupil; term: string; onBac
           <textarea id="rep-comment" rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.currentTarget.value)}
             className="block w-full rounded-control border border-ink-500 bg-white p-4 text-body focus:border-2 focus:border-helm" />
           {msg && <Alert tone={msg.ok ? 'success' : 'error'} title={msg.ok ? t('rep.doneTitle') : t('rep.notDone')}>{msg.text}</Alert>}
+          {/* Stage 2, Checkpoint 3: the comment bank adds a sentence to the end of the comment. */}
+          <CommentBank pupilName={pupil.name} onPick={(text) => setComment((c) => (c.trim() ? `${c.trim()} ${text}` : text).slice(0, 1000))} />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" icon={Save} busy={busy} onClick={() => void save(false)}>{t('rep.saveDraft')}</Button>
             <Button icon={Send} busy={busy} onClick={() => void save(true)}>{t('rep.release')}</Button>

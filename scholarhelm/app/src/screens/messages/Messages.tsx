@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Clock, Flag, Plus, Send } from 'lucide-react';
-import { Alert, Button, ButtonLink, Card, Dialog, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Button, ButtonLink, Card, Dialog, ErrorState, Group, PageHeader, Skeleton, TextField } from '../../design';
 import { EmptyIllustrated, StatusPill } from '../../design/bold';
 import { Avatar } from '../../design/Avatar';
 import { t } from '../../lib/i18n';
@@ -54,24 +54,31 @@ export function MessagesHome() {
         {state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : !state.data ? <Skeleton lines={4} /> : state.data.length === 0 ? (
           <EmptyIllustrated kind="no-messages" title={t('empty.noMessages')}>{t('messages.noneBody')}</EmptyIllustrated>
         ) : (
-          <ul className="space-y-4" aria-label={t('messages.title')}>
-            {state.data.map((c) => (
-              <li key={c.id}>
-                <Link to={`/messages/${c.id}`} className="sh-chunky flex min-h-20 items-center gap-4 px-4 py-4 text-ink no-underline hover:no-underline">
-                  <Avatar name={c.with} size={44} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-4">
-                      <span className="sh-display line-clamp-2 min-w-0 text-row leading-snug">{c.subject}</span>
-                      <span className="shrink-0 text-caption text-ink-600">{relativeTime(c.last_at)}</span>
+          // Stage 2, Checkpoint 2: structured preview rows in one grouped card. Line 1: who, the student badge and the
+          // time; line 2: the subject and a short preview, at most two lines with an ellipsis.
+          <Group title={t('msg2.conversations')} count={state.data.length} testid="conversations">
+            <ul className="sh-rows" aria-label={t('messages.title')}>
+              {state.data.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/messages/${c.id}`} className="sh-row sh-msg-row" data-conversation="">
+                    <Avatar name={c.with} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="sh-msg-line1">
+                        <span className="sh-row-title min-w-0 truncate text-ink">{c.with}</span>
+                        <span className="sh-student-badge" data-student-badge="">{c.student}</span>
+                        <time className="sh-msg-time sh-num" dateTime={c.last_at}>{relativeTime(c.last_at)}</time>
+                      </span>
+                      <span className="sh-msg-preview">
+                        <span className="sh-msg-subject">{c.subject}</span>
+                        {c.last_body && <span>{` · ${c.last_from_me ? t('messages.you', { body: c.last_body }) : c.last_body}`}</span>}
+                      </span>
                     </span>
-                    <span className="block truncate text-meta text-ink-600">{t('messages.withAbout', { with: c.with, student: c.student })}</span>
-                    {c.last_body && <span className="block truncate text-meta text-ink-600">{c.last_from_me ? t('messages.you', { body: c.last_body }) : c.last_body}</span>}
-                  </span>
-                  {c.closed && <StatusPill tone="date">{t('messages.closedPill')}</StatusPill>}
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    {c.closed && <StatusPill tone="date">{t('messages.closedPill')}</StatusPill>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Group>
         )}
         <p className="px-1 text-caption text-ink-600">{t('messages.recordNote')}</p>
       </div>

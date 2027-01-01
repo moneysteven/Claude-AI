@@ -757,4 +757,48 @@ begin
 end;
 $$;
 
+
+-- Stage 2, Checkpoint 3 (1 January 2027, DEMO only, clearly fake): a sample uniform and booklist for
+-- grades 7 to 11 (not any real school's list; a real school's list is "[Owner to fill in: ...]"), a few
+-- report comments in the staff comment bank, one scheduled notice and one urgent notice with two reads.
+do $$
+declare
+  s uuid := pg_temp.u('school');
+  admin_u uuid := pg_temp.u('user:admin');
+  t1 uuid := pg_temp.u('user:teacher1');
+  parent_u uuid := pg_temp.u('user:parent');
+  g int;
+  urgent_id uuid := pg_temp.u('notice:urgent');
+begin
+  for g in 7..11 loop
+    insert into public.supply_items (school_id, grade_level, kind, item, detail, sort, created_by) values
+      (s, g, 'uniform', 'School shirt or blouse (DEMO)', 'Sample item. [Owner to fill in: the school''s own uniform list]', 1, admin_u),
+      (s, g, 'uniform', 'Skirt or trousers in the school colour (DEMO)', 'Sample item', 2, admin_u),
+      (s, g, 'uniform', 'Black school shoes (DEMO)', 'Sample item', 3, admin_u),
+      (s, g, 'uniform', 'Physical education kit (DEMO)', 'Sample item', 4, admin_u),
+      (s, g, 'book', 'Mathematics textbook for Grade ' || g || ' (DEMO)', 'Sample title. [Owner to fill in: the school''s booklist]', 10, admin_u),
+      (s, g, 'book', 'English Language textbook for Grade ' || g || ' (DEMO)', 'Sample title', 11, admin_u),
+      (s, g, 'book', 'Atlas (DEMO)', 'Sample title', 12, admin_u),
+      (s, g, 'stationery', 'Exercise books, 6 (DEMO)', 'Sample item', 20, admin_u),
+      (s, g, 'stationery', 'Geometry set and calculator (DEMO)', 'Sample item', 21, admin_u);
+  end loop;
+  insert into public.comment_bank (school_id, category, body, created_by) values
+    (s, 'strength', '{name} works carefully and takes pride in neat, accurate work. (DEMO)', t1),
+    (s, 'strength', '{name} explains ideas clearly and helps classmates. (DEMO)', t1),
+    (s, 'effort', '{name} tries hard in every lesson and never gives up on a difficult question. (DEMO)', t1),
+    (s, 'effort', '{name} would do even better by handing in homework on time. (DEMO)', t1),
+    (s, 'next_step', 'Next term, {name} should practise long division a little each week. (DEMO)', t1),
+    (s, 'next_step', 'Next term, {name} should read for fifteen minutes every evening. (DEMO)', t1),
+    (s, 'general', 'A pleasant, respectful member of the class. Well done this term. (DEMO)', admin_u);
+  insert into public.notices (id, school_id, title, body, audience, publish_at, created_by, urgent) values
+    (urgent_id, s, 'School closes at noon on Friday (DEMO)', 'Staff training in the afternoon. Please collect your child at 12:00. (DEMO)',
+     'everyone', now() - interval '3 hours', admin_u, true),
+    (pg_temp.u('notice:scheduled'), s, 'Sports day reminder (DEMO)', 'Sports day is next week. Students wear house colours. (DEMO)',
+     'everyone', now() + interval '2 days', admin_u, false);
+  insert into public.notice_reads (notice_id, user_id, school_id, read_at) values
+    (urgent_id, parent_u, s, now() - interval '2 hours'),
+    (urgent_id, t1, s, now() - interval '1 hour');
+end;
+$$;
+
 commit;

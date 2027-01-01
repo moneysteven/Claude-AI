@@ -54,13 +54,17 @@ function useUnreadCount(userId: string | undefined, pathname: string): number {
     if (!userId) return;
     let live = true;
     // The bell's number waits until the screen shows its content, so it never slows a screen down.
-    void whenScreenReady(1500).then(() => supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .is('read_at', null)
-      .then(({ count }) => {
-        if (live) setN(count ?? 0);
-      }));
+    // Stage 2, Checkpoint 3: my_alert_count respects the person's alert choices and quiet hours (urgent
+    // alerts always count). If it is not there yet (an older server), count every unread alert as before.
+    void whenScreenReady(1500).then(async () => {
+      const r = await supabase.rpc('my_alert_count');
+      if (!r.error && typeof r.data === 'number') {
+        if (live) setN(r.data);
+        return;
+      }
+      const { count } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+      if (live) setN(count ?? 0);
+    });
     return () => {
       live = false;
     };

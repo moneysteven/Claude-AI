@@ -9,7 +9,9 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { DEMO_STUDENT, getThrough, signInWithEmail } from './helpers';
 
-const ROLES = new Set([44, 36, 22, 16, 15, 13, 12]);
+// Stage 2, Checkpoint 2 (owner's all-in-one prompt, 1 January 2027) added two steps to the scale: the
+// section header (11.5 px, uppercase, tracked) and the subtitle under a screen title (13.5 px).
+const ROLES = new Set([44, 36, 22, 16, 15, 13.5, 13, 12, 11.5]);
 const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 test.describe.configure({ timeout: 180_000 });
 
