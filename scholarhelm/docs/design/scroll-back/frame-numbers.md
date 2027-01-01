@@ -4,12 +4,12 @@ Measured in Chrome on an iPhone-sized screen (390 by 844) with the processor slo
 
 | Where | Role | Screen | Before: slowest (ms) | Before: missed in 100 | After: slowest (ms) | After: missed in 100 |
 |---|---|---|---|---|---|---|
-| App | School admin | People (longest list) | 33.4 | 26.4 | 16.8 | 1.1 |
+| App | School admin | People (longest list) | 33.4 | 26.4 | 16.8 | 0.2 |
 | App | School admin | Today | 33.3 | 12.7 | 16.8 | 0 |
-| App | School admin | Settings | 33.3 | 8.9 | 16.7 | 0.3 |
+| App | School admin | Settings | 33.3 | 8.9 | 16.7 | 0.1 |
 | App | Student | Today | 33.4 | 15.8 | 16.7 | 0 |
 | App | Student | Me | 33.3 | 16.6 | 16.8 | 0 |
-| App | Parent | Settings | - | - | 16.8 | 0 |
+| App | Parent | Settings | - | - | 16.8 | 0.2 |
 | App | Teacher | Today | - | - | 16.8 | 0 |
 | App | Teacher | Settings | - | - | 16.8 | 0.4 |
 | Preview | Parent | Settings | 33.4 | 23.8 | 16.8 | 0.6 |

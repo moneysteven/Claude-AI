@@ -13,12 +13,12 @@ We measured scrolling on a slow phone (an iPhone-sized screen with the processor
 
 | Screen | Before: missed frames | After: missed frames |
 |---|---|---|
-| App, School admin, People (the longest list) | 26.4 in 100 | 1.1 in 100 |
+| App, School admin, People (the longest list) | 26.4 in 100 | 0.2 in 100 |
 | App, School admin, Today | 12.7 | 0 |
-| App, School admin, Settings | 8.9 | 0.3 |
+| App, School admin, Settings | 8.9 | 0.1 |
 | App, Student, Today | 15.8 | 0 |
 | App, Student, Me | 16.6 | 0 |
-| App, Parent, Settings | not measured | 0 |
+| App, Parent, Settings | not measured | 0.2 |
 | App, Teacher, Today and Settings | not measured | 0 and 0.4 |
 | Preview, Parent, Settings | 23.8 | 0.6 |
 | Preview, Student, Settings | 23.0 | 0.1 |
@@ -35,12 +35,11 @@ What was fixed:
 
 1. **The soft light behind the screens no longer follows the scroll.** It used to slide a little as you scrolled, which made the phone redraw the whole light on every scrolled frame. This was the main cause of the stutter. Now it drifts very slowly on its own (one slow sway every 64 seconds) and stays still with Reduce Motion or Lite mode. It looks the same.
 2. **Cards no longer blur what is behind them.** Behind a card there is only the soft light, which is already smooth, so a card looks the same with or without the blur, but the blur cost frames while scrolling (the School admin's People list is one card 8,700 points tall). The bars at the top, the tab bar and the sheets keep their frosted glass.
-3. **Long lists draw only the rows near the screen** (from the 25th row on: People, a long class list), so a long list scrolls as easily as a short one. Short lists are drawn in full as before, so their end never moves.
-4. **Nothing holds up a scroll.** In the preview, a few finger listeners could make the page wait before it scrolled; now none do. The swipe back starts only in a thin strip at the left edge (see below), and the sheet you drag down takes its own finger.
-5. **No redraw in the middle of a scroll.** In the preview, the timetable redrew itself every minute and the parent's Home every 30 seconds, even while you were scrolling, which cut the glide short. Now they wait until the page has been still for a third of a second.
-6. **The top bar stays put again in the preview** while the page scrolls (a page setting had turned it off).
-7. **The @Helm button in the preview** had two parts of the preview moving it back and forth; now one part places it, once.
-8. **Back puts you where you were.** In the preview, going back to a screen now scrolls it to where you left it (the app already did this).
+3. **Nothing holds up a scroll.** In the preview, a few finger listeners could make the page wait before it scrolled; now none do. The swipe back starts only in a thin strip at the left edge (see below), and the sheet you drag down takes its own finger.
+4. **No redraw in the middle of a scroll.** In the preview, the timetable redrew itself every minute and the parent's Home every 30 seconds, even while you were scrolling, which cut the glide short. Now they wait until the page has been still for a third of a second.
+5. **The top bar stays put again in the preview** while the page scrolls (a page setting had turned it off).
+6. **The @Helm button in the preview** had two parts of the preview moving it back and forth; now one part places it, once.
+7. **Back puts you where you were.** In the preview, going back to a screen now scrolls it to where you left it (the app already did this).
 
 ## 2. A back button on every page
 
@@ -98,7 +97,7 @@ Also in this change: on Forgot password and Set up your account, the box you rea
 - Type check, the text checks (0 findings), the colour checks (0) and the syntax check are clean; the app builds.
 - Unit tests: 381 of 381 pass (including the new swipe and Android back checks, and the rule that only smooth movements and the two house curves are used).
 - The new checks pass: `back-swipe.spec.ts` (every inner screen for the 4 roles has the back button and it returns to the exact screen before; the swipe follows the finger, goes back on a long swipe or flick, springs back on a short one, never scrolls sideways by mistake, never fires with a sheet open, and with Reduce Motion) and `back-swipe-preview.spec.ts` (the same in the preview, plus back keeps your place, passive touch, one scroller, a still light, no card blur).
-- The full phone test run: 401 passed, 211 skipped (as before: other sizes, or no robot-check key), 18 failed and 5 did not run on the first go. None were caused by this change: the shared test database was full of rows left by earlier runs (extra devices, a doubled welfare note, an old conversation) and one check could not find the database tool in that window. After reloading the demo school, all 48 tests in those 7 files pass. One of them, the safe-area check, had shown that a very long list of signed-in devices could shift at its end with the "draw only rows near the screen" rule; that rule now starts at the 25th row, so short lists never shift.
+- The full phone test run: 401 passed, 211 skipped (as before: other sizes, or no robot-check key), 18 failed and 5 did not run on the first go. None were caused by this change: the shared test database was full of rows left by earlier runs (extra devices, a doubled welfare note, an old conversation) and one check could not find the database tool in that window. After reloading the demo school, all 48 tests in those 7 files pass. Two of them (the safe-area check and the pressed-button check on Settings) also failed on the first try in the online checks, and that one was mine: a first version drew only the rows near the screen in long lists and guessed the height of the rest, so a long list of signed-in devices could shift at its end. That rule is gone (People scrolls even more smoothly without it, 0.2 missed frames in 100), and both checks pass after the other tests, in the same order as the full run.
 
 ## Pictures
 
