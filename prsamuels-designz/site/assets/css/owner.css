@@ -136,7 +136,7 @@ main { display: block; max-width: 1240px; padding: 34px var(--pad) 120px; margin
   .phone-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 4px; } .phone-top .demo { order: 1; margin-left: auto; padding: 9px 14px; border-radius: var(--pill); white-space: nowrap; } .phone-top .round { order: 2; width: 46px; height: 46px; } .phone-top .wordmark { padding: 0; font-size: 1.3125rem; }
   .owner-tabs { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; padding: 6px; border-radius: 34px; background: linear-gradient(180deg, rgb(var(--hi-rgb) / .8), rgb(var(--lo-rgb) / .66)); }
   .owner-tabs :is(a, button) { position: relative; flex: 1; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 56px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 .8125rem/1 var(--font-body); text-decoration: none; } .owner-tabs [data-badge] { position: absolute; top: 2px; left: 54%; min-width: 20px; height: 20px; padding: 0 5px; font-size: .75rem; }
-  .savebar { bottom: calc(92px + env(safe-area-inset-bottom)); } .savebar .btn { width: 100%; } .savebar:has(.error:not(:empty)) { flex-direction: column; } #toast { left: 0; bottom: calc(158px + env(safe-area-inset-bottom)); }
+  .savebar { bottom: calc(92px + env(safe-area-inset-bottom)); } .savebar .btn { width: 100%; } .savebar:has(.error:not(:empty)) { flex-direction: column; } #toast { left: 0; top: 84px; }
   .top { padding-block: 10px 18px; } .top-act { width: 100%; } .top-act .btn { width: 100%; }
 }
 @media (max-width: 620px) {
