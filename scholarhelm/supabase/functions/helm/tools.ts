@@ -187,7 +187,9 @@ const absenceNote: Tool = {
     const from = days[0] ?? env.day;
     const to = days[days.length - 1] ?? from;
     const who = ['he', 'she', 'they', child.first_name.toLowerCase().replace(/[^a-z'-]/g, '')].join('|');
-    const own = new RegExp(`\\b(${who})\\s+(has|have|is|are|was|were|got)\\b.*$`, 'i').exec(q)?.[0] ?? '';
+    // "Kemar is sick today, tell his teacher": the reason is only the first clause, without the day words.
+    const own = (new RegExp(`\\b(${who})\\s+(has|have|is|are|was|were|got)\\b.*$`, 'i').exec(q)?.[0] ?? '')
+      .split(/\s*(?:[,;]|\b(?:and|then|so|please)\b)\s*/i)[0]!.replace(/\s*\b(today|tomorrow|this morning)\b/gi, '').trim();
     const reason = saidPart(q, /\b(because|since|reason:?)\b/i) || own.replace(/[.\s]+$/, '') || (/\b(sick|ill|fever|flu|cold|unwell|vomit)/i.test(q) ? 'Unwell' : '');
     const contacts = (await read(env.deps.rpc<{ name: string; detail: string }[]>('message_contacts', { p_student_id: child.id }, env.token))) ?? [];
     const form = contacts.find((c) => /form teacher/i.test(c.detail));
@@ -339,8 +341,10 @@ const reminder: Tool = {
     }
     what = what.replace(/\b(on|by|this|next)?\s*(today|tomorrow|tmrw|(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?)\b/gi, '')
       .replace(/\bat\s+\d{1,2}(:\d{2})?\s*(am|pm)?\b/gi, '').replace(/\s{2,}/g, ' ').trim().replace(/[.,;\s]+$/, '');
-    if (!day) day = addDays(env.day, 1);
-    const time = timeIn(q) ?? '07:00';
+    // No day said: today if a time was said and it is still ahead today ("at 3", asked at 1 pm), else tomorrow.
+    const said = timeIn(q);
+    if (!day) day = said && new Date(jamaicaTime(env.day, said)).getTime() > env.now.getTime() ? env.day : addDays(env.day, 1);
+    const time = said ?? '07:00';
     const kind = planner ? 'planner' : study ? 'study' : 'reminder';
     return { propose: {
       title: planner ? 'Add to your planner' : study ? 'Set a study reminder' : 'Set a reminder',

@@ -15,83 +15,85 @@ ok 13 - customise › and reads it back (on any device)
 ok 14 - customise: the speed is kept
 ok 15 - customise › a nickname with a bad word is refused by the server too
 ok 16 - customise: numbers for letters do not get round it
-ok 17 - customise: 16 characters at most
-ok 18 - customise › no photo style (only the styles on the list)
-ok 19 - customise: not at a school where they are not a member
+ok 17 - customise: 5 for s is folded the same as in the app
+ok 18 - customise: an ordinary nickname with a number is allowed
+ok 19 - customise: 16 characters at most
+ok 20 - customise › no photo style (only the styles on the list)
+ok 21 - customise: not at a school where they are not a member
 
-ok 20 - customise › RLS: nobody else reads another person's look
-ok 21 - customise: another parent still has the default
+ok 22 - customise › RLS: nobody else reads another person's look
+ok 23 - customise: another parent still has the default
 
-ok 22 - customise › Reset to default
-ok 23 - customise: the saved look is gone
+ok 24 - customise › Reset to default
+ok 25 - customise: the saved look is gone
 
-ok 24 - lock › a teacher cannot fix options
+ok 26 - lock › a teacher cannot fix options
 
-ok 25 - lock › nor another school's admin
+ok 27 - lock › nor another school's admin
 
-ok 26 - lock: only the options on the list
-ok 27 - lock › the admin fixes colour and nickname for students
+ok 28 - lock: only the options on the list
+ok 29 - lock › the admin fixes colour and nickname for students
 
-ok 28 - lock › the student sees what is fixed
-ok 29 - lock › a student cannot change a fixed option
-ok 30 - lock › but can change the rest
+ok 30 - lock › the student sees what is fixed
+ok 31 - lock › a student cannot change a fixed option
+ok 32 - lock › but can change the rest
 
-ok 31 - lock: parents are never locked
+ok 33 - lock: parents are never locked
 
-ok 32 - watch › a parent watches their own child for absence
-ok 33 - watch › and for new Maths marks
-ok 34 - watch: the same watch twice is kept once
-ok 35 - watch › Not your child
-ok 36 - watch: nor a child at another school
-ok 37 - watch: a subject not on the school's list
-ok 38 - watch: the parent sees their two watches
+ok 34 - watch › a parent watches their own child for absence
+ok 35 - watch › and for new Maths marks
+ok 36 - watch: the same watch twice is kept once
+ok 37 - watch › Not your child
+ok 38 - watch: nor a child at another school
+ok 39 - watch: a subject not on the school's list
+ok 40 - watch: the parent sees their two watches
 
-ok 39 - watch › RLS: nobody else sees them
-ok 40 - watch › nor can delete them
+ok 41 - watch › RLS: nobody else sees them
+ok 42 - watch › nor can delete them
 
-ok 41 - watch › a student watches their own marks
-ok 42 - watch: not another student
+ok 43 - watch › a student watches their own marks
+ok 44 - watch: not another student
 
-ok 43 - watch: the parent now has 10 watches
+ok 45 - watch: the parent now has 10 watches
 
-ok 44 - watch › an 11th watch is refused
-ok 45 - watch › marked absent: the parent is alerted
-ok 46 - watch: in plain words
-ok 47 - watch › once a day, not again
-ok 48 - watch: nobody else is told
-ok 49 - watch: nothing before the marks are released
-ok 50 - watch › marks released: the parent is alerted
-ok 51 - watch › and the student who asked
-ok 52 - watch: it opens Progress
-ok 53 - watch › a parent no longer linked is not told
+ok 46 - watch › an 11th watch is refused
+ok 47 - watch › marked absent: the parent is alerted
+ok 48 - watch: in plain words
+ok 49 - watch › once a day, not again
+ok 50 - watch: nobody else is told
+ok 51 - watch: nothing before the marks are released
+ok 52 - watch › marks released: the parent is alerted
+ok 53 - watch › and the student who asked
+ok 54 - watch: it opens Progress
+ok 55 - watch › a parent no longer linked is not told
 
-ok 54 - watch › delete one
-ok 55 - watch › delete all
-ok 56 - watch: none left
+ok 56 - watch › delete one
+ok 57 - watch › delete all
+ok 58 - watch: none left
 
-ok 57 - plan › both steps wait, pending
-ok 58 - plan: two steps at least
+ok 59 - plan › both steps wait, pending
+ok 60 - plan: two steps at least
 
-ok 59 - plan › nobody else can confirm it
-ok 60 - plan: nor cancel it
+ok 61 - plan › nobody else can confirm it
+ok 62 - plan: nor cancel it
 
-ok 61 - plan › Confirm all with one step unticked: only the kept step is handed back to run
-ok 62 - plan › the unticked step is cancelled, never run
-ok 63 - plan › a second Confirm all does nothing
+ok 63 - plan › Confirm all with one step unticked: only the kept step is handed back to run
+ok 64 - plan › the unticked step is cancelled, never run
+ok 65 - plan › a second Confirm all does nothing
 
-ok 64 - tomorrow › a form teacher gets their own form class list
-ok 65 - tomorrow: only their own form class
+ok 66 - tomorrow › a form teacher gets their own form class list
+ok 67 - tomorrow: only their own form class
 
-ok 66 - tomorrow › a parent cannot read a teacher's day
+ok 68 - tomorrow › a parent cannot read a teacher's day
 
-ok 67 - launch › under 13: no Customise
-ok 68 - launch › under 13: no watch
-ok 69 - launch › under 13: no plan
+ok 69 - launch › under 13: no Customise
+ok 70 - launch › under 13: no watch
+ok 71 - launch › under 13: no plan
 
-ok 70 - launch › a real school before approval: no Customise
-ok 71 - launch: no watch
-ok 72 - launch: no plan
+ok 72 - launch › a real school before approval: no Customise
+ok 73 - launch: no watch
+ok 74 - launch: no plan
 
-ok 73 - launch: no drafts pack
-ok 74 - launch › a watch never fires at a real school before approval
-1..74
+ok 75 - launch: no drafts pack
+ok 76 - launch › a watch never fires at a real school before approval
+1..76

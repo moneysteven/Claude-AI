@@ -116,6 +116,8 @@ export interface SetupOptions {
   day?: unknown;
   today?: string;
   env?: Record<string, string>;
+  /** The clock (default NOW, 8:02 am). */
+  now?: Date;
 }
 
 export function setup(opts: SetupOptions = {}) {
@@ -208,7 +210,7 @@ export function setup(opts: SetupOptions = {}) {
     provider: opts.provider ?? { name: 'demo', model: '', key: '' },
     fetchFn: opts.fetchFn,
     today: () => opts.today ?? '2027-01-01',
-    now: () => NOW,
+    now: () => opts.now ?? NOW,
     cacheSecret: opts.cacheSecret,
     prices: opts.prices,
   });

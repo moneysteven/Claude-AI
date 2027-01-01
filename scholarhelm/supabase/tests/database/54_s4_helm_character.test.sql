@@ -45,7 +45,8 @@ select throws_ok($$ select public.helm_look_set(tests.uid('school_a'), '{"style"
   'PT400', 'invalid_input', 'customise: numbers for letters do not get round it');
 select throws_ok($$ select public.helm_look_set(tests.uid('school_a'), '{"style":"helm","colour":"app","accessory":"cap","eyes":"pills","energy":"normal","calm":false,"nickname":"A55hole","personality":"friendly","answer_length":"short","rate":1}') $$,
   'PT400', 'invalid_input', 'customise: 5 for s is folded the same as in the app');
-select ok(not private.helm_bad_nickname('Peacekeeper 4'), 'customise: an ordinary nickname with a number is allowed');
+select lives_ok($$ select public.helm_look_set(tests.uid('school_a'), '{"style":"helm","colour":"app","accessory":"cap","eyes":"pills","energy":"normal","calm":false,"nickname":"Skipper 4","personality":"friendly","answer_length":"short","rate":1.2}') $$,
+  'customise: an ordinary nickname with a number is allowed');
 select throws_ok($$ select public.helm_look_set(tests.uid('school_a'), '{"style":"helm","colour":"app","accessory":"cap","eyes":"pills","energy":"normal","calm":false,"nickname":"Seventeen letters","personality":"friendly","answer_length":"short","rate":1}') $$,
   'PT400', 'invalid_input', 'customise: 16 characters at most');
 select throws_ok($$ select public.helm_look_set(tests.uid('school_a'), '{"style":"photo","colour":"app","accessory":"cap","eyes":"pills","energy":"normal","calm":false,"personality":"friendly","answer_length":"short","rate":1}') $$,

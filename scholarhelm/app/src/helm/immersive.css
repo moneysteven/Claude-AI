@@ -117,5 +117,6 @@ html[data-motion="reduce"] .sh-helm-qa { animation: none; }
 .sh-helm-swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--color-ink); }
 .sh-helm-swatch:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .sh-helm-swatch:disabled { opacity: 0.4; }
-.sh-helm-swatch-app { font-size: 11px; line-height: 1; font-weight: 700; color: var(--helm-eye); }
+/* "App" sits on its own small ivory chip, so it reads on every body colour (AA contrast). */
+.sh-helm-swatch-app { padding: 2px 4px; border-radius: 8px; font-size: 11px; line-height: 1; font-weight: 700; color: var(--color-ink); background: var(--color-white); }
 .sh-helm-rate { min-height: 44px; accent-color: var(--color-accent); }

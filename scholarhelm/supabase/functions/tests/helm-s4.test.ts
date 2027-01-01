@@ -26,12 +26,20 @@ Deno.test('s4 › plan: one request with two jobs becomes ONE checklist card; no
   assertEquals(a.body.action, undefined, 'no single confirm card');
   assertEquals(a.body.plan.steps.map((x: { tool: string }) => x.tool), ['absence_note', 'reminder']);
   assertEquals(a.body.plan.steps[0].lines[0], 'Friday 1 January 2027');
-  assertEquals(a.body.plan.steps[1].lines, ['Pick up his homework.', 'Friday 1 January 2027, 3:00 pm'].map((x, i) => i === 1 ? x.replace('Friday 1 January 2027', 'Saturday 2 January 2027') : x));
+  // "at 3" with no day, asked in the morning: today at 3 pm. The reason is only the first clause.
+  assertEquals(a.body.plan.steps[1].lines, ['Pick up his homework.', 'Friday 1 January 2027, 3:00 pm']);
+  assertEquals(a.body.plan.steps[0].fields[0].value, 'Kemar is sick.');
   assertMatch(a.body.answer, /Nothing is done until you do\./);
   assertEquals(wrote(s), [], 'nothing saved or sent before Confirm all');
   const proposed = s.calls.filter((c) => c.fn === 'helm_plan_propose');
   assertEquals(proposed.length, 1);
   assertEquals(proposed[0]!.token, TOKEN);
+});
+
+Deno.test('s4 › a reminder "at 3" with no day, asked after 3 pm, is for tomorrow', async () => {
+  const s = setup({ now: new Date('2027-01-01T21:30:00Z') }); // 4:30 pm in Jamaica
+  const a = await json(await s.handle(ask('parent', 'Remind me to pick up the uniform at 3')));
+  assertEquals(a.body.action.lines[1], 'Saturday 2 January 2027, 3:00 pm');
 });
 
 Deno.test('s4 › plan: Confirm all runs each kept step once, in order, with a receipt for each', async () => {

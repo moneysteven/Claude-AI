@@ -185,12 +185,14 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
   const [voice, setVoice] = useState<Voice>({ on: false, state: 'idle', me: '', helm: '' });
   const voiceOn = useRef(false);
   const vrec = useRef<Recogniser | null>(null);
+  const asking = useRef(false);
   function setVoiceState(state: Voice['state']) {
     setVoice((v) => ({ ...v, state }));
     helmMode(state === 'idle' ? 'idle' : state);
   }
   function listenOnce() {
-    if (!Recognition || !voiceOn.current) return;
+    // One listener at a time, and never while an answer is on its way (a second tap, or the end of reading aloud).
+    if (!Recognition || !voiceOn.current || vrec.current || asking.current) return;
     const r = new Recognition();
     r.lang = 'en-JM'; r.interimResults = true;
     let heard = '';
@@ -200,7 +202,9 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
       if (!voiceOn.current) return;
       if (!heard) { setVoiceState('idle'); return; }
       setVoiceState('thinking');
+      asking.current = true;
       void ask(heard).then((a) => {
+        asking.current = false;
         if (!voiceOn.current) return;
         const said = a ? [a.key?.text, a.answer].filter(Boolean).join('. ') : t('helm.err.other');
         setVoice((v) => ({ ...v, helm: said }));
@@ -278,7 +282,7 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
           <div className="sh-helm-voice-row">
             <button type="button" className="sh-helm-voice-mic" aria-pressed={voice.state === 'listening'} data-helm-voice-mic=""
               aria-label={voice.state === 'listening' ? t('s4.voice.stopListening') : t('s4.voice.talk')}
-              onClick={() => { if (voice.state === 'listening') vrec.current?.stop(); else { if (canSpeak) window.speechSynthesis.cancel(); listenOnce(); } }}>
+              onClick={() => { if (voice.state === 'listening') vrec.current?.stop(); else if (voice.state !== 'thinking') { if (canSpeak) window.speechSynthesis.cancel(); listenOnce(); } }}>
               <Mic aria-hidden="true" className="size-7" strokeWidth={2.2} />
             </button>
             <button type="button" className="sh-helm-voice-end" onClick={endVoice} data-helm-voice-end="">{t('s4.voice.end')}</button>
@@ -292,7 +296,7 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
             <label htmlFor="helm-q" className="sr-only">{t('helm.askLabel')}</label>
             <input id="helm-q" type="text" value={question} maxLength={500} autoComplete="off" enterKeyHint="send"
               onChange={(e) => setQuestion(e.currentTarget.value)} placeholder={t('helm.askPlaceholder')} disabled={remaining <= 0}
-              className="sh-helm-input min-h-11 flex-1 rounded-full border border-ink-500 bg-white px-4 text-body focus:border-2 focus:border-helm" />
+              className="sh-helm-input min-h-11 min-w-0 flex-1 rounded-full border border-ink-500 bg-white px-4 text-body focus:border-2 focus:border-helm" />
             <input ref={fileIn} type="file" className="sr-only" tabIndex={-1} aria-hidden="true" data-helm-file=""
               accept={role === 'student' ? '.txt,text/plain' : '.txt,text/plain,image/*,application/pdf'} onChange={(e) => { void pickFile(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
             {!busy && (

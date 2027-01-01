@@ -94,6 +94,10 @@ function putBack() {
   if (regId) { sql(`delete from public.attendance_marks where register_id = '${regId}'`); sql(`delete from public.attendance_registers where id = '${regId}'`); }
 }
 
+// The scripts before this one sign the same demo people in and ask many questions, faster than a person can;
+// their per-minute counters are cleared first (the limits themselves are checked by the database tests).
+sql(`delete from public.rate_limit_counters where subject in (select id::text from auth.users where email like 'demo.%@demohigh.example')`);
+
 try {
   const parent = await signIn('demo.parent@demohigh.example');
   const other = await signIn('demo.parent2@demohigh.example');

@@ -69,6 +69,20 @@ supabase secrets set HELM_COST_BIG_OUT=<J$ per 1,000 output tokens, big model>
   model only until the next month or until the cap is raised. Also set your provider's own monthly
   spending limit, which is the real ceiling.
 
+## 4c. Stage 4 (Helm, the living character, and the agent), Friday 1 January 2027
+
+Nothing new to set up. Everything in Stage 4 works in demo mode with no key: the character, immersive mode,
+Customise, voice mode (the phone's own speech recognition and voice), the multi-step checklist with Confirm
+all, watches, Plan my week, the calendar file (.ics), Prepare tomorrow and the weekly report draft.
+
+What needs the AI provider key (section 3):
+
+- Reading the words in a **photo or a PDF** (a worksheet, a notice, a booklist). Without a key Helm AI says
+  so honestly and offers a text file (.txt) or the labelled sample notice instead. Nothing picked is kept.
+- Free-form answers and longer drafts beyond the built-in rules; the "Answer length" choice in Customise
+  only changes these provider answers (the built-in answers are already short).
+- Students never send photos to Helm AI (faces), with or without a key.
+
 ## 5. The attorney gate (real data)
 
 Helm AI stays off for every real (not demo) school until you record the attorney's approval. Only you do this, in Supabase **SQL Editor > New query**, after the attorney has approved Helm AI in writing:
