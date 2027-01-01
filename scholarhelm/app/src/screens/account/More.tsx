@@ -104,7 +104,7 @@ export function More() {
               <ListRow to="/fees" icon={Wallet} title={t('quick.fees')} />
             )}
             {active?.role === 'school_admin' && <ListRow to="/board-pack" icon={Presentation} title={t('bp.title')} detail={t('bp.moreDetail')} />}
-            {active?.role === 'school_admin' && <ListRow to="/school-setup" icon={School} title={t('setup.title')} detail={t('setup.rowDetail')} />}
+            {active?.role === 'school_admin' && <ListRow to="/school-setup" icon={School} title={t('schoolSetup.title')} detail={t('schoolSetup.rowDetail')} />}
             {active?.role === 'school_admin' && <ListRow to="/school-settings" icon={SlidersHorizontal} title={t('sMore.schoolSettings')} detail="Grading scale and incident types" />}
             {active && ['teacher', 'school_admin'].includes(active.role) && <ListRow to="/check-id" icon={ScanLine} title={t('chk.title')} detail={t('chk.rowDetail')} />}
             {active?.role === 'parent' && <ListRow to="/welfare" icon={HeartHandshake} title={t('sMore.notesFromTheSchool')} />}

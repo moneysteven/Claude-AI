@@ -171,7 +171,7 @@ export function SupplyEditor({ school, kinds, placeholder, testid = 'supply-admi
     const { error: err } = await supabase.rpc('edit_supply_item', { p_item: editing.id, p_kind: eKind, p_item_name: eItem.trim(), p_detail: eDetail.trim() || null });
     setBusy(false);
     setEditing(null);
-    setNote(err ? { ok: false, text: friendlyError(err) } : { ok: true, text: t('setup.saved', { item: eItem.trim() }) });
+    setNote(err ? { ok: false, text: friendlyError(err) } : { ok: true, text: t('schoolSetup.saved', { item: eItem.trim() }) });
     setTick((n) => n + 1);
   }
   return (
@@ -200,7 +200,7 @@ export function SupplyEditor({ school, kinds, placeholder, testid = 'supply-admi
                       <span className="sh-row-title block">{it.item}</span>
                       <span className="sh-row-detail block text-meta text-ink-600">{[kindTitle(it.kind), it.detail].filter(Boolean).join(' · ')}</span>
                     </span>
-                    <Button variant="ghost" icon={Pencil} onClick={() => startEdit(it)} aria-label={t('setup.editLabel', { item: it.item })}>{t('setup.edit')}</Button>
+                    <Button variant="ghost" icon={Pencil} onClick={() => startEdit(it)} aria-label={t('schoolSetup.editLabel', { item: it.item })}>{t('schoolSetup.edit')}</Button>
                     <Button variant="ghost" icon={Trash2} onClick={() => void remove(it)} aria-label={t('sup.removeLabel', { item: it.item })}>{t('meet.remove')}</Button>
                   </li>
                 );
@@ -210,7 +210,7 @@ export function SupplyEditor({ school, kinds, placeholder, testid = 'supply-admi
         </Group>
       )}
       {placeholder && items && items.length > 0 && items.some((i) => /\(DEMO\)|Sample/.test(`${i.item} ${i.detail ?? ''}`)) && (
-        <p className="text-caption text-ink-600" data-owner-placeholder="">{t('setup.sampleNote')} {placeholder}</p>
+        <p className="text-caption text-ink-600" data-owner-placeholder="">{t('schoolSetup.sampleNote')} {placeholder}</p>
       )}
       <Group title={t('sup.addTitle')} testid="supply-add">
         <form className="space-y-3 py-3" onSubmit={(e) => void add(e)}>
@@ -224,11 +224,11 @@ export function SupplyEditor({ school, kinds, placeholder, testid = 'supply-admi
         </form>
       </Group>
       {note && <Alert tone={note.ok ? 'success' : 'error'} title={note.ok ? t('kids.done') : t('kids.notDone')}>{note.text}</Alert>}
-      <Dialog open={editing !== null} title={t('setup.editTitle')} onClose={() => setEditing(null)}
+      <Dialog open={editing !== null} title={t('schoolSetup.editTitle')} onClose={() => setEditing(null)}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setEditing(null)}>{t('setup.cancel')}</Button>
-            <Button busy={busy} onClick={() => void save()} data-save-supply="">{t('setup.save')}</Button>
+            <Button variant="secondary" onClick={() => setEditing(null)}>{t('schoolSetup.cancel')}</Button>
+            <Button busy={busy} onClick={() => void save()} data-save-supply="">{t('schoolSetup.save')}</Button>
           </>
         }>
         <div className="space-y-3">
@@ -236,8 +236,8 @@ export function SupplyEditor({ school, kinds, placeholder, testid = 'supply-admi
             <Segmented label={t('sup.kindLabel')} name={`supply-edit-kind-${kinds.join('-')}`} value={eKind} onChange={(v) => setEKind(v)}
               options={kinds.map((k) => ({ value: k, text: kindTitle(k) }))} />
           )}
-          <TextField label={t('setup.itemName')} value={eItem} maxLength={120} onChange={(e) => setEItem(e.currentTarget.value)} data-edit-item="" />
-          <TextField label={t('setup.itemDetail')} value={eDetail} maxLength={200} onChange={(e) => setEDetail(e.currentTarget.value)} />
+          <TextField label={t('schoolSetup.itemName')} value={eItem} maxLength={120} onChange={(e) => setEItem(e.currentTarget.value)} data-edit-item="" />
+          <TextField label={t('schoolSetup.itemDetail')} value={eDetail} maxLength={200} onChange={(e) => setEDetail(e.currentTarget.value)} />
         </div>
       </Dialog>
     </div>

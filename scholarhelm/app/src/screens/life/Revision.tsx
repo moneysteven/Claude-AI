@@ -56,7 +56,7 @@ function KidRevision({ kid }: { kid: FamilyKid }) {
   if (!done || !topics) return null;
   const subjects = groupTopics(topics, level);
   if (subjects.length === 0) {
-    return <EmptyState icon={BookOpenCheck} title={t('setup.noTopics', { level: EXAM_NAME[level] })}><span data-sample-note="">{t('setup.topicsPlaceholder')}</span></EmptyState>;
+    return <EmptyState icon={BookOpenCheck} title={t('schoolSetup.noTopics', { level: EXAM_NAME[level] })}><span data-sample-note="">{t('schoolSetup.topicsPlaceholder')}</span></EmptyState>;
   }
   const sample = topics.some((x) => x.is_sample);
   const all = subjects.flatMap((s) => s.topics.map((x) => x.key));
