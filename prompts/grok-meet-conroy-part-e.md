@@ -49,7 +49,7 @@ If a check fails, stop. I tell my developer the Part and step number and what th
   screen]. Every time I save there, Hostinger builds and starts the app again, so I put in as many as I can before
   I save. Then I open `https://meetconroy.si/api/health`: it must show `"status":"ok"`. If the app does not start, its
   log names the wrong setting, never the value: I tell my developer the name.
-- **GitHub**: repository `moneysteven/meet-conroy` > Settings > Secrets and variables > Actions. Secrets under
+- **GitHub**: repository `For-Meetconroy/meet-conroy` > Settings > Secrets and variables > Actions. Secrets under
   **Repository secrets**, public values under **Repository variables**, with one exception: `CLOUDFLARE_ACCOUNT_ID`
   is public but goes under **Repository secrets** (Part 12). Never under Environment secrets or variables.
 - **Cloudflare**: the zone meetconroy.si, and the Worker `meet-conroy-files` under Workers & Pages.
@@ -113,11 +113,13 @@ My developer merges the finished code and tells me "ready for Part 2". I wait fo
 
 ## Part 4: Hostinger, the server
 
-1. Add website > Node.js Apps > Import Git repository > GitHub > `moneysteven/meet-conroy`, branch `main` [check on
-   screen].
-2. Framework preset **Other**; Root directory `./`; Node.js version **24**; Build command `npm run build`; Entry file
-   `apps/server/.next/standalone/apps/server/server.js`; if it asks for a start command instead, `npm start`
-   [check on screen for each field name].
+1. Add website > Node.js Apps > Import Git repository > GitHub > `For-Meetconroy/meet-conroy`, branch `main` [check
+   on screen]. (Done on 1 January 2027: the repository moved to the organization For-Meetconroy so this Hostinger
+   account could connect to GitHub.)
+2. Framework preset **Other**; Root directory `./`; Node.js version **24**; Build command
+   `npm run hostinger:build`, picked from the list (the list cannot be typed in and leaves out `npm run build`; this
+   one runs exactly that); Entry file `apps/server/.next/standalone/apps/server/server.js`; if it asks for a start
+   command instead, `npm start` [check on screen for each field name].
 3. Before the Resend key goes in: Resend > Domains > `stevenscalesolutions.com` shows Verified; turn open tracking and
    click tracking **off** there [check on screen]. Tracking changes the links in emails and can break the reset and
    confirmation links, and the app starts sending emails as soon as `EMAIL_API_KEY` is in.
