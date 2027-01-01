@@ -1,0 +1,35 @@
+/* V52 (Friday 1 January 2027): the school ID code on the student's card, the family card with no code and
+   Report lost, and School setup. Card corners stay at 24 px (the .v50-id rule). Day and Night through the
+   shared --ck2 colours; only opacity and transform ever animate. */
+.v52-qr-kind { color: var(--ck2-ink2, var(--label2)); opacity: 1; }
+.v52-uses { margin: 0; font-size: 13px; line-height: 18px; text-align: center; color: var(--ck2-ink2, var(--label2)); }
+.v50-id-facts.v52-facts-2 { grid-template-columns: auto minmax(0, 1fr); }
+.v52-nocode { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0 16px 20px; font-size: 13px; line-height: 18px; color: var(--ck2-ink2, var(--label2)); }
+.v52-nocode svg { flex: 0 0 auto; margin-top: 1px; }
+.v52-lost-btn { display: flex; width: 100%; max-width: 420px; min-height: 48px; margin: 0 auto 16px; justify-content: center; align-items: center; }
+.v52-lost-on { max-width: 420px; margin: 0 auto 16px; padding: 12px 16px; border-radius: 16px; font-size: 15px; font-weight: 600;
+  background: rgba(168, 88, 12, .10); color: #A8580C; }
+:root[data-theme="dark"] .v52-lost-on { background: rgba(255, 159, 10, .14); color: #FFB340; }
+.v52-confirm, .v52-receipt { max-width: 420px; margin: 0 auto 16px; padding: 16px; border-radius: 20px; background: var(--ck2-surface, var(--card, #fff));
+  border: 1px solid var(--ck2-hair, rgba(60, 60, 67, .18)); color: var(--ck2-ink, inherit); }
+.v52-confirm h3 { margin: 0 0 8px; font-size: 17px; line-height: 24px; font-weight: 700; }
+.v52-confirm p { margin: 0 0 12px; font-size: 15px; line-height: 22px; }
+.v52-receipt { display: flex; flex-direction: column; gap: 4px; border-color: rgba(18, 122, 83, .45); }
+.v52-receipt b { color: #127A53; } :root[data-theme="dark"] .v52-receipt b { color: #34C08F; }
+.v52-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.v52-actions .btn { min-height: 44px; }
+.v52-frow { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; border: 0; }
+.v52-frow > span { font-size: 13px; font-weight: 600; color: var(--ck2-ink2, var(--label2)); }
+.v52-frow input { width: 100%; min-height: 44px; }
+.v52-seg { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 12px; padding: 4px; border-radius: 22px; background: rgba(120, 120, 128, .12); }
+.v52-seg-opt { flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--ck2-ink2, var(--label2)); cursor: pointer; white-space: nowrap; }
+.v52-seg-opt[aria-checked="true"] { background: var(--card, #fff); color: var(--ck2-ink, inherit); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.v52-text-btn { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+  color: var(--v50-accent-ink, #0F5C43); cursor: pointer; }
+.v52-seg-opt:focus-visible, .v52-text-btn:focus-visible, .v52-lost-btn:focus-visible, .v52-actions .btn:focus-visible { outline: 3px solid #0F5C43; outline-offset: 2px; }
+:root[data-theme="dark"] .v52-seg-opt:focus-visible, :root[data-theme="dark"] .v52-text-btn:focus-visible, :root[data-theme="dark"] .v52-actions .btn:focus-visible { outline-color: #34C08F; }
+.v52-edit { flex-direction: column; align-items: stretch; }
+.v52-edit .main { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.v52-lost-row .main { display: flex; flex-direction: column; gap: 2px; }
+[data-school-setup] > .footnote { margin-bottom: 16px; }
