@@ -12,8 +12,18 @@ export type Band = 'good' | 'watch' | 'support';
 export interface HelmSource { label: string; route: string }
 export interface HelmDraft { kind: 'message' | 'note' | 'report_comment' | 'quiz'; text: string; target: string | null; for?: string }
 export interface HelmKey { text: string; percent?: number; kind?: 'grade' | 'attendance'; band?: Band }
+// Stage 3, Part 3: actions. A write only ever comes back as a card to confirm; nothing is saved until Confirm.
+export interface HelmField { name: string; label: string; kind: 'text' | 'name' | 'check'; value?: string; required?: boolean; help?: string }
+export interface HelmAction { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: HelmField[]; note?: string; link?: HelmSource }
+export interface HelmReceipt { text: string; at: string; link?: HelmSource }
 export interface HelmAnswer {
   answer: string;
+  agent?: boolean;
+  tool?: string;
+  action?: HelmAction;
+  receipt?: HelmReceipt;
+  locked?: 'child' | 'class' | 'school' | 'family';
+  cancelled?: boolean;
   key?: HelmKey;
   sources: HelmSource[];
   draft?: HelmDraft;
@@ -135,6 +145,25 @@ export async function askHelm(body: { question: string; school_id: string; role:
   if (res.status === 429) return { ok: false, error: 'rate_limited', detail: String(data.detail ?? '') };
   if (data.error === 'helm_off' || data.error === 'not_allowed') return { ok: false, error: 'helm_off', reason: String(data.reason ?? data.error) };
   return { ok: false, error: 'other' };
+}
+
+/** Stage 3, Part 3: Confirm or Cancel an action card, with the person's own sign-in. */
+export async function decideAction(body: { confirm?: string; cancel?: string; fields?: Record<string, string | boolean>; school_id: string; role: HelmRole }): Promise<AskResult> {
+  let res: Response;
+  try {
+    const { data } = await supabase.auth.getSession();
+    res = await fetch(`${supabaseBase}/functions/v1/helm`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: supabaseAnon, Authorization: `Bearer ${data.session?.access_token ?? supabaseAnon}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (res.ok) return { ok: true, data: data as unknown as HelmAnswer };
+  if (data.error === 'helm_off') return { ok: false, error: 'helm_off', reason: String(data.reason ?? '') };
+  return { ok: false, error: 'other', detail: String(data.detail ?? '') };
 }
 
 /** May the button show? Asked once the screen has its content, so it never slows a screen down. */

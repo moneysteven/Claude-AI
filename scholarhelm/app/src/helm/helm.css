@@ -65,7 +65,13 @@
 .sh-helm-stop { background: var(--color-ink); color: var(--color-page); }
 .sh-helm-input::placeholder { color: var(--color-ink-600); }
 
-html[data-contrast="high"] :is(.sh-helm-chip, .sh-helm-answer, .sh-helm-note, .sh-helm-source) { background: var(--color-white); border: 2px solid var(--color-black); color: var(--color-black); }
+/* Stage 3, Part 3: the glass confirm card (the one .sh-glass rule gives the glass), the receipt and the locked card. */
+.sh-helm-action { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 20px; color: var(--color-ink); }
+.sh-helm-action[data-risk="high"] { border: 2px solid var(--color-accent); }
+.sh-helm-receipt { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: var(--color-panel); border: 1px solid var(--color-line); }
+.sh-helm-receipt-icon { color: var(--color-good); }
+.sh-helm-locked { border-style: dashed; }
+html[data-contrast="high"] :is(.sh-helm-chip, .sh-helm-answer, .sh-helm-note, .sh-helm-source, .sh-helm-receipt) { background: var(--color-white); border: 2px solid var(--color-black); color: var(--color-black); }
 
 @media (prefers-reduced-motion: reduce) { .sh-helm-pill, .sh-helm-pill:active { transition: none; scale: 1; } .sh-helm-thinking::after { animation: none; width: 1.5em; } }
 html[data-motion="reduce"] :is(.sh-helm-pill, .sh-helm-pill:active) { transition: none; scale: 1; }

@@ -9077,6 +9077,17 @@ html body .v50-sw-row > .switch { flex: 0 0 auto; margin-left: auto; }
 #v51-doc .v51-doc-page p { margin: 0 0 8px; font-size: 15px; line-height: 22px; }
 #v51-doc .v51-doc-page:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 4px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { #v51-doc .v51-doc-panel, #v51-doc .v37-scrim { transition: none; } }
+/* V51 Part 3: the glass confirm card (the owner's glass recipe), the receipt and the locked card. */
+#v37-sheet .v51-act { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 16px; border-radius: 20px;
+  background: var(--ck2-glass-bg); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7);
+  border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-glass-shadow); }
+#v37-sheet .v51-act h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+#v37-sheet .v51-act ul { margin: 0; padding-left: 20px; }
+#v37-sheet .v51-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ck2-ink2); }
+#v37-sheet .v51-field input { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--ck2-hair); background: var(--ck2-surface); color: var(--ck2-ink); font: inherit; font-size: 16px; font-weight: 400; }
+#v37-sheet .v51-receipt { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 16px; border-radius: 16px; border: 1px solid var(--ck2-hair); }
+#v37-sheet .v51-receipt p { margin: 0; }
+#v37-sheet .v51-locked { border: 1px dashed var(--ck2-hair); }
 </style>
 
 <header class="navbar" id="navbar">
@@ -28424,6 +28435,89 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (e.target.closest("[data-v51-doc-close]")) v51CloseDoc();
   }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.getElementById("v51-doc")) { e.stopImmediatePropagation(); v51CloseDoc(); } }, true);
+
+  // ---------- Part 3: actions with a glass confirm card and a receipt; Part 4: locked cards ----------
+  // The same flow as the real app: an action comes back as a card ("Check before you confirm"), nothing
+  // is saved until Confirm, then a receipt ("Absence note sent to the form teacher · 8:02 am"). The label
+  // under the name reads "Agent" while a tool has run. In this preview the absence note really goes into
+  // the preview's own absence notes (the form teacher sees it on the Office tab); reminders are kept for
+  // this visit. Someone else's child gets a locked "Not your child" card that shows nothing else.
+  V51.actions = {}; V51.reminders = []; V51.seq = 0;
+  const v51Clock = (d) => new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", hour: "numeric", minute: "2-digit", hour12: true }).format(d).replace(/\s?AM$/, " am").replace(/\s?PM$/, " pm");
+  const v51AddDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  function v51Day(q) {
+    const t = q.toLowerCase(), today = todayISO();
+    if (/\btomorrow\b/.test(t)) return v51AddDays(today, 1);
+    const w = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].findIndex((d) => new RegExp(`\\b${d}\\b`).test(t));
+    if (w >= 0) { let n = (w - new Date(today + "T12:00:00Z").getUTCDay() + 7) % 7; if (n === 0) n = 7; return v51AddDays(today, n); }
+    return /\btoday\b/.test(t) ? today : null;
+  }
+  function v51Propose(tool, title, lines, payload, confirm, fields) {
+    const id = `a${++V51.seq}`; V51.actions[id] = { tool, payload, status: "pending" };
+    return { answer: "Check this, then tap Confirm. Nothing is saved until you do.", sources: [], agent: true, action: { id, tool, title, lines, confirm, fields: fields || [] } };
+  }
+  const v51Ask1 = v37Answer;
+  v37Answer = function (role, q) {
+    const t = q.toLowerCase();
+    if (/\bremind (me|us)\b/.test(t)) {
+      const day = v51Day(q) || v51AddDays(todayISO(), 1);
+      const what = (q.replace(/^.*?\bremind (me|us)( to| about)?\s*/i, "").replace(/\b(on |by )?(today|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/gi, "").trim().replace(/[.\s]+$/, "")) || "Reminder";
+      return v51Propose("reminder", "Set a reminder", [what.charAt(0).toUpperCase() + what.slice(1) + ".", `${fmtDate(day, true)}, 7:00 am`], { what, day }, "Set reminder");
+    }
+    if (role === "parent" && /\b(absence|absent|sick|ill)\b/.test(t) && /\b(note|send|tell|report)\b/.test(t)) {
+      const kids = myKids(); const k = kids.find((x) => new RegExp(`\\b${first(x.name).toLowerCase()}\\b`).test(t)) || (kids.length === 1 ? kids[0] : curKid());
+      if (!k) return v51Ask1(role, q);
+      const day = v51Day(q) || todayISO();
+      const own = (/\b(because|since)\b(.*)$/i.exec(q) || [])[2] || (new RegExp(`\\b(he|she|they|${first(k.name)})\\s+(has|have|is|are|was|got)\\b.*$`, "i").exec(q) || [""])[0];
+      const why = (own || "Unwell").trim().replace(/[.\s]+$/, "");
+      return v51Propose("absence_note", `Absence note for ${first(k.name)}`, [fmtDate(day, true), "To: the form teacher"], { kid: k.id, day },
+        "Send note", [{ name: "reason", label: "Reason", value: why.charAt(0).toUpperCase() + why.slice(1) + "." }]);
+    }
+    const a = v51Ask1(role, q);
+    if (a.refused === "other_student") return Object.assign({}, a, { locked: role === "teacher" ? "class" : "child", answer: role === "teacher" ? "Not your class." : "Not your child." });
+    return a;
+  };
+  function v51CardHtml(x) {
+    const a = x.a, act = a.action, st = V51.actions[act.id] || {};
+    if (st.status === "done") return `<div class="v51-receipt" data-helm-receipt="" role="status"><b>Done</b><p data-helm-receipt-text="">${v37Esc(st.receipt)}</p></div>`;
+    if (st.status === "cancelled") return `<p class="v37-note" role="status" data-helm-cancelled="">Cancelled. Nothing was saved or sent.</p>`;
+    return `<section class="v51-act" data-helm-action="${act.tool}" aria-labelledby="v51-${act.id}"><span class="v37-label">Check before you confirm</span><h3 id="v51-${act.id}">${v37Esc(act.title)}</h3>
+      <ul>${act.lines.map((l) => `<li>${v37Esc(l)}</li>`).join("")}</ul>
+      ${act.fields.map((f) => `<label class="v51-field"><span>${v37Esc(f.label)}</span><input type="text" data-v51-field="${act.id}:${f.name}" value="${v37Esc(f.value || "")}" maxlength="300"></label>`).join("")}
+      <span class="v37-small">Nothing is saved until you tap ${v37Esc(act.confirm)}.</span>
+      <div class="v37-row"><button type="button" class="btn filled small" data-v51-confirm="${act.id}">${v37Esc(act.confirm)}</button><button type="button" class="btn gray small" data-v51-cancel="${act.id}">Cancel</button></div></section>`;
+  }
+  const v51Turn0 = v37TurnHtml;
+  v37TurnHtml = function (x) {
+    if (x.who === "helm" && x.a.locked) {
+      const title = x.a.locked === "class" ? "Not your class" : "Not your child";
+      return `<li><article class="v37-answer v51-locked" data-helm-answer="" data-helm-locked="${x.a.locked}"><p><b>${title}</b></p><p class="v37-small">Helm AI only shows what you are allowed to see. Nothing about anyone else is shown.</p></article></li>`;
+    }
+    const html = v51Turn0(x);
+    if (x.who !== "helm" || !x.a.action) return html;
+    return html.replace(/<\/article><\/li>$/, `${v51CardHtml(x)}</article></li>`);
+  };
+  const v51Draw1 = v37Draw;
+  v37Draw = function () {
+    const last = V37.turns.slice().reverse().find((x) => x.who === "helm");
+    V51.agent = !!(last && last.a.agent);
+    return v51Draw1.apply(this, arguments);
+  };
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-v51-confirm], [data-v51-cancel]"); if (!c) return;
+    const id = c.dataset.v51Confirm || c.dataset.v51Cancel, st = V51.actions[id]; if (!st || st.status !== "pending") return;
+    if (c.dataset.v51Cancel) { st.status = "cancelled"; v37Draw(); return; }
+    const field = (n) => ((document.querySelector(`[data-v51-field="${id}:${n}"]`) || {}).value || "").trim();
+    if (st.tool === "absence_note") {
+      const why = field("reason"); if (why.length < 3) { banner({ app: "ScholarHelm JA", title: "Add a reason", body: "A few words about why." }); return; }
+      absNotes().unshift({ kid: st.payload.kid, from: st.payload.day, to: st.payload.day, why, text: "", img: null, by: whoAmI() ? whoAmI().name : "Parent", at: Date.now(), status: "waiting" });
+      st.receipt = `Absence note sent to the form teacher \u00b7 ${v51Clock(new Date())}`;
+    } else {
+      V51.reminders.push({ what: st.payload.what, day: st.payload.day });
+      st.receipt = `Reminder set for ${fmtDate(st.payload.day, true)} at 7:00 am \u00b7 ${v51Clock(new Date())}`;
+    }
+    st.status = "done"; v37Draw();
+  });
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

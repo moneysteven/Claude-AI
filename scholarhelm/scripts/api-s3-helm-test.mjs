@@ -3,6 +3,8 @@
 // provider, no key. Each part adds its own checks:
 //   s3 › part 2: answers from the school's documents with a source; "I don't have that yet"; the
 //     documents are read with the person's own session (another school's are never found)
+//   s3 › part 3: an action is a confirm card first; nothing is saved until Confirm; Confirm runs the app's
+//     own function as the person and returns a receipt; another person cannot confirm it; Cancel
 //
 // Run with:  ./scripts/test-api.sh   (it reads the local keys for you)
 // Needs psql on PATH, the demo loaded and the Edge Functions served. HELM_URL can point at a
@@ -81,13 +83,20 @@ const started = sql(`select now()::text`);
 
 function putBack() {
   sql(`delete from public.helm_questions where created_at >= '${started}'`);
+  sql(`delete from public.absence_notes where created_at >= '${started}'`);
+  sql(`delete from public.merit_points where given_at >= '${started}'`);
+  sql(`delete from public.notifications where created_at >= '${started}'`);
+  sql(`delete from public.helm_reminders where created_at >= '${started}'`);
+  sql(`delete from public.helm_actions where created_at >= '${started}'`);
 }
+const decide = (token, role, body) => call(HELM, { method: 'POST', token, body: { school_id: SCHOOL, role, ...body } });
 
 try {
   const parent = await signIn('demo.parent@demohigh.example');
   const student = await signIn('demo.student@demohigh.example');
   const admin = await staffToken('demo.admin@demohigh.example');
-  check(!!parent && !!student && !!admin, 'demo logins sign in');
+  const teacher = await staffToken('demo.teacher@demohigh.example');
+  check(!!parent && !!student && !!admin && !!teacher, 'demo logins sign in');
 
   // ---------------- Part 2: knowledge ----------------
   const phone = await ask(parent, 'parent', 'Can my child bring a phone to school?');
@@ -110,6 +119,33 @@ try {
   check(list.status === 200 && list.json.length === 7, 's3 › part 2: the admin lists the seven demo documents', show(list));
   const parentList = await rpc('helm_docs_list', { p_school: SCHOOL }, parent);
   check(parentList.status === 403, 's3 › part 2: a parent cannot use the admin list', show(parentList));
+
+  // ---------------- Part 3: actions ----------------
+  const notesBefore = sql(`select count(*) from public.absence_notes where created_at >= '${started}'`);
+  const card = await ask(parent, 'parent', 'Send an absence note for Kemar tomorrow, he has a fever');
+  check(card.status === 200 && card.json?.action?.tool === 'absence_note' && card.json.agent === true && card.json.action.fields?.[0]?.value === 'He has a fever.',
+    's3 › part 3: an absence note comes back as a confirm card (Agent)', show(card));
+  check(sql(`select count(*) from public.absence_notes where created_at >= '${started}'`) === notesBefore, 's3 › part 3: nothing is saved before Confirm');
+  const otherParent = await signIn('demo.parent2@demohigh.example');
+  if (otherParent) {
+    const steal = await decide(otherParent, 'parent', { confirm: card.json?.action?.id, fields: { reason: 'x' } });
+    check(steal.status === 409, 's3 › part 3: another parent cannot confirm it', show(steal));
+  }
+  const directAct = await call('/rest/v1/helm_actions', { method: 'POST', token: parent, body: { school_id: SCHOOL, tool: 'absence_note' } });
+  check(directAct.status === 401 || directAct.status === 403, 's3 › part 3: nobody writes an action directly', show(directAct));
+  const done = await decide(parent, 'parent', { confirm: card.json?.action?.id, fields: { reason: 'He has a fever.' } });
+  check(done.status === 200 && /^Absence note sent to Democampbell \(form teacher\) · \d{1,2}:\d{2} (am|pm)$/.test(done.json?.answer ?? ''), 's3 › part 3: Confirm sends it and gives the receipt', show(done));
+  check(sql(`select reason || '|' || from_date from public.absence_notes where created_at >= '${started}' order by created_at desc limit 1`) === 'He has a fever.|2027-01-02',
+    's3 › part 3: the note is in the school\'s records, as the parent wrote it');
+  const twice = await decide(parent, 'parent', { confirm: card.json?.action?.id, fields: { reason: 'He has a fever.' } });
+  check(twice.status === 409, 's3 › part 3: a second Confirm does nothing', show(twice));
+  const rem = await ask(parent, 'parent', 'Remind me to pay the auxiliary fee Friday');
+  const cancelled = await decide(parent, 'parent', { cancel: rem.json?.action?.id });
+  check(cancelled.status === 200 && cancelled.json?.cancelled === true && sql(`select count(*) from public.helm_reminders where created_at >= '${started}'`) === '0',
+    's3 › part 3: Cancel saves nothing', show(cancelled));
+  const merit = await ask(teacher, 'teacher', 'Give Jada Dummett a merit for helping others');
+  const meritDone = await decide(teacher, 'teacher', { confirm: merit.json?.action?.id });
+  check(meritDone.status === 200 && meritDone.json?.receipt?.text === 'Merit given to Jada Dummett (Helping others)', 's3 › part 3: a teacher gives a merit after Confirm', show(meritDone));
 } finally {
   putBack();
 }

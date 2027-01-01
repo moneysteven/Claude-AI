@@ -20,3 +20,14 @@
 #v51-doc .v51-doc-page p { margin: 0 0 8px; font-size: 15px; line-height: 22px; }
 #v51-doc .v51-doc-page:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 4px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { #v51-doc .v51-doc-panel, #v51-doc .v37-scrim { transition: none; } }
+/* V51 Part 3: the glass confirm card (the owner's glass recipe), the receipt and the locked card. */
+#v37-sheet .v51-act { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 16px; border-radius: 20px;
+  background: var(--ck2-glass-bg); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7);
+  border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-glass-shadow); }
+#v37-sheet .v51-act h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+#v37-sheet .v51-act ul { margin: 0; padding-left: 20px; }
+#v37-sheet .v51-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ck2-ink2); }
+#v37-sheet .v51-field input { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--ck2-hair); background: var(--ck2-surface); color: var(--ck2-ink); font: inherit; font-size: 16px; font-weight: 400; }
+#v37-sheet .v51-receipt { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 16px; border-radius: 16px; border: 1px solid var(--ck2-hair); }
+#v37-sheet .v51-receipt p { margin: 0; }
+#v37-sheet .v51-locked { border: 1px dashed var(--ck2-hair); }

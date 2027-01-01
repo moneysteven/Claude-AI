@@ -87,6 +87,24 @@ export function fakeSearch(args: Record<string, unknown>, chunks = CHUNKS) {
 }
 
 export type Call = { fn: string; args: Record<string, unknown>; token: string };
+// Stage 3, Part 3: what the tools read.
+export const PUPILS = [
+  { student_id: 'cccccccc-0000-4000-8000-000000000001', name: 'Dwayne Examplar', class: '7A' },
+  { student_id: 'cccccccc-0000-4000-8000-000000000002', name: 'Tyrese Mockley', class: '7A' },
+  { student_id: 'cccccccc-0000-4000-8000-000000000003', name: 'Akeem Mockley', class: '10A' },
+];
+export const CONTACTS = [{ name: 'Democampbell', detail: 'Form teacher', membership_id: 'x', sort: '1' }, { name: 'School office', detail: 'Office and principal', sort: '3' }];
+export const SLIPS = [{ slip_id: 'dddddddd-0000-4000-8000-000000000001', student_id: KEMAR, child: 'Kemar', child_full: 'Kemar Demofamily', title: 'Trip to Hope Gardens (DEMO)',
+  event_on: '2027-01-10', reply_by: '2027-01-06', can_answer: true, answer: null }];
+export const SLOTS = { free: [
+  { slot_id: 'eeeeeeee-0000-4000-8000-000000000001', student_id: JAHEIM, child: 'Jaheim', teacher: 'Marcia Democampbell', starts_at: '2027-01-07T20:00:00+00:00', minutes: 15, place: 'Room 7A (DEMO)' },
+  { slot_id: 'eeeeeeee-0000-4000-8000-000000000002', student_id: JAHEIM, child: 'Jaheim', teacher: 'Marcia Democampbell', starts_at: '2027-01-07T20:15:00+00:00', minutes: 15, place: 'Room 7A (DEMO)' },
+] };
+export const FEES = [{ statement: { balance: 10000, charged: 22000, paid: 12000, student: { name: 'Jaheim Demofamily' },
+  payments: [{ amount_jmd: 12000, received_on: '2026-09-21', receipt_number: 'DHS-000002', voided: false }] } }];
+/** 8:02 am in Jamaica on Friday 1 January 2027. */
+export const NOW = new Date('2027-01-01T13:02:00Z');
+
 export interface SetupOptions {
   answers?: Record<string, RpcResult<unknown> | ((args: Record<string, unknown>) => RpcResult<unknown>)>;
   provider?: ProviderConfig;
@@ -99,6 +117,7 @@ export interface SetupOptions {
 export function setup(opts: SetupOptions = {}) {
   const calls: Call[] = [];
   const rests: { path: string; token: string }[] = [];
+  const actions = new Map<string, Record<string, unknown>>();
   const first = { parent: 'Andrea', student: 'Kemar', teacher: 'Marcia', school_admin: 'Dorrett' } as Record<string, string>;
   let role = 'parent';
   const answers: Record<string, RpcResult<unknown> | ((args: Record<string, unknown>) => RpcResult<unknown>)> = {
@@ -112,6 +131,22 @@ export function setup(opts: SetupOptions = {}) {
     helm_school_trend: ok([]), early_warning: ok({ term: { name: 'Christmas term' }, students: [] }),
     admin_school_bus_list: ok({ buses: [] }),
     helm_search: (a) => ok(fakeSearch(a)),
+    // Part 3: the tools' reads, and a small store for actions waiting for Confirm.
+    message_contacts: ok(CONTACTS), family_permission_slips: ok(SLIPS), family_meetings: ok(SLOTS), family_fee_statements: ok(FEES),
+    my_pupils: ok(PUPILS),
+    helm_action_propose: (a) => { const id = `ffffffff-0000-4000-8000-${String(actions.size + 1).padStart(12, '0')}`; actions.set(id, { ...a, status: 'pending' }); return ok({ id }); },
+    helm_action_take: (a) => {
+      const x = actions.get(String(a.p_action));
+      if (!x || x.status !== 'pending') return fail(400, 'invalid_input', 'This has already been done or cancelled.');
+      x.status = 'running';
+      return ok({ id: a.p_action, school_id: x.p_school, role: x.p_role, tool: x.p_tool, payload: x.p_payload });
+    },
+    helm_action_finish: (a) => { const x = actions.get(String(a.p_action)); if (x) { x.status = a.p_ok ? 'done' : 'failed'; x.receipt = a.p_receipt; } return ok(null); },
+    helm_action_cancel: (a) => { const x = actions.get(String(a.p_action)); if (!x || x.status !== 'pending') return fail(400, 'not_found'); x.status = 'cancelled'; return ok(null); },
+    submit_absence_note: ok('note-id'), answer_permission_slip: ok({ answer: true }), book_meeting: ok('meeting-id'),
+    set_bus_tracking: ok({ tracking_on: false }), set_my_bus_zone: ok({}), helm_reminder_add: ok({ id: 'r' }),
+    give_merit: ok('merit-id'), post_notice: ok('notice-id'), submit_register: ok({ version: 1 }),
+    path_watchlist: ok({ line: 85, term: { name: 'Christmas term' }, students: [{ name: 'Dwayne Examplar', class: '7A', percent: 66.7, band: 'below' }] }),
     ...opts.answers,
   };
   const handle = makeHandler({
@@ -132,8 +167,9 @@ export function setup(opts: SetupOptions = {}) {
     provider: opts.provider ?? { name: 'demo', model: '', key: '' },
     fetchFn: opts.fetchFn,
     today: () => opts.today ?? '2027-01-01',
+    now: () => NOW,
   });
-  return { handle, calls, rests };
+  return { handle, calls, rests, actions };
 }
 
 export function post(body: unknown, token: string | null = TOKEN) {

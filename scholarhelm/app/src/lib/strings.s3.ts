@@ -45,4 +45,21 @@ export const S3_EN = {
   's3.info.page': 'Page {n}',
   's3.info.back': 'All documents',
   's3.info.notFound': 'That document is not available.',
+  // Part 3: the confirm card and the receipt.
+  's3.act.heading': 'Check before you confirm',
+  's3.act.nothingYet': 'Nothing is saved until you tap {confirm}.',
+  's3.act.cancel': 'Cancel',
+  's3.act.working': 'Working on it',
+  's3.act.done': 'Done',
+  's3.act.cancelled': 'Cancelled. Nothing was saved or sent.',
+  's3.act.failed': 'Not done',
+  's3.act.required': 'Fill in every box first.',
+  's3.act.network': 'No signal, so nothing was saved. Try again when you are back online.',
+  's3.act.high': 'Important: this is sent to other people.',
+  // Part 4: locked cards.
+  's3.lock.child': 'Not your child',
+  's3.lock.class': 'Not your class',
+  's3.lock.school': 'Not your school',
+  's3.lock.family': 'Not your family',
+  's3.lock.body': 'Helm AI only shows what you are allowed to see. Nothing about anyone else is shown.',
 } as const;

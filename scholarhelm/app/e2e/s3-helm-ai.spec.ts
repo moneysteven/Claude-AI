@@ -5,6 +5,8 @@
 //   s3 › part 2: an answer from the handbook with its source chip, which opens the page it came from
 //   s3 › part 2: "I don't have that yet - ask the school office" with a draft to the office
 //   s3 › part 2: the admin adds a document in School knowledge and Helm AI answers from it
+//   s3 › part 3: an absence note: the glass confirm card, nothing saved until Confirm, then the receipt;
+//     "Agent" under the name; Cancel saves nothing
 // Everything a test changes is put back (demo data, local only).
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
@@ -21,6 +23,9 @@ function putBack() {
   sql(`delete from public.helm_questions where created_at >= '${started}'`);
   sql(`delete from public.helm_chunks where doc_id in (select id from public.helm_docs where title = 'Canteen menu (TEST)')`);
   sql(`delete from public.helm_docs where title = 'Canteen menu (TEST)'`);
+  sql(`delete from public.absence_notes where created_at >= '${started}'`);
+  sql(`delete from public.helm_reminders where created_at >= '${started}'`);
+  sql(`delete from public.helm_actions where created_at >= '${started}'`);
 }
 
 const sheet = (p: Page) => p.locator('dialog[open] [data-helm-sheet]').first();
@@ -104,4 +109,29 @@ test('s3 › part 2: the admin adds a document in School knowledge, and Helm AI 
   const a = await ask(page, 'What does the canteen serve?');
   await expect(a).toContainText('patties and juice');
   await expect(a.getByRole('link', { name: 'Open Canteen menu (TEST)' })).toBeVisible();
+});
+
+test('s3 › part 3: absence note: confirm card, nothing saved until Confirm, then the receipt; Agent label; Cancel saves nothing', async ({ page }) => {
+  await signedIn(page, PARENT);
+  await openHelm(page);
+  const a = await ask(page, 'Send an absence note for Kemar tomorrow, he has a fever');
+  const card = a.locator('[data-helm-action="absence_note"]');
+  await expect(card).toBeVisible();
+  await expect(card).toHaveClass(/sh-glass/);
+  await expect(card.getByRole('heading', { name: 'Absence note for Kemar' })).toBeVisible();
+  await expect(card).toContainText('Saturday 2 January 2027');
+  await expect(card).toContainText('To: Democampbell (form teacher)');
+  await expect(card.getByLabel('Reason')).toHaveValue('He has a fever.');
+  await expect(page.locator('dialog[open] [data-helm-label]')).toHaveText('Agent');
+  expect(sql(`select count(*) from public.absence_notes where created_at >= '${started}'`)).toBe('0');
+  await card.locator('[data-helm-confirm]').click();
+  const receipt = a.locator('[data-helm-receipt]');
+  await expect(receipt).toContainText(/Absence note sent to Democampbell \(form teacher\) · \d{1,2}:\d{2} (am|pm)/);
+  expect(sql(`select reason from public.absence_notes where created_at >= '${started}'`)).toBe('He has a fever.');
+
+  const b = await ask(page, 'Remind me to pay the auxiliary fee Friday');
+  await expect(b.locator('[data-helm-action="reminder"]')).toContainText('Friday 8 January 2027, 7:00 am');
+  await b.locator('[data-helm-cancel]').click();
+  await expect(b.locator('[data-helm-cancelled]')).toHaveText('Cancelled. Nothing was saved or sent.');
+  expect(sql(`select count(*) from public.helm_reminders where created_at >= '${started}'`)).toBe('0');
 });

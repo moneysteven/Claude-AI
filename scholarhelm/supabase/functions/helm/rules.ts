@@ -18,7 +18,21 @@ export interface Answer {
   quiz?: { q: string; a: string }[];
   refused?: string;
   steps?: string[];
+  // Stage 3, Part 3: a tool ran ("Agent"), an action waits for Confirm, or an action is done.
+  agent?: boolean;
+  tool?: string;
+  action?: ActionCard;
+  receipt?: Receipt;
+  // Stage 3, Part 4: a locked card ("Not your child") that reveals nothing.
+  locked?: 'child' | 'class' | 'school' | 'family';
 }
+
+/** A field the person fills in on the confirm card (a typed name for a permission slip, a reason). */
+export interface CardField { name: string; label: string; kind: 'text' | 'name' | 'check'; value?: string; required?: boolean; help?: string }
+/** What the glass confirm card shows. Nothing is saved until Confirm. */
+export interface ActionCard { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: CardField[]; note?: string; link?: Source }
+/** What the receipt card shows after Confirm. */
+export interface Receipt { text: string; at: string; link?: Source }
 
 export type Intent =
   | 'summary' | 'attendance' | 'grades' | 'homework' | 'timetable' | 'bus' | 'explain' | 'draft_message'

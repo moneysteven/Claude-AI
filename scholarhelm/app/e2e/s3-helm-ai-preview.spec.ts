@@ -98,3 +98,26 @@ test('s3 preview › part 2: handbook answer with its source chip, which opens t
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+test('s3 preview › parts 3 and 4: confirm card, receipt, Cancel, Agent label; "Not your child"', async ({ browser }) => {
+  const { ctx, page, errors } = await openPreview(browser, 'parent');
+  const a = await askPreview(page, 'Send an absence note for today, he has a fever');
+  const card = a.locator('[data-helm-action="absence_note"]');
+  await expect(card).toBeVisible();
+  await expect(card.locator('input')).toHaveValue('He has a fever.');
+  await expect(page.locator('#v37-sheet [data-helm-label]')).toHaveText('Agent');
+  await shot(page, 'preview-parent-confirm-card');
+  await card.getByRole('button', { name: 'Send note' }).click();
+  await expect(a.locator('[data-helm-receipt]')).toContainText(/Absence note sent to the form teacher · \d{1,2}:\d{2} (am|pm)/);
+  await shot(page, 'preview-parent-receipt');
+  const b = await askPreview(page, 'Remind me to pay the auxiliary fee Friday');
+  await b.getByRole('button', { name: 'Cancel' }).click();
+  await expect(b.locator('[data-helm-cancelled]')).toHaveText('Cancelled. Nothing was saved or sent.');
+  const c = await askPreview(page, 'How is Tanisha Brown doing in school?');
+  await expect(c).toHaveAttribute('data-helm-locked', 'child');
+  await expect(c).toContainText('Not your child');
+  await expect(page.locator('#v37-sheet [data-helm-label]')).toHaveText('Assistant');
+  await shot(page, 'preview-parent-not-your-child');
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

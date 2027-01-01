@@ -7,15 +7,15 @@
 // its screen; the person checks it and taps that screen's own Save or Send. Helm AI saves nothing.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowUp, Copy, PenLine, Square } from 'lucide-react';
+import { ArrowUp, Check, CircleCheck, Copy, Lock, PenLine, Square, X } from 'lucide-react';
 import { Button, Dialog, Toggle } from '../design';
 import { useCutoffs } from '../lib/cutoffs';
 import { t, tn } from '../lib/i18n';
 import { allowedPaths, navFor } from '../lib/nav';
 import { useSchoolKind } from '../lib/schoolKind';
 import {
-  askHelm, draftBox, fillBox, keyColour, placeDraft, selectedChild, sourceRoute, SUGGESTED,
-  type HelmAnswer, type HelmRole, type HelmStatus, type OpenRequest,
+  askHelm, decideAction, draftBox, fillBox, keyColour, placeDraft, selectedChild, sourceRoute, SUGGESTED,
+  type HelmAction, type HelmAnswer, type HelmReceipt, type HelmRole, type HelmStatus, type OpenRequest,
 } from './helm';
 
 type Turn = { id: number; who: 'me'; text: string } | { id: number; who: 'helm'; answer: HelmAnswer } | { id: number; who: 'note'; text: string };
@@ -29,8 +29,11 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
   const [busy, setBusy] = useState(false);
   const [tutor, setTutor] = useState(false);
   const [remaining, setRemaining] = useState(status.remaining);
-  // Stage 3, Part 3: the label under the name reads "Agent" while a tool runs, "Assistant" otherwise.
-  const [agent] = useState(false);
+  // Stage 3, Part 3: the label under the name reads "Agent" while a tool runs (and after one has run
+  // for the latest answer), "Assistant" otherwise.
+  const [working, setWorking] = useState(false);
+  const lastHelm = [...turns].reverse().find((x) => x.who === 'helm');
+  const agent = working || (lastHelm?.who === 'helm' && lastHelm.answer.agent === true);
   const stopper = useRef<AbortController | null>(null);
   const seq = useRef(0);
   const end = useRef<HTMLDivElement>(null);
@@ -132,7 +135,8 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
             <li key={turn.id}>
               {turn.who === 'me' && <p className="sh-helm-me"><span className="sr-only">{t('helm.you')}: </span>{turn.text}</p>}
               {turn.who === 'note' && <p className="sh-helm-note" role="status">{turn.text}</p>}
-              {turn.who === 'helm' && <AnswerCard answer={turn.answer} allowed={allowed} onSource={onClose} onUseDraft={putDraft} canPlace={!!origin} />}
+              {turn.who === 'helm' && <AnswerCard answer={turn.answer} allowed={allowed} onSource={onClose} onUseDraft={putDraft} canPlace={!!origin}
+                school={school} role={role} onWorking={setWorking} />}
             </li>
           ))}
           {busy && <li><p className="sh-helm-note sh-helm-thinking" data-helm-thinking="">{t('helm.thinking')}</p></li>}
@@ -143,10 +147,11 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
   );
 }
 
-function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
-  answer: HelmAnswer; allowed: string[]; onSource: () => void; canPlace: boolean;
+function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace, school, role, onWorking }: {
+  answer: HelmAnswer; allowed: string[]; onSource: () => void; canPlace: boolean; school: string; role: HelmRole; onWorking: (on: boolean) => void;
   onUseDraft: (kind: NonNullable<HelmAnswer['draft']>['kind'], text: string, target: string | null) => void;
 }) {
+  if (answer.locked) return <LockedCard answer={answer} />;
   const cutoffs = useCutoffs();
   const colour = keyColour(answer.key, cutoffs);
   // The words' shade, falling back to the solid fill where the build left the Day -ink token out.
@@ -164,6 +169,7 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
         </p>
       )}
       <p className="whitespace-pre-line">{answer.answer}</p>
+      {answer.action && <ActionCard action={answer.action} school={school} role={role} allowed={allowed} onSource={onSource} onWorking={onWorking} />}
       {answer.steps && answer.steps.length > 0 && (
         <ol className="list-decimal space-y-1 pl-6" data-helm-steps="">{answer.steps.map((s) => <li key={s}>{s.replace(/^Step \d+:\s*/, '')}</li>)}</ol>
       )}
@@ -209,5 +215,87 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace }: {
         </ul>
       )}
     </article>
+  );
+}
+
+// Stage 3, Part 4: someone else's child, class or school. It says so and shows nothing else.
+function LockedCard({ answer }: { answer: HelmAnswer }) {
+  const title = answer.locked === 'class' ? t('s3.lock.class') : answer.locked === 'school' ? t('s3.lock.school') : answer.locked === 'family' ? t('s3.lock.family') : t('s3.lock.child');
+  return (
+    <article className="sh-helm-answer sh-helm-locked" data-helm-answer="" data-helm-locked={answer.locked} data-refused={answer.refused ?? undefined}>
+      <p className="flex items-center gap-2 font-semibold"><Lock aria-hidden="true" className="size-5" strokeWidth={2.2} />{title}</p>
+      <p className="text-subhead text-ink-600">{t('s3.lock.body')}</p>
+    </article>
+  );
+}
+
+// Stage 3, Part 3: the glass confirm card. Nothing is saved until Confirm; then the receipt shows here.
+type Phase = { at: 'ask' } | { at: 'working' } | { at: 'done'; receipt: HelmReceipt } | { at: 'cancelled' } | { at: 'failed'; text: string };
+function ActionCard({ action, school, role, allowed, onSource, onWorking }: {
+  action: HelmAction; school: string; role: HelmRole; allowed: string[]; onSource: () => void; onWorking: (on: boolean) => void;
+}) {
+  const [phase, setPhase] = useState<Phase>({ at: 'ask' });
+  const [values, setValues] = useState<Record<string, string | boolean>>(() =>
+    Object.fromEntries((action.fields ?? []).map((f) => [f.name, f.kind === 'check' ? false : (f.value ?? '')])));
+  const [problem, setProblem] = useState<string | null>(null);
+  const filled = (action.fields ?? []).every((f) => !f.required || (f.kind === 'check' ? values[f.name] === true : String(values[f.name] ?? '').trim().length > 1));
+
+  async function go(confirm: boolean) {
+    setProblem(null);
+    if (confirm && !filled) { setProblem(t('s3.act.required')); return; }
+    setPhase({ at: 'working' });
+    onWorking(true);
+    const r = await decideAction(confirm ? { confirm: action.id, fields: values, school_id: school, role } : { cancel: action.id, school_id: school, role });
+    onWorking(false);
+    if (!r.ok) { setPhase({ at: 'ask' }); setProblem(r.error === 'network' ? t('s3.act.network') : r.detail || t('helm.err.other')); return; }
+    if (!confirm) { setPhase({ at: 'cancelled' }); return; }
+    if (r.data.receipt) setPhase({ at: 'done', receipt: r.data.receipt });
+    else setPhase({ at: 'failed', text: r.data.answer });
+  }
+
+  if (phase.at === 'done') {
+    const to = phase.receipt.link ? sourceRoute(phase.receipt.link.route, allowed) : null;
+    return (
+      <div className="sh-helm-receipt" data-helm-receipt="" role="status">
+        <p className="flex items-center gap-2 font-semibold"><CircleCheck aria-hidden="true" className="sh-helm-receipt-icon size-5" strokeWidth={2.2} />{t('s3.act.done')}</p>
+        <p data-helm-receipt-text="">{phase.receipt.text} · {phase.receipt.at}</p>
+        {to && <Link to={to} onClick={onSource} className="sh-helm-source" aria-label={t('helm.openSource', { label: phase.receipt.link!.label })}>{phase.receipt.link!.label}</Link>}
+      </div>
+    );
+  }
+  if (phase.at === 'cancelled') return <p className="sh-helm-note" role="status" data-helm-cancelled="">{t('s3.act.cancelled')}</p>;
+  if (phase.at === 'failed') return <p className="sh-helm-note" role="alert" data-helm-failed=""><b>{t('s3.act.failed')}:</b> {phase.text}</p>;
+  const busy = phase.at === 'working';
+  const noteTo = action.link ? sourceRoute(action.link.route, allowed) : null;
+  return (
+    <section className="sh-helm-action sh-glass" data-helm-action={action.tool} data-risk={action.risk} aria-labelledby={`act-${action.id}`}>
+      <p className="text-caption font-semibold uppercase tracking-wide text-ink-600">{t('s3.act.heading')}</p>
+      <h3 id={`act-${action.id}`} className="text-headline font-semibold">{action.title}</h3>
+      <ul className="space-y-1" data-helm-action-lines="">{action.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+      {action.risk === 'high' && <p className="text-caption font-semibold text-ink-600" data-helm-high="">{t('s3.act.high')}</p>}
+      {(action.fields ?? []).map((f) => f.kind === 'check' ? (
+        <label key={f.name} className="flex min-h-11 items-start gap-3" data-helm-field={f.name}>
+          <input type="checkbox" className="mt-1 size-5 flex-none" checked={values[f.name] === true} disabled={busy}
+            onChange={(e) => { const v = e.currentTarget.checked; setValues((x) => ({ ...x, [f.name]: v })); }} />
+          <span>{f.label}</span>
+        </label>
+      ) : (
+        <div key={f.name} data-helm-field={f.name}>
+          <label htmlFor={`act-${action.id}-${f.name}`} className="mb-1 block text-caption font-semibold text-ink-600">{f.label}</label>
+          <input id={`act-${action.id}-${f.name}`} type="text" value={String(values[f.name] ?? '')} maxLength={f.kind === 'name' ? 80 : 1000} disabled={busy}
+            autoComplete={f.kind === 'name' ? 'name' : 'off'} onChange={(e) => { const v = e.currentTarget.value; setValues((x) => ({ ...x, [f.name]: v })); }}
+            className="min-h-11 w-full rounded-control border border-ink-500 bg-white px-4 text-body focus:border-2 focus:border-helm" />
+        </div>
+      ))}
+      {action.note && (
+        <p className="text-caption text-ink-600">{action.note}{noteTo && <> <Link to={noteTo} onClick={onSource} className="font-semibold text-accent underline">{action.link!.label}</Link></>}</p>
+      )}
+      <p className="text-caption text-ink-600">{t('s3.act.nothingYet', { confirm: action.confirm })}</p>
+      {problem && <p className="text-caption font-semibold" role="alert" data-helm-action-problem="">{problem}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button icon={Check} onClick={() => void go(true)} disabled={busy} data-helm-confirm="">{busy ? t('s3.act.working') : action.confirm}</Button>
+        <Button variant="secondary" icon={X} onClick={() => void go(false)} disabled={busy} data-helm-cancel="">{t('s3.act.cancel')}</Button>
+      </div>
+    </section>
   );
 }

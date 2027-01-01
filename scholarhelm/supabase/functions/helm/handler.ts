@@ -3,7 +3,9 @@
 //
 // Contract (docs/API.md, "Helm AI"):
 //   POST { question, school_id, role, student_id?, tutor? } with the person's own token
-//   200 { answer, key?, sources[], draft?, quiz?, steps?, refused?, remaining, limit, mode }
+//   200 { answer, key?, sources[], draft?, quiz?, steps?, refused?, agent?, tool?, action?, locked?, remaining, limit, mode }
+//   Stage 3, Part 3: POST { confirm: <action id>, fields?, school_id, role } runs an action the person confirmed:
+//   200 { answer, receipt?, agent, tool, refused? }; POST { cancel: <action id>, school_id, role } cancels it.
 //   400 invalid_input            no or bad body
 //   401 not_signed_in            no token, or the database did not accept it
 //   403 not_allowed              not that role at that school
@@ -13,8 +15,10 @@
 // Safety, in code:
 //   - Every read goes through deps.rpc / deps.rest with the person's token. There is no service key
 //     here at all, so the database's row rules decide what Helm AI can see.
-//   - Nothing is written except the person's own question log row (helm_begin / helm_finish).
-//     Drafts are returned for the person to save or send with the app's own buttons.
+//   - Nothing is written except the person's own question log row (helm_begin / helm_finish), until
+//     the person taps Confirm on an action card (Stage 3, Part 3): then only that action runs, through
+//     the app's own function for the job, as the person. Drafts are returned for the person to save or
+//     send with the app's own buttons.
 //   - Demo answers are built only from the rows read; a provider's answer is used only when every
 //     percentage in it is in those rows, otherwise the demo answer is given instead.
 import { bearer, preflight, readJson, reply, type RpcResult } from '../_shared/http.ts';
@@ -27,6 +31,7 @@ import {
 } from './rules.ts';
 import { topicFor, topicNamed } from './topics.ts';
 import { DONT_HAVE, extractAnswer, normalise, officeDraft, relevant, SCHOOL_WORDS, searchWords, sourceOf, type Chunk } from './knowledge.ts';
+import { cardFor, NOT_YOUR_CHILD, NOT_YOUR_CLASS, NOT_YOUR_SCHOOL, pickTool, toolNamed, type ToolEnv } from './tools.ts';
 
 export interface HelmDeps {
   /** A database function, called with the person's own token (never a service key). */
@@ -36,6 +41,7 @@ export interface HelmDeps {
   provider: ProviderConfig;
   fetchFn?: typeof fetch;
   today?: () => string;
+  now?: () => Date;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +56,8 @@ export function makeHandler(deps: HelmDeps) {
     const token = bearer(req);
     if (!token) return reply(req, 401, { error: 'not_signed_in' });
     const body = await readJson(req, 4096);
+    // Stage 3, Part 3: Confirm or Cancel on an action card.
+    if (body && (typeof body.confirm === 'string' || typeof body.cancel === 'string')) return await decide(req, deps, token, body, today());
     const question = typeof body?.question === 'string' ? body.question.trim() : '';
     const school = typeof body?.school_id === 'string' ? body.school_id : '';
     const role = body?.role as Role;
@@ -84,6 +92,43 @@ export function makeHandler(deps: HelmDeps) {
   };
 }
 
+/** Part 3: Confirm (run the stored action, as the person) or Cancel. */
+async function decide(req: Request, deps: HelmDeps, token: string, body: Record<string, unknown>, day: string): Promise<Response> {
+  const id = String(body.confirm ?? body.cancel ?? '');
+  if (!UUID.test(id)) return reply(req, 400, { error: 'invalid_input' });
+  if (typeof body.cancel === 'string') {
+    const c = await deps.rpc('helm_action_cancel', { p_action: id }, token);
+    if (!c.ok) return reply(req, c.status === 401 ? 401 : 409, { error: c.status === 401 ? 'not_signed_in' : 'not_pending' });
+    return reply(req, 200, { answer: 'Cancelled. Nothing was saved or sent.', sources: [], agent: true, cancelled: true });
+  }
+  const took = await deps.rpc<{ tool: string; school_id: string; role: Role; payload: Record<string, unknown> }>('helm_action_take', { p_action: id }, token);
+  if (!took.ok || !took.data) {
+    if (took.status === 401) return reply(req, 401, { error: 'not_signed_in' });
+    if (took.code === 'feature_off') return reply(req, 403, { error: 'helm_off', reason: took.detail || 'off' });
+    return reply(req, 409, { error: 'not_pending', detail: took.detail ?? '' });
+  }
+  const { tool: name, school_id: school, role, payload } = took.data;
+  const tool = toolNamed(name);
+  const finish = (ok: boolean, receipt: unknown, error: string | null) =>
+    deps.rpc('helm_action_finish', { p_action: id, p_ok: ok, p_receipt: receipt, p_error: error }, token).catch(() => undefined);
+  if (!tool?.execute) { await finish(false, null, 'unknown tool'); return reply(req, 200, { answer: 'Sorry, that could not be done.', sources: [], refused: 'action_failed', agent: true }); }
+  // The card's fields: short text or a tick only, and every required one filled in.
+  const raw = (body.fields && typeof body.fields === 'object' ? body.fields : {}) as Record<string, unknown>;
+  const fields: Record<string, string | boolean> = {};
+  for (const [k, v] of Object.entries(raw).slice(0, 10)) {
+    if (!/^[a-z_]{2,30}$/.test(k)) continue;
+    if (typeof v === 'boolean') fields[k] = v;
+    else if (typeof v === 'string') fields[k] = v.slice(0, 1000);
+  }
+  const missing = ((payload._required as string[] | undefined) ?? []).filter((f) => fields[f] === undefined || fields[f] === '' || fields[f] === false);
+  const who = await whoIs(deps, token, role, school, day);
+  const env = toolEnv(deps, token, role, school, day, who, null);
+  const done = missing.length ? { ok: false as const, error: 'Fill in every box on the card first.' } : await tool.execute(payload, fields, env).catch(() => ({ ok: false as const, error: 'It could not be done just now. Please try again.' }));
+  await finish(done.ok, done.ok ? done.receipt : null, done.ok ? null : done.error);
+  if (!done.ok) return reply(req, 200, { answer: done.error, sources: [], refused: 'action_failed', agent: true, tool: name });
+  return reply(req, 200, { answer: `${done.receipt.text} · ${done.receipt.at}`, receipt: done.receipt, sources: done.receipt.link ? [done.receipt.link] : [], agent: true, tool: name });
+}
+
 async function data<T>(p: Promise<RpcResult<T>>): Promise<T | null> {
   const r = await p.catch(() => null);
   return r && r.ok ? r.data : null;
@@ -98,9 +143,9 @@ export interface Outcome { answer: Answer; mode: 'demo' | 'provider'; docs: stri
 // Part 2: questions that are about the school's own documents, whatever else they match.
 const KNOWLEDGE_FIRST = /\b(fees?|auxiliary|uniform|booklist|book list|reopen\w*|term dates?|when (does|do|is) (the )?term|holidays?|mid-?term|half-?term|exam (dates?|timetable|info\w*)|pep\b|csec|cape\b|sba deadlines?|rules?|polic(y|ies)|handbook|phones?|jewel\w*|hair|late book|registration|gates? open|what time does school|school (start|starts|end|ends|finish|finishes|hours)|safeguarding|helpline)\b/i;
 
-async function answerFor(deps: HelmDeps, token: string, role: Role, school: string, question: string, studentId: string | null,
-                         tutor: boolean, day: string): Promise<Outcome> {
-  const intent: Intent = intentOf(role, question, tutor);
+/** Who is asking, at which school, and who they may ask about (read with their own token). */
+interface Who { context: HelmContext; me: string; kids: ChildRow[]; homeStudent: HomeStudent | null; classFacts: ClassFacts | null; names: string[] }
+async function whoIs(deps: HelmDeps, token: string, role: Role, school: string, day: string): Promise<Who> {
   // Part 1: who is asking, at which school, and what today is there (school day, holiday, weekend or
   // between terms). Both read with the person's own token, together.
   const [ctx, schoolDay] = await Promise.all([
@@ -109,9 +154,6 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   ]);
   const me = ctx?.profile?.first_name ?? '';
   const context: HelmContext = { role, first_name: me, school_name: schoolNameOf(ctx, school), children: [], classes: [], today: day, term: termStatusOf(schoolDay) };
-  const noSchoolToday = context.term.status !== 'school_day' && context.term.status !== 'unknown';
-  const out = (answer: Answer, docs: string[] = []): Outcome => ({ answer, mode: 'demo', docs });
-
   // Who this person may ask about: a parent's own children here, a student themselves, a teacher's
   // own pupils. Read first, so the safety check runs before anything else is read.
   let kids: ChildRow[] = [];
@@ -138,8 +180,51 @@ async function answerFor(deps: HelmDeps, token: string, role: Role, school: stri
   } else {
     names = [];
   }
+  return { context, me, kids, homeStudent, classFacts, names };
+}
+
+function toolEnv(deps: HelmDeps, token: string, role: Role, school: string, day: string, who: Who, studentId: string | null): ToolEnv {
+  return { deps, token, school, role, context: who.context, kids: who.kids, selected: studentId, me: who.homeStudent?.student ?? null,
+    homework: who.homeStudent?.homework ?? [], day, now: deps.now ? deps.now() : new Date() };
+}
+
+/** Part 4: someone else's child, class or school: a locked card that reveals nothing. */
+function lockedFor(refused: string): Answer | null {
+  if (refused === 'other_student') return NOT_YOUR_CHILD;
+  if (refused === 'other_class') return NOT_YOUR_CLASS;
+  if (refused === 'other_school') return NOT_YOUR_SCHOOL;
+  return null;
+}
+
+async function answerFor(deps: HelmDeps, token: string, role: Role, school: string, question: string, studentId: string | null,
+                         tutor: boolean, day: string): Promise<Outcome> {
+  const intent: Intent = intentOf(role, question, tutor);
+  const who = await whoIs(deps, token, role, school, day);
+  const { context, me, kids, homeStudent, classFacts, names } = who;
+  const noSchoolToday = context.term.status !== 'school_day' && context.term.status !== 'unknown';
+  const out = (answer: Answer, docs: string[] = []): Outcome => ({ answer, mode: 'demo', docs });
+
   const stop = safetyCheck(role, question, names);
-  if (stop) return out({ answer: stop.answer, sources: [], refused: stop.refused });
+  if (stop) {
+    const locked = lockedFor(stop.refused);
+    if (locked && role !== 'school_admin') return out(role === 'teacher' && stop.refused === 'other_student' ? NOT_YOUR_CLASS : locked);
+    return out({ answer: stop.answer, sources: [], refused: stop.refused });
+  }
+
+  // Part 3: a tool (an action, or a read that is more than a question). Write tools only propose:
+  // the action is stored, pending, and the app shows the confirm card. Nothing is done until Confirm.
+  const env = toolEnv(deps, token, role, school, day, who, studentId);
+  const tool = pickTool(question, env);
+  if (tool) {
+    const prep = await tool.prepare({ question }, env);
+    if ('answer' in prep) return out({ ...prep.answer, agent: true, tool: tool.name });
+    const p = prep.propose;
+    const required = (p.fields ?? []).filter((f) => f.required).map((f) => f.name);
+    const saved = await deps.rpc<{ id: string }>('helm_action_propose', { p_school: school, p_role: role, p_tool: tool.name, p_risk: tool.risk === 'high' ? 'high' : 'low',
+      p_title: p.title, p_summary: p.lines, p_payload: { ...p.payload, _required: required } }, token);
+    if (!saved.ok || !saved.data) return out({ answer: 'Sorry, I could not get that ready just now. Please try again.', sources: [], refused: 'error', agent: true, tool: tool.name });
+    return out({ answer: 'Check this, then tap Confirm. Nothing is saved until you do.', sources: [], agent: true, tool: tool.name, action: cardFor(saved.data.id, tool, p) });
+  }
 
   // Part 2: the school's own documents, when the question is about them (or matches nothing else).
   const wantsDocs = intent === 'unknown' || KNOWLEDGE_FIRST.test(normalise(question));
