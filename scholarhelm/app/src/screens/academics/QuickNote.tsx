@@ -16,7 +16,7 @@ export function QuickNoteButton({ studentId, name }: { studentId: string; name: 
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="ghost" icon={Star} onClick={() => setOpen(true)} aria-label={t('spot.button', { name })} data-quick-note={name}>
+      <Button variant="ghost" icon={Star} onClick={() => setOpen(true)} aria-label={t('spot.button', { name: name.split(' ')[0] ?? name })} data-quick-note={name}>
         <span className="sr-only">{t('spot.title')}</span>
       </Button>
       {open && <QuickNoteSheet studentId={studentId} name={name} onClose={() => setOpen(false)} />}

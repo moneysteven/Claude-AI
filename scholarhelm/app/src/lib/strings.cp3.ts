@@ -61,7 +61,7 @@ export const CP3_EN = {
   'lock.wrong': 'That PIN is not right. {n} tries left.',
   'lock.wait': 'Too many wrong tries. Try again in {n} seconds.',
   'lock.forgot': 'Forgot the PIN? Sign out',
-  'lock.unlock': 'Unlock',
+  'lock.unlock': 'Open',
   'lock.faceId': 'Face ID or fingerprint stays in Sign-in and security.',
 
   // 5. Homework, PEP, CSEC and CAPE, SBA tracker
