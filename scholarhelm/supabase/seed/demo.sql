@@ -712,4 +712,49 @@ begin
 end;
 $$;
 
+-- Stage 1, Checkpoint 3 (1 January 2027, DEMO only, clearly fake): a medical and safety card for
+-- the demo parent's two children, a teacher Spotlight and a concern note for Kemar, a graded
+-- homework with feedback, a late note, fee kinds with a booklist and an exam fee, a mid-term
+-- break and an end-of-term exam on the calendar. Every phone number is in the 876-555 range.
+do $$
+declare
+  s uuid := pg_temp.u('school');
+  admin_u uuid := pg_temp.u('user:admin');
+  t1 uuid := pg_temp.u('user:teacher1');
+  parent_u uuid := pg_temp.u('user:parent');
+  yr uuid := (select academic_year_id from public.terms where id = pg_temp.u('term1'));
+  today date := (now() at time zone 'America/Jamaica')::date;
+  hw uuid := pg_temp.u('hw:graded');
+begin
+  insert into public.student_safety (student_id, school_id, allergies, medical_notes, contact1_name, contact1_relationship, contact1_phone,
+                                     contact2_name, contact2_relationship, contact2_phone, updated_by)
+  values (pg_temp.u('student1'), s, 'Peanuts (DEMO)', 'Mild asthma; inhaler kept in his school bag (DEMO).',
+          'Andrea Demofamily', 'Mother', '876-555-0101', 'Dwayne Demofamily', 'Father', '876-555-0199', admin_u),
+         (pg_temp.u('student21'), s, null, 'No medical notes (DEMO).',
+          'Andrea Demofamily', 'Mother', '876-555-0101', 'Joan Demofamily', 'Grandmother', '876-555-0190', admin_u);
+  insert into public.student_notes (school_id, student_id, kind, body, created_by, created_at) values
+    (s, pg_temp.u('student1'), 'spotlight', 'Kemar explained his fraction method to the whole class today. Lovely confidence. (DEMO)', t1, now() - interval '2 days'),
+    (s, pg_temp.u('student1'), 'concern', 'Kemar seemed tired in the afternoon twice this week; I will check in. (DEMO)', t1, now() - interval '1 day');
+  insert into public.homework (id, school_id, class_subject_id, title, details, set_on, due_on, posted_by)
+  values (hw, s, pg_temp.u('cs1-1'), 'Decimals warm-up', 'Questions 1 to 8 on page 29. (DEMO)', today - 9, today - 4, t1);
+  insert into public.homework_completions (homework_id, student_id, school_id, done_at) values (hw, pg_temp.u('student1'), s, now() - interval '5 days');
+  insert into public.homework_feedback (homework_id, student_id, school_id, grade, feedback, graded_by, graded_at)
+  values (hw, pg_temp.u('student1'), s, '7/8', 'Neat working. Check question 6: line up the decimal points. (DEMO)', t1, now() - interval '3 days');
+  insert into public.absence_notes (school_id, student_id, submitted_by, from_date, to_date, reason, kind)
+  values (s, pg_temp.u('student21'), parent_u, today - 2, today - 2, 'The bus was late because of road works. (DEMO)', 'late');
+  update public.fee_items set category = 'auxiliary' where id = pg_temp.u('fee1');
+  insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd, due_on, category) values
+    (pg_temp.u('fee2'), s, yr, 'Booklist and uniform (DEMO)', 8500.00, '2027-01-15', 'uniform_booklist'),
+    (pg_temp.u('fee3'), s, yr, 'End-of-year exam fee (DEMO)', 1500.00, '2027-03-05', 'exam');
+  insert into public.fee_charges (school_id, student_id, fee_item_id, amount_jmd, due_on, created_by) values
+    (s, pg_temp.u('student1'), pg_temp.u('fee2'), 8500.00, '2027-01-15', admin_u),
+    (s, pg_temp.u('student21'), pg_temp.u('fee2'), 8500.00, '2027-01-15', admin_u),
+    (s, pg_temp.u('student1'), pg_temp.u('fee3'), 1500.00, '2027-03-05', admin_u),
+    (s, pg_temp.u('student21'), pg_temp.u('fee3'), 1500.00, '2027-03-05', admin_u);
+  insert into public.calendar_events (school_id, title, starts_at, ends_at, all_day, audience, created_by, kind) values
+    (s, 'Mid-term break (DEMO dates)', '2027-02-22 08:00-05', '2027-02-26 15:00-05', true, 'everyone', admin_u, 'holiday'),
+    (s, 'End-of-term exams begin (DEMO date)', '2027-03-22 08:00-05', '2027-03-22 15:00-05', true, 'everyone', admin_u, 'exam');
+end;
+$$;
+
 commit;
