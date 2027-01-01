@@ -18,3 +18,10 @@ export function claimInput(b: Record<string, unknown>): Claim | null {
   }
   return login ? { login, code, password } : null;
 }
+
+/** Stage 1, Checkpoint 2 (1 January 2027): a school-name search from the picker's first step.
+ *  2 to 60 characters after trimming, spaces squeezed; anything else is refused. */
+export function searchInput(b: Record<string, unknown>): string | null {
+  const q = typeof b.q === 'string' ? b.q.replace(/\s+/g, ' ').trim() : '';
+  return q.length >= 2 && q.length <= 60 ? q : null;
+}
