@@ -26,6 +26,10 @@
 .b3 { top: 50%; width: min(44vw, 640px); transform: translate(-50%, -46%); }
 .b4 { bottom: 7svh; }
 .b4 .btn-row { margin-top: 24px; }
+.b4 .sub { max-width: none; margin-block: 12px 0; color: var(--muted-deep); text-wrap: balance; } .b4 .price-line { white-space: nowrap; }
+.b4.on .lift { animation: lift .9s var(--ease-out) .22s both; } .b4.on .sub.lift { animation-delay: .34s; }
+@keyframes lift { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .b4.on .lift { animation: none; } }
 .turn-band { bottom: 22px; width: auto; }
 .turn-band .btn { min-height: 44px; padding: 8px 20px 8px 15px; gap: 8px; font-size: .9375rem; }
 .turn-band .icon { width: 20px; height: 20px; }
@@ -62,6 +66,7 @@
   .sample-note { right: 18px; bottom: calc(var(--tabbar) + 22px); font-size: .75rem; max-width: 7ch; line-height: 1.2; text-align: right; }
   .ring { left: 18px; bottom: calc(var(--tabbar) + 20px); }
 }
+@media (max-width: 767px) { .b4 .sub { max-width: 32ch; margin: 12px auto 0; } }
 @media (max-width: 767px) and (max-height: 700px) { .sub { font-size: 1rem; } .b1 .btn { min-height: 48px; } }
 @media (min-width: 768px) and (max-height: 620px) and (min-aspect-ratio: 1/1) { .sub { font-size: 1rem; margin-block: 6px 12px; } .band .btn-row .btn { min-height: 44px; } .turn-band { display: none; } }
 

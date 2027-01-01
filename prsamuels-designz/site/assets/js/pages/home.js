@@ -50,7 +50,7 @@ function words() {
   put(a, list.slice(0, cut).join(' ')); put(b, list.slice(cut).join(' '));
   put($('.b1 .sub'), hero.line); put($('.b2 h2'), hero.second);
   $('.b3 h2').innerHTML = hero.third.split(/(?<=,)\s+|\s+(?=and much more)/).map((t) => `<span class="keep">${esc(t)}</span>`).join(' ');
-  $('.price-line').textContent = `${money(getSettings().pricing.chart)} each.`;
+  $('.price-line').textContent = `Just ${money(getSettings().pricing.chart)} each.`;
 }
 
 /* The shop's featured charts take the arc, the first one in the middle. Sample

@@ -66,7 +66,8 @@ export const config = {
       title: 'Chart your way to learning...',
       line: 'Tailor-made classroom charts that make learning truly stand out!',
       second: 'Physical charts for classroom walls, kindergarten to grade 6.',
-      size: '11"x17" laminated charts',
+      endTitle: 'Bright classrooms start here.',
+      endLine: 'Sturdy 11"×17" laminated charts for Kindergarten to Grade 6.',
       third: 'Charts aligned with PEP and NSC topics, K1-K3 Charts, Posters, Subject Labels and much more!',
     },
     about: {
