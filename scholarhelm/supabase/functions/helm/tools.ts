@@ -11,6 +11,7 @@
 // In demo mode `match` picks the tool from the question with plain rules. Stage 5 (the super agent)
 // keeps this registry and the same propose -> confirm -> receipt flow, and lets the model choose a
 // tool by its name, description and inputs instead; `match` then stays as the offline fallback.
+import { todayLine } from './identity.ts';
 import type { RpcResult } from '../_shared/http.ts';
 import type { ActionCard, Answer, CardField, ChildRow, Homework, Progress, Receipt, Role, Source } from './rules.ts';
 import type { HelmContext } from './identity.ts';
@@ -37,6 +38,8 @@ export interface ToolEnv {
   homework?: Homework[];
   day: string;
   now: Date;
+  /** Part 8: what this person asked Helm AI to remember (their own notes only). */
+  memory?: string[];
 }
 /** A proposal: what the confirm card will show, and exactly what will be done (stored server-side). */
 export interface Proposal { title: string; lines: string[]; payload: Record<string, unknown>; confirm?: string; fields?: CardField[]; note?: string; link?: Source }
@@ -270,7 +273,9 @@ const bookMeeting: Tool = {
     const r = await env.deps.rpc('book_meeting', { p_slot: p.slot_id, p_student: p.student_id, p_note: null }, env.token);
     if (!r.ok) return { ok: false, error: failed(r) };
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Jamaica' }).format(new Date(String(p.starts_at)));
-    return { ok: true, receipt: { text: `Meeting booked with ${p.teacher}, ${longDay(day)} at ${clock(String(p.starts_at))}`, at: clock(env.now), link: { label: 'Meetings', route: '/meetings' } } };
+    return { ok: true, receipt: { text: `Meeting booked with ${p.teacher}, ${longDay(day)} at ${clock(String(p.starts_at))}`, at: clock(env.now), link: { label: 'Meetings', route: '/meetings' },
+      // Part 8: a smart reminder, offered after Confirm (it is its own card, so nothing is set without a tap).
+      followUp: `Remind me about the meeting with ${p.teacher} on ${longDay(day)} at 7:00 am` } };
   },
 };
 
@@ -505,7 +510,8 @@ const feeBalance: Tool = {
     const last = s.payments.filter((p) => !p.voided).sort((x, y) => y.received_on.localeCompare(x.received_on))[0];
     const receipt = last ? ` Last payment: ${jmd(last.amount_jmd)} on ${longDay(last.received_on)}${last.receipt_number ? `, receipt ${last.receipt_number}` : ''}.` : ' No payments yet.';
     return { answer: { answer: `${child.first_name}'s balance is ${jmd(s.balance)} (charged ${jmd(s.charged)}, paid ${jmd(s.paid)}).${receipt}`,
-      key: { text: jmd(s.balance), band: s.balance > 0 ? 'watch' : 'good' }, sources: [{ label: 'Fees', route: '/fees' }], agent: true, tool: 'fee_balance' } };
+      key: { text: jmd(s.balance), band: s.balance > 0 ? 'watch' : 'good' }, sources: [{ label: 'Fees', route: '/fees' }], agent: true, tool: 'fee_balance',
+      ...(s.balance > 0 ? { followUp: `Remind me to pay ${child.first_name}'s fees on Friday` } : {}) } };
   },
 };
 
@@ -599,10 +605,18 @@ const revisionPlan: Tool = {
   name: 'revision_plan',
   description: 'A revision plan for PEP, CSEC or CAPE from the student\'s own weakest subjects (the student does the work; Helm AI plans).',
   inputs: { exam: 'PEP, CSEC or CAPE', weeks: 'how many weeks, optional (4 if not said)' },
-  roles: ['student'], risk: 'read',
+  roles: ['student', 'parent'], risk: 'read',
   match: (q) => (/\b(revision plan|study plan|revise for|plan (my )?revision|make a study plan)\b/i.test(q) ? {} : null),
   async prepare(a, env) {
     const q = String(a.question ?? '');
+    // Stage 3, Part 8: a parent can ask for a plan for their own child too (the Progress screen's chip).
+    if (env.role === 'parent') {
+      const child = childFor(q, env);
+      if (child === 'which') return { answer: whichChild(env) };
+      if (!child) return { answer: noChild };
+      env = { ...env, me: { id: child.id, first_name: child.first_name } };
+    }
+    const whose = env.role === 'parent' ? `${env.me?.first_name}'s` : 'your';
     const exam = /\bcape\b/i.test(q) ? 'CAPE' : /\bpep\b/i.test(q) ? 'PEP' : /\bcsec\b/i.test(q) ? 'CSEC' : 'your exams';
     const weeks = Math.min(12, Math.max(1, Number(/(\d{1,2})\s*weeks?/i.exec(q)?.[1] ?? 4)));
     const prog = env.me?.id ? await read(env.deps.rpc<Progress>('family_progress', { p_student: env.me.id }, env.token)) : null;
@@ -612,13 +626,153 @@ const revisionPlan: Tool = {
       const sub = focus.length ? focus[i % focus.length] : 'your weakest subject';
       return `Week ${i + 1}: ${sub}. Three 30-minute sessions: go over your notes, do past questions, then check your answers with your teacher.`;
     });
-    return { answer: { answer: `Here is a ${weeks}-week plan for ${exam}${focus.length ? `, starting with your lowest subjects: ${focus.join(', ')}` : ''}. You can ask me to add each session to your planner.`,
+    return { answer: { answer: `Here is a ${weeks}-week plan for ${exam}${focus.length ? `, starting with ${whose} lowest subjects: ${focus.join(', ')}` : ''}.${env.role === 'student' ? ' You can ask me to add each session to your planner.' : ''}`,
       steps, sources: focus.length ? [{ label: 'Grades', route: '/marks' }] : [], agent: true, tool: 'revision_plan' } };
   },
 };
 
 /** Every tool, in the order the demo router tries them. */
+
+// ---------------------------------------------------------------------------------------------
+// Stage 3, Part 8: the morning brief, and "What Helm AI remembers".
+// ---------------------------------------------------------------------------------------------
+interface Mark { student_id: string; status: string; attendance_registers: { register_date: string } | null }
+const morningBrief: Tool = {
+  name: 'morning_brief',
+  description: 'Today at a glance for the person: school day or not, and then for a parent each child\'s register mark, homework due soon and fee balance; for a teacher registers and follow-ups; for an admin attendance today.',
+  inputs: {},
+  roles: ['parent', 'student', 'teacher', 'school_admin'], risk: 'read',
+  match: (q) => (/\b(morning brief|my brief|brief me|today at a glance|what'?s on today)\b/i.test(q) ? {} : null),
+  async prepare(_a, env) {
+    const lines: string[] = [`Today: ${longDay(env.day)}. ${todayLine(env.context.term)}`];
+    const soon = [env.day, addDays(env.day, 1), addDays(env.day, 2)];
+    if (env.role === 'parent' && env.kids.length) {
+      const ids = env.kids.map((k) => k.id);
+      // One read each for every child together (no request per child).
+      const [marks, homework, fees] = await Promise.all([
+        env.deps.rest<Mark[]>(`attendance_marks?select=student_id,status,attendance_registers!inner(register_date)&attendance_registers.register_date=eq.${env.day}&student_id=in.(${ids.join(',')})`, env.token),
+        env.deps.rest<{ title: string; due_on: string; class_subjects: { classes: { name: string } | null; subjects: { name: string } | null } | null }[]>(
+          `homework?select=title,due_on,class_subjects(classes(name),subjects(name))&deleted_at=is.null&due_on=gte.${soon[0]}&due_on=lte.${soon[2]}&order=due_on&limit=30`, env.token),
+        read(env.deps.rpc<FeeStatement[]>('family_fee_statements', { p_students: ids }, env.token)),
+      ]);
+      for (const k of env.kids) {
+        const bits: string[] = [];
+        const m = (marks ?? []).find((x) => x.student_id === k.id);
+        if (m) bits.push(`marked ${m.status} in today's register`);
+        const hw = (homework ?? []).filter((h) => !k.class || h.class_subjects?.classes?.name === k.class);
+        if (hw.length) bits.push(`${hw.length} homework due by ${longDay(soon[2]!)} (first: ${hw[0]!.class_subjects?.subjects?.name ?? 'homework'}, ${hw[0]!.title}, ${longDay(hw[0]!.due_on)})`);
+        const fee = (fees ?? []).find((f) => f.statement?.student?.name?.startsWith(k.first_name))?.statement;
+        if (fee) bits.push(fee.balance > 0 ? `fee balance ${jmd(fee.balance)}` : 'fees paid up');
+        lines.push(`${k.first_name}: ${bits.length ? bits.join('; ') : 'nothing new'}.`);
+      }
+    } else if (env.role === 'student') {
+      const due = (env.homework ?? []).filter((h) => !h.done && soon.includes(String(h.due_on).slice(0, 10)));
+      lines.push(due.length ? `Homework due soon: ${due.slice(0, 4).map((h) => `${h.subject}: ${h.title} (${longDay(String(h.due_on).slice(0, 10))})`).join('; ')}.` : 'No homework due in the next two days.');
+    } else if (env.role === 'teacher') {
+      const f = await followUp.prepare({}, env);
+      if ('answer' in f) lines.push(f.answer.answer.replace(/:$/, '.'));
+      if (env.context.term.status === 'school_day') lines.push('Remember to take your registers.');
+    } else if (env.role === 'school_admin') {
+      const h = await read(env.deps.rpc<{ attendance?: { present: number; marked: number } | null }>('home_admin', { p_school: env.school }, env.token));
+      if (h?.attendance && h.attendance.marked) lines.push(`Attendance so far today: ${h.attendance.present} of ${h.attendance.marked} marked present.`);
+      else lines.push('No registers taken yet today.');
+    }
+    return { answer: { answer: lines.join('\n'), sources: [], agent: true, tool: 'morning_brief' } };
+  },
+};
+
+const remember: Tool = {
+  name: 'remember',
+  description: 'Remember a short note for this person only (for example "I prefer short answers"). Shown and deletable in Settings > Helm AI.',
+  inputs: { note: 'what to remember, up to 200 characters' },
+  roles: ['parent', 'student', 'teacher', 'school_admin'], risk: 'low',
+  match: (q) => (/^\s*(please\s+)?remember\b(?! when)/i.test(q) ? {} : null),
+  async prepare(a) {
+    const note = sentence(String(a.question ?? '').replace(/^\s*(please\s+)?remember( that| this:?)?\s*/i, '').trim()).slice(0, 200);
+    if (note.length < 3) return { answer: { answer: 'What should I remember? For example: "Remember that I prefer short answers."', sources: [], agent: true } };
+    return { propose: { title: 'Remember this', lines: [note, 'Only for you. You can delete it in Settings > Helm AI at any time.'], payload: { note }, confirm: 'Remember', link: { label: 'What Helm AI remembers', route: '/settings#helm' } } };
+  },
+  async execute(p, _f, env) {
+    const r = await env.deps.rpc('helm_memory_add', { p_school: env.school, p_role: env.role, p_note: p.note }, env.token);
+    if (!r.ok) return { ok: false, error: failed(r) };
+    return { ok: true, receipt: { text: 'Remembered. You can see or delete it in Settings > Helm AI', at: clock(env.now), link: { label: 'What Helm AI remembers', route: '/settings#helm' } } };
+  },
+};
+
+const memoryList: Tool = {
+  name: 'memory_list',
+  description: 'What Helm AI remembers for this person.',
+  inputs: {},
+  roles: ['parent', 'student', 'teacher', 'school_admin'], risk: 'read',
+  match: (q) => (/\bwhat (do|did) you remember\b|\bwhat have you remembered\b|\bwhat does helm( ai)? remember\b/i.test(q) ? {} : null),
+  async prepare(_a, env) {
+    const notes = env.memory ?? [];
+    return { answer: { answer: notes.length ? 'I remember:' : 'I do not remember anything for you yet.', steps: notes.length ? notes : undefined,
+      sources: [{ label: 'What Helm AI remembers', route: '/settings#helm' }], agent: true, tool: 'memory_list' } };
+  },
+};
+
+// Part 8: "Explain simply": what Good, Watch and Support mean, from the school's own cut-offs.
+const explainBand: Tool = {
+  name: 'explain_band',
+  description: 'What Good, Watch and Support mean on marks and attendance, in plain words, from the school\'s own cut-offs.',
+  inputs: { band: 'good, watch or support' },
+  roles: ['parent', 'student', 'teacher', 'school_admin'], risk: 'read',
+  match: (q) => (/\bwhat (does|do|is) ['"]?(good|watch|support)['"]? mean\b|\bmeaning of ['"]?(good|watch|support)\b|\bexplain ['"]?(good|watch|support)['"]?$/i.test(q.trim().replace(/\?$/, '')) ? {} : null),
+  async prepare(a, env) {
+    const band = (/\b(good|watch|support)\b/i.exec(String(a.question ?? ''))?.[1] ?? 'watch').toLowerCase();
+    const rows = await env.deps.rest<{ grade_good_from: number; grade_watch_from: number; attendance_good_from: number; attendance_watch_from: number }[]>(
+      `grade_colour_cutoffs?select=grade_good_from,grade_watch_from,attendance_good_from,attendance_watch_from&school_id=eq.${env.school}&limit=1`, env.token);
+    const c = rows?.[0];
+    if (!c) return { answer: { answer: 'Good means doing well, Watch means keep an eye on it, and Support means help is needed now. Your school sets the exact percentages on the Grades screen.', sources: [], agent: true, tool: 'explain_band' } };
+    const text = band === 'good'
+      ? `Good means doing well: marks of ${c.grade_good_from}% or more, and attendance of ${c.attendance_good_from}% or more at this school.`
+      : band === 'support'
+        ? `Support means help is needed now: marks below ${c.grade_watch_from}%, or attendance below ${c.attendance_watch_from}% at this school. Talk to the form teacher about a plan.`
+        : `Watch means keep an eye on it: marks from ${c.grade_watch_from}% up to ${c.grade_good_from}%, or attendance from ${c.attendance_watch_from}% up to ${c.attendance_good_from}% at this school. It is not a fail; a little extra practice or help usually brings it back to Good.`;
+    return { answer: { answer: text, key: { text: band.charAt(0).toUpperCase() + band.slice(1), band: band as 'good' | 'watch' | 'support' }, sources: [], agent: true, tool: 'explain_band' } };
+  },
+};
+
+// Part 8: "Why is Maths on Watch?" in plain words, from the child's own marks and the school's cut-offs.
+const SUBJECT_WORDS: [RegExp, string][] = [[/\bmaths?\b|\bmathematics\b/i, 'math'], [/\benglish\b/i, 'english'], [/\bscience\b/i, 'science'], [/\bspanish\b/i, 'spanish'],
+  [/\bsocial studies\b/i, 'social'], [/\bhistory\b/i, 'history'], [/\bgeography\b/i, 'geography'], [/\bit\b|\binformation technology\b/i, 'information']];
+const explainSubject: Tool = {
+  name: 'explain_subject',
+  description: 'Why a subject is on Good, Watch or Support for the person\'s own child (or the student themselves), in plain words.',
+  inputs: { subject: 'the subject', child: 'first name, parents only' },
+  roles: ['parent', 'student'], risk: 'read',
+  match: (q) => (/\bwhy (is|are) .{2,40}? (on|in) ['"]?(good|watch|support)\b/i.test(q) ? {} : null),
+  async prepare(a, env) {
+    const q = String(a.question ?? '');
+    let pupil = env.me ?? null;
+    if (env.role === 'parent') {
+      const child = childFor(q, env);
+      if (child === 'which') return { answer: whichChild(env) };
+      if (!child) return { answer: noChild };
+      pupil = { id: child.id, first_name: child.first_name };
+    }
+    if (!pupil) return { answer: noChild };
+    const word = SUBJECT_WORDS.find(([re]) => re.test(q))?.[1];
+    const prog = await read(env.deps.rpc<Progress>('family_progress', { p_student: pupil.id }, env.token));
+    const sub = (prog?.subjects ?? []).find((s) => word && s.subject.toLowerCase().includes(word));
+    const who = env.role === 'parent' ? `${pupil.first_name}'s` : 'Your';
+    if (!sub || typeof sub.average !== 'number') return { answer: { answer: `I could not find marks for that subject this term. The Progress screen shows every subject.`, sources: [{ label: 'Progress', route: '/progress' }], agent: true, tool: 'explain_subject' } };
+    const g = prog?.cutoffs?.grade ?? { good: 75, watch: 55 };
+    const band = sub.average >= g.good ? 'good' : sub.average >= g.watch ? 'watch' : 'support';
+    const weak = (sub.topics ?? []).slice().sort((x, y) => x.average - y.average)[0];
+    const why = band === 'good' ? `it is ${g.good}% or more, so it is Good`
+      : band === 'watch' ? `it is between ${g.watch}% and ${g.good}%, which this school calls Watch: keep an eye on it`
+        : `it is below ${g.watch}%, which this school calls Support: help is needed now`;
+    const topic = weak ? ` The topic pulling it down most is ${weak.topic} (${weak.average}%).` : '';
+    const next = band === 'good' ? '' : ` A little practice on ${weak ? weak.topic : 'it'} each week, and asking the teacher about it, usually brings it back up.`;
+    return { answer: { answer: `${who === 'Your' ? 'Your' : who} ${sub.subject} average${prog?.term?.name ? ` this ${prog.term.name}` : ''} is ${sub.average}%: ${why}.${topic}${next}`,
+      key: { text: `${sub.average}%`, percent: sub.average, kind: 'grade' }, sources: [{ label: `${sub.subject}, ${prog?.term?.name ?? 'this term'}`, route: '/progress' }], agent: true, tool: 'explain_subject' } };
+  },
+};
+
 export const TOOLS: Tool[] = [
+  morningBrief, remember, memoryList, explainBand, explainSubject,
   reminder, absenceNote, permissionSlip, bookMeeting, busAlerts, feeBalance,
   register, merit, notice('class_announcement', ['teacher'], 'class'), followUp, lessonPlan,
   notice('school_notice', ['school_admin'], 'everyone'), pathWatchlist, principalReport,

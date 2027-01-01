@@ -1,12 +1,15 @@
 // Stage 3 (Helm AI, Friday 1 January 2027): Settings > Helm AI, for the person themselves.
 //   Part 4: a parent switches Helm AI off (or back on) for each child, at any time. While it is off, the
 //   child has no Helm AI button and the server refuses their questions and actions.
+//   Part 8: the morning brief (opt-in, with its time; never in quiet hours), "What Helm AI remembers"
+//   (delete one or all), and the reminders Helm AI has set.
 // Every change goes through a checked, logged function (helm_child_set); reads use the person's own
 // sign-in and the row rules (a parent sees only their own children's switches).
-import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { Alert, Group, Toggle } from '../design';
+import { useCallback, useEffect, useState } from 'react';
+import { Brain, Check, Sparkles, Sunrise, Trash2 } from 'lucide-react';
+import { Alert, Button, Group, Toggle } from '../design';
 import { useAuth } from '../auth/AuthProvider';
+import { formatDay, formatTime } from '../lib/format';
 import { t } from '../lib/i18n';
 import { friendlyError, supabase } from '../lib/supabase';
 import { useFamilyKids } from '../screens/life/familyKids';
@@ -18,8 +21,9 @@ export function HelmMySettings() {
   return (
     <Group title={t('s3.set.title')} testid="helm">
       <div id="helm" className="divide-y divide-line">
+        <p className="py-3 text-subhead text-ink-600">{t('s3.set.intro')}</p>
         {active.role === 'parent' && <ChildSwitches />}
-        {active.role !== 'parent' && <p className="py-3 text-subhead text-ink-600">{t('s3.set.intro')}</p>}
+        <Mine />
       </div>
     </Group>
   );
@@ -54,5 +58,81 @@ function ChildSwitches() {
       ))}
       {problem && <Alert tone="error" title={t('kids.notDone')}>{problem}</Alert>}
     </div>
+  );
+}
+
+interface Note { id: string; note: string }
+interface Reminder { id: string; title: string; due_at: string }
+const HOURS = ['05:00', '05:30', '06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:00'];
+
+function Mine() {
+  const [brief, setBrief] = useState<{ on: boolean; at: string }>({ on: false, at: '06:30' });
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const load = useCallback(async () => {
+    const [p, m, r] = await Promise.all([
+      supabase.from('helm_prefs').select('brief_on, brief_at').maybeSingle(),
+      supabase.from('helm_memory').select('id, note').order('created_at', { ascending: false }).limit(50),
+      supabase.from('helm_reminders').select('id, title, due_at').eq('done', false).is('deleted_at', null).order('due_at').limit(20),
+    ]);
+    const pr = p.data as { brief_on: boolean; brief_at: string } | null;
+    if (pr) setBrief({ on: pr.brief_on, at: pr.brief_at.slice(0, 5) });
+    setNotes((m.data ?? []) as Note[]);
+    setReminders((r.data ?? []) as Reminder[]);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function run(fn: string, args: Record<string, unknown>, ok: string) {
+    setMsg(null);
+    const { error } = await supabase.rpc(fn, args);
+    setMsg(error ? { ok: false, text: friendlyError(error) } : { ok: true, text: ok });
+    void load();
+  }
+  return (
+    <>
+      <div data-helm-brief="">
+        <Toggle icon={Sunrise} label={t('s3.set.brief')} help={t('s3.set.briefHelp')} checked={brief.on}
+          onChange={(v) => { setBrief((b) => ({ ...b, on: v })); void run('helm_prefs_set', { p_brief_on: v, p_brief_at: brief.at }, t('s3.set.saved')); }} />
+        {brief.on && (
+          <label className="block py-3">
+            <span className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('s3.set.briefAt')}</span>
+            <select className="min-h-11 w-full rounded-field border border-line bg-white px-3" value={brief.at} data-helm-brief-at=""
+              onChange={(e) => { const at = e.currentTarget.value; setBrief((b) => ({ ...b, at })); void run('helm_prefs_set', { p_brief_on: true, p_brief_at: at }, t('s3.set.saved')); }}>
+              {HOURS.map((h) => <option key={h} value={h}>{formatTime(`2027-01-01T${h}:00-05:00`)}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="py-3" data-helm-memory="">
+        <p className="flex items-center gap-2 font-semibold"><Brain aria-hidden="true" className="size-5" strokeWidth={1.9} />{t('s3.set.memory')}</p>
+        {notes.length === 0 ? <p className="text-subhead text-ink-600">{t('s3.set.memoryNone')}</p> : (
+          <ul className="sh-rows">
+            {notes.map((n) => (
+              <li key={n.id} className="sh-row" data-helm-note="">
+                <span className="min-w-0 flex-1">{n.note}</span>
+                <Button variant="ghost" icon={Trash2} aria-label={t('s3.set.forgetLabel', { note: n.note })} onClick={() => void run('helm_memory_forget', { p_id: n.id }, t('s3.set.saved'))}>{t('s3.set.forget')}</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {notes.length > 0 && <Button variant="secondary" icon={Trash2} data-helm-forget-all="" onClick={() => void run('helm_memory_forget', { p_id: null }, t('s3.set.forgotAll'))}>{t('s3.set.forgetAll')}</Button>}
+      </div>
+      <div className="py-3" data-helm-reminders="">
+        <p className="font-semibold">{t('s3.set.reminders')}</p>
+        {reminders.length === 0 ? <p className="text-subhead text-ink-600">{t('s3.set.remindersNone')}</p> : (
+          <ul className="sh-rows">
+            {reminders.map((r) => (
+              <li key={r.id} className="sh-row" data-helm-reminder="">
+                <span className="min-w-0 flex-1"><span className="sh-row-title block">{r.title}</span>
+                  <span className="sh-row-detail block text-meta text-ink-600">{formatDay(r.due_at.slice(0, 10))} {formatTime(r.due_at)}</span></span>
+                <Button variant="ghost" icon={Check} aria-label={t('s3.set.doneLabel', { title: r.title })} onClick={() => void run('helm_reminder_set', { p_reminder: r.id, p_done: true, p_remove: false }, t('s3.set.saved'))}>{t('s3.set.done')}</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {msg && <Alert tone={msg.ok ? 'success' : 'error'} title={msg.ok ? t('kids.done') : t('kids.notDone')}>{msg.text}</Alert>}
+    </>
   );
 }

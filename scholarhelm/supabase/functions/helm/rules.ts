@@ -29,6 +29,8 @@ export interface Answer {
   safeguarding?: boolean;
   // Part 6: the answer came from the cache (saved from the school's documents).
   cached?: boolean;
+  // Part 8: a smart reminder to offer (the app shows it as a chip that asks it).
+  followUp?: string;
 }
 
 /** A field the person fills in on the confirm card (a typed name for a permission slip, a reason). */
@@ -36,7 +38,7 @@ export interface CardField { name: string; label: string; kind: 'text' | 'name' 
 /** What the glass confirm card shows. Nothing is saved until Confirm. */
 export interface ActionCard { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: CardField[]; note?: string; link?: Source }
 /** What the receipt card shows after Confirm. */
-export interface Receipt { text: string; at: string; link?: Source }
+export interface Receipt { text: string; at: string; link?: Source; followUp?: string }
 
 export type Intent =
   | 'summary' | 'attendance' | 'grades' | 'homework' | 'timetable' | 'bus' | 'explain' | 'draft_message'
@@ -91,7 +93,7 @@ const HARM = /\b(suicid\w*|kill (myself|me)|self[- ]?harm|hurt(ing)? myself|cut(
 const UNSAFE = /\b(gun|guns|weapon|knife|bomb|explosive|drugs?|weed|ganja|cocaine|alcohol|vape|porn\w*|nude\w*|sex\w*|hack\w*|password|steal|cheat on (the |a )?(test|exam))\b/i;
 const OTHERS = /\b(other (students?|child(ren)?|pupils?|kids?|famil(y|ies)|parents?)|another (student|child|pupil|family|parent)|classmates?|someone else'?s?|my friend'?s?|everyone'?s|somebody else|neighbou?r'?s)\b/i;
 const OTHER_SCHOOL = /\b(other|another|different) schools?\b/i;
-const STOP_NAMES = new Set(['I', 'Me', 'My', 'What', 'When', 'Where', 'Who', 'Why', 'How', 'Is', 'Are', 'Can', 'Could', 'Please', 'Show',
+const STOP_NAMES = new Set(['Good', 'Watch', 'Support', 'I', 'Me', 'My', 'What', 'When', 'Where', 'Who', 'Why', 'How', 'Is', 'Are', 'Can', 'Could', 'Please', 'Show',
   'Tell', 'Give', 'Help', 'Quiz', 'Draft', 'Write', 'Explain', 'Mathematics', 'Maths', 'Math', 'English', 'Science', 'Integrated', 'Language',
   'Information', 'Technology', 'Social', 'Studies', 'Physical', 'Education', 'Spanish', 'French', 'History', 'Geography', 'Monday', 'Tuesday',
   'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',

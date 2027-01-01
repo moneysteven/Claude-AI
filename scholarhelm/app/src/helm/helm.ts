@@ -15,7 +15,7 @@ export interface HelmKey { text: string; percent?: number; kind?: 'grade' | 'att
 // Stage 3, Part 3: actions. A write only ever comes back as a card to confirm; nothing is saved until Confirm.
 export interface HelmField { name: string; label: string; kind: 'text' | 'name' | 'check'; value?: string; required?: boolean; help?: string }
 export interface HelmAction { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: HelmField[]; note?: string; link?: HelmSource }
-export interface HelmReceipt { text: string; at: string; link?: HelmSource }
+export interface HelmReceipt { text: string; at: string; link?: HelmSource; followUp?: string }
 export interface HelmAnswer {
   answer: string;
   agent?: boolean;
@@ -38,6 +38,8 @@ export interface HelmAnswer {
   cached?: boolean;
   safeguarding?: boolean;
   trace_id?: string;
+  // Part 8: a smart reminder to offer.
+  followUp?: string;
 }
 export interface HelmStatus { available: boolean; reason: string | null; limit: number; used: number; remaining: number }
 
@@ -202,7 +204,7 @@ export function forgetHelmStatus(): void {
 }
 
 // The sheet opens from the floating button and from "@Helm" typed in a box.
-export interface OpenRequest { origin?: HTMLTextAreaElement | HTMLInputElement | null }
+export interface OpenRequest { origin?: HTMLTextAreaElement | HTMLInputElement | null; /** Stage 3, Part 8: a question to ask at once (the morning brief). */ ask?: string }
 const openers = new Set<(r: OpenRequest) => void>();
 export function onHelmOpen(f: (r: OpenRequest) => void): () => void {
   openers.add(f);
@@ -217,3 +219,31 @@ export async function rateAnswer(trace: string, up: boolean, reason?: string): P
   const { error } = await supabase.rpc('helm_rate', { p_trace: trace, p_up: up, p_reason: reason ?? null });
   return !error;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Stage 3, Part 8: questions for the screen the person is on, and the offline queue.
+// ---------------------------------------------------------------------------------------------
+/** Extra suggested questions for the screen the sheet was opened on (the role's own list follows). */
+export const SCREEN_SUGGESTED: { path: RegExp; roles: HelmRole[]; keys: StringKey[] }[] = [
+  { path: /^\/(progress|marks)/, roles: ['parent', 'student'], keys: ['s3.q.whyWatch', 's3.q.studyPlan'] },
+  { path: /^\/attendance/, roles: ['parent', 'student'], keys: ['s3.q.whatWatch'] },
+  { path: /^\/fees/, roles: ['parent'], keys: ['s3.q.feeBalance'] },
+  { path: /^\/(today|home|)$/, roles: ['parent', 'student', 'teacher', 'school_admin'], keys: ['s3.q.brief'] },
+  { path: /^\/register/, roles: ['teacher'], keys: ['s3.q.followUp'] },
+  { path: /^\/(overview|school-settings)/, roles: ['school_admin'], keys: ['s3.q.path'] },
+];
+export function screenSuggested(pathname: string, role: HelmRole): StringKey[] {
+  return SCREEN_SUGGESTED.filter((x) => x.roles.includes(role) && x.path.test(pathname)).flatMap((x) => x.keys);
+}
+
+// Questions asked with no signal wait on this phone (only the question text, the school and role,
+// never an answer) and are sent, in order, when the signal is back.
+const QUEUE = 'sh.helm.queue';
+export interface Queued { question: string; school_id: string; role: HelmRole; at: number }
+export function queued(): Queued[] {
+  try { const v = JSON.parse(localStorage.getItem(QUEUE) ?? '[]') as Queued[]; return Array.isArray(v) ? v.filter((q) => Date.now() - q.at < 86_400_000).slice(0, 5) : []; } catch { return []; }
+}
+export function enqueue(q: Omit<Queued, 'at'>): void {
+  localStorage.setItem(QUEUE, JSON.stringify([...queued(), { ...q, at: Date.now() }].slice(-5)));
+}
+export function clearQueue(): void { localStorage.removeItem(QUEUE); }

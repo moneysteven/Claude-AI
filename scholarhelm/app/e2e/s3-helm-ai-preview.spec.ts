@@ -161,3 +161,24 @@ test('s3 preview › parts 6 and 7: a similar question is answered from the save
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+test('s3 preview › part 8: morning brief, "Why is Maths on Watch?", "What does Watch mean?", waiting for signal', async ({ browser }) => {
+  const { ctx, page, errors } = await openPreview(browser, 'parent');
+  const b = await askPreview(page, 'My morning brief');
+  await expect(b).toContainText('Today: ');
+  const w = await askPreview(page, 'Why is Maths on Watch?');
+  await expect(w).toContainText('Mathematics mark this term is');
+  await expect(w.locator('.v37-key')).toBeVisible();
+  const m = await askPreview(page, 'What does Watch mean?');
+  await expect(m).toContainText('Watch means keep an eye on it');
+  await ctx.setOffline(true);
+  const sheet = sheetOf(page);
+  await sheet.locator('.v37-input').fill('When does school reopen?');
+  await sheet.locator('.v37-send').click();
+  await expect(sheet.locator('.v37-note').last()).toContainText('Waiting for signal');
+  await shot(page, 'preview-parent-waiting-for-signal');
+  await ctx.setOffline(false);
+  await expect(sheet.locator('[data-helm-answer]').last()).toContainText('Wednesday 6 January 2027', { timeout: 10_000 });
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

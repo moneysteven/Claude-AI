@@ -28649,6 +28649,63 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     e.preventDefault(); e.stopImmediatePropagation();
     const v = f.querySelector("input").value.replace(/[J$,\s]/g, ""); V51.cap = /^\d{1,9}$/.test(v) ? Number(v) : null; v51AdminRedraw();
   }, true);
+
+  // ---------- Part 8: morning brief, explain simply, read aloud, waiting for signal ----------
+  V37_Q.parent.unshift("My morning brief", "Why is Maths on Watch?", "What does Watch mean?");
+  V37_Q.student.unshift("My morning brief", "Why is Maths on Watch?");
+  V37_Q.teacher.unshift("My morning brief");
+  V37_Q.admin.unshift("My morning brief");
+  const v51Ask4 = v37Answer;
+  v37Answer = function (role, q) {
+    const t = q.toLowerCase();
+    if (/\bmorning brief\b|\bbrief me\b/.test(t)) {
+      const then = v51Ask4(role, role === "admin" ? "Attendance today" : role === "teacher" ? "Who missed 3+ days?" : "What homework is due?");
+      return { answer: `Today: ${fmtDate(todayISO(), true)}.\n${then.answer}`, sources: then.sources || [], agent: true };
+    }
+    const c = v26Cut().grade;
+    if (/what (does|do|is) ['"]?watch['"]? mean/.test(t)) {
+      return { answer: `Watch means keep an eye on it: marks from ${c.watch}% up to ${c.good - 1}% at this school. It is not a fail; a little extra practice or help usually brings it back to Good.`, key: { text: "Watch", band: "watch" }, sources: [], agent: true };
+    }
+    const why = /why (is|are) (.{2,40}?) on ['"]?(good|watch|support)/.exec(t);
+    if (why && (role === "parent" || role === "student")) {
+      const k = role === "parent" ? (myPeople().find((x) => t.includes(first(x.name).toLowerCase())) || myPeople()[0]) : whoAmI();
+      const m = k && marksOf(k).find((x) => /math/i.test(x.sub) ? /math/.test(why[2]) : why[2].includes(String(x.sub).toLowerCase().split(" ")[0]));
+      if (!m) return { answer: "I could not find marks for that subject this term. The Progress screen shows every subject.", sources: [], agent: true };
+      const g = v26Grade(m.term, "grade");
+      const words = g.band === "good" ? `it is ${c.good}% or more, so it is Good` : g.band === "watch" ? `it is between ${c.watch}% and ${c.good}%, which this school calls Watch: keep an eye on it` : `it is below ${c.watch}%, which this school calls Support: help is needed now`;
+      return { answer: `${role === "parent" ? `${first(k.name)}'s` : "Your"} ${m.sub} mark this term is ${m.term}%: ${words}.${g.band === "good" ? "" : " A little practice each week, and asking the teacher about it, usually brings it back up."}`,
+        key: { text: `${m.term}%`, pct: m.term, kind: "grade" }, sources: [v37From(role === "student" ? "mygrades" : "grades")], agent: true };
+    }
+    return v51Ask4(role, q);
+  };
+  // Read aloud, with the phone's own voice, where it has one.
+  const v51Turn3 = v37TurnHtml;
+  v37TurnHtml = function (x) {
+    const html = v51Turn3(x);
+    if (x.who !== "helm" || x.a.action || !("speechSynthesis" in window)) return html;
+    return html.replace('<div class="v51-rate" data-helm-rate="">', `<div class="v51-rate" data-helm-rate=""><button type="button" class="v51-thumb" aria-label="Read aloud" data-v51-read="${x.id}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></svg></button>`);
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v51-read]"); if (!b) return;
+    const turn = V37.turns.find((x) => String(x.id) === b.dataset.v51Read); if (!turn) return;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(turn.a.answer); u.lang = "en-JM"; speechSynthesis.speak(u);
+  }, true);
+  // Waiting for signal: a question asked offline is kept and sent when the signal is back.
+  V51.queue = [];
+  const v51AskQ = v37Ask;
+  v37Ask = function (q) {
+    if (navigator.onLine === false && String(q || "").trim()) {
+      V51.queue.push(String(q).trim());
+      V37.turns.push({ id: ++V37.seq, who: "me", text: String(q).trim() }, { id: ++V37.seq, who: "note", text: "Waiting for signal. Your question will be sent when you are back online." });
+      v37Draw(); return;
+    }
+    return v51AskQ(q);
+  };
+  window.addEventListener("online", () => {
+    const q = V51.queue.shift(); if (!q) return;
+    V37.turns = V37.turns.filter((x) => !(x.who === "me" && x.text === q));
+    v51AskQ(q);
+  });
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

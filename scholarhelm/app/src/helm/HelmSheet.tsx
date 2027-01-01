@@ -6,22 +6,29 @@
 // A draft (a message, a parent note, a report card comment) is only ever put into the box on
 // its screen; the person checks it and taps that screen's own Save or Send. Helm AI saves nothing.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ArrowUp, Check, CircleCheck, Copy, Lock, PenLine, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { ArrowUp, BellPlus, Check, CircleCheck, Copy, Lock, Mic, PenLine, Square, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react';
 import { Button, Dialog, Toggle } from '../design';
 import { useCutoffs } from '../lib/cutoffs';
 import { t, tn } from '../lib/i18n';
 import { allowedPaths, navFor } from '../lib/nav';
 import { useSchoolKind } from '../lib/schoolKind';
 import {
-  askHelm, decideAction, draftBox, fillBox, keyColour, placeDraft, rateAnswer, selectedChild, sourceRoute, SUGGESTED,
+  askHelm, clearQueue, decideAction, draftBox, enqueue, fillBox, keyColour, placeDraft, queued, rateAnswer, screenSuggested, selectedChild, sourceRoute, SUGGESTED,
   type HelmAction, type HelmAnswer, type HelmReceipt, type HelmRole, type HelmStatus, type OpenRequest,
 } from './helm';
 
 type Turn = { id: number; who: 'me'; text: string } | { id: number; who: 'helm'; answer: HelmAnswer } | { id: number; who: 'note'; text: string };
 
-export default function HelmSheet({ open, role, school, schoolName, origin, status, onStatus, onPlaced, onClose }: {
-  open: boolean; role: HelmRole; school: string; schoolName: string; origin: OpenRequest['origin']; status: HelmStatus;
+// Stage 3, Part 8: the device's own speech recognition (hold to talk) and speech (read aloud), where it has them.
+type Recogniser = { lang: string; interimResults: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+const Recognition = typeof window !== 'undefined'
+  ? ((window as unknown as { SpeechRecognition?: new () => Recogniser; webkitSpeechRecognition?: new () => Recogniser }).SpeechRecognition
+    ?? (window as unknown as { webkitSpeechRecognition?: new () => Recogniser }).webkitSpeechRecognition) : undefined;
+const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+
+export default function HelmSheet({ open, role, school, schoolName, origin, status, first, onStatus, onPlaced, onClose }: {
+  open: boolean; role: HelmRole; school: string; schoolName: string; origin: OpenRequest['origin']; status: HelmStatus; first?: { text: string; n: number } | null;
   onStatus: (remaining: number) => void; onPlaced: () => void; onClose: () => void;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -42,12 +49,58 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [turns, busy]);
   useEffect(() => () => stopper.current?.abort(), []);
+  const { pathname } = useLocation();
+  const chips = useMemo(() => [...new Set([...screenSuggested(pathname, role), ...SUGGESTED[role]])], [pathname, role]);
+
+  // Part 8: the morning brief (or another question the app opened Helm AI with) is asked at once.
+  const askedFirst = useRef(0);
+  useEffect(() => {
+    if (!open || !first || askedFirst.current === first.n) return;
+    askedFirst.current = first.n;
+    void ask(first.text);
+  }, [open, first]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Part 8: questions asked with no signal wait here and go when the signal is back.
+  const [waiting, setWaiting] = useState(() => queued().filter((q) => q.school_id === school && q.role === role).length);
+  useEffect(() => {
+    const send = () => {
+      const mine = queued().filter((q) => q.school_id === school && q.role === role);
+      if (!mine.length) return;
+      clearQueue();
+      setWaiting(0);
+      void (async () => { for (const q of mine) await ask(q.question); })();
+    };
+    window.addEventListener('online', send);
+    if (navigator.onLine) send();
+    return () => window.removeEventListener('online', send);
+  }, [school, role]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Part 8: hold to talk.
+  const [listening, setListening] = useState(false);
+  const rec = useRef<Recogniser | null>(null);
+  function talk(start: boolean) {
+    if (!Recognition) return;
+    if (!start) { rec.current?.stop(); return; }
+    const r = new Recognition();
+    r.lang = 'en-JM'; r.interimResults = false;
+    r.onresult = (e) => { const text = Array.from(e.results).map((x) => x[0]?.transcript ?? '').join(' ').trim(); if (text) setQuestion(text); };
+    r.onend = () => { setListening(false); rec.current = null; };
+    r.onerror = () => { setListening(false); rec.current = null; };
+    rec.current = r; setListening(true);
+    try { r.start(); } catch { setListening(false); }
+  }
 
   async function ask(text: string) {
     const q = text.trim();
     if (!q || busy) return;
     setQuestion('');
     setTurns((ts) => [...ts, { id: ++seq.current, who: 'me', text: q }]);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      enqueue({ question: q, school_id: school, role });
+      setWaiting((n) => n + 1);
+      setTurns((ts) => [...ts, { id: ++seq.current, who: 'note', text: t('s3.wait') }]);
+      return;
+    }
     setBusy(true);
     const ctl = new AbortController();
     stopper.current = ctl;
@@ -65,6 +118,7 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
     const note = r.error === 'stopped' ? t('helm.stopped') : r.error === 'rate_limited' ? (r.detail || t('helm.err.limit'))
       : r.error === 'helm_off' ? t('helm.err.off') : r.error === 'network' ? t('helm.err.network') : t('helm.err.other');
     if (r.error === 'rate_limited') { setRemaining(0); onStatus(0); }
+    if (r.error === 'network') { enqueue({ question: q, school_id: school, role }); setWaiting((n) => n + 1); setTurns((ts) => [...ts, { id: ++seq.current, who: 'note', text: t('s3.wait') }]); return; }
     setTurns((ts) => [...ts, { id: ++seq.current, who: 'note', text: note }]);
   }
 
@@ -101,6 +155,13 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
             <input id="helm-q" type="text" value={question} maxLength={500} autoComplete="off" enterKeyHint="send"
               onChange={(e) => setQuestion(e.currentTarget.value)} placeholder={t('helm.askPlaceholder')} disabled={remaining <= 0}
               className="sh-helm-input min-h-11 flex-1 rounded-full border border-ink-500 bg-white px-4 text-body focus:border-2 focus:border-helm" />
+            {Recognition && !busy && (
+              <button type="button" className="sh-helm-round sh-helm-mic" aria-label={listening ? t('s3.voice.listening') : t('s3.voice.hold')} aria-pressed={listening} data-helm-mic=""
+                onPointerDown={(e) => { e.preventDefault(); talk(true); }} onPointerUp={() => talk(false)} onPointerLeave={() => listening && talk(false)}
+                onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !listening) { e.preventDefault(); talk(true); } }} onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') talk(false); }}>
+                <Mic aria-hidden="true" className="size-5" strokeWidth={2.2} />
+              </button>
+            )}
             {busy ? (
               <button type="button" onClick={() => stopper.current?.abort()} data-helm-stop="" aria-label={t('helm.stop')}
                 className="sh-helm-round sh-helm-stop"><Square aria-hidden="true" className="size-4" fill="currentColor" /></button>
@@ -118,11 +179,12 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
       <div className="space-y-4" data-helm-sheet="" data-helm-role={role}>
         {turns.length === 0 && <p className="text-subhead text-ink-600">{t('helm.intro')}</p>}
         {remaining <= 0 && <p className="sh-helm-note" role="status" data-helm-limit="">{t('helm.err.limit')}</p>}
+        {waiting > 0 && <p className="sh-helm-note" role="status" data-helm-waiting="">{tn('s3.waiting', waiting)}</p>}
         {(turns.length === 0 || !busy) && (
           <section aria-labelledby="helm-suggested">
             <h3 id="helm-suggested" className="mb-2 text-caption font-semibold uppercase tracking-wide text-ink-600">{t('helm.suggested')}</h3>
             <ul className="flex flex-wrap gap-2">
-              {SUGGESTED[role].map((k) => (
+              {chips.map((k) => (
                 <li key={k}>
                   <button type="button" onClick={() => void ask(t(k))} disabled={busy || remaining <= 0} className="sh-helm-chip">{t(k)}</button>
                 </li>
@@ -136,7 +198,7 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
               {turn.who === 'me' && <p className="sh-helm-me"><span className="sr-only">{t('helm.you')}: </span>{turn.text}</p>}
               {turn.who === 'note' && <p className="sh-helm-note" role="status">{turn.text}</p>}
               {turn.who === 'helm' && <AnswerCard answer={turn.answer} allowed={allowed} onSource={onClose} onUseDraft={putDraft} canPlace={!!origin}
-                school={school} role={role} onWorking={setWorking} />}
+                school={school} role={role} onWorking={setWorking} onAsk={(q) => void ask(q)} />}
             </li>
           ))}
           {busy && <li><p className="sh-helm-note sh-helm-thinking" data-helm-thinking="">{t('helm.thinking')}</p></li>}
@@ -147,8 +209,8 @@ export default function HelmSheet({ open, role, school, schoolName, origin, stat
   );
 }
 
-function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace, school, role, onWorking }: {
-  answer: HelmAnswer; allowed: string[]; onSource: () => void; canPlace: boolean; school: string; role: HelmRole; onWorking: (on: boolean) => void;
+function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace, school, role, onWorking, onAsk }: {
+  answer: HelmAnswer; allowed: string[]; onSource: () => void; canPlace: boolean; school: string; role: HelmRole; onWorking: (on: boolean) => void; onAsk: (q: string) => void;
   onUseDraft: (kind: NonNullable<HelmAnswer['draft']>['kind'], text: string, target: string | null) => void;
 }) {
   if (answer.locked) return <LockedCard answer={answer} />;
@@ -169,7 +231,8 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace, school, r
         </p>
       )}
       <p className="whitespace-pre-line">{answer.answer}</p>
-      {answer.action && <ActionCard action={answer.action} school={school} role={role} allowed={allowed} onSource={onSource} onWorking={onWorking} />}
+      {answer.action && <ActionCard action={answer.action} school={school} role={role} allowed={allowed} onSource={onSource} onWorking={onWorking} onAsk={onAsk} />}
+      {answer.followUp && <FollowUp text={answer.followUp} onAsk={onAsk} />}
       {answer.steps && answer.steps.length > 0 && (
         <ol className="list-decimal space-y-1 pl-6" data-helm-steps="">{answer.steps.map((s) => <li key={s}>{s.replace(/^Step \d+:\s*/, '')}</li>)}</ol>
       )}
@@ -214,8 +277,35 @@ function AnswerCard({ answer, allowed, onSource, onUseDraft, canPlace, school, r
           })}
         </ul>
       )}
+      {canSpeak && !answer.action && <ReadAloud text={[answer.key?.text, answer.answer, ...(answer.steps ?? [])].filter(Boolean).join('. ')} />}
       {answer.trace_id && !answer.action && <Rate trace={answer.trace_id} />}
     </article>
+  );
+}
+
+// Stage 3, Part 8: a smart reminder, offered after an answer or a confirmed action. It asks the question,
+// which comes back as its own confirm card: nothing is set without a tap on Confirm.
+function FollowUp({ text, onAsk }: { text: string; onAsk: (q: string) => void }) {
+  return <button type="button" className="sh-helm-chip" data-helm-followup="" onClick={() => onAsk(text)}><BellPlus aria-hidden="true" className="mr-2 inline size-4" />{text}</button>;
+}
+
+// Stage 3, Part 8: read the answer aloud with the device's own voice.
+function ReadAloud({ text }: { text: string }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => () => { if (on) window.speechSynthesis.cancel(); }, [on]);
+  function toggle() {
+    window.speechSynthesis.cancel();
+    if (on) { setOn(false); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-JM';
+    u.onend = () => setOn(false);
+    setOn(true);
+    window.speechSynthesis.speak(u);
+  }
+  return (
+    <button type="button" className="sh-helm-thumb" aria-pressed={on} onClick={toggle} data-helm-read="" aria-label={on ? t('s3.voice.stopReading') : t('s3.voice.read')}>
+      <Volume2 aria-hidden="true" className="size-5" strokeWidth={2} />
+    </button>
   );
 }
 
@@ -265,8 +355,8 @@ function LockedCard({ answer }: { answer: HelmAnswer }) {
 
 // Stage 3, Part 3: the glass confirm card. Nothing is saved until Confirm; then the receipt shows here.
 type Phase = { at: 'ask' } | { at: 'working' } | { at: 'done'; receipt: HelmReceipt } | { at: 'cancelled' } | { at: 'failed'; text: string };
-function ActionCard({ action, school, role, allowed, onSource, onWorking }: {
-  action: HelmAction; school: string; role: HelmRole; allowed: string[]; onSource: () => void; onWorking: (on: boolean) => void;
+function ActionCard({ action, school, role, allowed, onSource, onWorking, onAsk }: {
+  action: HelmAction; school: string; role: HelmRole; allowed: string[]; onSource: () => void; onWorking: (on: boolean) => void; onAsk: (q: string) => void;
 }) {
   const [phase, setPhase] = useState<Phase>({ at: 'ask' });
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
@@ -294,6 +384,7 @@ function ActionCard({ action, school, role, allowed, onSource, onWorking }: {
         <p className="flex items-center gap-2 font-semibold"><CircleCheck aria-hidden="true" className="sh-helm-receipt-icon size-5" strokeWidth={2.2} />{t('s3.act.done')}</p>
         <p data-helm-receipt-text="">{phase.receipt.text} · {phase.receipt.at}</p>
         {to && <Link to={to} onClick={onSource} className="sh-helm-source" aria-label={t('helm.openSource', { label: phase.receipt.link!.label })}>{phase.receipt.link!.label}</Link>}
+        {phase.receipt.followUp && <FollowUp text={phase.receipt.followUp} onAsk={onAsk} />}
       </div>
     );
   }

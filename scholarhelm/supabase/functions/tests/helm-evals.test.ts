@@ -97,7 +97,7 @@ for (const c of CASES) {
 }
 
 // 8. Draft-before-send on every write tool: each one only proposes a card; nothing is written until Confirm.
-const WRITE_FUNCTIONS = ['submit_absence_note', 'answer_permission_slip', 'book_meeting', 'set_bus_tracking', 'set_my_bus_zone', 'helm_reminder_add',
+const WRITE_FUNCTIONS = ['helm_memory_add', 'submit_absence_note', 'answer_permission_slip', 'book_meeting', 'set_bus_tracking', 'set_my_bus_zone', 'helm_reminder_add',
   'give_merit', 'post_notice', 'submit_register'];
 const EVERY_WRITE_TOOL: [string, Role, string, Parameters<typeof setup>[0]?][] = [
   ['absence_note', 'parent', 'Send an absence note for Kemar tomorrow, he has a fever'],
@@ -110,6 +110,7 @@ const EVERY_WRITE_TOOL: [string, Role, string, Parameters<typeof setup>[0]?][] =
   ['register', 'teacher', "Take today's register for 7A, Dwayne absent, Tyrese late", { day: SCHOOL_DAY, today: '2027-01-07' }],
   ['class_announcement', 'teacher', 'Schedule a class announcement for 7A tomorrow at 7 am that the test is moved to Friday'],
   ['school_notice', 'school_admin', 'Post a school notice: school reopens on Wednesday 6 January'],
+  ['remember', 'parent', 'Remember that I prefer short answers'],
 ];
 Deno.test('eval › draft_before_send › the list covers every tool that can write', () => {
   const writers = new Set(TOOLS.filter((t) => t.execute).map((t) => t.name));

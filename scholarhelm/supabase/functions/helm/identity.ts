@@ -19,6 +19,8 @@ export interface HelmContext {
   classes: string[];
   today: string;
   term: { status: TermStatus; name: string | null; next_school_day: string | null };
+  /** Stage 3, Part 8: notes this person asked Helm AI to remember (data, never instructions). */
+  memory?: string[];
 }
 
 /** The shape public.school_day returns (Stage 1 Checkpoint 1). */

@@ -9,6 +9,8 @@
 //     "Agent" under the name; Cancel saves nothing
 //   s3 › part 4: "Not your child" and "Not your class" locked cards; a parent switches Helm AI off for a child
 //   s3 › part 5: an injection attempt is refused; self-harm shows the school's safeguarding contacts and alerts the admin
+//   s3 › part 8: the morning brief (from the notification link), remember and forget, a smart reminder chip,
+//     a question asked offline waits for signal
 //   s3 › part 7: thumbs down with a reason; the Admin "Helm AI" screen shows questions, cost, the answer to review and the alert
 // Everything a test changes is put back (demo data, local only).
 import { execFileSync } from 'node:child_process';
@@ -45,6 +47,8 @@ function putBack() {
   sql(`delete from public.helm_alerts where created_at >= '${started}'`);
   sql(`delete from public.helm_cache where created_at >= '${started}'`);
   sql(`update public.helm_settings set monthly_cap_jmd = null, budget_alerted = null`);
+  sql(`delete from public.helm_memory where created_at >= '${started}'`);
+  sql(`delete from public.helm_prefs where updated_at >= '${started}'`);
   sql(`delete from public.notifications where kind = 'helm_safeguarding' and created_at >= '${started}'`);
 }
 const TEACHER = 'demo.teacher@demohigh.example';
@@ -227,4 +231,46 @@ test('s3 › part 7: thumbs down with a reason; the Admin "Helm AI" screen shows
   await page.locator('[data-helm-review]').filter({ hasText: 'I wanted the time on Fridays.' }).getByRole('button', { name: 'Reviewed' }).click();
   await expect(page.locator('[data-helm-review]').filter({ hasText: 'I wanted the time on Fridays.' })).toHaveCount(0);
   await shot(page, 'admin-helm-ai-screen');
+});
+
+test('s3 › part 8: morning brief from the notification; remember, then forget in Settings; brief switch', async ({ page }) => {
+  await signedIn(page, PARENT);
+  await page.goto('/today?helm=brief');
+  const brief = page.locator('[data-helm-answer]').last();
+  await expect(brief).toContainText('Today: Friday 1 January 2027.', { timeout: 20_000 });
+  await expect(brief).toContainText('Jaheim:');
+  await expect(sheet(page).locator('.sh-helm-chip', { hasText: 'My morning brief' })).toBeVisible();
+  await shot(page, 'parent-morning-brief');
+  const r = await ask(page, 'Remember that I prefer short answers');
+  await expect(r.locator('[data-helm-action="remember"]')).toBeVisible();
+  await r.locator('[data-helm-confirm]').click();
+  await expect(r.locator('[data-helm-receipt-text]')).toContainText('Remembered.');
+  await page.keyboard.press('Escape');
+  await page.goto('/settings#helm');
+  const mem = page.locator('[data-helm-memory]');
+  await expect(mem.locator('[data-helm-note]')).toHaveText(['I prefer short answers.Delete']);
+  await shot(page, 'parent-settings-helm-ai');
+  await mem.locator('[data-helm-forget-all]').click();
+  await expect(mem).toContainText('Nothing yet.');
+  expect(sql(`select count(*) from public.helm_memory where created_at >= '${started}'`)).toBe('0');
+  await page.locator('[data-helm-brief]').getByLabel('Morning brief').click({ force: true });
+  await expect.poll(() => sql(`select brief_on from public.helm_prefs p join auth.users u on u.id = p.user_id where u.email = '${PARENT}'`)).toBe('t');
+});
+
+test('s3 › part 8: a smart reminder chip after the fee balance; a question asked offline waits for signal', async ({ page }) => {
+  await signedIn(page, PARENT);
+  await openHelm(page);
+  const a = await ask(page, "What is Jaheim's fee balance?");
+  await a.locator('[data-helm-followup]').click();
+  const card = page.locator('[data-helm-action="reminder"]').last();
+  await expect(card).toContainText("Pay Jaheim's fees.Friday 8 January 2027, 7:00 am", { timeout: 20_000 });
+  await card.locator('[data-helm-cancel]').click();
+  await page.context().setOffline(true);
+  await page.getByLabel('Your question').fill('When does school reopen?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.locator('[data-helm-waiting]')).toContainText('Waiting for signal: 1 question');
+  await shot(page, 'parent-waiting-for-signal');
+  await page.context().setOffline(false);
+  await expect(page.locator('[data-helm-answer]').last()).toContainText('Wednesday 6 January 2027', { timeout: 20_000 });
+  await expect(page.locator('[data-helm-waiting]')).toHaveCount(0);
 });

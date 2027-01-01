@@ -37,6 +37,7 @@ export function HelmLauncher() {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [origin, setOrigin] = useState<OpenRequest['origin']>(null);
+  const [first, setFirst] = useState<{ text: string; n: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef(0);
 
@@ -53,6 +54,7 @@ export function HelmLauncher() {
 
   useEffect(() => onHelmOpen((r) => {
     setOrigin(r.origin ?? null);
+    if (r.ask) setFirst((f) => ({ text: r.ask!, n: (f?.n ?? 0) + 1 }));
     setLoaded(true);
     setOpen(true);
   }), []);
@@ -74,6 +76,12 @@ export function HelmLauncher() {
   }, [available]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  // Stage 3, Part 8: the morning brief notification opens /today?helm=brief: open Helm AI and ask for it.
+  useEffect(() => {
+    if (!available || new URLSearchParams(location.search).get('helm') !== 'brief') return;
+    openHelm({ ask: t('s3.q.brief') });
+  }, [available, location.search]);
 
   // Where the button sits: the top bar's slot; on the family Home (its own top pills, no bar) the
   // slot between those pills; on the full-screen map (no top bar on phones) the map's slot; on a screen
@@ -121,7 +129,7 @@ export function HelmLauncher() {
       {toast && <p role="status" className="sh-helm-toast sh-glass">{toast}</p>}
       {loaded && (
         <Suspense fallback={null}>
-          <HelmSheet open={open} role={role!} school={school!} schoolName={active.school?.name ?? ''} origin={origin} status={status!}
+          <HelmSheet open={open} role={role!} school={school!} schoolName={active.school?.name ?? ''} origin={origin} status={status!} first={first}
             onStatus={(remaining) => setStatus((s) => (s ? { ...s, remaining } : s))}
             onPlaced={() => say(t('helm.draftPlaced'))}
             onClose={() => { setOpen(false); setOrigin(null); }} />

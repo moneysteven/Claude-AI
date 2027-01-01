@@ -106,6 +106,7 @@ export const FEES = [{ statement: { balance: 10000, charged: 22000, paid: 12000,
 export const NOW = new Date('2027-01-01T13:02:00Z');
 
 export interface SetupOptions {
+  tables?: Record<string, unknown[]>;
   begin?: RpcResult<unknown>; cacheSecret?: string; prices?: import('../helm/router.ts').Prices; cache?: Map<string, { answer: unknown; sig: string }>; budget?: string;
   answers?: Record<string, RpcResult<unknown> | ((args: Record<string, unknown>) => RpcResult<unknown>)>;
   provider?: ProviderConfig;
@@ -153,6 +154,7 @@ export function setup(opts: SetupOptions = {}) {
     helm_cache_put: (a) => { opts.cache?.set(`${a.p_school}|${a.p_role}|${a.p_key}`, { answer: a.p_answer, sig: String(a.p_sig) }); return ok(null); },
     helm_budget: ok({ state: opts.budget ?? 'ok' }),
     helm_trace_write: ok('77777777-2222-4333-8444-555555555555'),
+    helm_memory_add: ok('66666666-2222-4333-8444-555555555555'),
     path_watchlist: ok({ line: 85, term: { name: 'Christmas term' }, students: [{ name: 'Dwayne Examplar', class: '7A', percent: 66.7, band: 'below' }] }),
     ...opts.answers,
   };
@@ -169,6 +171,8 @@ export function setup(opts: SetupOptions = {}) {
         const ids = (path.match(/id=in\.\(([^)]*)\)/)?.[1] ?? '').split(',');
         return Promise.resolve(ids.map((id) => ({ id })) as T);
       }
+      // Part 8: the tables a test fills in (helm_memory, grade_colour_cutoffs, attendance_marks, homework).
+      for (const [prefix, rows] of Object.entries(opts.tables ?? {})) if (path.startsWith(prefix)) return Promise.resolve(rows as T);
       return Promise.resolve([] as T);
     },
     provider: opts.provider ?? { name: 'demo', model: '', key: '' },

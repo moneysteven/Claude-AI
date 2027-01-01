@@ -164,12 +164,15 @@ interface Who { context: HelmContext; me: string; kids: ChildRow[]; homeStudent:
 async function whoIs(deps: HelmDeps, token: string, role: Role, school: string, day: string): Promise<Who> {
   // Part 1: who is asking, at which school, and what today is there (school day, holiday, weekend or
   // between terms). Both read with the person's own token, together.
-  const [ctx, schoolDay] = await Promise.all([
+  // Part 8: and what this person asked Helm AI to remember (their own notes, by the row rules).
+  const [ctx, schoolDay, notes] = await Promise.all([
     data(deps.rpc<{ profile?: { first_name?: string } | null }>('my_context', {}, token)),
     data(deps.rpc<SchoolDay>('school_day', { p_school: school, p_date: day }, token)),
+    deps.rest<{ note: string }[]>('helm_memory?select=note&order=created_at.desc&limit=20', token).catch(() => null),
   ]);
   const me = ctx?.profile?.first_name ?? '';
-  const context: HelmContext = { role, first_name: me, school_name: schoolNameOf(ctx, school), children: [], classes: [], today: day, term: termStatusOf(schoolDay) };
+  const context: HelmContext = { role, first_name: me, school_name: schoolNameOf(ctx, school), children: [], classes: [], today: day, term: termStatusOf(schoolDay),
+    ...(notes?.length ? { memory: notes.map((n) => n.note).slice(0, 20) } : {}) };
   // Who this person may ask about: a parent's own children here, a student themselves, a teacher's
   // own pupils. Read first, so the safety check runs before anything else is read.
   let kids: ChildRow[] = [];
@@ -201,7 +204,7 @@ async function whoIs(deps: HelmDeps, token: string, role: Role, school: string, 
 
 function toolEnv(deps: HelmDeps, token: string, role: Role, school: string, day: string, who: Who, studentId: string | null): ToolEnv {
   return { deps, token, school, role, context: who.context, kids: who.kids, selected: studentId, me: who.homeStudent?.student ?? null,
-    homework: who.homeStudent?.homework ?? [], day, now: deps.now ? deps.now() : new Date() };
+    homework: who.homeStudent?.homework ?? [], day, now: deps.now ? deps.now() : new Date(), memory: who.context.memory ?? [] };
 }
 
 /** Part 4: someone else's child, class or school: a locked card that reveals nothing. */
