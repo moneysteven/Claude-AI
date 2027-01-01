@@ -40,6 +40,7 @@ export const SCREENS_EN = {
   'sPasswordScreens.passwordNotChanged': 'Password not changed',
   'sPasswordScreens.saveNewPassword': 'Save new password',
   'sStates.tryAgain': 'Try again',
+  'sStates.homeTitle': 'Home',
   'sNotConfigured.notSetUpYet': 'Not set up yet',
   'sNotConfigured.thisCopyOfThe': 'This copy of the app is not connected to a database',
   'sNotConfigured.whoeverInstalledItNeeds': 'Whoever installed it needs to add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. See docs/stage-3/SET-UP-YOUR-SUPABASE-PROJECT.md.',

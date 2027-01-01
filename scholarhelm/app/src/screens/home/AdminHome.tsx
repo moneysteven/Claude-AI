@@ -65,7 +65,7 @@ export function AdminHome({ school }: { school: string | null }) {
   return (
     <>
       <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''} date={formatDay(d0?.today ?? todayJm())} />
-      <Loadable state={state} lines={6}>
+      <Loadable state={state} lines={6} heading={t('sStates.homeTitle')}>
         {(d) => {
           const marked = d.present + d.late + d.absent + d.excused;
           const rate = marked ? ((d.present + d.late) / marked) * 100 : null;

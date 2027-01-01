@@ -63,11 +63,17 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-/** Shows the skeleton, the error, or the content. */
-export function Loadable<T>({ state, lines = 3, children }:
-  { state: { data: T | null; error: string | null; loading: boolean; reload: () => void; savedAt?: number | null }; lines?: number; children: (data: T) => ReactNode }) {
+/** Shows the skeleton, the error, or the content. A screen whose title comes from its data (the Home
+ *  screens) passes `heading`, so a load that fails still has the page title screen readers and focus use. */
+export function Loadable<T>({ state, lines = 3, heading, children }:
+  { state: { data: T | null; error: string | null; loading: boolean; reload: () => void; savedAt?: number | null }; lines?: number; heading?: string; children: (data: T) => ReactNode }) {
   if (state.loading && !state.data) return <Skeleton lines={lines} />;
-  if (state.error && !state.data) return <ErrorState message={state.error} onRetry={state.reload} />;
+  if (state.error && !state.data) return (
+    <>
+      {heading ? <h1 id="page-title" tabIndex={-1} className="sr-only">{heading}</h1> : null}
+      <ErrorState message={state.error} onRetry={state.reload} />
+    </>
+  );
   if (!state.data) return <Skeleton lines={lines} />;
   return (
     <>

@@ -175,6 +175,15 @@ select lives_ok($$ select public.remove_bank_comment(tests.uid('comment_a')) $$,
 :postgres
 select is((select count(*)::int from public.comment_bank where id = tests.uid('comment_a')), 0, 'comments › it is gone');
 
+-- ---------------------------------------------------------------- Home glance in one request
+select tests.login('parent_a1', 'aal1');
+select ok((select bool_and(r ->> 'student_id' = any (array[tests.uid('student_a1')::text]))
+             from jsonb_array_elements(public.family_glance()) r), 'glance › a parent gets only their own child''s numbers');
+select is((public.family_glance() -> 0 -> 'term_average'), (public.family_progress(tests.uid('student_a1')) -> 'term_average'),
+  'glance › the same term average as the Progress screen');
+select tests.login('teacher_a1');
+select is(jsonb_array_length(public.family_glance()), 0, 'glance › a teacher has no family, so gets nothing');
+
 -- ---------------------------------------------------------------- the writes are logged
 :postgres
 select ok(exists (select 1 from public.audit_log where table_name = 'notification_prefs' and actor_user_id = tests.uid('parent_a1')),

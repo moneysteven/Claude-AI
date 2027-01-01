@@ -42,7 +42,7 @@ export function TeacherHome({ school }: { school: string | null }) {
   return (
     <>
       <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''} date={formatDay(d?.today ?? todayJm())} />
-      <Loadable state={state}>
+      <Loadable state={state} heading={t('sStates.homeTitle')}>
         {(d) => {
           const off = isNoSchool(term.data);
           const isToday = d.today === todayJm();

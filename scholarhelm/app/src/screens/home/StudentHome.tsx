@@ -45,7 +45,7 @@ export function StudentHome() {
     <>
       <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''}
         date={`${formatDay(d?.today ?? todayJm())}${d?.student?.class ? ` · ${d.student.class}` : ''}`} />
-      <Loadable state={state}>
+      <Loadable state={state} heading={t('sStates.homeTitle')}>
         {(d) => {
           const off = isNoSchool(term.data);
           const isToday = d.today === todayJm();

@@ -123,7 +123,7 @@ export function FamilyHome() {
   return (
     <div className="sh-home" data-home="">
       <HomeSky />
-      <Loadable state={state}>
+      <Loadable state={state} heading={t('sStates.homeTitle')}>
         {(data) => data.children.length === 0 ? (
           <div className="sh-chunky mt-24">
             <h1 id="page-title" tabIndex={-1} className="sr-only">{t('family.noChildren')}</h1>
@@ -321,26 +321,33 @@ function AttnRow({ to, icon, title, detail, pill }: { to?: string; icon: typeof 
 }
 
 // The term average changes only when a teacher releases marks, so Home asks for it at most once every five
-// minutes per child (family_progress counts as a request against the per-minute limit; Home is opened often).
+// minutes, and for every child in one request (family_glance), never one request per child.
+type GlanceRow = { student_id: string; term_average: number | null; cutoffs: FamilyProgress['cutoffs'] };
 const GLANCE_TTL = 5 * 60_000;
-const glanceCache = new Map<string, { at: number; data: FamilyProgress }>();
+let glanceCache: { at: number; rows: GlanceRow[] } | null = null;
+let glanceLoad: Promise<GlanceRow[] | null> | null = null;
 
-function useGlanceProgress(id: string): FamilyProgress | null {
-  const hit = glanceCache.get(id);
-  const fresh = hit && Date.now() - hit.at < GLANCE_TTL ? hit.data : null;
-  const [data, setData] = useState<FamilyProgress | null>(fresh);
+function loadGlance(): Promise<GlanceRow[] | null> {
+  if (glanceCache && Date.now() - glanceCache.at < GLANCE_TTL) return Promise.resolve(glanceCache.rows);
+  glanceLoad ??= Promise.resolve(supabase.rpc('family_glance')).then(({ data, error }) => {
+    glanceLoad = null;
+    if (error || !Array.isArray(data)) return null;
+    glanceCache = { at: Date.now(), rows: data as GlanceRow[] };
+    return glanceCache.rows;
+  });
+  return glanceLoad;
+}
+
+function useGlanceProgress(id: string): GlanceRow | null {
+  const pick = (rows: GlanceRow[] | null | undefined) => rows?.find((r) => r.student_id === id) ?? null;
+  const [data, setData] = useState<GlanceRow | null>(() =>
+    glanceCache && Date.now() - glanceCache.at < GLANCE_TTL ? pick(glanceCache.rows) : null);
   useEffect(() => {
-    const c = glanceCache.get(id);
-    if (c && Date.now() - c.at < GLANCE_TTL) { setData(c.data); return; }
     let live = true;
-    void supabase.rpc('family_progress', { p_student: id }).then(({ data: d, error }) => {
-      if (error || !d) return;
-      glanceCache.set(id, { at: Date.now(), data: d as FamilyProgress });
-      if (live) setData(d as FamilyProgress);
-    });
+    void loadGlance().then((rows) => { if (live) setData(pick(rows)); });
     return () => { live = false; };
   }, [id]);
-  return data && data.student.id === id ? data : null;
+  return data;
 }
 
 /** TODAY AT A GLANCE: this term's attendance and term average, each in its solid band colour with its word. */

@@ -112,3 +112,6 @@ The full database test run at the merge found that the new store-launch tables l
 - The Alert choices, Uniform and booklist, Revision and Comment bank screens call these functions.
 - `notice_receipts` joins `notice_read_count` on pgTAP 20's list of functions that may read without a log entry: it returns counts of readers, never a name.
 - pgTAP 44 now checks the functions (every allow and refuse case kept), that direct writes are refused, and that the writes are logged: 85 passed. Full pgTAP: 2443 passed, 0 failed.
+- Parent Home's "Today at a glance" asked for each child's term average separately (one request per child). `family_glance` (migration `20270101000600_s2_family_glance_batch.sql`) returns every child's term average and colour cut-offs in one request, built from `family_progress` so the numbers and checks are identical; pgTAP 44 checks it returns only the caller's own children.
+- When a Home screen cannot load (for example "Too many requests"), it still has its page title ("Home", for screen readers and focus), so the Back button and the title checks keep working. `Loadable` takes an optional `heading` for screens whose title comes from their data.
+- Local checks after these fixes: pgTAP 2446 passed; back-swipe, s2-cp2 and n1-requests passed twice in a row (32 passed).
