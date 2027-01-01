@@ -74,6 +74,10 @@ const Search = lazy(() => import('./screens/life/Search'));
 const SchoolSettings = lazy(() => import('./screens/account/SchoolSettings'));
 // 30 December 2026: the school admin's exact gate pin (from School settings and the Map).
 const GatePin = lazy(() => import('./screens/account/GatePin'));
+// Stage 3 (Helm AI): the school's documents for everyone there, and School knowledge for the admin.
+const SchoolInfo = lazy(() => import('./helm/SchoolInfo'));
+const KnowledgeAdmin = lazy(() => import('./helm/KnowledgeAdmin'));
+const HelmAdmin = lazy(() => import('./helm/HelmAdmin'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 const Sba = lazy(() => import('./screens/academics/Sba'));
@@ -129,7 +133,7 @@ export function App() {
             <Gate>
               {/* Checkpoint 3 (1 January 2027): the optional shared-phone quick lock (a PIN on this phone). */}
               <QuickLockGate><AppShell /></QuickLockGate>
-              {/* 29 December 2026: @Helm, the school assistant (its own checkpoint). */}
+              {/* 29 December 2026: Helm AI, the school assistant (its own checkpoint). */}
               <HelmLauncher />
             </Gate>
           </Suspense>
@@ -194,6 +198,9 @@ export function App() {
         <Route path="/people/link-slip" element={wrap('/people/link-slip', <LinkSlip />)} />
         <Route path="/school-settings" element={wrap('/school-settings', <SchoolSettings />)} />
         <Route path="/school-settings/gate-pin" element={wrap('/school-settings/gate-pin', <GatePin />)} />
+        <Route path="/school-info" element={wrap('/school-info', <SchoolInfo />)} />
+        <Route path="/school-knowledge" element={wrap('/school-knowledge', <KnowledgeAdmin />)} />
+        <Route path="/helm-ai" element={wrap('/helm-ai', <HelmAdmin />)} />
         <Route path="/sba" element={wrap('/sba', <Sba />)} />
         <Route path="/sba/:id" element={wrap('/sba/:id', <SbaGrid />)} />
         <Route path="/study" element={wrap('/study', <Study />)} />

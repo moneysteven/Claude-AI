@@ -1,0 +1,21 @@
+ok 1 - guard › nobody writes alerts directly
+ok 2 - guard: signed out cannot raise one
+
+ok 3 - guard: not at another school
+ok 4 - guard: self_harm, abuse or danger only
+ok 5 - guard › a parent's words raise an alert
+ok 6 - guard › RLS: the parent cannot read the alert list
+ok 7 - guard: no lead chosen, so every admin at the school is told
+ok 8 - guard: not another school's admin
+ok 9 - guard: the notification opens the Helm AI screen
+
+ok 10 - guard › the school admin reads what was asked
+ok 11 - guard: and marks it followed up
+ok 12 - guard: followed up
+ok 13 - guard › the lead must be an admin at the school
+ok 14 - guard: the admin chooses the lead
+
+ok 15 - guard › RLS: another school's admin sees nothing
+ok 16 - guard: nor chooses a lead there
+ok 17 - guard › audit: alerts and follow-ups are in the audit log
+1..17

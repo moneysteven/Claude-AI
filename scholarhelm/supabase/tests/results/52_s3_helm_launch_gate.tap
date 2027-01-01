@@ -1,0 +1,23 @@
+ok 1 - launch › real data is not approved
+
+ok 2 - launch › a real school: Helm AI is off (coming soon)
+ok 3 - launch: no question
+ok 4 - launch: no action
+ok 5 - launch: no saved answers
+ok 6 - launch: nothing saved
+ok 7 - launch: nothing remembered
+ok 8 - launch: no alert through Helm AI
+ok 9 - launch: no budget read
+
+ok 10 - launch › teachers too
+
+ok 11 - launch › and admins
+
+ok 12 - launch › under 13: hidden
+ok 13 - launch: no question
+ok 14 - launch: no action
+ok 15 - launch: nothing remembered
+ok 16 - launch: no saved answers
+
+ok 17 - launch › no date of birth counts as under 13
+1..17

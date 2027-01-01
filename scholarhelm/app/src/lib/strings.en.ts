@@ -18,6 +18,7 @@ import { S1_EN } from './strings.s1';
 import { BP_EN } from './strings.bp';
 import { CP3_EN } from './strings.cp3';
 import { S2_EN } from './strings.s2';
+import { S3_EN } from './strings.s3';
 
 export const EN = {
   // Shared
@@ -651,4 +652,5 @@ export const EN = {
   ...BP_EN,
   ...CP3_EN,
   ...S2_EN,
+  ...S3_EN,
 } as const;

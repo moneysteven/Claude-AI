@@ -1,0 +1,46 @@
+ok 1 - actions › nobody writes actions directly
+ok 2 - actions: nor reminders
+ok 3 - actions: signed out cannot propose
+ok 4 - actions: the reminder sender is server-only
+ok 5 - actions: due reminders are sent every five minutes
+
+ok 6 - actions › propose: not at another school
+ok 7 - actions: not in a role they do not hold
+ok 8 - actions: the tool name is checked
+ok 9 - actions: the risk is low or high
+ok 10 - actions: the summary is a list
+ok 11 - actions: stored, pending
+ok 12 - actions: it waits 15 minutes
+
+ok 13 - actions › RLS: another parent cannot see it
+ok 14 - actions: nor confirm it
+ok 15 - actions: nor cancel it
+
+ok 16 - actions › take: the owner confirms it, and gets what was stored
+ok 17 - actions: now running
+ok 18 - actions: a second Confirm is refused
+ok 19 - actions › finish: the receipt is kept
+ok 20 - actions: the receipt
+ok 21 - actions: finished only once
+ok 22 - actions › cancel
+ok 23 - actions: a cancelled action cannot be confirmed
+ok 24 - actions › audit: every change is in the audit log
+
+ok 25 - actions › expiry: after 15 minutes it cannot be confirmed
+
+ok 26 - actions: switched off since, so Confirm is refused
+
+ok 27 - actions: a student under 13 (or with no date of birth) cannot use actions
+
+ok 28 - reminders › add: the person's own reminder
+ok 29 - reminders: only at their own school
+ok 30 - reminders: within a year
+ok 31 - reminders: reminder, planner or study
+ok 32 - reminders: the parent reads their own
+
+ok 33 - reminders › RLS: nobody else reads them
+ok 34 - reminders: nor ticks them
+ok 35 - reminders › due: one notification
+ok 36 - reminders: to the person who set it
+ok 37 - reminders: sent once
+1..37

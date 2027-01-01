@@ -45,7 +45,7 @@ export const APP_CENTRES: Target[] = [
   { name: 'checkmark', sel: '.sh-tick', content: 'icon' },
   { name: 'grade ring number', sel: '[data-ring]', content: 'text' },
   { name: 'toggle knob', sel: '.sh-switch-track', content: { child: '.sh-switch-knob' }, axes: 'y' },
-  { name: '@Helm round button', sel: '[data-helm-slot="home"] .sh-helm-pill, [data-helm-slot="page"] .sh-helm-pill, [data-helm-slot="map"] .sh-helm-pill', content: 'icon' },
+  { name: 'Helm AI round button', sel: '[data-helm-slot="home"] .sh-helm-pill, [data-helm-slot="page"] .sh-helm-pill, [data-helm-slot="map"] .sh-helm-pill', content: 'icon' },
   { name: 'bell', sel: '.sh-topbar a[href="/notifications"]', content: 'icon' },
   { name: '"Demo data – not real" pill across the screen', sel: '.sh-demo-wrap', content: { child: '[data-demo-pill]' }, axes: 'x' },
   { name: 'greeting', sel: 'h1.sh-greeting-title, h1[data-day-head]', content: 'text', axes: 'x' },
@@ -55,7 +55,7 @@ export const APP_CENTRES: Target[] = [
 ];
 export const APP_PILLS: PillTarget[] = [
   { name: 'header pill', sel: '.sh-top-pill' },
-  { name: '@Helm pill', sel: '[data-helm-slot="bar"] .sh-helm-pill' },
+  { name: 'Helm AI pill', sel: '[data-helm-slot="bar"] .sh-helm-pill' },
   { name: 'status pill', sel: '[data-pill]' },
   { name: 'grade pill', sel: '.sh-grade-pill' },
   { name: 'chip', sel: 'button.sh-control[aria-pressed]' },

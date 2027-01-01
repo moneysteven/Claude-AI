@@ -1,7 +1,7 @@
 // Stage 1, Checkpoint 1 of the owner's all-in-one prompt (31 December 2026): the broken UI, layout
 // and console fixes, in the real app. Needs the local demo database (as the other journey tests).
 //  - zero console errors on every main screen for each role, at 390 x 844 and 1440 x 900;
-//  - the @Helm button sits in the top bar (or between the family Home's top pills, or with the
+//  - the Helm AI button sits in the top bar (or between the family Home's top pills, or with the
 //    map's own buttons) and covers no other control;
 //  - a day with no school: Student, Teacher, Admin and Parent Home say "No school today" with no
 //    live class, no register reminder and never the grade word "Support"; the Register says so too;
@@ -55,11 +55,11 @@ async function onDay(page: Page, day: string, route: string) {
   await page.goto(route);
 }
 
-/** Every visible control other than the @Helm button that its box overlaps. */
+/** Every visible control other than the Helm AI button that its box overlaps. */
 async function overlapsOf(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const b = document.querySelector<HTMLElement>('[data-helm-button]');
-    if (!b) return ['no @Helm button'];
+    if (!b) return ['no Helm AI button'];
     const r = b.getBoundingClientRect();
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>('a, button, [role="tab"], input, select, textarea, [data-testid="lm-credits"], .sh-map-info')) {
@@ -87,16 +87,16 @@ for (const size of SIZES) {
         await expect(page.locator('main, [role="main"]').first()).toBeVisible({ timeout: 15_000 });
         await page.waitForTimeout(1500);
         expect(errors.slice(before), `console errors on ${route}`).toEqual([]);
-        // Wherever the @Helm button shows, it covers no other control.
-        if (await page.locator('[data-helm-button]').count()) expect(await overlapsOf(page), `@Helm overlaps on ${route}`).toEqual([]);
-        if (route === '/today' || route === '/marks') await expect(page.locator('[data-helm-button]'), `@Helm on ${route}`).toBeVisible();
+        // Wherever the Helm AI button shows, it covers no other control.
+        if (await page.locator('[data-helm-button]').count()) expect(await overlapsOf(page), `Helm AI overlaps on ${route}`).toEqual([]);
+        if (route === '/today' || route === '/marks') await expect(page.locator('[data-helm-button]'), `Helm AI on ${route}`).toBeVisible();
       }
       await ctx.close();
     });
   }
 }
 
-test.describe('s1-cp1 › @Helm sits in the top bar and covers nothing', () => {
+test.describe('s1-cp1 › Helm AI sits in the top bar and covers nothing', () => {
   for (const size of SIZES) {
     test(`teacher Home at ${size.width}x${size.height}: in the bar, clear of every other control`, async ({ browser }) => {
       const { ctx, page } = await context(browser, size);

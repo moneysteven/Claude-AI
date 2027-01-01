@@ -19,6 +19,7 @@ import { DevicesSignedIn } from './Devices';
 import { DeleteAccountCard } from './DeleteAccount';
 import { applyPrefs, loadPrefs, savePrefs, type DisplayPrefs } from '../../lib/prefs';
 import { t } from '../../lib/i18n';
+import { HelmMySettings } from '../../helm/HelmMySettings';
 
 function BusSwitch() {
   const [on, setOn] = useState(busOnHome);
@@ -60,6 +61,7 @@ export default function Settings() {
   // "/bus-settings" for a family lands here, at their bus switch.
   useEffect(() => {
     if (location.hash === '#bus') document.getElementById('bus')?.scrollIntoView({ block: 'center' });
+    if (location.hash === '#helm') document.getElementById('helm')?.scrollIntoView({ block: 'start' });
     if (location.hash === '#delete-account') document.getElementById('delete-account')?.scrollIntoView({ block: 'center' });
   }, [location.hash]);
   const family = active?.role === 'parent' || active?.role === 'student';
@@ -97,6 +99,8 @@ export default function Settings() {
           <ListRow to="/notifications#choices" icon={Bell} title={t('set2.alertChoices')} detail={t('set2.alertChoicesDetail')} />
         </Group>
         {family && <BusSwitch />}
+        {/* Stage 3: Helm AI, for the person themselves (a parent's switch for each child, and later what it remembers). */}
+        <HelmMySettings />
         <UnlockSwitch />
         <QuickLockCard />
         <DevicesSignedIn />

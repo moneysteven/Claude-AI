@@ -49,7 +49,7 @@ export const PREVIEW_CENTRES: Target[] = [
 ];
 export const PREVIEW_PILLS: PillTarget[] = [
   { name: 'header pill', sel: '.v27-top' },
-  { name: '@Helm pill', sel: '#v37-fab.v43-helm-pill:not(.v43-helm-icon)' },
+  { name: 'Helm AI pill', sel: '#v37-fab.v43-helm-pill:not(.v43-helm-icon)' },
   { name: 'child switcher pill', sel: '.v13-switch' },
   { name: '"Demo data – not real" pill', sel: '.demo-pill' },
   { name: 'chip', sel: 'button.chip' },

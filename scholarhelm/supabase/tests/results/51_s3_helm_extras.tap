@@ -1,0 +1,26 @@
+ok 1 - extras › nobody writes preferences directly
+ok 2 - extras: nor memory
+
+ok 3 - extras: the brief time is 5:00 to 10:00 am
+ok 4 - extras › a parent switches the morning brief on
+ok 5 - extras › a note is remembered
+ok 6 - extras: and another
+ok 7 - extras: not at another school
+ok 8 - extras: the parent sees their own notes
+
+ok 9 - extras › RLS: nobody else sees them
+ok 10 - extras › nor can delete them
+ok 11 - extras: nor the brief setting
+ok 12 - extras: not before the chosen time
+ok 13 - extras › in quiet hours (10 pm to 7 am): no brief
+ok 14 - extras › outside quiet hours: the brief notification
+ok 15 - extras: it opens Helm AI with the brief
+ok 16 - extras: it holds no records, only a nudge
+ok 17 - extras › once a day
+ok 18 - extras › not while Helm AI is off for parents
+
+ok 19 - extras › delete one note
+ok 20 - extras › delete all
+ok 21 - extras: nothing left
+ok 22 - extras › audit: notes and settings are in the audit log
+1..22

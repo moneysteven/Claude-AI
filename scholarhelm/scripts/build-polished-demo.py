@@ -975,6 +975,9 @@ exec(open(os.path.join(HERE, "demo-v49-patches.py"), encoding="utf-8").read())
 # ---- V50 (owner, 1 January 2027): Stage 2 Checkpoints 2 and 3. The readability and section system and the
 # store-launch features (own files). Runs after V49 (keep this line below the V49 line when the layers are merged).
 exec(open(os.path.join(HERE, "demo-v50-patches.py"), encoding="utf-8").read())
+# ---- V51 (owner, 1 January 2027): Stage 3, Helm AI (the name, knowledge with sources, confirm and receipt cards,
+# access, guardrails, the Admin Helm AI screen). Own files. Runs after V50 (keep this line below the V50 line).
+exec(open(os.path.join(HERE, "demo-v51-patches.py"), encoding="utf-8").read())
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,

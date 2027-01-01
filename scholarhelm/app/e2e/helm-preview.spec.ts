@@ -1,4 +1,4 @@
-// @Helm (29 December 2026) in the preview file (docs/design/ScholarHelm-JA-demo.html, layer V37).
+// Helm AI (29 December 2026) in the preview file (docs/design/ScholarHelm-JA-demo.html, layer V37).
 // No server needed. For each role at iPhone size, Day and Night: every tab opens with no script
 // error; the floating "@Helm" button is on the main screens, clear of the tab bar and a full 44pt
 // target; the sheet opens with the role's suggested questions and answers with where it came from;

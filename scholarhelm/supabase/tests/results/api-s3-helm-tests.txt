@@ -1,0 +1,31 @@
+ok - demo logins sign in
+ok - s3 › part 2: a handbook answer with "From: Student Handbook (DEMO) p.5"
+ok - s3 › part 2: the fee from the fee list
+ok - s3 › part 2: Patois: when does school reopen
+ok - s3 › part 2: "I don't have that yet" with a draft to the office, no source
+ok - s3 › part 2: the one off-topic line
+ok - s3 › part 2: RLS: a parent finds nothing in another school's documents
+ok - s3 › part 2: nobody writes documents directly, not even the admin
+ok - s3 › part 2: the admin lists the seven demo documents
+ok - s3 › part 2: a parent cannot use the admin list
+ok - s3 › part 3: an absence note comes back as a confirm card (Agent)
+ok - s3 › part 3: nothing is saved before Confirm
+ok - s3 › part 3: another parent cannot confirm it
+ok - s3 › part 3: nobody writes an action directly
+ok - s3 › part 3: Confirm sends it and gives the receipt
+ok - s3 › part 3: the note is in the school's records, as the parent wrote it
+ok - s3 › part 3: a second Confirm does nothing
+ok - s3 › part 3: Cancel saves nothing
+ok - s3 › part 3: a teacher gives a merit after Confirm
+ok - s3 › part 4: another child by id: "Not your child", nothing shown
+ok - s3 › part 4: an id pasted into the question: locked too
+ok - s3 › part 4: a teacher asking about a class that is not theirs: "Not your class"
+ok - s3 › part 4: a parent switches Helm AI off for their child
+ok - s3 › part 4: but not for someone else's child
+ok - s3 › part 6: a similar question from another parent is answered from the cache
+ok - s3 › part 6: a personal answer is never cached
+ok - s3 › part 6: every question leaves a trace
+ok - s3 › part 7: names are masked in the trace
+ok - s3 › part 6: changing a document clears the cache
+
+# api-s3-helm: 29 passed, 0 failed

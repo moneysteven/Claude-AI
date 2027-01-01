@@ -1,4 +1,4 @@
-// helm › the `helm` Edge Function (@Helm), with a fake database API and a fake AI provider.
+// helm › the `helm` Edge Function (Helm AI, formerly "@Helm"), with a fake database API and a fake AI provider.
 // The served function against the local stack and the demo logins is tested in
 // scripts/api-helm-test.mjs; the database rules themselves in supabase/tests/database/37_helm.test.sql.
 import { assert, assertEquals, assertMatch, assertStringIncludes } from 'jsr:@std/assert@1.0.13';
@@ -43,8 +43,9 @@ const TREND = [{ week_of: '2026-12-07', percent: 93.1, marks: 160 }, { week_of: 
 const WARNING = { term: { name: 'Christmas term' }, students: [{ name: 'Dwayne Examplar', class: '7A', reasons: ['Attendance this term is 77.8% (under 90%).'] }] };
 
 // The only functions @Helm may call: its own two log functions and read-only functions.
+// Stage 3 (Helm AI, Part 1): school_day, read-only, for today's term status.
 const READS = new Set(['my_context', 'home_family', 'family_progress', 'family_day', 'my_bus_settings', 'home_student', 'helm_class_facts',
-  'home_admin', 'early_warning', 'admin_school_bus_list', 'helm_school_trend']);
+  'home_admin', 'early_warning', 'admin_school_bus_list', 'helm_school_trend', 'school_day']);
 
 type Call = { fn: string; args: Record<string, unknown>; token: string };
 function setup(opts: { begin?: RpcResult<unknown>; answers?: Record<string, RpcResult<unknown>>; provider?: ProviderConfig; fetchFn?: typeof fetch; otherSchool?: string } = {}) {
@@ -111,7 +112,8 @@ Deno.test('helm › session: every read uses the person\'s own token, and only r
   }
   assert(s.calls.every((c) => c.token === TOKEN), 'every database call carries the person\'s token');
   assert(s.rests.every((c) => c.token === TOKEN), 'every table read carries the person\'s token');
-  const other = s.calls.filter((c) => c.fn !== 'helm_begin' && c.fn !== 'helm_finish' && !READS.has(c.fn)).map((c) => c.fn);
+  // (helm_trace_write, Stage 3 Part 7, is Helm AI's own log of the question, like helm_begin and helm_finish.)
+  const other = s.calls.filter((c) => !['helm_begin', 'helm_finish', 'helm_trace_write'].includes(c.fn) && !READS.has(c.fn)).map((c) => c.fn);
   assertEquals(other, [], 'no function that writes school records is ever called');
 });
 
@@ -124,7 +126,7 @@ Deno.test('helm › N+1 pass: a homework question reads the ticks only for the h
 });
 
 Deno.test('helm › session: the function never reads a service key (by its code)', async () => {
-  for (const f of ['index.ts', 'handler.ts', 'rules.ts', 'provider.ts', 'topics.ts']) {
+  for (const f of ['index.ts', 'handler.ts', 'rules.ts', 'provider.ts', 'topics.ts', 'identity.ts']) {
     const text = await Deno.readTextFile(new URL(`../helm/${f}`, import.meta.url));
     assert(!/SERVICE_ROLE|service_role|sb_secret_|'service'/.test(text), `${f} mentions no service key`);
   }

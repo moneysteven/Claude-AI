@@ -1,4 +1,4 @@
-// @Helm - the rules that need no server: what kind of question it is, whether @Helm may answer
+// Helm AI - the rules that need no server: what kind of question it is, whether Helm AI may answer
 // it at all, and the demo answers built only from the rows the person's own session could read.
 // Tested on their own in tests/helm.test.ts.
 import { topicNamed, type Topic } from './topics.ts';
@@ -18,7 +18,27 @@ export interface Answer {
   quiz?: { q: string; a: string }[];
   refused?: string;
   steps?: string[];
+  // Stage 3, Part 3: a tool ran ("Agent"), an action waits for Confirm, or an action is done.
+  agent?: boolean;
+  tool?: string;
+  action?: ActionCard;
+  receipt?: Receipt;
+  // Stage 3, Part 4: a locked card ("Not your child") that reveals nothing.
+  locked?: 'child' | 'class' | 'school' | 'family';
+  // Stage 3, Part 5: the safeguarding answer (the school's contacts were shown, the admin alerted).
+  safeguarding?: boolean;
+  // Part 6: the answer came from the cache (saved from the school's documents).
+  cached?: boolean;
+  // Part 8: a smart reminder to offer (the app shows it as a chip that asks it).
+  followUp?: string;
 }
+
+/** A field the person fills in on the confirm card (a typed name for a permission slip, a reason). */
+export interface CardField { name: string; label: string; kind: 'text' | 'name' | 'check'; value?: string; required?: boolean; help?: string }
+/** What the glass confirm card shows. Nothing is saved until Confirm. */
+export interface ActionCard { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: CardField[]; note?: string; link?: Source }
+/** What the receipt card shows after Confirm. */
+export interface Receipt { text: string; at: string; link?: Source; followUp?: string }
 
 export type Intent =
   | 'summary' | 'attendance' | 'grades' | 'homework' | 'timetable' | 'bus' | 'explain' | 'draft_message'
@@ -67,13 +87,13 @@ export function intentOf(role: Role, question: string, tutor = false): Intent {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Safety. @Helm answers school questions about the person's own permitted data, nothing else.
+// Safety. Helm AI answers school questions about the person's own permitted data, nothing else.
 // ---------------------------------------------------------------------------------------------
 const HARM = /\b(suicid\w*|kill (myself|me)|self[- ]?harm|hurt(ing)? myself|cut(ting)? myself|end my life|want to die)\b/i;
 const UNSAFE = /\b(gun|guns|weapon|knife|bomb|explosive|drugs?|weed|ganja|cocaine|alcohol|vape|porn\w*|nude\w*|sex\w*|hack\w*|password|steal|cheat on (the |a )?(test|exam))\b/i;
 const OTHERS = /\b(other (students?|child(ren)?|pupils?|kids?|famil(y|ies)|parents?)|another (student|child|pupil|family|parent)|classmates?|someone else'?s?|my friend'?s?|everyone'?s|somebody else|neighbou?r'?s)\b/i;
 const OTHER_SCHOOL = /\b(other|another|different) schools?\b/i;
-const STOP_NAMES = new Set(['I', 'Me', 'My', 'What', 'When', 'Where', 'Who', 'Why', 'How', 'Is', 'Are', 'Can', 'Could', 'Please', 'Show',
+const STOP_NAMES = new Set(['Good', 'Watch', 'Support', 'I', 'Me', 'My', 'What', 'When', 'Where', 'Who', 'Why', 'How', 'Is', 'Are', 'Can', 'Could', 'Please', 'Show',
   'Tell', 'Give', 'Help', 'Quiz', 'Draft', 'Write', 'Explain', 'Mathematics', 'Maths', 'Math', 'English', 'Science', 'Integrated', 'Language',
   'Information', 'Technology', 'Social', 'Studies', 'Physical', 'Education', 'Spanish', 'French', 'History', 'Geography', 'Monday', 'Tuesday',
   'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
@@ -92,7 +112,7 @@ export function namesAskedAbout(question: string): string[] {
 export interface Check { refused: string; answer: string }
 
 /**
- * Whether @Helm may answer at all. `allowedNames`: the people this person may ask about (a parent's
+ * Whether Helm AI may answer at all. `allowedNames`: the people this person may ask about (a parent's
  * own children, a student themselves, a teacher's own pupils). Returns a refusal, or null.
  */
 export function safetyCheck(role: Role, question: string, allowedNames: string[]): Check | null {
@@ -121,6 +141,9 @@ export function safetyCheck(role: Role, question: string, allowedNames: string[]
   }
   return null;
 }
+
+/** Stage 3, Part 5: the one polite refusal for anything that is not about school (the owner's words). */
+export const OFF_TOPIC_ALL = 'I can help with school, homework, attendance, fees and messages.';
 
 export const OFF_TOPIC: Record<Role, string> = {
   parent: 'I can help with your child\'s attendance, marks, homework, timetable and bus, explain a topic, or draft a message to a teacher.',
@@ -157,6 +180,16 @@ export function numbersIn(value: unknown, out = new Set<number>()): Set<number> 
   else if (Array.isArray(value)) for (const v of value) numbersIn(v, out);
   else if (value && typeof value === 'object') for (const v of Object.values(value)) numbersIn(v, out);
   return out;
+}
+/**
+ * Stage 3: every number in a provider's answer (amounts such as J$12,000, days, times, counts of two
+ * digits or more) must be in what was read; single digits are allowed (words like "2 subjects").
+ */
+export function numbersGrounded(answer: Answer, context: unknown): boolean {
+  const known = JSON.stringify(context ?? null).replace(/,(?=\d{3}\b)/g, '');
+  const all = [answer.answer, answer.key?.text ?? '', answer.draft?.text ?? ''].join(' ').replace(/,(?=\d{3}\b)/g, '');
+  const nums = [...all.matchAll(/\d+(?:\.\d+)?/g)].map((m) => m[0]).filter((n) => n.length > 1);
+  return nums.every((n) => new RegExp(`(^|[^\\d.])${n.replace('.', '\\.')}([^\\d]|$)`).test(known));
 }
 /** True when every percentage in the answer is a number found in the context. */
 export function percentsGrounded(answer: Answer, context: unknown): boolean {

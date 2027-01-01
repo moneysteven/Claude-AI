@@ -1,0 +1,56 @@
+ok 1 - knowledge › pgvector is installed
+ok 2 - knowledge › who: signed out cannot search
+ok 3 - knowledge: signed out cannot save
+ok 4 - knowledge: the indexer is server-only
+ok 5 - knowledge: the embedding is server-only
+ok 6 - knowledge: nobody writes documents directly
+ok 7 - knowledge: nobody changes chunks directly
+ok 8 - knowledge › the search runs as the signed-in person (security invoker), so the row rules apply
+
+ok 9 - knowledge › save: a parent cannot add a document
+
+ok 10 - knowledge: nor can a teacher
+
+ok 11 - knowledge: an admin without the authenticator code cannot
+
+ok 12 - knowledge: an admin cannot add to another school
+ok 13 - knowledge: the kind must be one of the listed kinds
+ok 14 - knowledge: an empty document is refused
+ok 15 - knowledge: over 60,000 characters is refused
+ok 16 - knowledge › chunks: one chunk per page and heading
+ok 17 - knowledge: a second document
+ok 18 - knowledge: each chunk keeps its page and heading (for "From: Student Handbook p.4")
+ok 19 - knowledge › audit: each new document is in the audit log
+ok 20 - knowledge: and so are the chunks made from it
+ok 21 - knowledge › embedding: 256 numbers per chunk (pgvector)
+ok 22 - knowledge: each embedding is normalised to length 1
+ok 23 - knowledge: texts that share words are closer than texts that do not
+
+ok 24 - knowledge: school B adds its own
+
+ok 25 - knowledge › search: a parent finds the handbook page about phones
+ok 26 - knowledge: it says how many of the words matched
+ok 27 - knowledge: the fee list for a fee question
+ok 28 - knowledge: nothing found for something not in the documents
+ok 29 - knowledge › RLS: a parent at school A finds nothing of school B's, even by asking
+ok 30 - knowledge: a parent reads only their own school's documents
+ok 31 - knowledge: and none of school B's chunks
+
+ok 32 - knowledge: a student at the school can search it
+
+ok 33 - knowledge: a teacher at school B sees only school B's document
+ok 34 - knowledge: and finds nothing at school A
+
+ok 35 - knowledge: signed out cannot search at all
+
+ok 36 - knowledge › change: the chunks are rebuilt
+ok 37 - knowledge: the new text is what Helm AI finds
+ok 38 - knowledge: the admin's list
+
+ok 39 - knowledge › remove: another school's admin cannot remove it
+
+ok 40 - knowledge: the admin removes it
+
+ok 41 - knowledge: a removed document is never searched
+ok 42 - knowledge: nor read
+1..42

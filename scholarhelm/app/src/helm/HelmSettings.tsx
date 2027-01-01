@@ -1,8 +1,8 @@
-// @Helm in School settings (29 December 2026), for the school admin: switch @Helm on or off for
+// Helm AI in School settings (29 December 2026), for the school admin: switch Helm AI on or off for
 // the whole school or one role, set the questions each person may ask a day, and read what
 // people asked (newest first, a page at a time). A card in School settings opens it as a sheet.
 import { useCallback, useEffect, useState } from 'react';
-import { Save, Sparkles } from 'lucide-react';
+import { BookOpen, Gauge, Save, Sparkles } from 'lucide-react';
 import { Alert, Button, Card, Dialog, ErrorState, ListRow, Skeleton, TextField, Toggle } from '../design';
 import { t } from '../lib/i18n';
 import { formatDay, formatTime } from '../lib/format';
@@ -24,12 +24,16 @@ export function limitValue(text: string): number | null {
   return n >= 1 && n <= 200 ? n : null;
 }
 
-export function HelmSettingsCard({ school }: { school: string }) {
+export function HelmSettingsCard({ school, onOverview = false }: { school: string; onOverview?: boolean }) {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(false);
   return (
     <Card title={t('helm.admin.title')} flush>
       <ListRow icon={Sparkles} title={t('helm.admin.open')} detail={t('helm.admin.openHelp')} onClick={() => { setSeen(true); setOpen(true); }} />
+      {/* Stage 3, Part 7: the overview (questions, cost against the cap, answers to review, alerts). */}
+      {!onOverview && <ListRow icon={Gauge} to="/helm-ai" title={t('s3.adm.open')} detail={t('s3.adm.openHelp')} />}
+      {/* Stage 3, Part 2: what Helm AI answers from. */}
+      <ListRow icon={BookOpen} to="/school-knowledge" title={t('s3.kn.open')} detail={t('s3.kn.openHelp')} />
       {seen && <HelmAdminSheet open={open} school={school} onClose={() => setOpen(false)} />}
     </Card>
   );

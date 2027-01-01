@@ -51,6 +51,28 @@ jobs:
       - name: Package audit (what reaches phones)
         run: npm audit --omit=dev
 
+  functions:
+    # Stage 3, Part 7 (Friday 1 January 2027): the Edge Function tests, including the Helm AI evals
+    # (supabase/functions/tests/helm-evals.test.ts, 40+ cases). Demo mode and the router logic only:
+    # no API key, no network, no Supabase. A change to the prompt, the model settings or the tools
+    # cannot merge while one of them fails.
+    name: Edge Function tests and Helm AI evals (no key needed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: scholarhelm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.1.4
+      - name: Type check the Helm AI function
+        working-directory: scholarhelm/supabase/functions
+        run: deno check helm/index.ts
+      - name: Edge Function tests and Helm AI evals
+        run: ./scripts/test-functions.sh
+
   security:
     name: Database, API and browser tests (local Supabase, demo data)
     runs-on: ubuntu-latest

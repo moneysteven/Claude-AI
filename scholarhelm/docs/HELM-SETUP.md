@@ -1,12 +1,12 @@
-# Setting up @Helm with a real AI service (later)
+# Setting up Helm AI with a real AI service (later)
 
-@Helm works today in **demo mode**: no key, no cost, answers built from the demo school's own records. You do not need to do anything for that. This page is for later, if you want answers written by a real AI service.
+Helm AI works today in **demo mode**: no key, no cost, answers built from the demo school's own records. You do not need to do anything for that. This page is for later, if you want answers written by a real AI service.
 
-**Do not do this for real school data until the attorney has approved @Helm** (step 5). Until then @Helm stays off for every real school, whatever is set here.
+**Do not do this for real school data until the attorney has approved Helm AI** (step 5). Until then Helm AI stays off for every real school, whatever is set here.
 
 ## 1. Choose a provider and a paid plan
 
-@Helm can use either:
+Helm AI can use either:
 
 - **Anthropic (Claude API)**, or
 - **xAI (Grok API)**.
@@ -38,15 +38,40 @@ supabase secrets set HELM_MODEL=<model id from your provider>
 - `HELM_PROVIDER`: `demo` (the default), `anthropic` or `xai`. This one setting swaps the service.
 - `HELM_MODEL`: the model name exactly as your provider's paid plan lists it. There is no default on purpose; you choose it from your provider's current list.
 
-If the provider, the model or the key is missing, @Helm quietly stays in demo mode. Deploy the function after changing settings:
+If the provider, the model or the key is missing, Helm AI quietly stays in demo mode. Deploy the function after changing settings:
 
 ```
 supabase functions deploy helm
 ```
 
+## 4b. Stage 3 settings (cost control and the shared cache), Friday 1 January 2027
+
+All optional; all are Supabase secrets, set by you (never pasted into a chat, an email or the code):
+
+```
+supabase secrets set HELM_MODEL_SMALL=<cheaper model id>   # simple lookups and short replies
+supabase secrets set HELM_MODEL_BIG=<stronger model id>    # tutoring, long drafts, several steps
+supabase secrets set HELM_CACHE_KEY=<a long random text>   # signs saved answers; e.g. the output of: openssl rand -hex 32
+supabase secrets set HELM_COST_SMALL_IN=<J$ per 1,000 input tokens, small model>
+supabase secrets set HELM_COST_SMALL_OUT=<J$ per 1,000 output tokens, small model>
+supabase secrets set HELM_COST_BIG_IN=<J$ per 1,000 input tokens, big model>
+supabase secrets set HELM_COST_BIG_OUT=<J$ per 1,000 output tokens, big model>
+```
+
+- Either model missing: `HELM_MODEL` is used for it. Both missing: demo answers, as before.
+- No `HELM_CACHE_KEY`: no shared saved answers (everything else works). Saved answers are only ever
+  answers built from the school's own documents, never anyone's records, and are cleared whenever
+  the school's documents change.
+- No prices: costs count as J$0 on the Admin "Helm AI" screen, which says so. Take the prices from
+  your provider's price list and convert them to J$ yourself: [Owner to fill in: prices].
+- The monthly spend cap per school is set by the school admin on the Admin "Helm AI" screen (Helm AI
+  overview). Admins are told at 80% and at 100%; at 100% Helm AI uses saved answers and the small
+  model only until the next month or until the cap is raised. Also set your provider's own monthly
+  spending limit, which is the real ceiling.
+
 ## 5. The attorney gate (real data)
 
-@Helm stays off for every real (not demo) school until you record the attorney's approval. Only you do this, in Supabase **SQL Editor > New query**, after the attorney has approved @Helm in writing:
+Helm AI stays off for every real (not demo) school until you record the attorney's approval. Only you do this, in Supabase **SQL Editor > New query**, after the attorney has approved Helm AI in writing:
 
 ```sql
 update private.helm_launch set real_data_approved = true, approved_at = now(),
@@ -71,4 +96,4 @@ This is separate from the main live-mode switch in `BEFORE-REAL-DATA.md`; both m
 
 ## Costs
 
-Each question sends a small amount of text (the question plus that person's own records, at most about 24,000 characters) and asks for a short answer (at most 1,024 tokens). With 30 questions per person a day as the limit, set your provider's monthly spending cap to what you are happy to pay; @Helm cannot spend past it.
+Each question sends a small amount of text (the question plus that person's own records, at most about 24,000 characters) and asks for a short answer (at most 1,024 tokens). With 30 questions per person a day as the limit, set your provider's monthly spending cap to what you are happy to pay; Helm AI cannot spend past it.

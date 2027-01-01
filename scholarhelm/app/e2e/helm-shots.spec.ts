@@ -1,6 +1,6 @@
-// @Helm (29 December 2026): iPhone pictures (390 x 844, device scale 2, Day and Night) of the
-// @Helm sheet for a parent, a student, a teacher and a school admin, a draft before it is sent,
-// the under-13 student with no button, and the admin's @Helm settings, into docs/design/helm/.
+// Helm AI (29 December 2026): iPhone pictures (390 x 844, device scale 2, Day and Night) of the
+// Helm AI sheet for a parent, a student, a teacher and a school admin, a draft before it is sent,
+// the under-13 student with no button, and the admin's Helm AI settings, into docs/design/helm/.
 // Runs only with HELM_SHOTS=1 (otherwise skipped). Demo accounts and demo answers only.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -103,7 +103,7 @@ test('helm shots › teacher', async ({ browser }) => {
   await ctx.close();
 });
 
-test('helm shots › school admin: the sheet and the @Helm settings', async ({ browser }) => {
+test('helm shots › school admin: the sheet and the Helm AI settings', async ({ browser }) => {
   mkdirSync(dir, { recursive: true });
   const { ctx, page } = await phone(browser, 'demo.admin@demohigh.example');
   await ask(page, 'Attendance today');
@@ -111,7 +111,7 @@ test('helm shots › school admin: the sheet and the @Helm settings', async ({ b
   await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
   await page.goto('/school-settings');
   await settle(page);
-  await page.getByRole('button', { name: /@Helm assistant/ }).click();
+  await page.getByRole('button', { name: /Helm AI assistant/ }).click();
   await expect(page.locator('dialog[open] [data-helm-admin] [role="switch"]').first()).toBeVisible({ timeout: 15_000 });
   await both(page, 'helm-admin-settings');
   await ctx.close();

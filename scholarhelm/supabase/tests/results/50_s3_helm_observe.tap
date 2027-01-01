@@ -1,0 +1,21 @@
+
+ok 1 - observe: no trace, nothing rated
+ok 2 - observe › the person gives a thumbs down with a reason
+
+ok 3 - observe › not on someone else's answer
+
+ok 4 - observe › a parent cannot open the overview
+
+ok 5 - observe › questions today
+ok 6 - observe › top questions are masked
+ok 7 - observe › the thumbs-down answer is there to review
+ok 8 - observe: counted
+ok 9 - observe: cost against the cap is there
+ok 10 - observe › the admin marks it reviewed
+ok 11 - observe: and it leaves the list
+
+ok 12 - observe › another school's admin cannot open it
+ok 13 - observe: nor review its answers
+ok 14 - observe › opening the overview is logged (it shows names)
+ok 15 - observe › audit: thumbs and reviews are in the audit log
+1..15

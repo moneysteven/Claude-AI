@@ -485,7 +485,7 @@ What `delete_my_account` removes: push subscriptions, the person's own notificat
 
 `profiles.id` no longer cascades from `auth.users` (many school-record tables point at profiles); the trigger `scholarhelm_account_deleted` on `auth.users` removes the profile when nothing points at it and otherwise keeps the "Deleted account" tombstone. `private.account_deletions` lists deleted accounts so an old token is refused by `require_signed_in`.
 
-## @Helm, the school assistant (added Tuesday 29 December 2026)
+## Helm AI, the school assistant (added Tuesday 29 December 2026 as "@Helm"; renamed "Helm AI" in Stage 3, 1 January 2027)
 
 `POST /functions/v1/helm` `{question, school_id, role, student_id?, tutor?}` with the person's own token (gateway JWT check off; the database checks the person). Every read inside the function uses that token with the public key, so the row rules decide what it sees; it never reads the service key. Setup of a real AI service: `HELM-SETUP.md`.
 

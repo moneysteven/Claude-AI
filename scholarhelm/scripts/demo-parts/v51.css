@@ -1,0 +1,47 @@
+/* V51: Helm AI (Stage 3). The header's name and its small "Assistant" / "Agent" line. */
+#v37-sheet .v37-title { display: flex; flex-direction: column; gap: 0; }
+#v37-sheet .v51-name { display: block; }
+#v37-sheet .v51-label { display: block; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; color: var(--label2, #6e6e73); }
+/* V51 Part 2: the school document a source chip opens, as a sheet above the Helm AI sheet. */
+#v51-doc { position: fixed; inset: 0; z-index: 210; }
+#v51-doc.show .v37-scrim { opacity: 1; }
+#v51-doc .v51-doc-panel {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100dvh - var(--sh-safe-top) - 16px); display: flex; flex-direction: column;
+  border-radius: 28px 28px 0 0; background: var(--ck2-surface); color: var(--ck2-ink); box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.18);
+  padding: 0 max(24px, var(--sh-safe-right)) calc(16px + var(--sh-safe-bottom)) max(24px, var(--sh-safe-left));
+  transform: translateY(100%); transition: transform 0.42s var(--ease);
+}
+@media (min-width: 640px) { #v51-doc .v51-doc-panel { left: 50%; right: auto; width: 448px; translate: -50% 0; } }
+#v51-doc.show .v51-doc-panel { transform: none; }
+#v51-doc .v51-doc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--ck2-hair); }
+#v51-doc .v51-doc-head h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; }
+#v51-doc .v51-doc-body { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 16px 0 8px; }
+#v51-doc .v51-doc-page h3 { margin: 0 0 8px; font-size: 17px; line-height: 24px; font-weight: 600; }
+#v51-doc .v51-doc-page p { margin: 0 0 8px; font-size: 15px; line-height: 22px; }
+#v51-doc .v51-doc-page:focus-visible { outline: 3px solid var(--ck2-emerald); outline-offset: 4px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { #v51-doc .v51-doc-panel, #v51-doc .v37-scrim { transition: none; } }
+/* V51 Part 3: the glass confirm card (the owner's glass recipe), the receipt and the locked card. */
+#v37-sheet .v51-act { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 16px; border-radius: 20px;
+  background: var(--ck2-glass-bg); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7);
+  border: 1px solid var(--ck2-glass-edge); box-shadow: var(--ck2-glass-shadow); }
+#v37-sheet .v51-act h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+#v37-sheet .v51-act ul { margin: 0; padding-left: 20px; }
+#v37-sheet .v51-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ck2-ink2); }
+#v37-sheet .v51-field input { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--ck2-hair); background: var(--ck2-surface); color: var(--ck2-ink); font: inherit; font-size: 16px; font-weight: 400; }
+#v37-sheet .v51-receipt { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 16px; border-radius: 16px; border: 1px solid var(--ck2-hair); }
+#v37-sheet .v51-receipt p { margin: 0; }
+#v37-sheet .v51-locked { border: 1px dashed var(--ck2-hair); }
+/* V51 Part 7: thumbs (44pt targets), the overview's stats and the cap bar (solid colour, no gradient). */
+#v37-sheet .v51-rate { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#v37-sheet .v51-thumb { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid var(--ck2-hair); background: transparent; color: var(--ck2-ink2); display: inline-flex; align-items: center; justify-content: center; }
+#v37-sheet .v51-thumb[aria-pressed="true"] { border-color: var(--ck2-emerald); color: var(--ck2-emerald); }
+.v51-why { display: flex; gap: 8px; margin-top: 8px; }
+.v51-why input { flex: 1; min-width: 0; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--ck2-hair); background: var(--ck2-surface); color: var(--ck2-ink); font: inherit; font-size: 16px; }
+#v37-sheet .v51-admin-open { min-height: 44px; margin-bottom: 8px; }
+#v51-doc .v51-adm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#v51-doc .v51-stat { display: flex; flex-direction: column; padding: 16px; border-radius: 16px; border: 1px solid var(--ck2-hair); }
+#v51-doc .v51-stat b { font-size: 28px; line-height: 34px; }
+#v51-doc section h3 { margin: 0 0 8px; font-size: 17px; line-height: 24px; font-weight: 600; }
+#v51-doc section p, #v51-doc section ul, #v51-doc section ol { margin: 0 0 8px; }
+#v51-doc .v51-cap { height: 8px; border-radius: 999px; background: var(--ck2-hair); overflow: hidden; }
+#v51-doc .v51-cap > span { display: block; height: 100%; background: #168A5F; }

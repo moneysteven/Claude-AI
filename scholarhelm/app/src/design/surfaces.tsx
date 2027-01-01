@@ -208,8 +208,10 @@ function useSwipeDown(ref: { current: HTMLDialogElement | null }, onClose: () =>
 }
 
 /** A confirm dialog using the browser's own <dialog> (traps focus, Esc closes). */
-export function Dialog({ open, title, children, onClose, actions, back = false }:
-  { open: boolean; title: string; children: ReactNode; onClose: () => void; actions: ReactNode; back?: boolean }) {
+export function Dialog({ open, title, children, onClose, actions, back = false, subtitle }:
+  { open: boolean; title: string; children: ReactNode; onClose: () => void; actions: ReactNode; back?: boolean;
+    /** A small line under the title (Stage 3: Helm AI's "Assistant" or "Agent"). */
+    subtitle?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   // The sheet closing itself (after its slide) must not close the next sheet opened in the meantime:
@@ -255,6 +257,11 @@ export function Dialog({ open, title, children, onClose, actions, back = false }
         <div className="sh-sheet-bar sh-frost sh-sheet-bar-back">
           <BackButton onBack={onClose} className="sh-z-back-sheet" />
           <h2 id={id}>{title}</h2>
+        </div>
+      ) : subtitle ? (
+        <div className="sh-sheet-bar sh-sheet-bar-sub sh-frost">
+          <h2 id={id}>{title}</h2>
+          <p className="sh-sheet-sub" data-sheet-sub="">{subtitle}</p>
         </div>
       ) : (
         <h2 id={id} className="sh-sheet-bar sh-frost">

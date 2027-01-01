@@ -1,6 +1,6 @@
-// @Helm, the school assistant (29 December 2026): the parts with no screen, shared by the
+// Helm AI, the school assistant (29 December 2026): the parts with no screen, shared by the
 // floating button, the sheet and the tests. The answers come from the `helm` Edge Function,
-// which reads only with the person's own sign-in (docs/API.md, "@Helm").
+// which reads only with the person's own sign-in (docs/API.md, "Helm AI").
 import { supabase, supabaseAnon, supabaseBase } from '../lib/supabase';
 import { BAND_WORD, registrationColour, gradeColour, type GradeColour, type SchoolCutoffs } from '../lib/gradeColour';
 import type { StringKey } from '../lib/i18n';
@@ -12,8 +12,18 @@ export type Band = 'good' | 'watch' | 'support';
 export interface HelmSource { label: string; route: string }
 export interface HelmDraft { kind: 'message' | 'note' | 'report_comment' | 'quiz'; text: string; target: string | null; for?: string }
 export interface HelmKey { text: string; percent?: number; kind?: 'grade' | 'attendance'; band?: Band }
+// Stage 3, Part 3: actions. A write only ever comes back as a card to confirm; nothing is saved until Confirm.
+export interface HelmField { name: string; label: string; kind: 'text' | 'name' | 'check'; value?: string; required?: boolean; help?: string }
+export interface HelmAction { id: string; tool: string; risk: 'low' | 'high'; title: string; lines: string[]; confirm: string; fields?: HelmField[]; note?: string; link?: HelmSource }
+export interface HelmReceipt { text: string; at: string; link?: HelmSource; followUp?: string }
 export interface HelmAnswer {
   answer: string;
+  agent?: boolean;
+  tool?: string;
+  action?: HelmAction;
+  receipt?: HelmReceipt;
+  locked?: 'child' | 'class' | 'school' | 'family';
+  cancelled?: boolean;
   key?: HelmKey;
   sources: HelmSource[];
   draft?: HelmDraft;
@@ -23,6 +33,13 @@ export interface HelmAnswer {
   remaining?: number;
   limit?: number;
   mode?: 'demo' | 'provider';
+  // Stage 3, Parts 6 and 7: how the answer was made, whether it was a saved one, and its trace (for thumbs).
+  route?: 'cache' | 'rules' | 'small' | 'big' | 'tool' | 'guard' | 'locked';
+  cached?: boolean;
+  safeguarding?: boolean;
+  trace_id?: string;
+  // Part 8: a smart reminder to offer.
+  followUp?: string;
 }
 export interface HelmStatus { available: boolean; reason: string | null; limit: number; used: number; remaining: number }
 
@@ -61,7 +78,9 @@ export function keyColour(key: HelmKey | undefined, cutoffs: SchoolCutoffs): Gra
 
 /** A source chip opens its screen only when this person may open that screen. */
 export function sourceRoute(route: string, allowed: readonly string[]): string | null {
-  return allowed.some((a) => route === a || route.startsWith(`${a}/`)) ? route : null;
+  // Stage 3: a document's chip carries which document and page (/school-info?doc=<id>#p4).
+  const path = route.split(/[?#]/)[0]!;
+  return allowed.some((a) => path === a || path.startsWith(`${a}/`)) ? route : null;
 }
 
 /** Where a draft goes, and the box it fills there. */
@@ -135,6 +154,25 @@ export async function askHelm(body: { question: string; school_id: string; role:
   return { ok: false, error: 'other' };
 }
 
+/** Stage 3, Part 3: Confirm or Cancel an action card, with the person's own sign-in. */
+export async function decideAction(body: { confirm?: string; cancel?: string; fields?: Record<string, string | boolean>; school_id: string; role: HelmRole }): Promise<AskResult> {
+  let res: Response;
+  try {
+    const { data } = await supabase.auth.getSession();
+    res = await fetch(`${supabaseBase}/functions/v1/helm`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: supabaseAnon, Authorization: `Bearer ${data.session?.access_token ?? supabaseAnon}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (res.ok) return { ok: true, data: data as unknown as HelmAnswer };
+  if (data.error === 'helm_off') return { ok: false, error: 'helm_off', reason: String(data.reason ?? '') };
+  return { ok: false, error: 'other', detail: String(data.detail ?? '') };
+}
+
 /** May the button show? Asked once the screen has its content, so it never slows a screen down. */
 // Whether the button shows is kept for this tab for a few minutes, so opening screen after screen
 // (or reloading) does not ask the server each time. The server still checks every rule on every question.
@@ -155,7 +193,7 @@ export async function helmStatus(school: string, role: HelmRole): Promise<HelmSt
   return data as HelmStatus;
 }
 
-/** Forget the saved answers (after an admin changes the @Helm settings). */
+/** Forget the saved answers (after an admin changes the Helm AI settings). */
 export function forgetHelmStatus(): void {
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
@@ -166,7 +204,7 @@ export function forgetHelmStatus(): void {
 }
 
 // The sheet opens from the floating button and from "@Helm" typed in a box.
-export interface OpenRequest { origin?: HTMLTextAreaElement | HTMLInputElement | null }
+export interface OpenRequest { origin?: HTMLTextAreaElement | HTMLInputElement | null; /** Stage 3, Part 8: a question to ask at once (the morning brief). */ ask?: string }
 const openers = new Set<(r: OpenRequest) => void>();
 export function onHelmOpen(f: (r: OpenRequest) => void): () => void {
   openers.add(f);
@@ -175,3 +213,37 @@ export function onHelmOpen(f: (r: OpenRequest) => void): () => void {
 export function openHelm(r: OpenRequest = {}): void {
   openers.forEach((f) => f(r));
 }
+
+/** Stage 3, Part 7: thumbs up or down on one's own answer, with an optional reason (checked and logged on the server). */
+export async function rateAnswer(trace: string, up: boolean, reason?: string): Promise<boolean> {
+  const { error } = await supabase.rpc('helm_rate', { p_trace: trace, p_up: up, p_reason: reason ?? null });
+  return !error;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Stage 3, Part 8: questions for the screen the person is on, and the offline queue.
+// ---------------------------------------------------------------------------------------------
+/** Extra suggested questions for the screen the sheet was opened on (the role's own list follows). */
+export const SCREEN_SUGGESTED: { path: RegExp; roles: HelmRole[]; keys: StringKey[] }[] = [
+  { path: /^\/(progress|marks)/, roles: ['parent', 'student'], keys: ['s3.q.whyWatch', 's3.q.studyPlan'] },
+  { path: /^\/attendance/, roles: ['parent', 'student'], keys: ['s3.q.whatWatch'] },
+  { path: /^\/fees/, roles: ['parent'], keys: ['s3.q.feeBalance'] },
+  { path: /^\/(today|home|)$/, roles: ['parent', 'student', 'teacher', 'school_admin'], keys: ['s3.q.brief'] },
+  { path: /^\/register/, roles: ['teacher'], keys: ['s3.q.followUp'] },
+  { path: /^\/(overview|school-settings)/, roles: ['school_admin'], keys: ['s3.q.path'] },
+];
+export function screenSuggested(pathname: string, role: HelmRole): StringKey[] {
+  return SCREEN_SUGGESTED.filter((x) => x.roles.includes(role) && x.path.test(pathname)).flatMap((x) => x.keys);
+}
+
+// Questions asked with no signal wait on this phone (only the question text, the school and role,
+// never an answer) and are sent, in order, when the signal is back.
+const QUEUE = 'sh.helm.queue';
+export interface Queued { question: string; school_id: string; role: HelmRole; at: number }
+export function queued(): Queued[] {
+  try { const v = JSON.parse(localStorage.getItem(QUEUE) ?? '[]') as Queued[]; return Array.isArray(v) ? v.filter((q) => Date.now() - q.at < 86_400_000).slice(0, 5) : []; } catch { return []; }
+}
+export function enqueue(q: Omit<Queued, 'at'>): void {
+  localStorage.setItem(QUEUE, JSON.stringify([...queued(), { ...q, at: Date.now() }].slice(-5)));
+}
+export function clearQueue(): void { localStorage.removeItem(QUEUE); }

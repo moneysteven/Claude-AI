@@ -1,0 +1,45 @@
+ok 1 - cost › nobody reads the cache table directly
+ok 2 - cost: nor writes it
+ok 3 - cost › nobody writes traces directly
+ok 4 - cost › traces keep no user id
+
+ok 5 - cost › a member saves an answer
+ok 6 - cost: and it is found again
+ok 7 - cost: another key finds nothing
+ok 8 - cost › not another school's cache
+ok 9 - cost: keys are checked
+
+ok 10 - cost › another role has its own cache
+
+ok 11 - cost: the admin changes a document
+ok 12 - cost › the school's cache is cleared when its documents change
+
+ok 13 - cost › the trace is written
+ok 14 - cost: only once per question
+ok 15 - cost: routes are checked
+
+ok 16 - cost › not for someone else's question
+ok 17 - cost › RLS: a parent sees no traces
+
+ok 18 - cost › the school admin reads the school's traces
+
+ok 19 - cost › RLS: another school's admin sees none
+
+ok 20 - cost › a parent sees only the state, never amounts
+
+ok 21 - cost: only admins set the cap
+
+ok 22 - cost › the admin sets a J$10 cap
+
+ok 23 - cost: a J$8.50 answer
+ok 24 - cost › 85% of the cap: warn
+ok 25 - cost › the admin is alerted at 80%
+
+ok 26 - cost: J$2 more
+ok 27 - cost › 105%: capped (the router then uses cache and small model only)
+ok 28 - cost › and alerted once more at 100%
+ok 29 - cost: not another school's admin
+
+ok 30 - cost › the admin sees the spend against the cap
+ok 31 - cost › audit: cache and trace rows are in the audit log
+1..31

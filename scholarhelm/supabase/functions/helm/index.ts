@@ -1,12 +1,13 @@
-// ScholarHelm JA - `helm` Edge Function: @Helm, the school assistant (owner, 29 December 2026).
-// Contract: docs/API.md, "@Helm". Setup: docs/HELM-SETUP.md.
+// ScholarHelm JA - `helm` Edge Function: Helm AI, the school assistant (owner, 29 December 2026).
+// Contract: docs/API.md, "Helm AI". Setup: docs/HELM-SETUP.md.
 //
 // Every read uses the signed-in person's own token with the public (anon) key, so the database's
-// row rules decide what @Helm sees. This function never reads the service key. The AI provider's
+// row rules decide what Helm AI sees. This function never reads the service key. The AI provider's
 // key (when one is set up) is read from the function's secrets and never leaves the server.
 import { env, reply, type RpcResult } from '../_shared/http.ts';
 import { makeHandler } from './handler.ts';
 import { providerConfig } from './provider.ts';
+import { pricesFrom } from './router.ts';
 
 const base = () => env('SUPABASE_URL');
 const anon = () => env('SUPABASE_ANON_KEY');
@@ -31,5 +32,6 @@ async function restAsPerson<T>(path: string, token: string): Promise<T | null> {
   return await res.json().catch(() => null) as T | null;
 }
 
-const handle = makeHandler({ rpc: rpcAsPerson, rest: restAsPerson, provider: providerConfig(env) });
+// Stage 3, Part 6: the cache's signing secret and the prices per 1,000 tokens (J$), from Supabase secrets.
+const handle = makeHandler({ rpc: rpcAsPerson, rest: restAsPerson, provider: providerConfig(env), cacheSecret: env('HELM_CACHE_KEY'), prices: pricesFrom(env) });
 Deno.serve((req) => handle(req).catch(() => reply(req, 500, { error: 'error' })));

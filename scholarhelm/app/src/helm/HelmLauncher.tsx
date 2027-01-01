@@ -1,5 +1,5 @@
-// @Helm (29 December 2026): the small glass "@Helm" button on every main screen, and
-// "@Helm" typed in any notes or message box. Both open the @Helm sheet, which loads only when
+// Helm AI (29 December 2026): the small glass "Helm AI" button on every main screen, and
+// "@Helm" typed in any notes or message box. Both open the Helm AI sheet, which loads only when
 // first opened, so no screen opens any slower. Mounted beside the frame in App.tsx.
 //
 // Stage 1 Checkpoint 1 (owner's all-in-one prompt, 31 December 2026): the button is no longer
@@ -8,7 +8,7 @@
 // the map's credits. On the full-screen Map on phones (no top bar there) it docks as a round glass
 // button with the map's own buttons ([data-helm-slot="map"], LiveMap.tsx).
 //
-// The button shows only when the server says @Helm is open to this person here (helm_status):
+// The button shows only when the server says Helm AI is open to this person here (helm_status):
 // not for an under-13 student, not when the school admin has switched it off for the school or
 // the role, and not for a real school until the attorney has approved real data.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -37,6 +37,7 @@ export function HelmLauncher() {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [origin, setOrigin] = useState<OpenRequest['origin']>(null);
+  const [first, setFirst] = useState<{ text: string; n: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef(0);
 
@@ -53,6 +54,7 @@ export function HelmLauncher() {
 
   useEffect(() => onHelmOpen((r) => {
     setOrigin(r.origin ?? null);
+    if (r.ask) setFirst((f) => ({ text: r.ask!, n: (f?.n ?? 0) + 1 }));
     setLoaded(true);
     setOpen(true);
   }), []);
@@ -74,6 +76,16 @@ export function HelmLauncher() {
   }, [available]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  // Stage 3, Part 8: the morning brief notification opens /today?helm=brief: open Helm AI and ask for it.
+  // The wish is kept until Helm AI is available, so a screen that tidies its address first does not lose it.
+  const wantBrief = useRef(false);
+  if (new URLSearchParams(location.search).get('helm') === 'brief') wantBrief.current = true;
+  useEffect(() => {
+    if (!available || !wantBrief.current) return;
+    wantBrief.current = false;
+    openHelm({ ask: t('s3.q.brief') });
+  }, [available, location.search]);
 
   // Where the button sits: the top bar's slot; on the family Home (its own top pills, no bar) the
   // slot between those pills; on the full-screen map (no top bar on phones) the map's slot; on a screen
@@ -121,7 +133,7 @@ export function HelmLauncher() {
       {toast && <p role="status" className="sh-helm-toast sh-glass">{toast}</p>}
       {loaded && (
         <Suspense fallback={null}>
-          <HelmSheet open={open} role={role!} school={school!} origin={origin} status={status!}
+          <HelmSheet open={open} role={role!} school={school!} schoolName={active.school?.name ?? ''} origin={origin} status={status!} first={first}
             onStatus={(remaining) => setStatus((s) => (s ? { ...s, remaining } : s))}
             onPlaced={() => say(t('helm.draftPlaced'))}
             onClose={() => { setOpen(false); setOrigin(null); }} />

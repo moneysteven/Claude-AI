@@ -65,4 +65,9 @@ ninth="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" DB_URL="${DB_URL:-}" HELM_URL="${HELM_URL:-}" \
   node scripts/api-helm-test.mjs | tee supabase/tests/results/api-helm-tests.txt
 tenth="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ] && [ "$seventh" = 0 ] && [ "$eighth" = 0 ] && [ "$ninth" = 0 ] && [ "$tenth" = 0 ]
+# Helm AI (Stage 3, Friday 1 January 2027): knowledge with sources, actions with confirm and receipt,
+# "Not your child", guardrails, the router and the trace. Demo mode, no key. Same needs as above.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" DB_URL="${DB_URL:-}" HELM_URL="${HELM_URL:-}" \
+  node scripts/api-s3-helm-test.mjs | tee supabase/tests/results/api-s3-helm-tests.txt
+eleventh="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ] && [ "$fifth" = 0 ] && [ "$sixth" = 0 ] && [ "$seventh" = 0 ] && [ "$eighth" = 0 ] && [ "$ninth" = 0 ] && [ "$tenth" = 0 ] && [ "$eleventh" = 0 ]
