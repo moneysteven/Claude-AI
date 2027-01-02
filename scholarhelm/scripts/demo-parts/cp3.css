@@ -1,0 +1,69 @@
+/* ======== Master fix Checkpoint 3 (owner's "MASTER FIX PROMPT", Saturday 2 January 2027): motion ========
+   The same timings as the real app (app/src/styles.css, "Master fix Checkpoint 3"). Transform and opacity only,
+   apart from the Appearance circle the owner asked for (a clip-path circle inside a View Transition).
+   Reduce Motion: screens and sheets arrive with a plain 150 ms fade. */
+
+/* 1. Press: buttons, cards, chips and rows go to 0.97 in 90 ms (ease-out) and come back in 220 ms
+   (the press itself is in motion.js, patched by demo-cp3-patches.py; these are the CSS :active fallbacks). */
+html:root { --press-scale: 0.97; --v41-press: 0.97; --cp3-sheet: cubic-bezier(0.32, 0.72, 0, 1); }
+html body :where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row) { transition: scale 0.22s var(--ease), transform 0.22s var(--ease); }
+html body :where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row):active { scale: 0.97; transition: scale 90ms ease-out, transform 90ms ease-out; }
+html body .v36-hw-list > button.row[data-v36]:active { transition: transform 90ms ease-out; }
+
+/* 2. The tab bar's glass capsule slides in 260 ms; a new tab's screen fades in and rises 8 px in 200 ms. */
+html body.v13-on #tabbar .tab-thumb { transition: transform 0.26s cubic-bezier(0.25, 1, 0.5, 1) !important; }
+html body #view.view.enter > * { animation-duration: 0.2s !important; animation-timing-function: ease-out !important; }
+html body #view.v14-enter > * { animation: cp3-rise 0.2s ease-out both !important; }
+html body #view.v14-enter > *:nth-child(n+2) { animation-delay: 0s !important; }
+@keyframes cp3-rise { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+
+/* 3. Sheets rise like iOS (320 ms), the dim behind them fades in over 200 ms and softly blurs what is under it.
+   While a sheet is open the top bar and tab bar under the dim stop blurring (Checkpoint 1: three blurs at most). */
+html body .panel, html body .sso-sheet .sso-box, html body .sheet { transition: transform 0.32s var(--cp3-sheet) !important; }
+html body .panel:not(.show) { transition: transform 0.28s var(--cp3-sheet) !important; }
+html body.sheet-open::after { animation: sheetDim 0.2s ease-out both !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html body.sheet-open :is(#navbar, .v27-headrow), html body.sheet-open.v13-on #tabbar.tabbar, html body.sheet-open #tabbar.tabbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:is(.lg-solid, .hc, [data-motion="reduce"]) body.sheet-open::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* 4. Appearance: the new look opens as a circle from the control tapped (cp3.js animates the clip-path). */
+html:root[data-nav="theme"]::view-transition-old(root) { animation: none !important; z-index: 1 !important; }
+html:root[data-nav="theme"]::view-transition-new(root) { animation: none; z-index: 2 !important; mix-blend-mode: normal; }
+
+/* 5. Pull to refresh on the Home feeds, and hold to confirm (delete, unlink, the emergency broadcast). */
+.cp3-pull { position: fixed; z-index: 60; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 60px); width: 40px; height: 40px;
+  display: grid; place-items: center; border-radius: 999px; pointer-events: none; opacity: 0; color: var(--tint);
+  transform: translate3d(-50%, -48px, 0); will-change: transform, opacity;
+  background: color-mix(in srgb, var(--bg-solid, #faf8f3) 88%, transparent); box-shadow: inset 0 0 0 0.5px var(--sep, rgba(0,0,0,.12)), 0 6px 18px rgba(0, 0, 0, 0.12); }
+.cp3-pull[data-settling] { transition: transform 0.26s var(--ease), opacity 0.26s var(--ease); }
+.cp3-pull > * { grid-area: 1 / 1; }
+.cp3-pull svg { width: 20px; height: 20px; transform: rotate(var(--pull-turn, 0deg)); }
+.cp3-pull i { width: 20px; height: 20px; border-radius: 999px; border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0; }
+.cp3-pull[data-refreshing] svg { opacity: 0; }
+.cp3-pull[data-refreshing] i { opacity: 1; animation: cp3-spin 0.8s linear infinite; }
+@keyframes cp3-spin { to { transform: rotate(360deg); } }
+@keyframes cp3-fade { from { opacity: 0; } }
+
+[data-cp3-hold] { position: relative; }
+.cp3-ring { position: relative; display: inline-block; width: 20px; height: 20px; margin-right: 8px; flex: none; vertical-align: -4px;
+  border-radius: 999px; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, currentColor 35%, transparent); }
+.cp3-ring > b { position: absolute; inset: 0; overflow: hidden; }
+.cp3-ring > b:first-child { clip-path: inset(0 0 0 50%); }
+.cp3-ring > b:last-child { clip-path: inset(0 50% 0 0); }
+.cp3-ring > b > i { position: absolute; inset: 0; border-radius: 999px; box-shadow: inset 0 0 0 2.5px currentColor; transform: rotate(0deg); transition: transform 0.15s ease-out; }
+.cp3-ring > b:first-child > i { clip-path: inset(0 50% 0 0); }
+.cp3-ring > b:last-child > i { clip-path: inset(0 0 0 50%); }
+[data-cp3-holding] .cp3-ring > b:first-child > i { transform: rotate(180deg); transition: transform 450ms linear; }
+[data-cp3-holding] .cp3-ring > b:last-child > i { transform: rotate(180deg); transition: transform 450ms linear 450ms; }
+.cp3-hint { display: block; margin: 6px 0 0; text-align: center; font-size: 12px; line-height: 16px; color: var(--ink2, #5b5f5c); }
+.cp3-hint[data-nudge] { color: var(--tint); font-weight: 600; }
+
+/* 6. Sign in: a field with a problem shakes in 280 ms. */
+html body .v46-shake { animation-duration: 0.28s !important; }
+
+/* Reduce Motion: a plain 150 ms fade for screens and sheets; nothing slides or turns. */
+@media (prefers-reduced-motion: reduce) {
+  html body #view.view.enter > *, html body #view.v14-enter > *, html body .panel.show { animation: cp3-fade 150ms ease-out both !important; }
+  .cp3-pull svg { transform: none; }
+}
+:root[data-motion="reduce"] body #view.view.enter > *, :root[data-motion="reduce"] body #view.v14-enter > *, :root[data-motion="reduce"] body .panel.show { animation: cp3-fade 150ms ease-out both !important; }
+:root[data-motion="reduce"] .cp3-pull svg { transform: none; }

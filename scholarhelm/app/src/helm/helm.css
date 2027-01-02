@@ -12,7 +12,7 @@
   white-space: nowrap; transition: scale 0.42s var(--spring);
 }
 .sh-helm-pill svg { color: var(--color-accent); flex-shrink: 0; }
-.sh-helm-pill:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
+.sh-helm-pill:active { scale: var(--press-scale); transition-duration: var(--press-in); }
 .sh-helm-pill:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 /* The family Home has its own top pills (school and child): there the button is a round glass icon between them. */
 :is([data-helm-slot="map"], [data-helm-slot="home"], [data-helm-slot="page"]) .sh-helm-pill { width: 48px; height: 48px; padding: 0; }

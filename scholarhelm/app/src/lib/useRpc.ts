@@ -85,5 +85,16 @@ export function useRpc<T>(fn: string | null, args: Record<string, unknown> = {})
   }, [fn, argsKey, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  // Master fix Checkpoint 3: pull to refresh on Home asks every card on the screen to load again.
+  useEffect(() => {
+    window.addEventListener(REFRESH_EVENT, reload);
+    return () => window.removeEventListener(REFRESH_EVENT, reload);
+  }, [reload]);
   return { data, error, loading, reload, savedAt };
+}
+
+/** The screen-wide refresh (pull to refresh): every loader on the screen fetches again. */
+export const REFRESH_EVENT = 'sh-refresh-screen';
+export function refreshScreen(): void {
+  window.dispatchEvent(new Event(REFRESH_EVENT));
 }

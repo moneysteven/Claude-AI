@@ -1,7 +1,7 @@
 // Checkpoint 7 of the FINAL LOCKED DESIGN prompt (owner, 28 December 2026), in the preview file
 // (docs/design/ScholarHelm-JA-demo.html). No server needed.
 //  - Delete my account in Settings: the whole sheet (what goes, what the school keeps, confirm it's
-//    you, type DELETE, a last confirm), then "Demo account: nothing was deleted" (every account in
+//    you, type DELETE, a last confirm held for 900 ms), then "Demo account: nothing was deleted" (every account in
 //    the preview is a test account); still signed in; the attempt is in the audit log.
 //  - The Privacy Policy (the real app's own words, with the draft banner) from the welcome footer,
 //    Settings and the sheet.
@@ -11,7 +11,7 @@
 // With CK7_SHOTS=1 it also takes the preview pictures for docs/design/ck7/.
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { devices, expect, test, type Browser, type Page } from '@playwright/test';
+import { devices, expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
 const FILE = `file://${path.resolve(import.meta.dirname, '../../docs/design/ScholarHelm-JA-demo.html')}`;
 const POLICY = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../src/legal/privacy-policy.json'), 'utf8')) as { banner: string; sections: { heading: string }[] };
@@ -53,6 +53,10 @@ async function open(browser: Browser, role: keyof typeof ROLE_INDEX | null, sche
   return { ctx, page, errors };
 }
 const go = async (page: Page, view: string) => { await page.goto(`${FILE}#${view}`); await page.waitForTimeout(700); };
+const hold = async (page: Page, loc: Locator) => {
+  const b = (await loc.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up();
+};
 const shot = async (page: Page, name: string) => { if (SHOTS) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: `${dir}/${name}.png` }); } };
 
 async function setInsets(page: Page, i: Insets) {
@@ -125,7 +129,12 @@ async function throughTheSheet(page: Page, tag: string | null) {
   if (tag) await shot(page, `preview-delete-type-${tag}`);
   await next.click();
   await expect(sheet.locator('[data-delete-step="final"]')).toBeVisible();
-  await sheet.getByRole('button', { name: 'Yes, delete my account' }).click();
+  // Master fix Checkpoint 3 (owner): the last step is hold to confirm (900 ms); a quick tap does nothing.
+  const yes = sheet.getByRole('button', { name: 'Yes, delete my account' });
+  await yes.click();
+  await expect(sheet.locator('[data-hold-hint][data-nudge]')).toBeVisible();
+  await expect(sheet.locator('[data-delete-step="final"]')).toBeVisible();
+  await hold(page, yes);
   await expect(sheet.locator('[data-delete-step="demo"]')).toBeVisible();
   await expect(sheet).toContainText('Demo account: nothing was deleted');
   if (tag) await shot(page, `preview-delete-done-${tag}`);

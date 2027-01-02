@@ -104,7 +104,7 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
     </>
   );
   const cls = 'flex min-h-14 w-full items-center gap-4 py-2 text-left no-underline hover:no-underline';
-  // Stage 3, rule 4: a row you can tap goes grey while pressed (sh-row); it does not shrink.
+  // A row you can tap goes grey while pressed (sh-row) and presses to 0.97 like a button (master fix Checkpoint 3).
   if (to) return <Link to={to} className={`sh-row ${cls}`}>{inner}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={`sh-row ${cls}`}>{inner}</button>;
   return <div className={cls}>{inner}</div>;
@@ -159,7 +159,7 @@ function useSwipeDown(ref: { current: HTMLDialogElement | null }, onClose: () =>
     let id = -1;
     let y0 = 0;
     let dy = 0;
-    const phone = () => window.matchMedia('(max-width: 639.98px)').matches;
+    const phone = () => !!window.matchMedia?.('(max-width: 639.98px)')?.matches;
     const down = (e: PointerEvent) => {
       const t = e.target instanceof Element ? e.target : null;
       if (!t || !phone() || e.button > 0 || !t.closest('.sh-sheet-grab, .sh-sheet-bar') || d.hasAttribute('data-closing')) return;

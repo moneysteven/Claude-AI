@@ -53,6 +53,7 @@ import './livemap.css';
 export { hasPin, type SchoolPlace };
 
 import { LIVE_BUS_MARKERS } from '../../lib/busLive';
+import { nightMedia } from '../../lib/theme';
 export { LIVE_BUS_MARKERS };
 const BusLiveMap = lazy(() => import('./BusLiveMap'));
 
@@ -323,7 +324,7 @@ function SchoolMap({ place, rows, onPick }: { place: SchoolPlace; rows: SchoolPl
     let flat: FlatMap | null = null;
     let cleanupScheme = () => {};
     let scaleTimer = 0;
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const media = nightMedia(); // the phone's dark mode or Settings > Appearance
     const p0 = placeRef.current;
     const at0: [number, number] = [Number(p0.lng), Number(p0.lat)];
     (async () => {

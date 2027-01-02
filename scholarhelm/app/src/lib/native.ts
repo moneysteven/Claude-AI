@@ -10,6 +10,7 @@
 //   the Day canvas, light text at Night; dark text with high contrast).
 // - The page does not bounce past its ends (html.sh-native in styles.css).
 import { Capacitor } from '@capacitor/core';
+import { isNight, nightMedia } from './theme';
 
 /**
  * [Owner's decision] The app's id on the stores, also the address scheme
@@ -77,7 +78,7 @@ export async function openInBrowserSheet(url: string): Promise<void> {
 
 /** Dark text by Day (and with high contrast), light text at Night. */
 export function statusBarDark(): boolean {
-  const night = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const night = isNight();
   return night && document.documentElement.dataset.contrast !== 'high';
 }
 
@@ -116,7 +117,7 @@ async function followDayNight(): Promise<void> {
     const { StatusBar, Style } = await import('@capacitor/status-bar');
     const apply = () => void StatusBar.setStyle({ style: statusBarDark() ? Style.Dark : Style.Light }).catch(() => undefined);
     apply();
-    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', apply);
+    nightMedia().addEventListener('change', apply);
     new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ['data-contrast'] });
   } catch {
     /* no status bar plugin: the phone's own default is used */

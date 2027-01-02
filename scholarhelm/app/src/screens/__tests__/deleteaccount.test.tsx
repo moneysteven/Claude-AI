@@ -47,6 +47,11 @@ async function openSheet() {
   await act(async () => { await Promise.resolve(); });
 }
 const step = () => document.querySelector('[data-delete-step]')?.getAttribute('data-delete-step');
+/** Master fix Checkpoint 3: the last button is hold to confirm (900 ms). */
+async function holdFinal() {
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Yes, delete my account' }), { button: 0 });
+  await act(async () => { await new Promise((r) => setTimeout(r, 950)); });
+}
 async function toFinal() {
   await openSheet();
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
@@ -85,7 +90,7 @@ describe('Delete my account (Checkpoint 7)', () => {
     expect(step()).toBe('final');
     expect(fake.fnCalls).toEqual([]);
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete my account' }));
+    await holdFinal();
     await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
     expect(fake.fnCalls).toEqual([{ name: 'delete-account', body: { confirm: 'DELETE' } }]);
     expect(step()).toBe('done');
@@ -96,7 +101,7 @@ describe('Delete my account (Checkpoint 7)', () => {
   it('a demo account: "Demo account: nothing was deleted", and nobody is signed out', async () => {
     fake.fn = { ok: true, data: { deleted: false, demo: true } }; fake.signOut.mockClear();
     await toFinal();
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete my account' }));
+    await holdFinal();
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByText('Demo account: nothing was deleted')).toBeInTheDocument();
     expect(fake.signOut).not.toHaveBeenCalled();
@@ -123,7 +128,7 @@ describe('Delete my account (Checkpoint 7)', () => {
     for (const [answer, where, words] of cases) {
       fake.fn = answer; fake.signOut.mockClear();
       await toFinal();
-      fireEvent.click(screen.getByRole('button', { name: 'Yes, delete my account' }));
+      await holdFinal();
       await act(async () => { await Promise.resolve(); });
       expect(step()).toBe(where);
       expect(document.querySelector('dialog')!.textContent).toContain(words);
@@ -135,7 +140,7 @@ describe('Delete my account (Checkpoint 7)', () => {
   it('the sign-in could not be closed yet: says so and offers Try again', async () => {
     fake.fn = { ok: false, status: 502, error: 'auth_delete_pending', body: {} };
     await toFinal();
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete my account' }));
+    await holdFinal();
     await act(async () => { await Promise.resolve(); });
     expect(step()).toBe('pending');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();

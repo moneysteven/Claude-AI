@@ -8488,6 +8488,75 @@ html body .row > .grade, html body .row .grade { flex: none; }
      the name: the room you see is 8 px each side and 8 px to the name. */
   html body #view .v27-headrow > .v27-kid { padding-left: 11.75px; padding-right: 8px; gap: 11.75px; font-size: 14px; }
 }
+/* ======== Master fix Checkpoint 3 (owner's "MASTER FIX PROMPT", Saturday 2 January 2027): motion ========
+   The same timings as the real app (app/src/styles.css, "Master fix Checkpoint 3"). Transform and opacity only,
+   apart from the Appearance circle the owner asked for (a clip-path circle inside a View Transition).
+   Reduce Motion: screens and sheets arrive with a plain 150 ms fade. */
+
+/* 1. Press: buttons, cards, chips and rows go to 0.97 in 90 ms (ease-out) and come back in 220 ms
+   (the press itself is in motion.js, patched by demo-cp3-patches.py; these are the CSS :active fallbacks). */
+html:root { --press-scale: 0.97; --v41-press: 0.97; --cp3-sheet: cubic-bezier(0.32, 0.72, 0, 1); }
+html body :where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row) { transition: scale 0.22s var(--ease), transform 0.22s var(--ease); }
+html body :where(button, [role="button"], a.btn, .btn):not(:disabled):not(.row):active { scale: 0.97; transition: scale 90ms ease-out, transform 90ms ease-out; }
+html body .v36-hw-list > button.row[data-v36]:active { transition: transform 90ms ease-out; }
+
+/* 2. The tab bar's glass capsule slides in 260 ms; a new tab's screen fades in and rises 8 px in 200 ms. */
+html body.v13-on #tabbar .tab-thumb { transition: transform 0.26s cubic-bezier(0.25, 1, 0.5, 1) !important; }
+html body #view.view.enter > * { animation-duration: 0.2s !important; animation-timing-function: ease-out !important; }
+html body #view.v14-enter > * { animation: cp3-rise 0.2s ease-out both !important; }
+html body #view.v14-enter > *:nth-child(n+2) { animation-delay: 0s !important; }
+@keyframes cp3-rise { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+
+/* 3. Sheets rise like iOS (320 ms), the dim behind them fades in over 200 ms and softly blurs what is under it.
+   While a sheet is open the top bar and tab bar under the dim stop blurring (Checkpoint 1: three blurs at most). */
+html body .panel, html body .sso-sheet .sso-box, html body .sheet { transition: transform 0.32s var(--cp3-sheet) !important; }
+html body .panel:not(.show) { transition: transform 0.28s var(--cp3-sheet) !important; }
+html body.sheet-open::after { animation: sheetDim 0.2s ease-out both !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html body.sheet-open :is(#navbar, .v27-headrow), html body.sheet-open.v13-on #tabbar.tabbar, html body.sheet-open #tabbar.tabbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:is(.lg-solid, .hc, [data-motion="reduce"]) body.sheet-open::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* 4. Appearance: the new look opens as a circle from the control tapped (cp3.js animates the clip-path). */
+html:root[data-nav="theme"]::view-transition-old(root) { animation: none !important; z-index: 1 !important; }
+html:root[data-nav="theme"]::view-transition-new(root) { animation: none; z-index: 2 !important; mix-blend-mode: normal; }
+
+/* 5. Pull to refresh on the Home feeds, and hold to confirm (delete, unlink, the emergency broadcast). */
+.cp3-pull { position: fixed; z-index: 60; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 60px); width: 40px; height: 40px;
+  display: grid; place-items: center; border-radius: 999px; pointer-events: none; opacity: 0; color: var(--tint);
+  transform: translate3d(-50%, -48px, 0); will-change: transform, opacity;
+  background: color-mix(in srgb, var(--bg-solid, #faf8f3) 88%, transparent); box-shadow: inset 0 0 0 0.5px var(--sep, rgba(0,0,0,.12)), 0 6px 18px rgba(0, 0, 0, 0.12); }
+.cp3-pull[data-settling] { transition: transform 0.26s var(--ease), opacity 0.26s var(--ease); }
+.cp3-pull > * { grid-area: 1 / 1; }
+.cp3-pull svg { width: 20px; height: 20px; transform: rotate(var(--pull-turn, 0deg)); }
+.cp3-pull i { width: 20px; height: 20px; border-radius: 999px; border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0; }
+.cp3-pull[data-refreshing] svg { opacity: 0; }
+.cp3-pull[data-refreshing] i { opacity: 1; animation: cp3-spin 0.8s linear infinite; }
+@keyframes cp3-spin { to { transform: rotate(360deg); } }
+@keyframes cp3-fade { from { opacity: 0; } }
+
+[data-cp3-hold] { position: relative; }
+.cp3-ring { position: relative; display: inline-block; width: 20px; height: 20px; margin-right: 8px; flex: none; vertical-align: -4px;
+  border-radius: 999px; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, currentColor 35%, transparent); }
+.cp3-ring > b { position: absolute; inset: 0; overflow: hidden; }
+.cp3-ring > b:first-child { clip-path: inset(0 0 0 50%); }
+.cp3-ring > b:last-child { clip-path: inset(0 50% 0 0); }
+.cp3-ring > b > i { position: absolute; inset: 0; border-radius: 999px; box-shadow: inset 0 0 0 2.5px currentColor; transform: rotate(0deg); transition: transform 0.15s ease-out; }
+.cp3-ring > b:first-child > i { clip-path: inset(0 50% 0 0); }
+.cp3-ring > b:last-child > i { clip-path: inset(0 0 0 50%); }
+[data-cp3-holding] .cp3-ring > b:first-child > i { transform: rotate(180deg); transition: transform 450ms linear; }
+[data-cp3-holding] .cp3-ring > b:last-child > i { transform: rotate(180deg); transition: transform 450ms linear 450ms; }
+.cp3-hint { display: block; margin: 6px 0 0; text-align: center; font-size: 12px; line-height: 16px; color: var(--ink2, #5b5f5c); }
+.cp3-hint[data-nudge] { color: var(--tint); font-weight: 600; }
+
+/* 6. Sign in: a field with a problem shakes in 280 ms. */
+html body .v46-shake { animation-duration: 0.28s !important; }
+
+/* Reduce Motion: a plain 150 ms fade for screens and sheets; nothing slides or turns. */
+@media (prefers-reduced-motion: reduce) {
+  html body #view.view.enter > *, html body #view.v14-enter > *, html body .panel.show { animation: cp3-fade 150ms ease-out both !important; }
+  .cp3-pull svg { transform: none; }
+}
+:root[data-motion="reduce"] body #view.view.enter > *, :root[data-motion="reduce"] body #view.v14-enter > *, :root[data-motion="reduce"] body .panel.show { animation: cp3-fade 150ms ease-out both !important; }
+:root[data-motion="reduce"] .cp3-pull svg { transform: none; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -17408,16 +17477,16 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   let moPressed = null;
   const moRelease = () => {
     const el = moPressed; moPressed = null; if (!el) return;
-    el.animate([{ scale: "0.97" }, { scale: "1" }], { duration: 420, easing: MO_SPRING });
+    el.animate([{ scale: "0.97" }, { scale: "1" }], { duration: 220, easing: MO_EASE }); // master fix Checkpoint 3
     el.style.scale = "";
   };
   document.addEventListener("pointerdown", (e) => {
     if (!moOK() || e.button !== 0) return;
     const el = e.target.closest(MO_PRESS); if (!el || el.disabled || el.closest("#tabbar") || el.matches("input, select, textarea")) return;
     // V24 (Stage 3, rule 4): rows go grey instead (v24.css), buttons press to 0.97 in 0.12 s.
-    if (el.matches(V24_ROWS) || el.closest(".z-freeze")) return;
+    if (el.closest(".z-freeze")) return; // master fix Checkpoint 3: rows press to 0.97 too
     moPressed = el; el.style.scale = "0.97";
-    el.animate([{ scale: "1" }, { scale: "0.97" }], { duration: 120, easing: MO_EASE });
+    el.animate([{ scale: "1" }, { scale: "0.97" }], { duration: 90, easing: "ease-out" }); // master fix Checkpoint 3
   }, true);
   ["pointerup", "pointercancel", "dragstart"].forEach((t) => document.addEventListener(t, moRelease, true));
   document.addEventListener("pointermove", (e) => { if (moPressed && !moPressed.contains(document.elementFromPoint(e.clientX, e.clientY))) moRelease(); }, { passive: true, capture: true });
@@ -22852,7 +22921,9 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // screen and its frozen copy is the one exception, see CHANGES-2026-12-25-stage3.md), and with
   // Reduce Motion it jumps straight to its end.
   const V24_PROPS = new Set(["transform", "opacity", "translate", "scale", "rotate", "offset", "easing", "composite"]);
+  const CP3_CURVES = new Set(["ease-out", "linear", "cubic-bezier(0.4, 0, 0.2, 1)", "cubic-bezier(0.32, 0.72, 0, 1)", "cubic-bezier(0.25, 1, 0.5, 1)", "cubic-bezier(0.22, 1, 0.36, 1)"]);
   function v24Curve(e) {
+    if (CP3_CURVES.has(String(e || "").trim())) return String(e).trim(); // master fix Checkpoint 3
     const m = /^cubic-bezier\(([^)]*)\)$/.exec(String(e || "").trim());
     if (m) { const n = m[1].split(",").map(Number); return n[1] > 1 || n[3] > 1 ? V24_SPRING : V24_EASE; }
     return V24_EASE;
@@ -22860,7 +22931,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   const v24Animate0 = Element.prototype.animate;
   if (typeof v24Animate0 === "function") {
     Element.prototype.animate = function (keyframes, options) {
-      const clipOK = this.id === "view" || (this.classList && this.classList.contains("z-freeze"));
+      const clipOK = this.id === "view" || this === document.documentElement || (this.classList && this.classList.contains("z-freeze"));
       const ok = (k) => V24_PROPS.has(k) || (clipOK && k === "clipPath");
       let kf = keyframes;
       if (Array.isArray(kf)) kf = kf.map((f) => { const o = {}; for (const k in f) if (ok(k)) o[k] = k === "easing" ? v24Curve(f[k]) : f[k]; return o; });
@@ -30465,6 +30536,156 @@ var V53E = (() => {
     addEventListener("resize", later);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { OPT.clear(); document.querySelectorAll("[data-cp2-key]").forEach((e) => { e.dataset.cp2Key = ""; }); later(); });
     sync();
+  })();
+  // ======== Master fix Checkpoint 3 (owner's "MASTER FIX PROMPT", Saturday 2 January 2027): motion ========
+  // The same behaviour as the real app: Appearance opens as a circle from the control tapped, Escape closes a
+  // sheet (Your Family and the rest), pull to refresh on the Home feeds, and hold to confirm on delete, unlink and
+  // the emergency broadcast. Press, glide, sheet and screen timings are in cp3.css and demo-cp3-patches.py.
+  (function cp3() {
+    const html = document.documentElement;
+    // The guard above (v24) jumps every animation to its end with Reduce Motion; the owner's 150 ms fade is the
+    // one thing that should still play then, so the veil uses the browser's own animate.
+    const animate0 = typeof v24Animate0 === "function" ? v24Animate0 : Element.prototype.animate;
+    const reducedNow = () => html.dataset.motion === "reduce" || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    // 4. Appearance: the circle grows from the last control pressed (or focused with the keyboard).
+    let at = null;
+    document.addEventListener("pointerdown", (e) => { at = { x: e.clientX, y: e.clientY }; }, true);
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const a = document.activeElement; if (!a || a === document.body) return;
+      const r = a.getBoundingClientRect(); at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, true);
+    let inVT = false;
+    const vt0 = document.startViewTransition ? document.startViewTransition.bind(document) : null;
+    if (vt0) {
+      document.startViewTransition = function (cb) {
+        const theme = html.dataset.nav === "theme";
+        const vt = vt0(cb);
+        if (theme && vt && vt.ready) {
+          inVT = true;
+          const p = at || { x: innerWidth / 2, y: 0 };
+          const r = Math.hypot(Math.max(p.x, innerWidth - p.x), Math.max(p.y, innerHeight - p.y));
+          vt.ready.then(() => {
+            html.animate({ clipPath: [`circle(0px at ${p.x}px ${p.y}px)`, `circle(${r}px at ${p.x}px ${p.y}px)`] },
+              { duration: 480, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" });
+          }).catch(() => {});
+          vt.finished.finally(() => { inVT = false; }).catch(() => {});
+        }
+        return vt;
+      };
+    }
+    // Where there are no View Transitions, or with Reduce Motion, the old look fades away (220 ms, or 150 ms).
+    const bg = () => { const b = getComputedStyle(document.body).backgroundColor; return b && b !== "rgba(0, 0, 0, 0)" ? b : getComputedStyle(html).backgroundColor; };
+    let lastTheme = html.dataset.theme, lastBg = bg();
+    new MutationObserver(() => {
+      const now = html.dataset.theme;
+      if (now === lastTheme) return;
+      const old = lastBg; lastTheme = now;
+      if (!inVT && old && old !== "rgba(0, 0, 0, 0)") {
+        const veil = document.createElement("div");
+        veil.setAttribute("aria-hidden", "true"); veil.dataset.themeVeil = "";
+        veil.style.cssText = `position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:${old}`;
+        document.body.appendChild(veil);
+        const a = animate0 ? animate0.call(veil, [{ opacity: 1 }, { opacity: 0 }], { duration: reducedNow() ? 150 : 220, easing: "ease-out", fill: "forwards" }) : null;
+        if (a) a.onfinish = () => veil.remove(); else veil.remove();
+      }
+      requestAnimationFrame(() => { lastBg = bg(); });
+    }).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
+
+    // 3. Escape closes the open sheet (Your Family, and every sheet opened the same way), unless something opened
+    // above it has the focus (it closes that first), and focus goes back to the control that opened it.
+    let opener = null;
+    const open0 = openPanel;
+    openPanel = function () { const a = document.activeElement; opener = a && a !== document.body ? a : null; return open0.apply(this, arguments); };
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const p = document.querySelector("#panel.show"); if (!p) return;
+      const a = document.activeElement;
+      const other = a && a.closest ? a.closest('[role="dialog"], dialog, [aria-modal="true"]') : null;
+      if (other && !p.contains(other)) return;
+      if (document.querySelector("#v51-doc, #v53-cu, #v34-slip-page, #v35-policy-page, #v31-scan, .v13-menu, dialog[open]")) return;
+      e.preventDefault();
+      const back = opener; opener = null;
+      closePanel();
+      if (back && back.isConnected && back.focus) back.focus();
+    });
+
+    // 5a. Pull to refresh on the Home feeds (the family's Home, the teacher's and the admin's Today).
+    if (window.matchMedia && matchMedia("(pointer: coarse)").matches) {
+      const ARM = 64, MAX = 96;
+      const pill = document.createElement("div");
+      pill.className = "cp3-pull"; pill.setAttribute("aria-hidden", "true"); pill.dataset.pullRefresh = "";
+      pill.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg><i></i><span class="sr-only" role="status"></span>';
+      document.body.appendChild(pill);
+      const say = (t) => { pill.querySelector('[role="status"]').textContent = t; };
+      let y0 = -1, x0 = 0, dist = 0, busy = false;
+      const paint = (d) => { pill.style.transform = `translate3d(-50%, ${Math.round(d - 48)}px, 0)`; pill.style.opacity = String(Math.min(1, d / 40)); pill.style.setProperty("--pull-turn", `${Math.min(180, (d / ARM) * 180)}deg`); };
+      const settle = () => { pill.dataset.settling = ""; paint(0); setTimeout(() => { delete pill.dataset.settling; }, 260); };
+      const onHome = () => S.tab === "home" && !document.body.classList.contains("sheet-open") && !document.querySelector("#panel.show");
+      window.addEventListener("touchstart", (e) => {
+        if (busy || e.touches.length !== 1 || window.scrollY > 0 || !onHome()) { y0 = -1; return; }
+        y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dist = 0;
+      }, { passive: true });
+      window.addEventListener("touchmove", (e) => {
+        if (y0 < 0 || busy) return;
+        const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+        if (dy <= 0 || window.scrollY > 0 || dx > dy) { if (dist) { dist = 0; settle(); say(""); } return; }
+        dist = Math.min(MAX, dy * 0.5); paint(dist);
+        say(dist >= ARM ? "Let go to refresh" : "Pull to refresh");
+      }, { passive: true });
+      const end = () => {
+        if (y0 < 0 || busy) return;
+        y0 = -1;
+        if (dist < ARM) { dist = 0; settle(); say(""); return; }
+        busy = true; say("Refreshing");
+        pill.dataset.settling = ""; pill.dataset.refreshing = ""; paint(56);
+        setTimeout(() => { try { rerenderKeepScroll(); } catch (_) { /* nothing to redraw */ } }, 300);
+        setTimeout(() => { busy = false; dist = 0; delete pill.dataset.refreshing; settle(); say(""); }, 900);
+      };
+      window.addEventListener("touchend", end, { passive: true });
+      window.addEventListener("touchcancel", end, { passive: true });
+    }
+
+    // 5b. Hold to confirm (900 ms): deleting the account, unlinking (a child, a guardian, accepting a child's
+    // unlink request) and the emergency broadcast to the whole school. A quick tap does nothing and says so.
+    const HOLD = '[data-v35-del="final"], [data-v31-accept], .v31-danger[data-confirm-remove], [data-confirm-unlink], [data-v21a="bcast-send"]';
+    let n = 0;
+    const decorate = () => {
+      document.querySelectorAll(HOLD).forEach((b) => {
+        if (b.dataset.cp3Hold !== undefined) return;
+        b.dataset.cp3Hold = "";
+        b.insertAdjacentHTML("afterbegin", '<span class="cp3-ring" aria-hidden="true"><b><i></i></b><b><i></i></b></span>');
+        const id = `cp3-hint-${++n}`;
+        b.setAttribute("aria-describedby", ((b.getAttribute("aria-describedby") || "") + " " + id).trim());
+        b.insertAdjacentHTML("afterend", `<span class="cp3-hint" id="${id}" data-hold-hint="">Press and hold to confirm.</span>`);
+      });
+    };
+    let queued = false;
+    new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; decorate(); }); }).observe(document.body, { childList: true, subtree: true });
+    decorate();
+    let timer = 0, held = null, started = 0;
+    const hint = (b, on) => { const h = b && document.getElementById((b.getAttribute("aria-describedby") || "").split(" ").pop()); if (h) { if (on) h.dataset.nudge = ""; else delete h.dataset.nudge; } };
+    const stop = (early) => {
+      if (!held) return;
+      const b = held; held = null; clearTimeout(timer); delete b.dataset.cp3Holding;
+      if (early && Date.now() - started < 900) { hint(b, true); setTimeout(() => hint(b, false), 2500); }
+    };
+    const start = (b) => {
+      if (held || b.disabled) return;
+      held = b; started = Date.now(); hint(b, false); b.dataset.cp3Holding = "";
+      timer = setTimeout(() => { const x = held; held = null; if (!x) return; delete x.dataset.cp3Holding; x.dataset.cp3Go = ""; x.click(); delete x.dataset.cp3Go; }, 900);
+    };
+    window.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest(HOLD);
+      if (!b || b.dataset.cp3Go !== undefined) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+    }, true);
+    window.addEventListener("pointerdown", (e) => { const b = e.button === 0 && e.target.closest && e.target.closest(HOLD); if (b) start(b); }, true);
+    window.addEventListener("pointerup", () => stop(true), true);
+    window.addEventListener("pointercancel", () => stop(false), true);
+    window.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { const b = e.target.closest && e.target.closest(HOLD); if (b) { e.preventDefault(); start(b); } } }, true);
+    window.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") stop(true); }, true);
   })();
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;

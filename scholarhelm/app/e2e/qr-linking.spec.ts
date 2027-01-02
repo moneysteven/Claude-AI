@@ -5,7 +5,7 @@
 // is put back afterwards.
 import { expect, test, type Page } from '@playwright/test';
 import { PARENT, sql } from './ck3-shared';
-import { getThrough, signInWithEmail, DEMO_STUDENT } from './helpers';
+import { getThrough, hold, signInWithEmail, DEMO_STUDENT } from './helpers';
 import { ADMIN, COPARENT, KAI_CODE, KAI_DOB, KEMAR_CODE, qrVideo, restoreLinking } from './qr-shared';
 
 const video = qrVideo(KAI_CODE);
@@ -141,7 +141,7 @@ test('parent: scan a child\'s QR from the switcher, confirm the date of birth, a
   await page.goto('/children');
   await page.getByRole('button', { name: 'Remove Kai Testington' }).click();
   await expect(page.getByRole('dialog', { name: 'Remove Kai?' })).toBeVisible();
-  await page.locator('[data-confirm-remove]').click();
+  await hold(page.locator('[data-confirm-remove]')); // hold to confirm (master fix Checkpoint 3)
   await expect(page.getByText('Kai was removed from your account.')).toBeVisible();
   await expect(page.locator('[data-child-row="Kai"]')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -200,7 +200,7 @@ test('co-parent: the unlink banner; Decline keeps the link, Accept removes it', 
   // A new request, then Accept.
   restoreLinking();
   await page.reload();
-  await page.locator('[data-unlink-banner="Kemar"] [data-unlink-accept]').click();
+  await hold(page.locator('[data-unlink-banner="Kemar"] [data-unlink-accept]')); // hold to confirm
   await expect(page.getByText('Kemar Demofamily is no longer linked to your account.')).toBeVisible();
   await expect(page.locator('[data-child-row="Kemar"]')).toHaveCount(0);
   await expect(page.getByText('No children linked yet')).toBeVisible();
@@ -223,7 +223,7 @@ test('school admin: emergency Unlink guardian, with a reason in the audit log', 
   await page.getByRole('button', { name: 'Unlink Dwayne Demofamily' }).click();
   await expect(page.locator('[data-confirm-unlink]')).toBeDisabled();
   await page.locator('[data-unlink-reason] input, input[data-unlink-reason]').first().fill('Wrong link reported by the family (DEMO)');
-  await page.locator('[data-confirm-unlink]').click();
+  await hold(page.locator('[data-confirm-unlink]')); // hold to confirm
   await expect(page.getByText('Dwayne Demofamily is no longer linked to Kemar Demofamily.')).toBeVisible();
   await expect(sheet.locator('[data-guardian-link="Dwayne Demofamily"]')).toHaveCount(0);
   expect(sql(`select count(*) from public.audit_log where table_name = 'guardian_links'

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const PASSWORD = 'Demo-only-2027-JA';
 export const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake admin, Ministry and teacher accounts
@@ -101,4 +101,16 @@ export async function getThrough(page: Page) {
       await target.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined);
     }
   }
+}
+
+/** Master fix Checkpoint 3: press and hold a hold-to-confirm button (900 ms) until it confirms, then let go. */
+export async function hold(loc: Locator): Promise<void> {
+  await loc.scrollIntoViewIfNeeded();
+  await expect(loc).toBeEnabled();
+  const b = (await loc.boundingBox())!;
+  const page = loc.page();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1100);
+  await page.mouse.up();
 }

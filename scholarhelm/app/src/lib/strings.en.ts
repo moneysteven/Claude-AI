@@ -22,6 +22,7 @@ import { S3_EN } from './strings.s3';
 import { IDCODE_EN } from './strings.idcode';
 import { S4_EN } from './strings.s4';
 import { CHAT_EN } from './strings.chat';
+import { MOTION_EN } from './strings.motion';
 
 export const EN = {
   // Shared
@@ -659,4 +660,5 @@ export const EN = {
   ...IDCODE_EN,
   ...S4_EN,
   ...CHAT_EN,
+  ...MOTION_EN,
 } as const;

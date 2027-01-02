@@ -5,10 +5,11 @@
 // zone alerts, hides the bus row on Home and the buses on the Map. It is
 // kept on the account (set_bus_tracking), so it follows the family to every
 // phone, and copied to this phone for the Home row (prefs.setBusOnHome).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Bell, Bus, Contrast, Feather, MoveHorizontal, Type } from 'lucide-react';
-import { Alert, Group, HowItWorks, ListRow } from '../../design';
+import { Bell, Bus, Contrast, Feather, MoveHorizontal, SunMoon, Type } from 'lucide-react';
+import { Alert, Group, HowItWorks, IconBadge, ListRow, Segmented } from '../../design';
+import { loadAppearance, setAppearance, type Appearance } from '../../lib/theme';
 import { useAuth } from '../../auth/AuthProvider';
 import { busOnHome, setBusOnHome } from '../../lib/prefs';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -79,6 +80,7 @@ export default function Settings() {
       {/* Stage 2, Checkpoint 2: one grouped card with icon badges and one-line helpers; the longer story folds away. */}
       <Group title={t('set2.display')} testid="display">
         <div className="divide-y divide-line">
+          <AppearanceRow />
           <Toggle icon={Type} label={t('sSettings.largerText')} help={t('set2.largeShort')} checked={prefs.largeText} onChange={(v) => change({ largeText: v })} />
           <Toggle icon={Contrast} label={t('sSettings.highContrast')} help={t('set2.contrastShort')} checked={prefs.highContrast} onChange={(v) => change({ highContrast: v })} />
           <Toggle icon={Feather} label={t('sSettings.dataSaver')} help={t('set2.liteShort')} checked={prefs.lite} onChange={(v) => change({ lite: v })} />
@@ -109,5 +111,30 @@ export default function Settings() {
         <DeleteAccountCard />
       </div>
     </>
+  );
+}
+
+/** Master fix Checkpoint 3: Auto, Light or Dark. The new look opens as a circle from the option tapped. */
+function AppearanceRow() {
+  const [look, setLook] = useState<Appearance>(loadAppearance);
+  const from = useRef<{ x: number; y: number } | undefined>(undefined);
+  const mark = (el: EventTarget | null) => {
+    const b = (el as HTMLElement | null)?.closest?.('[data-value]');
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    from.current = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+  return (
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2" data-appearance=""
+      onPointerDownCapture={(e) => mark(e.target)} onKeyDownCapture={(e) => mark(e.target)}>
+      <IconBadge icon={SunMoon} />
+      <div className="min-w-0 flex-1">
+        <p className="sh-row-title block font-semibold">{t('set2.appearance')}</p>
+        <p className="sh-row-detail text-caption text-ink-600">{t('set2.appearanceShort')}</p>
+      </div>
+      <Segmented<Appearance> label={t('set2.appearance')} name="appearance" value={look}
+        options={[{ value: 'auto', text: t('set2.auto') }, { value: 'light', text: t('set2.light') }, { value: 'dark', text: t('set2.dark') }]}
+        onChange={(v) => { setLook(v); setAppearance(v, from.current); from.current = undefined; }} />
+    </div>
   );
 }

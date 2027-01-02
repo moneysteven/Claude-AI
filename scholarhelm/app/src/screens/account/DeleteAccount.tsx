@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Trash2 } from 'lucide-react';
-import { Alert, Button, Card, Dialog, TextField } from '../../design';
+import { Alert, Button, Card, Dialog, HoldButton, TextField } from '../../design';
 import { FreshForm } from '../../auth/FreshCheck';
 import { useAuth } from '../../auth/AuthProvider';
 import { callFunction, supabase } from '../../lib/supabase';
@@ -132,7 +132,8 @@ export function DeleteAccountCard() {
         return (
           <>
             <Button variant="secondary" disabled={step === 'working'} onClick={close}>{t('del.cancel')}</Button>
-            <Button variant="danger" icon={Trash2} busy={step === 'working'} onClick={() => void remove()}>{t('del.finalButton')}</Button>
+            {/* Master fix Checkpoint 3: hold for 900 ms to confirm. */}
+            <HoldButton busy={step === 'working'} onConfirm={() => void remove()}>{t('del.finalButton')}</HoldButton>
           </>
         );
       case 'pending':

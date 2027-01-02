@@ -17,7 +17,12 @@ const all = [...files(SRC)].map((f) => ({ f: path.relative(SRC, f), text: readFi
 const css = all.find((x) => x.f === 'styles.css')!.text;
 const norm = (c: string) => c.replace(/\s+/g, '').replace(/(^|[(,])0\./g, '$1.').toLowerCase();
 // Immersive Checkpoint 1 (owner prompt, 30 December 2026): --ease is now cubic-bezier(0.22, 1, 0.36, 1).
-const OK = new Set([norm('cubic-bezier(0.22, 1, 0.36, 1)'), norm('cubic-bezier(0.34, 1.36, 0.64, 1)')]);
+// Master fix Checkpoint 3 (owner prompt, 2 January 2027) names three more, each for one job: the sheet spring
+// (0.32, 0.72, 0, 1), the tab bar glide (0.25, 1, 0.5, 1) and the Appearance circle (0.4, 0, 0.2, 1).
+const OK = new Set([
+  norm('cubic-bezier(0.22, 1, 0.36, 1)'), norm('cubic-bezier(0.34, 1.36, 0.64, 1)'),
+  norm('cubic-bezier(0.32, 0.72, 0, 1)'), norm('cubic-bezier(0.25, 1, 0.5, 1)'), norm('cubic-bezier(0.4, 0, 0.2, 1)'),
+]);
 
 describe('Stage 3: the two curves', () => {
   it('the tokens are exactly the two curves of the master prompt', () => {
@@ -27,16 +32,18 @@ describe('Stage 3: the two curves', () => {
     expect(SPRING).toBe('cubic-bezier(0.34, 1.36, 0.64, 1)');
   });
 
-  it('no other cubic-bezier is written anywhere in the app', () => {
+  it('no cubic-bezier is written anywhere in the app but the owner\'s named curves', () => {
     const other: string[] = [];
     for (const { f, text } of all) for (const m of text.matchAll(/cubic-bezier\([^)]*\)/g)) if (!OK.has(norm(m[0]))) other.push(`${f}: ${m[0]}`);
     expect(other).toEqual([]);
   });
 
-  it('no transition or animation uses a keyword curve (ease, ease-in, ease-out, ease-in-out, linear)', () => {
+  // Master fix Checkpoint 3: the owner names "ease-out" (the press going in, screens arriving, the 150 ms Reduce
+  // Motion fade) and "linear" (the loading sweep, the hold ring, a spinner). Every other keyword curve is refused.
+  it('no transition or animation uses a keyword curve except the owner\'s ease-out and linear', () => {
     const bad: string[] = [];
     for (const m of css.matchAll(/(?:^|[;{\s])(transition|animation)(?:-timing-function)?\s*:\s*([^;}]+)/g)) {
-      if (/\b(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)\b/.test(m[2]!.replace(/var\([^)]*\)/g, ''))) bad.push(`${m[1]}: ${m[2]!.trim()}`);
+      if (/\b(ease|ease-in|ease-in-out|step-start|step-end)\b(?!-)/.test(m[2]!.replace(/var\([^)]*\)/g, ''))) bad.push(`${m[1]}: ${m[2]!.trim()}`);
     }
     expect(bad).toEqual([]);
   });

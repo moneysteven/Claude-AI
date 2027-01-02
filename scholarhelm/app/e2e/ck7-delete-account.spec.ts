@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { getThrough, PASSWORD, signInWithEmail } from './helpers';
+import { getThrough, hold, PASSWORD, signInWithEmail } from './helpers';
 
 const DB = process.env.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'utf8' }).trim();
@@ -33,7 +33,7 @@ async function throughTheSheet(page: Page) {
   await sheet.getByLabel('Type DELETE to confirm').fill('DELETE');
   await next.click();
   await expect(sheet.locator('[data-delete-step="final"]')).toBeVisible();
-  await sheet.getByRole('button', { name: 'Yes, delete my account' }).click();
+  await hold(sheet.getByRole('button', { name: 'Yes, delete my account' })); // hold to confirm (master fix Checkpoint 3)
   return sheet;
 }
 

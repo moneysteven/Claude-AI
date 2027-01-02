@@ -993,6 +993,7 @@ exec(open(os.path.join(HERE, "demo-v54-patches.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "demo-v55-patches.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "demo-cp1-patches.py"), encoding="utf-8").read())  # master fix Checkpoint 1: speed
 exec(open(os.path.join(HERE, "demo-cp2-patches.py"), encoding="utf-8").read())  # master fix Checkpoint 2: alignment
+exec(open(os.path.join(HERE, "demo-cp3-patches.py"), encoding="utf-8").read())  # master fix Checkpoint 3: motion
 
 # ---- V21 (owner, 25 December 2026): "I don't need to see no demo ... anything." Screen text no
 # longer says "demo", except the "Demo data – not real" pill (a standing rule). Text-only rules,

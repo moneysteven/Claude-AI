@@ -34,6 +34,7 @@ import { DayArc } from './DayArc';
 import { FamilySheet } from './FamilySheet';
 import { HomeSky } from './HomeSky';
 import { Avatar } from '../../design/Avatar';
+import { PullToRefresh } from '../../design/PullToRefresh';
 
 type Mark = 'present' | 'late' | 'absent' | 'excused';
 
@@ -124,6 +125,7 @@ export function FamilyHome() {
   return (
     <div className="sh-home" data-home="">
       <HomeSky />
+      <PullToRefresh />
       <Loadable state={state} heading={t('sStates.homeTitle')}>
         {(data) => data.children.length === 0 ? (
           <div className="sh-chunky mt-24">

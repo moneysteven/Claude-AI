@@ -52,6 +52,7 @@ import {
 import { drawLabels, type Label } from './mapLabels';
 import { MapInfo, Switcher, type SchoolPlace } from './mapShared';
 import './livemap.css';
+import { nightMedia } from '../../lib/theme';
 
 // ---------------------------------------------------------------- data shapes
 export interface Stop { id: string; name: string; lat: number; lng: number; seq?: number; planned_time: string | null }
@@ -318,7 +319,7 @@ export default function SchoolLiveMap({ place, rows, onPick }: { place: SchoolPl
     let map: MlMap | null = null;
     let raf = 0;
     let cleanupScheme = () => {};
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const media = nightMedia(); // the phone's dark mode or Settings > Appearance
     (async () => {
      try {
       const [ml, workerUrl] = await Promise.all([

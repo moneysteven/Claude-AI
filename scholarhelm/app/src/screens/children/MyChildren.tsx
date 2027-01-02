@@ -6,7 +6,7 @@
 // account." with Accept and Decline; nothing changes until the parent picks.
 import { useState } from 'react';
 import { GraduationCap, Plus, UserMinus } from 'lucide-react';
-import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, Loadable, PageHeader } from '../../design';
+import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, HoldButton, Loadable, PageHeader } from '../../design';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { initialsOf } from '../../lib/schoolDay';
@@ -69,7 +69,7 @@ export default function MyChildren() {
                   <p className="font-semibold">{t('kids.banner', { name: `${k.first_name} ${k.last_name}` })}</p>
                   <p className="text-ink-600">{t('kids.bannerBody')}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="danger" busy={busy === k.request!.id + ':a'} onClick={() => void answer(k, true)} className="sh-press" data-unlink-accept="">{t('kids.accept')}</Button>
+                    <HoldButton busy={busy === k.request!.id + ':a'} onConfirm={() => void answer(k, true)} data-unlink-accept="">{t('kids.accept')}</HoldButton>
                     <Button variant="secondary" busy={busy === k.request!.id + ':d'} onClick={() => void answer(k, false)} className="sh-press" data-unlink-decline="">{t('kids.decline')}</Button>
                   </div>
                 </div>
@@ -108,7 +108,7 @@ export default function MyChildren() {
           actions={
             <>
               <Button variant="secondary" onClick={() => setRemoving(null)}>{t('qr.cancel')}</Button>
-              <Button variant="danger" busy={busy === 'remove'} onClick={() => removing && void remove(removing)} data-confirm-remove="">{t('kids.remove')}</Button>
+              <HoldButton busy={busy === 'remove'} onConfirm={() => removing && void remove(removing)} data-confirm-remove="">{t('kids.remove')}</HoldButton>
             </>
           }>
           <p>{t('kids.removeBody', { name: removing?.first_name ?? '' })}</p>

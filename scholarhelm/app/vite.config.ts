@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { liveBuildProblem } from './src/lib/liveBuild';
+import { themeCss } from './build/themeCss';
 
 // The opening screen's style, put inside index.html so the first paint
 // does not wait for the stylesheet. The security policy allows exactly
@@ -46,6 +47,19 @@ export function contentSecurityPolicy(origin: string, header: boolean, trustedTy
     "object-src 'none'",
     ...(trustedTypes ? ["require-trusted-types-for 'script'", 'trusted-types default'] : []),
   ].join('; ');
+}
+
+// Master fix Checkpoint 3: the Night styles follow Settings > Appearance (Auto, Light, Dark) as well as the
+// phone. Runs on src/styles.css before Tailwind reads it (build/themeCss.ts).
+function appearance(): Plugin {
+  return {
+    name: 'scholarhelm-appearance',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/[\\/]src[\\/]styles\.css(\?|$)/.test(id)) return null;
+      return { code: themeCss(code), map: null };
+    },
+  };
 }
 
 // Writes dist/_headers (read by Cloudflare Pages and Netlify) with a strict
@@ -139,6 +153,7 @@ export default defineConfig(({ mode }) => {
       : undefined,
     plugins: [
       react(),
+      appearance(),
       tailwindcss(),
       securityHeaders(env.VITE_SUPABASE_URL ?? '', Boolean(env.VITE_TURNSTILE_SITE_KEY?.trim())),
       VitePWA({
@@ -192,7 +207,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
-      include: ['src/**/*.test.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}', 'build/**/*.test.ts'],
       // Measured with: npm run test:coverage (docs/PHASES.md step 1).
       coverage: {
         provider: 'v8',

@@ -20,6 +20,7 @@ import { useTermState } from '../../lib/useTermState';
 import type { WarningStudent } from '../academics/EarlyWarning';
 import { WarningList } from './WarningList';
 import { NoSchoolHero } from './NoSchool';
+import { PullToRefresh } from '../../design/PullToRefresh';
 
 interface AdminToday {
   today: string;
@@ -64,6 +65,7 @@ export function AdminHome({ school }: { school: string | null }) {
   const d0 = state.data;
   return (
     <>
+      <PullToRefresh />
       <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''} date={formatDay(d0?.today ?? todayJm())} />
       <Loadable state={state} lines={6} heading={t('sStates.homeTitle')}>
         {(d) => {

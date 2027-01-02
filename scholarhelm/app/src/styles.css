@@ -286,10 +286,10 @@
   --type-caption-lh: 1.125rem;
   --type-caption-sm: 0.75rem;    /* 12: dock labels, map labels, the demo pill */
   --type-caption-sm-lh: 1rem;
-  /* Press: every card, pill and button gives a little (0.98, immersive Checkpoint 1) in 120 ms and springs back. */
-  --press-scale: 0.98;
-  --press-in: 0.12s;
-  --press-out: 0.42s;
+  /* Press: every card, pill, row and button gives a little (master fix Checkpoint 3). */
+  --press-scale: 0.97;   /* master fix Checkpoint 3: scale 0.97 in 90 ms ease-out, back in 220 ms */
+  --press-in: 90ms;
+  --press-out: 220ms;
   /* The one card surface: cream (Day) or obsidian (Night) with a thin specular rim. */
   --surface-rim: var(--rim);
 }
@@ -567,6 +567,7 @@ svg.lucide { stroke-width: 1.75; }
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);    /* movement and fades (immersive Checkpoint 1: the owner's ease) */
   --spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* small pops: the tab pill, checkmarks, badges, a press returning */
+  --sheet-spring: cubic-bezier(0.32, 0.72, 0, 1); /* master fix Checkpoint 3: sheets rise like iOS, 320 ms */
   /* The older names used below, now the same two curves. */
   --sh-ease: var(--ease);
   --sh-ios: var(--ease);
@@ -582,15 +583,15 @@ svg.lucide { stroke-width: 1.75; }
 @keyframes sh-page-back { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes sh-rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes sh-fade { from { opacity: 0; } }
-/* A new screen fades and rises 8 px over 0.3 s; going back it settles down 8 px instead (the reverse).
+/* A new screen fades and rises 8 px over 200 ms (ease-out); going back it settles down 8 px instead (the reverse).
    A screen that opens out of a card (V20, zoomNav.ts) moves that way instead. */
-.sh-page { animation: sh-page-in 0.3s var(--ease) backwards; }
+.sh-page { animation: sh-page-in 0.2s ease-out backwards; } /* master fix Checkpoint 3: 200 ms ease-out */
 .sh-page[data-dir="back"] { animation-name: sh-page-back; }
 /* Its parts and the rows of its lists arrive in order, 50 ms apart, at most 6 staggered. Once the
    entrance is over the shell marks the screen (data-entered) and every delay goes, so a later tap
    never waits. */
 .sh-page > *,
-.sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > * { animation: sh-fade 0.3s var(--ease) backwards; }
+.sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > * { animation: sh-fade 0.2s ease-out backwards; }
 .sh-page > :nth-child(2), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(2) { animation-delay: 50ms; }
 .sh-page > :nth-child(3), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(3) { animation-delay: 100ms; }
 .sh-page > :nth-child(4), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(4) { animation-delay: 150ms; }
@@ -598,14 +599,15 @@ svg.lucide { stroke-width: 1.75; }
 .sh-page > :nth-child(n+6), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(n+6) { animation-delay: 250ms; }
 .sh-page[data-entered], .sh-page[data-entered] * { animation-delay: 0s !important; }
 
-/* Press. Buttons and cards press to 0.97 in 0.12 s and spring back. Rows (sh-row) do not shrink: they
-   go grey while pressed, with a layer under their text that fades in fast and out softly. */
-:where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"], a.sh-chunky) {
+/* Press (master fix Checkpoint 3). Buttons, cards, chips and list rows press to 0.97 in 90 ms (ease-out) and
+   come back in 220 ms on the owner's ease. Rows also go grey while pressed, with a layer under their text
+   that fades in fast and out softly. */
+:where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"], a.sh-chunky, a.sh-row, a.sh-card) {
   transition: scale var(--press-out) var(--ease), opacity 0.2s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
-:where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"], a.sh-chunky):not(:disabled, .sh-row, .sh-tabbar a):active {
-  scale: var(--press-scale); transition: scale var(--press-in) var(--ease), opacity 0.2s var(--ease);
+:where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"], a.sh-chunky, a.sh-row, a.sh-card):not(:disabled, .sh-tabbar a):active {
+  scale: var(--press-scale); transition: scale var(--press-in) ease-out, opacity 0.2s var(--ease);
 }
 .sh-row { position: relative; isolation: isolate; -webkit-tap-highlight-color: transparent; }
 .sh-row::after { content: ""; position: absolute; inset: 0 -8px; z-index: -1; border-radius: 12px; pointer-events: none;
@@ -618,9 +620,9 @@ svg.lucide { stroke-width: 1.75; }
 @keyframes sh-sheet-out { to { transform: translateY(100%); } }
 @keyframes sh-dialog-in { from { opacity: 0; transform: translateY(24px); } }
 @keyframes sh-dialog-out { to { opacity: 0; transform: translateY(16px); } }
-dialog[open] { animation: sh-dialog-in 0.42s var(--ease); }
+dialog[open] { animation: sh-dialog-in 0.32s var(--sheet-spring); }
 dialog::backdrop { background: var(--color-scrim); }
-dialog[open]::backdrop { animation: sh-fade 0.3s var(--ease); }
+dialog[open]::backdrop { animation: sh-fade 0.2s ease-out; }
 dialog[data-closing] { animation: sh-dialog-out 0.24s var(--ease) forwards; }
 dialog[data-closing]::backdrop { animation: sh-fade 0.24s var(--ease) reverse forwards; }
 @media (max-width: 639.98px) {
@@ -628,11 +630,11 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.24s var(--ease) reverse fo
     margin: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - var(--sh-safe-top) - 16px); overflow-y: auto; overscroll-behavior: contain;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding-bottom: calc(24px + var(--sh-safe-bottom));
     padding-left: max(24px, var(--sh-safe-left)); padding-right: max(24px, var(--sh-safe-right));
-    animation: sh-sheet-in 0.42s var(--ease);
+    animation: sh-sheet-in 0.32s var(--sheet-spring);
   }
   dialog.sh-sheet.sh-card[data-closing] { animation: sh-sheet-out 0.3s var(--ease) forwards; }
   dialog.sh-sheet.sh-card[data-dragging] { transition: none; }
-  dialog.sh-sheet.sh-card[data-settling] { transition: transform 0.3s var(--ease); }
+  dialog.sh-sheet.sh-card[data-settling] { transition: transform 0.32s var(--sheet-spring); }
   dialog.sh-sheet .sh-sheet-grab, dialog.sh-sheet .sh-sheet-bar { touch-action: none; }
 }
 .sh-sheet-grab { display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--color-line); }
@@ -640,11 +642,11 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.24s var(--ease) reverse fo
 
 [role="alert"], [role="status"]:not(:has(.sh-skeleton)) { animation: sh-rise 0.24s var(--ease) backwards; }
 
-/* Loading cards: a slow soft sweep. */
+/* Loading cards (master fix Checkpoint 3): warm ivory and stone, a 1.2 s linear sweep. */
 .sh-skeleton { position: relative; overflow: hidden; animation: none; }
 .sh-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, var(--color-shimmer), transparent);
-  animation: sh-shimmer 1.6s var(--ease) infinite; }
+  animation: sh-shimmer 1.2s linear infinite; }
 @keyframes sh-shimmer { to { transform: translateX(100%); } }
 
 /* ---------- Top bar and tab bar: frosted like iOS (V14) ----------
@@ -1149,7 +1151,7 @@ html[data-contrast="high"] .sh-glass { background: var(--color-white); -webkit-b
 .sh-dock .sh-tab-icon::before { content: none; }
 .sh-dock-glide { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 6px; width: calc((100% - 12px) / var(--n, 4)); border-radius: 999px;
   background: var(--ck2-capsule); box-shadow: inset 0 0 0 1px var(--ck2-capsule-edge); pointer-events: none;
-  transform: translate3d(calc(var(--i, 0) * 100%), 0, 0); transition: transform 0.5s var(--spring); will-change: transform; }
+  transform: translate3d(calc(var(--i, 0) * 100%), 0, 0); transition: transform 0.26s cubic-bezier(0.25, 1, 0.5, 1); will-change: transform; } /* master fix Checkpoint 3 */
 .sh-dock-glide[data-hidden] { opacity: 0; }
 .sh-tabbar[data-dragging] .sh-dock-glide { transition: none; }
 .sh-dock > li { z-index: 1; }
@@ -1974,7 +1976,7 @@ html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--c
   font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; animation: sh-si-fade 0.15s var(--ease) both; }
 .sh-float-error-icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
 @keyframes sh-si-fade { from { opacity: 0; } to { opacity: 1; } }
-.sh-shake { animation: sh-shake 0.3s var(--ease); }
+.sh-shake { animation: sh-shake 0.28s var(--ease); } /* master fix Checkpoint 3: 280 ms */
 @keyframes sh-shake { 0%, 100% { transform: translateX(0); } 17% { transform: translateX(-6px); } 33% { transform: translateX(6px); } 50% { transform: translateX(-6px); } 67% { transform: translateX(6px); } 83% { transform: translateX(-3px); } }
 /* The password eye: the slash draws itself in when the password shows (and out when it hides). */
 .sh-eye-btn { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 6px; flex: none; border-radius: 12px; color: var(--color-ink-600); }
@@ -2463,3 +2465,60 @@ html[data-contrast="high"] .sh-cb-chip { border: 1px solid var(--color-black); }
     --helm-caption-bg: rgba(24, 30, 27, 0.9);
   }
 }
+
+/* ===================================================================
+   Master fix Checkpoint 3 (Saturday 2 January 2027): motion.
+   Sheets: the dim behind a sheet also softly blurs what is under it (200 ms). While a sheet is open the top
+   bar and tab bar under the dim stop blurring, so the phone still blurs at most three layers (Checkpoint 1).
+   Theme: Settings > Appearance opens the new look as a circle (src/lib/theme.ts).
+   Reduce Motion: screens and sheets arrive with a plain 150 ms fade, nothing moves.
+   =================================================================== */
+dialog::backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html:has(dialog[open]) :is(.sh-topbar, .sh-tabbar) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:is([data-power="low"], [data-lite="on"], [data-contrast="high"]) dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root { --skeleton-base: #efe9dd; --color-shimmer: rgba(255, 251, 242, 0.85); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) { --skeleton-base: #1f2422; --color-shimmer: rgba(255, 244, 226, 0.07); }
+}
+.sh-skeleton.bg-white { background: var(--skeleton-base); }
+.sh-skeleton .bg-page { background: color-mix(in srgb, var(--skeleton-base) 70%, var(--color-ink) 8%); }
+html[data-theme-switch]::view-transition-old(root),
+html[data-theme-switch]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@media (prefers-reduced-motion: reduce) {
+  .sh-page, dialog[open], dialog.sh-sheet.sh-card[open] { animation: sh-fade 150ms ease-out !important; }
+  dialog[open]::backdrop { animation: sh-fade 150ms ease-out !important; }
+}
+html[data-motion="reduce"] :is(.sh-page, dialog[open], dialog.sh-sheet.sh-card[open]) { animation: sh-fade 150ms ease-out !important; }
+html[data-motion="reduce"] dialog[open]::backdrop { animation: sh-fade 150ms ease-out !important; }
+/* Pull to refresh (src/design/PullToRefresh.tsx): a solid glass-coloured circle (no blur, Checkpoint 1) under the top bar. */
+.sh-pull { position: fixed; z-index: 35; left: 50%; top: calc(var(--sh-safe-top) + 56px); width: 40px; height: 40px;
+  display: grid; place-items: center; border-radius: 999px; pointer-events: none; opacity: 0;
+  transform: translate3d(-50%, -48px, 0); will-change: transform, opacity;
+  background: color-mix(in srgb, var(--color-white) 88%, transparent); box-shadow: inset 0 0 0 0.5px var(--color-line), 0 6px 18px var(--color-seg-shadow);
+  color: var(--color-accent); }
+.sh-pull[data-settling] { transition: transform 0.26s var(--ease), opacity 0.26s var(--ease); }
+.sh-pull > * { grid-area: 1 / 1; }
+.sh-pull-arrow { transform: rotate(var(--pull-turn, 0deg)); }
+.sh-pull-spin { width: 20px; height: 20px; border-radius: 999px; border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0; }
+.sh-pull[data-refreshing] .sh-pull-arrow { opacity: 0; }
+.sh-pull[data-refreshing] .sh-pull-spin { opacity: 1; animation: sh-spin 0.8s linear infinite; }
+@keyframes sh-spin { to { transform: rotate(360deg); } }
+
+/* Hold to confirm (src/design/HoldButton.tsx): the ring fills in 900 ms, two half rings turned with transform. */
+.sh-hold-wrap { display: inline-flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.sh-hold-ring { position: relative; width: 22px; height: 22px; flex: none; border-radius: 999px; box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, 0.35); }
+.sh-hold-half { position: absolute; inset: 0; overflow: hidden; }
+.sh-hold-r { clip-path: inset(0 0 0 50%); }
+.sh-hold-l { clip-path: inset(0 50% 0 0); }
+/* Each half holds the opposite half of a ring, hidden at rest; turning it 180 degrees clockwise sweeps it into
+   view from 12 o'clock (right half, first 450 ms) and then from 6 o'clock (left half, next 450 ms). */
+.sh-hold-arc { position: absolute; inset: 0; border-radius: 999px; box-shadow: inset 0 0 0 2.5px currentColor; transform: rotate(0deg);
+  transition: transform 0.15s ease-out; }
+.sh-hold-r .sh-hold-arc { clip-path: inset(0 50% 0 0); }
+.sh-hold-l .sh-hold-arc { clip-path: inset(0 0 0 50%); }
+.sh-hold[data-holding] .sh-hold-r .sh-hold-arc { transform: rotate(180deg); transition: transform 450ms linear; }
+.sh-hold[data-holding] .sh-hold-l .sh-hold-arc { transform: rotate(180deg); transition: transform 450ms linear 450ms; }
+.sh-hold-hint { font-size: var(--type-caption-sm); line-height: var(--type-caption-sm-lh); color: var(--color-ink-600); text-align: center; }
+.sh-hold-hint[data-nudge] { color: var(--color-accent); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .sh-pull-arrow { transform: none; } }
+html[data-motion="reduce"] .sh-pull-arrow { transform: none; }

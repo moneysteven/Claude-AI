@@ -6,7 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { getThrough, PASSWORD, signInWithEmail } from './helpers';
+import { getThrough, hold, PASSWORD, signInWithEmail } from './helpers';
 
 test.skip(process.env.CK7_SHOTS !== '1', 'pictures only when CK7_SHOTS=1');
 const dir = path.resolve(import.meta.dirname, '../../docs/design/ck7');
@@ -109,7 +109,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await sheet.getByRole('button', { name: 'Continue' }).click();
     await expect(sheet.locator('[data-delete-step="final"]')).toBeVisible();
     await shot(page, `app-delete-final-${tag}`, PORTRAIT);
-    await sheet.getByRole('button', { name: 'Yes, delete my account' }).click();
+    await hold(sheet.getByRole('button', { name: 'Yes, delete my account' })); // hold to confirm
     await expect(sheet.locator('[data-delete-step="demo"]')).toBeVisible();
     await shot(page, `app-delete-done-demo-${tag}`, PORTRAIT);
     await ctx.close();

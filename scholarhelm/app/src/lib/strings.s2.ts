@@ -154,6 +154,11 @@ export const S2_EN = {
   // Settings
   'set2.subtitle': 'Saved on this phone or computer only.',
   'set2.display': 'Display',
+  'set2.appearance': 'Appearance',
+  'set2.appearanceShort': 'Auto follows your phone.',
+  'set2.auto': 'Auto',
+  'set2.light': 'Light',
+  'set2.dark': 'Dark',
   'set2.largeShort': 'All writing about a quarter bigger.',
   'set2.contrastShort': 'Stronger colours and borders for bright sun.',
   'set2.liteShort': 'Photos load only when you tap them.',

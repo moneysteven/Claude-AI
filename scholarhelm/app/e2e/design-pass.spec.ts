@@ -4,7 +4,7 @@
 //    (Hero 44 or 36, Title 22, Body 16 or 15, Caption 13 or 12); the Home status line may be smaller
 //    on a narrow phone (it shrinks to fit one line) but never above 44;
 //  - "Larger text" scales the words (sizes are in rem);
-//  - one press: a button pressed is at 0.98 (immersive Checkpoint 1, decision 341, replaced 0.975);
+//  - one press: a button pressed is at 0.97 (master fix Checkpoint 3, replaced 0.98 from decision 341);
 //  - one card corner (24 px) with the thin specular rim on cards.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { DEMO_STUDENT, getThrough, signInWithEmail } from './helpers';
@@ -71,7 +71,7 @@ for (const scheme of ['light', 'dark'] as const) {
   }
 }
 
-test('Larger text scales the type, a pressed button is at 0.98, cards have one corner and a specular rim', async ({ browser }) => {
+test('Larger text scales the type, a pressed button is at 0.97, cards have one corner and a specular rim', async ({ browser }) => {
   const { ctx, page } = await phone(browser, 'light');
   await signInWithEmail(page, 'demo.parent@demohigh.example');
   await getThrough(page);
@@ -94,7 +94,7 @@ test('Larger text scales the type, a pressed button is at 0.98, cards have one c
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(250);
-  expect(await btn.evaluate((e) => getComputedStyle(e).scale)).toBe('0.98');
+  expect(await btn.evaluate((e) => getComputedStyle(e).scale)).toBe('0.97');
   await page.mouse.move(2, 2);
   await page.mouse.up();
   await ctx.close();

@@ -3,9 +3,9 @@
 // Stage 2, Checkpoint 3 (Friday 1 January 2027): a notice can be scheduled for later (up to 60 days ahead;
 // until then only its author and the office see it) and marked urgent; the author (and the office) see
 // "Read by N of M" on urgent notices. Counts only, never names.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CalendarClock, Megaphone, Plus, Send, Siren } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, Group, PageHeader, Segmented, Skeleton, TextField, Toggle } from '../../design';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, Group, HoldButton, PageHeader, Segmented, Skeleton, TextField, Toggle } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -27,6 +27,7 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
   const [open, setOpen] = useState(false);
   const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
   const [audience, setAudience] = useState<Audience>(isAdmin ? 'everyone' : 'class');
+  const form = useRef<HTMLFormElement | null>(null);
   const [classId, setClassId] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -83,7 +84,7 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
   if (!open) return <Button icon={Plus} onClick={() => setOpen(true)}>{t('sNotices.postANotice')}</Button>;
   return (
     <Card title={t('sNotices.postANotice')}>
-      <form onSubmit={post} className="space-y-4">
+      <form ref={form} onSubmit={post} className="space-y-4">
         {isAdmin && (
           <div>
             <label htmlFor="pn-aud" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('sNotices.whoIsItFor')}</label>
@@ -116,7 +117,12 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         <Toggle icon={Siren} label={t('ntc2.urgent')} help={t('ntc2.urgentHelp')} checked={urgent} onChange={setUrgent} />
         {error && <Alert tone="error" title={t('sNotices.notPosted')}>{error}</Alert>}
         <div className="flex gap-2">
-          <Button type="submit" icon={when === 'later' ? CalendarClock : Send} busy={busy}>{when === 'later' ? t('ntc2.schedule') : t('sNotices.post')}</Button>
+          {/* Master fix Checkpoint 3: a notice to the whole school needs a 900 ms hold. */}
+          {audience === 'everyone' ? (
+            <HoldButton variant="primary" busy={busy} onConfirm={() => form.current?.requestSubmit()} data-hold-post="">{when === 'later' ? t('ntc2.schedule') : t('sNotices.post')}</HoldButton>
+          ) : (
+            <Button type="submit" icon={when === 'later' ? CalendarClock : Send} busy={busy}>{when === 'later' ? t('ntc2.schedule') : t('sNotices.post')}</Button>
+          )}
           <Button variant="secondary" onClick={() => setOpen(false)}>{t('messages.cancel')}</Button>
         </div>
       </form>

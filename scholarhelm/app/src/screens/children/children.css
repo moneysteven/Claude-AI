@@ -4,8 +4,8 @@
    8-point grid; safe areas on every edge of the full-screen scanner. */
 
 /* The press: scale 0.98 with the spring release (Checkpoint 2), like Progress. */
-.sh-press { transition: scale 0.42s var(--spring); }
-.sh-press:active { scale: var(--press-scale, 0.98); transition-duration: 0.12s; }
+.sh-press { transition: scale var(--press-out) var(--ease); }
+.sh-press:active { scale: var(--press-scale); transition: scale var(--press-in) ease-out; }
 @media (prefers-reduced-motion: reduce) { .sh-press, .sh-press:active { transition: none; scale: 1; } }
 
 /* ---- The student's My Parent Code ---- */

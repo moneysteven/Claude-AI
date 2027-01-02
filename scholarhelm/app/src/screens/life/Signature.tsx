@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { Eraser } from 'lucide-react';
 import { Button } from '../../design';
 import { t } from '../../lib/i18n';
+import { nightMedia } from '../../lib/theme';
 
 export const SIG_W = 320;
 export const SIG_H = 120;
@@ -71,7 +72,7 @@ export function SignaturePad({ onChange }: { onChange: (s: Strokes | null) => vo
 
   useEffect(() => {
     paint();
-    const scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const scheme = nightMedia(); // the phone's dark mode or Settings > Appearance
     const again = () => paint();
     window.addEventListener('resize', again);
     scheme?.addEventListener?.('change', again);

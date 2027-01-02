@@ -13,11 +13,14 @@ import { clearAllPhoneSecrets } from './lib/rememberedPhone';
 import { watchBrowserBack } from './shell/zoomNav';
 import { installMotion } from './lib/motion';
 import { installNative } from './lib/native';
+import { applyAppearance, loadAppearance } from './lib/theme';
 import { installAndroidBack } from './shell/androidBack';
 
 // Step 3: the old driver remembered-phone secret is not kept on any device.
 clearAllPhoneSecrets();
 applyPrefs(loadPrefs());
+// Master fix Checkpoint 3: Settings > Appearance (Auto, Light, Dark), before the first screen draws.
+applyAppearance(loadAppearance());
 watchReady();
 // V20: before the router, so going back can shrink the screen being left.
 watchBrowserBack();

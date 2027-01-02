@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Printer, UserRound } from 'lucide-react';
-import { Alert, Button, Dialog, Loadable, TextField } from '../../design';
+import { Alert, Button, Dialog, HoldButton, Loadable, TextField } from '../../design';
 import '../children/children.css';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
@@ -53,9 +53,9 @@ function GuardiansSheet({ student, onClose }: { student: { id: string; name: str
       actions={confirming ? (
         <>
           <Button variant="secondary" onClick={() => setUnlinking(null)}>{t('guard.cancel')}</Button>
-          <Button variant="danger" busy={busy} disabled={reason.trim().length < 3} onClick={() => void unlink(unlinking)} data-confirm-unlink="">
+          <HoldButton busy={busy} disabled={reason.trim().length < 3} onConfirm={() => void unlink(unlinking)} data-confirm-unlink="">
             {t('guard.unlink')}
-          </Button>
+          </HoldButton>
         </>
       ) : <Button variant="secondary" onClick={close}>{t('guard.close')}</Button>}>
       {confirming ? (
