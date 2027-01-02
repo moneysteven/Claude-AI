@@ -121,3 +121,10 @@ The pages-at-six-sizes check passed. The database check stopped before the brows
 test asked for an absence note "tomorrow" and expected the fixed date 2 January 2027. It passed at 22:35 on
 1 January, Jamaica time, and failed once the run was past midnight in Jamaica (tomorrow was then 3 January).
 Helm was right; the test now works out tomorrow in Jamaica when it runs. Nothing in the app changed.
+
+### Third run (commit dc514ac9, 06:55 UTC)
+
+The pages-at-six-sizes check passed again. One of the 2,863 database checks failed: "the set-up code is never
+written to the audit log" searched the whole log for any "abcde", and random ids in the log can contain those letters by
+chance. It now searches for the code itself (ABCDE-23456, with or without the dash) in the note and in the old
+and new data. It still fails if the code is ever written there. Nothing in the app changed.

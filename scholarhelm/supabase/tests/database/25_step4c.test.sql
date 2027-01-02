@@ -264,7 +264,8 @@ select throws_ok($$select public.setup_code_for_email('5e7c0de0-0000-4000-8000-0
 reset role;
 select is((select count(*)::int from public.audit_log where row_id = '5e7c0de0-0000-4000-8000-000000000001' and note = 'Set-up code sent by email'), 1,
   'codes: the email check is audit-logged');
-select is((select count(*)::int from public.audit_log where coalesce(new_data::text, '') || coalesce(note, '') ilike '%ABCDE%'), 0,
+-- The code itself, with or without its dash (not any "abcde": random ids in the log can hold those letters by chance).
+select is((select count(*)::int from public.audit_log where coalesce(old_data::text, '') || coalesce(new_data::text, '') || coalesce(note, '') ilike any (array['%ABCDE-23456%', '%ABCDE23456%'])), 0,
   'codes › the code is never written to the audit log');
 
 -- ---------------------------------------------------------------
