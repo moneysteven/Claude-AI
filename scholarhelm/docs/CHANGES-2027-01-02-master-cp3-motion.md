@@ -153,3 +153,13 @@ fourth run did not happen again; the test still reports what the screen shows if
 |---|---|---|
 | Helm morning brief "Today: Friday 1 January 2027" | Date written into the test; Helm rightly said Saturday 2 January and that it is the weekend | The test works out today in Jamaica |
 | Offline reload of Home, Progress and Timetable | The test visited Progress and Timetable online and waited for each to save its copy, but left Home straight after signing in; Home's day card had not finished loading, so offline that card had no saved copy | The test waits on Home the same way, and now also checks that no part of the screen fails offline (before, it only looked for the banner) |
+
+### Sixth run (commit 8146ef9e, rerun at 13:00 UTC)
+
+The first attempt never started: GitHub's machine could not start its mail-testing container. The rerun: all 2,863
+database checks passed; 556 browser tests passed and 2 failed.
+
+| Failed test | Cause | Fix |
+|---|---|---|
+| Parent back button on every inner screen | A real app problem. Home said "Too many requests". The limit of 120 changes a minute per person was counting screen reads too: the read functions save their own read count, so the database saw each read as a change. Opening about 20 screens quickly used up a parent's changes | New migration `20270102000100_reads_not_counted_as_changes.sql`: a call to a function that counts its own reads (limit 600 a minute) is no longer also counted as a change. Changes are still limited to 120 a minute, and unknown functions and table writes still count. New database test 55 |
+| Parent opens the app offline (`offline.spec.ts`) | Same as the fifth run's offline test: it went offline before Home's day card had saved its copy | Waits for Home to finish loading first, and checks that no part of Home fails offline |

@@ -11,6 +11,11 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
   await expect(pill).toHaveAccessibleName(/(Kemar|Jaheim) Demofamily/);
   // Wait until the app's own files are kept on the phone.
   await page.evaluate('navigator.serviceWorker.ready.then(() => true)');
+  // Let every part of Home finish loading (and save its copy) before going offline; on a slow machine
+  // the day card was still loading, so offline it had no saved copy and showed its own error.
+  await expect(page.locator('.sh-arc-skeleton')).toHaveCount(0, { timeout: 20_000 });
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1500);
 
   // What is saved on the phone is encrypted: no names readable in storage.
   const dump = String(await page.evaluate('JSON.stringify(localStorage)'));
@@ -21,7 +26,9 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
   await page.reload();
   await expect(page.getByText(/Saved copy from/).first()).toBeVisible({ timeout: 20_000 });
   await expect(pill).toHaveAccessibleName(/(Kemar|Jaheim) Demofamily/);
-  await expect(page.getByText("You're offline.", { exact: false })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: "You're offline." })).toBeVisible();
+  // No part of Home fails offline: every part shows its saved copy.
+  await expect(page.getByRole('alert').filter({ hasText: "You're offline." })).toHaveCount(0);
 
   // Back online: "Try again" loads fresh data and the note goes away.
   await context.setOffline(false);
