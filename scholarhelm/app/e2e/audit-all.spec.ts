@@ -391,10 +391,21 @@ async function visitRole(browser: Browser, info: TestInfo, def: RoleDef, out: Re
             s.openTimeMs = [...s.openTimes].sort((a, b) => a - b)[1];
           } catch (e) {
             s.openTimeError = String((e as Error).message).split('\n')[0];
+            const text = await page.evaluate(() => (document.body?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 300)).catch(() => '');
+            if (text) s.openTimeError += ` | shows: ${text}`;
           }
         }
       } catch (e) {
         s.openError = String((e as Error).message).split('\n')[0];
+        // Say what the screen showed, so a screen that never opens can be fixed from the log alone.
+        const seen = await page.evaluate(() => ({
+          url: location.pathname,
+          ready: document.documentElement.getAttribute('data-ready'),
+          title: Boolean(document.getElementById('page-title')),
+          loading: document.querySelectorAll('.sh-skeleton, [aria-busy="true"]').length,
+          text: (document.body?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 400),
+        })).catch(() => null);
+        if (seen) s.openError += ` | at ${seen.url}, ready=${seen.ready ?? 'none'}, title=${seen.title}, loading parts=${seen.loading}, shows: ${seen.text}`;
       }
       current = null;
     };

@@ -173,3 +173,13 @@ could run before the app had set up its Trusted Types security policy, and the b
 is now registered from `src/main.tsx` straight after that policy is set up (`injectRegister: false` in
 `vite.config.ts`), so the order is always right. Checked in a real browser: the helper registers and there are no
 security errors; unit tests 482 passed.
+
+### Eighth run (commit 53f0c472, 16:02 UTC)
+
+"Database, API and browser tests" passed in full again, and so did the School knowledge screen from the seventh run.
+"Every screen at six sizes" failed on a different single screen: the admin's Add student page at computer size, Day,
+did not finish opening within 20 seconds, so all 10 checks for that size reported it as not checked. That screen
+draws straight away and loads nothing that can hang, and the screen that fails changes from run to run. GitHub keeps
+no pictures of the failure, so the check script now writes into the log what the screen showed (address, whether
+the title was there, how many parts were still loading, and the screen's text) when a screen does not open. The
+next failure, if there is one, will show its cause.
