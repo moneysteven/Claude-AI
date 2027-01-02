@@ -48,9 +48,14 @@ async function openSheet() {
 }
 const step = () => document.querySelector('[data-delete-step]')?.getAttribute('data-delete-step');
 /** Master fix Checkpoint 3: the last button is hold to confirm (900 ms). */
+// Hold the last button for 950 ms (the hold is 900 ms). The clock is moved on rather than waited for, so several
+// holds in one test stay well inside the test time limit on a slow machine.
 async function holdFinal() {
+  const faked = vi.isFakeTimers();
+  if (!faked) vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.pointerDown(screen.getByRole('button', { name: 'Yes, delete my account' }), { button: 0 });
-  await act(async () => { await new Promise((r) => setTimeout(r, 950)); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(950); });
+  if (!faked) vi.useRealTimers();
 }
 async function toFinal() {
   await openSheet();
