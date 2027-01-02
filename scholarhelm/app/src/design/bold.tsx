@@ -288,7 +288,9 @@ export function HeroButton({ to, icon: Icon, children }: { to: string; icon?: Lu
 export interface QuickAction { to: string; label: string; icon: LucideIcon }
 export function QuickActions({ items }: { items: QuickAction[] }) {
   return (
-    <nav aria-label={t('quick.label')} data-group="" className="grid grid-cols-4 gap-2">
+    // Master fix Checkpoint 2: three or fewer sit in the middle of the screen (a 4-column grid left an empty slot).
+    <nav aria-label={t('quick.label')} data-group="" data-quick-actions=""
+      className={items.length < 4 ? 'flex justify-center gap-7 [&>*]:w-[88px]' : 'grid grid-cols-4 gap-2'}>
       {items.map((q) => (
         <Link key={q.label} to={q.to} className="flex min-h-11 flex-col items-center gap-2 rounded-control py-1 text-caption text-ink no-underline hover:no-underline">
           <span aria-hidden="true" data-area={areaOf(q.to)} className="sh-quick grid size-[60px] place-items-center rounded-full">

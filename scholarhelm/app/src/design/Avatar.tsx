@@ -3,9 +3,12 @@
 // centres one item, line-height 1, tabular figures, and the text box trimmed to the capitals (CSS
 // text-box: trim-both cap alphabetic; an older engine gets a measured 0.5 px nudge instead), so capital
 // initials are centred on their own height and not on the line's. The letters are 40% of the circle.
-// The gold ring is a box-shadow (a 2 px gap in the surface colour, then 2 px of gold), so it never moves
-// the letters and is perfectly even all round. Styles: .sh-avatar in styles.css.
-import type { CSSProperties, ReactNode } from 'react';
+// The gold ring is a box-shadow (a 2 px gap in the surface colour, then gold out to 3.75 px), so it never
+// moves the letters and is perfectly even all round. Styles: .sh-avatar in styles.css.
+// Master fix Checkpoint 2 (Saturday 2 January 2027): the letters are then moved by their measured ink offset
+// (design/optical.ts), so SW, JW, TW, MW, PH and C sit within 0.5 px of the centre on both axes.
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { opticalOffset } from './optical';
 
 /** Two letters from a full name ("Kemar Demo" gives "KD"), or from a first and last name. */
 export function initialsFrom(name: string | null | undefined, last?: string | null): string {
@@ -31,10 +34,23 @@ export interface AvatarProps {
 
 export function Avatar({ name, initials, size = 36, tone = 'neutral', ring = false, className = '', children }: AvatarProps) {
   const letters = initials ?? initialsFrom(name);
+  const txt = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = txt.current;
+    if (!el) return;
+    const apply = () => {
+      const v = opticalOffset(el);
+      if (!v) return;
+      el.style.setProperty('--av-dx', `${v.dx}px`);
+      el.style.setProperty('--av-dy', `${v.dy}px`);
+    };
+    apply();
+    if (document.fonts?.ready) void document.fonts.ready.then(apply);
+  }, [letters, size]);
   return (
     <span aria-hidden="true" data-avatar="" data-tone={tone} data-ring={ring ? '' : undefined}
       className={`sh-avatar ${className}`} style={{ '--av-size': `${size}px` } as CSSProperties}>
-      <span className="sh-avatar-txt">{letters}</span>
+      <span ref={txt} className="sh-avatar-txt">{letters}</span>
       {children}
     </span>
   );

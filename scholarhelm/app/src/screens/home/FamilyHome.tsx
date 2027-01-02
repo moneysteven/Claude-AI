@@ -17,7 +17,8 @@ import { Dialog, Button, ButtonLink, EmptyState, IconBadge, Loadable, SectionHea
 import { gradeColour } from '../../lib/gradeColour';
 import type { FamilyProgress } from '../../lib/progress';
 import { StatusPill, TaskCard } from '../../design/bold';
-import { SchoolGlyph } from '../../design/SchoolBadge';
+import { CapGlyph } from '../../design/CapGlyph';
+import { FitText, schoolNameForms } from '../../design/FitText';
 import { formatDay, todayJm } from '../../lib/format';
 import { useSelectedChild } from '../../lib/child';
 import { andList } from '../../lib/andList';
@@ -166,8 +167,6 @@ function ChildDay({ family }: { family: FamilyToday }) {
   // Only the day asked for, for the child shown (never the last child's or yesterday's while the new one loads).
   const dd = day.data && day.data.student.id === kid.id && day.data.date === date ? day.data : null;
   const school = dd?.student.school ?? kid.school;
-  const grade = dd?.student.grade ?? null;
-  const pillText = grade ? t('day.childPill', { name: kid.first_name, grade }) : t('day.childPillNoGrade', { name: kid.first_name });
   const st = dd ? dayState(dd, now) : null;
   const nowLabel = clock(jmMinutes(now));
 
@@ -175,9 +174,10 @@ function ChildDay({ family }: { family: FamilyToday }) {
     <>
       <div className="sh-home-head">
         <p className="sh-top-pill sh-glass sh-home-school" data-home-school="">
-          <span className="sh-top-pill-crest" aria-hidden="true"><SchoolGlyph size={15} /></span>
+          {/* Master fix Checkpoint 2: the plain cap glyph (no tile) and the longest form of the name that fits. */}
+          <span className="sh-cap-mark" aria-hidden="true"><CapGlyph /></span>
           <span className="sr-only">{t('day.schoolPillLabel', { school })}</span>
-          <span className="truncate" aria-hidden="true" data-school-name="">{school}</span>
+          <FitText forms={schoolNameForms(school)} aria-hidden="true" data-school-name="" />
         </p>
         <div data-helm-slot="home" className="flex shrink-0 items-center empty:hidden" />
         <button type="button" className="sh-top-pill sh-glass sh-home-kid" data-child-pill=""
@@ -185,7 +185,7 @@ function ChildDay({ family }: { family: FamilyToday }) {
           {/* The name read out holds the visible words (WCAG 2.5.3), with the full name and the hint around them. */}
           <Avatar initials={initialsOf(kid.first_name, kid.last_name)} size={32} tone="accent" ring />
           <span className="sr-only">{t('day.childPillName', { name: `${kid.first_name} ${kid.last_name}` })}</span>
-          <span className="truncate">{pillText}</span>
+          <span className="truncate">{kid.first_name}</span>
           <span className="sr-only">{t('day.childPillHint')}</span>
         </button>
       </div>

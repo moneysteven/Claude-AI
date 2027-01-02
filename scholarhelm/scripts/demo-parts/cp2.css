@@ -1,0 +1,58 @@
+/* ======== Master fix, Checkpoint 2: whole-app centring and alignment (owner, Saturday 2 January 2027) ========
+   Only centring, alignment and the header fixes the prompt lists: no colour, wording or feature changes. The
+   same rules as the real app (app/src/styles.css, "Master fix, Checkpoint 2"; app/src/design/Avatar.tsx). */
+
+/* 1. Avatars. cp2.js measures each set of letters in its own font with a canvas and sets --cp2-dx and --cp2-dy,
+   the distance from the text box's centre to the centre of the letters' real ink, so the ink sits in the
+   exact middle (SW, JW, TW, MW, PH, C within 0.5 px). The gold ring is an even box-shadow: 2 px of the
+   surface, then gold out to 3.75 px. */
+html body .v45-av > .v45-cap { translate: var(--cp2-dx, 0px) var(--cp2-dy, 0px); }
+html body .v26-avatar-gold { box-shadow: 0 0 0 2px var(--ck2-surface), 0 0 0 3.75px var(--ck2-gold) !important; }
+
+/* 2. Your family sheet: the avatars and the "+" of "Add child" share one 36 px leading column, so the "+"
+   sits dead centre under SW, JW and TW, and every title starts at the same x. */
+html body .v27-sheet .v27-av { width: 36px; height: 36px; margin-right: 12px; }
+html body .v27-sheet .v31-plus { width: 36px; height: 36px; margin-right: 12px; flex: none; }
+html body .v27-sheet .v27-srow > .lbl { align-items: center; }
+html body .v27-sheet .v27-srow > svg { align-self: center; }
+
+/* 3. The family Home's header: every control 44 px tall on one centre line (the 32 px avatar with 6 px round
+   it). The school pill shows the plain cap glyph, no tile. */
+html body #view .v27-headrow { align-items: center; }
+html body #view .v27-headrow > .v27-top { min-height: 44px; height: 44px; padding-top: 6px; padding-bottom: 6px; }
+html body #view .v27-headrow > #v37-fab.v43-helm-pill { width: 44px; height: 44px; }
+html body #view .v27-headrow > .v27-kid { flex: none; }
+html body #view .v27-headrow > .v27-school { flex: 0 1 auto; }
+
+/* 4. The plain cap glyph where the header showed the green school tile (top bar and the Home school pill):
+   no tile, box or border; near-black by Day, white by Night. */
+html body .cp2-cap { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+  width: 20px !important; height: 20px !important; min-width: 20px; display: inline-grid !important; place-items: center; color: #1C1C1E !important; flex: none; }
+html body .cp2-cap > svg { width: 20px; height: 20px; display: block; color: inherit; fill: currentColor; }
+:root[data-theme="dark"] body .cp2-cap { color: #fff !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body .cp2-cap { color: #fff !important; } }
+
+/* 5. Admin Today's quick actions: three buttons sit in the middle of the screen (the 4-column grid left an
+   empty slot on the right). Four or more keep the even grid. */
+html body .v13-quick:not(:has(> :nth-child(4))) { display: flex; justify-content: center; gap: 28px; }
+html body .v13-quick:not(:has(> :nth-child(4))) > * { flex: 0 0 88px; }
+
+/* 6. The parent's Home glance cards: the label row is two lines tall in both cards, so 100% and 84% sit on the
+   same line. */
+html body .v50-tile-top { min-height: 36px; }
+
+/* 7. Homework cards: the chevron sits on the card's middle line, not at the top. */
+html body .v36-hw-list > button.row[data-v36] > svg:last-child { align-self: center; }
+
+/* 8. A grade letter in a row never shrinks below its letters ("A+" was squeezed to 30 px and hung out 1.4 px). */
+html body .row > .grade, html body .row .grade { flex: none; }
+
+/* 9. Narrow phones (under 375 px, such as a 360 px Android): the header's spacing tightens a little (8 px sides,
+   14 px type) so the school's short name still fits whole. */
+@media (max-width: 374px) {
+  html body #view .v27-headrow { gap: 6px; }
+  html body #view .v27-headrow > .v27-school { padding-left: 8px; padding-right: 8px; font-size: 14px; }
+  /* The gold ring reaches 3.75 px past the avatar, so the pill gives it that much more on the left and before
+     the name: the room you see is 8 px each side and 8 px to the name. */
+  html body #view .v27-headrow > .v27-kid { padding-left: 11.75px; padding-right: 8px; gap: 11.75px; font-size: 14px; }
+}

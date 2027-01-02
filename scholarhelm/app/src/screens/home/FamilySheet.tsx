@@ -53,7 +53,7 @@ export function FamilySheet({ open, onClose, kids, selected, unread }:
                     <button type="button" className="sh-sheet-row" data-switch-child={k.first_name} aria-pressed={on}
                       aria-label={on ? t('sheet.current', { name: k.first_name }) : t('sheet.switchTo', { name: k.first_name })}
                       onClick={() => pick(k.id)}>
-                      <Avatar initials={initialsOf(k.first_name, k.last_name)} size={32} tone="accent" ring />
+                      <Avatar initials={initialsOf(k.first_name, k.last_name)} size={36} tone="accent" ring />
                       <span className="min-w-0 flex-1 text-left" aria-hidden="true">
                         <span className="block truncate font-semibold">{k.first_name} {k.last_name}</span>
                         <span className="block truncate text-caption text-ink-600">{[k.class, k.school].filter(Boolean).join(' · ')}</span>
@@ -65,7 +65,7 @@ export function FamilySheet({ open, onClose, kids, selected, unread }:
               })}
             <li>
               <button type="button" className="sh-sheet-row" data-sheet-row="add-child" onClick={() => go('/children/add')}>
-                <span aria-hidden="true" className="sh-sheet-ico"><Plus className="size-[19px]" /></span>
+                <span aria-hidden="true" className="sh-sheet-lead"><Plus className="size-[19px]" /></span>
                 <span className="min-w-0 flex-1 text-left">{t('sheet.addChild')}</span>
                 <ChevronRight aria-hidden="true" className="size-4 text-ink-500" />
               </button>

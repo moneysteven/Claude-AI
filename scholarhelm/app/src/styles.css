@@ -1258,11 +1258,23 @@ html[data-contrast="high"] {
 
 .sh-home { position: relative; display: flex; flex-direction: column; min-height: calc(100dvh - 9rem - var(--sh-safe-top)); }
 .sh-home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
-.sh-home-head .sh-top-pill { margin: 0; min-height: 48px; font-size: var(--type-body-sm); font-weight: 500; letter-spacing: -0.01em; gap: 8px; padding: 4px 12px; }
+.sh-home-head .sh-top-pill { margin: 0; min-height: 44px; height: 44px; font-size: var(--type-body-sm); font-weight: 500; letter-spacing: -0.01em; gap: 8px; padding: 4px 12px; }
 .sh-home-school { flex: 0 1 auto; min-width: 0; }
 /* The alignment pass (31 December 2026): the avatar's gold ring reaches 4 px past the circle, so the pill
    gives it 4 px more on the left and before the name; the room you see is 12 px each side and 8 px to the name. */
 .sh-home-head .sh-home-kid { flex: 0 1 auto; max-width: 60%; min-width: 0; padding-left: 16px; gap: 12px; cursor: pointer; }
+/* Master fix Checkpoint 2 (Saturday 2 January 2027): every header control is 44 px tall on one centre line (the
+   32 px avatar with 6 px round it); the child pill shows the first name only and never shrinks, and the school
+   pill shows the plain cap glyph (no tile) and the longest form of the school's name that fits (FitText). On a
+   phone narrower than 375 px the spacing tightens a little so the short name still fits whole. */
+.sh-home-head .sh-home-kid { flex: none; max-width: none; }
+.sh-home-head [data-helm-slot] > * { width: 44px; height: 44px; }
+.sh-home-school .sh-cap-mark { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
+@media (max-width: 374px) {
+  .sh-home-head { gap: 6px; }
+  .sh-home-head .sh-home-school { padding-left: 8px; padding-right: 8px; font-size: 14px; }
+  .sh-home-head .sh-home-kid { padding-left: 11.75px; padding-right: 8px; gap: 11.75px; font-size: 14px; } /* 8 px you see, past the 3.75 px ring */
+}
 .sh-home-kid:focus-visible, .sh-home-quiet:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .sh-home-body { display: flex; flex: 1; flex-direction: column; }
 
@@ -1355,6 +1367,8 @@ html[data-contrast="high"] {
 .sh-sheet-row { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 16px; padding: 8px 16px; color: var(--color-ink); font-size: var(--type-body); }
 .sh-sheet-row:active { background: var(--color-line); }
 .sh-sheet-ico { display: grid; place-items: center; color: var(--color-accent); }
+/* Master fix Checkpoint 2: the avatars and the "+" of "Add child" share one 36 px leading column. */
+.sh-sheet-lead { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: var(--color-accent); }
 
 /* Checkpoint 4 (27 December 2026): the Live Map. Apple Maps daylight colours
    (warm cream land, white roads with soft casings, faint green) and an
@@ -1799,8 +1813,10 @@ html:is([data-lite="on"], [data-power="low"]) .sh-ambient { animation: none; }
 }
 .sh-avatar[data-tone="neutral"] { background: var(--color-fill); color: var(--color-ink); }
 .sh-avatar[data-tone="accent"] { background: var(--color-accent); color: var(--color-on-accent); }
-.sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--av-gap, var(--color-white)), 0 0 0 4px var(--color-gold-accent); }
-html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--color-white), 0 0 0 4px var(--color-black); }
+.sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--av-gap, var(--color-white)), 0 0 0 3.75px var(--color-gold-accent); }
+html[data-contrast="high"] .sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3.75px var(--color-black); }
+/* Master fix Checkpoint 2: the letters move by their measured ink offset (Avatar.tsx, design/optical.ts). */
+.sh-avatar-txt { translate: var(--av-dx, 0px) var(--av-dy, 0px); }
 
 /* 2. The same true centre for every icon, number or letter inside a circle or tile ([data-centre]):
    one centred grid cell, line-height 1, tabular figures; text inside is trimmed to its capitals (.sh-cap). */
@@ -2319,7 +2335,7 @@ html[data-contrast="high"] [data-shell] :is(select, textarea, input) { border-co
 .sh-glance-tile { display: flex; min-height: 112px; flex-direction: column; gap: 8px; padding: 16px; color: var(--color-ink); text-decoration: none; }
 .sh-glance-tile:hover { text-decoration: none; }
 .sh-glance-tile:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
-.sh-glance-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sh-glance-top { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; } /* two label lines in both tiles, so the numbers share one line (master fix Checkpoint 2) */
 .sh-glance-label { min-width: 0; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; color: var(--color-ink-600); }
 .sh-glance-num { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--type-title-lh); font-weight: 700; letter-spacing: var(--type-title-track); }
 .sh-glance-word { display: inline-flex; align-items: center; gap: 8px; font-size: var(--type-caption); line-height: var(--type-caption-lh); font-weight: 600; }

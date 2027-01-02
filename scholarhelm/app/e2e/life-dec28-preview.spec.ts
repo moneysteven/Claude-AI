@@ -42,14 +42,17 @@ const headerShot = async (page: Page, name: string) => {
   if (SHOTS) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: `${dir}/${TAG}-preview-${name}.png`, clip: { x: 0, y: 0, width: 390, height: 64 } }); }
 };
 
-test('preview: a primary teacher sees their primary school and the school building, no shield or letters', async ({ browser }) => {
+// Master fix Checkpoint 2 (owner, Saturday 2 January 2027): the top bar's green school tile became the plain cap glyph
+// ("Replace the green square building tile in the app header with a clean, unboxed SF-style graduation cap glyph"), and
+// a long school name shows its longest form that fits (the full name is the title).
+test('preview: a primary teacher sees their primary school and the plain cap glyph, no shield or letters', async ({ browser }) => {
   test.skip(TAG === 'before' && SHOTS, 'pictures only');
   const { ctx, page, errors } = await open(browser, 'teacher', PRIMARY);
   const bar = page.locator('#navbar');
   await expect(bar.locator('.v36-school')).toHaveText('Beaufort Primary');
   await expect(bar.locator('.v36-school')).not.toContainText('High');
   await expect(bar.locator('.v13-crest')).toHaveAccessibleName('School: Beaufort Primary');
-  await expect(bar.locator('.v13-crest [data-school-badge] svg.v36-glyph')).toHaveCount(1);
+  await expect(bar.locator('.v13-crest [data-school-badge].cp2-cap svg[data-cp2-cap]')).toHaveCount(1);
   await expect(bar.locator('.v13-crest-svg, .v13-crest text')).toHaveCount(0);
   expect(errors).toEqual([]);
   await ctx.close();
@@ -59,7 +62,8 @@ test('preview: a high school student sees their high school; homework is cards w
   test.skip(TAG === 'before' && SHOTS, 'pictures only');
   for (const scheme of ['light', 'dark'] as const) {
     const { ctx, page, errors } = await open(browser, 'student', HIGH, scheme);
-    await expect(page.locator('#navbar .v36-school')).toHaveText('Little London High');
+    await expect(page.locator('#navbar .v36-school')).toHaveAttribute('title', 'Little London High');
+    await expect(page.locator('#navbar .v36-school')).toHaveText(/^Little London( High)?$/);
     await expect(page.locator('#navbar .v13-crest-svg')).toHaveCount(0);
     await page.locator('[data-tool="homework"]').first().click();
     const rows = page.locator('.v36-hw-list > button.row[data-v36]');

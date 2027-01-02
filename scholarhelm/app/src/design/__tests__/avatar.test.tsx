@@ -37,7 +37,7 @@ describe('Avatar', () => {
     const css = readFileSync(path.join(SRC, 'styles.css'), 'utf8');
     const rule = css.slice(css.indexOf('.sh-avatar {'), css.indexOf('}', css.indexOf('.sh-avatar {')));
     for (const bit of ['display: grid', 'place-items: center', 'line-height: 1', 'font-feature-settings: "tnum"', 'font-size: calc(var(--av-size) * 0.4)']) expect(rule).toContain(bit);
-    expect(css).toContain('.sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--av-gap, var(--color-white)), 0 0 0 4px var(--color-gold-accent); }');
+    expect(css).toContain('.sh-avatar[data-ring] { box-shadow: 0 0 0 2px var(--av-gap, var(--color-white)), 0 0 0 3.75px var(--color-gold-accent); }');
     expect(css).toMatch(/\.sh-cap, \.sh-avatar-txt \{[^}]*text-box: trim-both cap alphabetic/);
     expect(css).toMatch(/@supports not \(text-box: trim-both cap alphabetic\) \{\s*\.sh-cap, \.sh-avatar-txt \{ transform: translateY\(0\.5px\); \}/);
   });
