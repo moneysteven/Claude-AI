@@ -151,11 +151,14 @@ test('s3 › part 2: the admin adds a document in School knowledge, and Helm AI 
   await expect(a.getByRole('link', { name: 'Open Canteen menu (TEST)' })).toBeVisible();
 });
 
-function jamaicaTomorrow(): string {
+function jamaicaTomorrow(): string { return jamaicaDay(1); }
+
+/** A day in Jamaica, days from today, written "Sunday 3 January 2027". */
+function jamaicaDay(offset: number): string {
   const p = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Jamaica', ...o });
   const today = p({ year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
   const get = (t: string) => Number(today.find((x) => x.type === t)!.value);
-  const d = new Date(Date.UTC(get('year'), get('month') - 1, get('day') + 1, 12));
+  const d = new Date(Date.UTC(get('year'), get('month') - 1, get('day') + offset, 12));
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }).format(d);
   return `${f({ weekday: 'long' })} ${f({ day: 'numeric' })} ${f({ month: 'long' })} ${f({ year: 'numeric' })}`;
 }
@@ -272,7 +275,7 @@ test('s3 › part 8: morning brief from the notification; remember, then forget 
   await signedIn(page, PARENT);
   await page.goto('/today?helm=brief');
   const brief = page.locator('[data-helm-answer]').last();
-  await expect(brief).toContainText('Today: Friday 1 January 2027.', { timeout: 20_000 });
+  await expect(brief).toContainText(`Today: ${jamaicaDay(0)}.`, { timeout: 20_000 }); // today in Jamaica, not a fixed day
   await expect(brief).toContainText('Jaheim:');
   // Chat Part 1 (1 January 2027): suggestion chips show on an empty chat only ("My morning brief" is
   // first on an empty chat in the morning: composer.test.ts); after the brief the chat is not empty.

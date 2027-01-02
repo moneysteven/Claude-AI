@@ -143,3 +143,13 @@ failures is fixed except the Home school name, which still showed cut off (row 1
 | Helm absence note "Saturday 2 January 2027" | That date was written into the test for "tomorrow" | The test works out tomorrow in Jamaica when it runs |
 | Helm draft before send | The chip "Draft a message to the teacher" is offered only in the afternoon and evening | The test types the same question; it still checks the draft and that nothing is sent |
 | Back button, parent | Waited 5 minutes for Kemar's pill on Home, and GitHub kept no picture | Cause not found yet. The test now stops after 30 seconds and writes down what the screen shows, so the next run tells us why |
+
+### Fifth run (commit 2cb3d5aa, 09:55 UTC)
+
+552 browser tests passed and 2 failed. The parent back-button test passed this time, so the 5-minute wait in the
+fourth run did not happen again; the test still reports what the screen shows if it ever does.
+
+| Failed test | Cause | Fix |
+|---|---|---|
+| Helm morning brief "Today: Friday 1 January 2027" | Date written into the test; Helm rightly said Saturday 2 January and that it is the weekend | The test works out today in Jamaica |
+| Offline reload of Home, Progress and Timetable | The test visited Progress and Timetable online and waited for each to save its copy, but left Home straight after signing in; Home's day card had not finished loading, so offline that card had no saved copy | The test waits on Home the same way, and now also checks that no part of the screen fails offline (before, it only looked for the banner) |
