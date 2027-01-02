@@ -163,7 +163,8 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
   const [open, setOpen] = useState<ProgressSubject | null>(null);
   const avg = p.term_average;
   const g = gradeColour(avg, 'grade', cut);
-  const count = useCountUp(avg, 'percent');
+  // Master fix Checkpoint 1: the centre never shows 0; it counts from about two thirds of the value.
+  const count = useCountUp(avg, 'percent', { startFraction: 0.65, duration: 450 });
   const pills = statPills(p);
   const header = progressHeader(p);
   return (
@@ -193,7 +194,7 @@ function ProgressView({ p, kids }: { p: FamilyProgress & { student: FamilyProgre
               <span className="sh-prog-centre">
                 <span ref={count.ref} className="sh-hero-num sh-prog-num tabular-nums">
                   <span className="sr-only">{`${avg}%`}</span>
-                  <span aria-hidden="true" data-count={avg}>{count.done ? avg : (count.shown ?? 0)}</span>
+                  <span aria-hidden="true" data-count={avg}>{count.done ? avg : (count.shown ?? avg)}</span>
                   <small aria-hidden="true">%</small>
                 </span>
                 <span className="sh-prog-caption">{averageCaption(p.subject_count)}</span>

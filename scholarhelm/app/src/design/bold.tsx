@@ -74,11 +74,16 @@ export function Hero({ label, aside, children, title, heading = false }:
  * (or where the page cannot count) it shows the number straight away. `progress` (0 to 1) is the
  * same eased value, for a bar or ring that must arrive with the number.
  */
-export function useCountUp(value: number | null | undefined, format: CountFormat = 'int'):
+export function useCountUp(value: number | null | undefined, format: CountFormat = 'int',
+  /** Master fix Checkpoint 1 (1 January 2027): start from this share of the value (never 0), straight away,
+   *  over `duration` ms. `progress` is then the share of the value shown (it starts at `startFraction`). */
+  opts?: { startFraction?: number; duration?: number }):
   { ref: (el: Element | null) => void; shown: number | null; progress: number; done: boolean } {
   const target = value == null || !Number.isFinite(Number(value)) ? null : Number(value);
+  const f = opts?.startFraction;
   const [state, setState] = useState<{ shown: number | null; progress: number; done: boolean }>(() =>
-    (target == null || !canCount() ? { shown: target, progress: 1, done: true } : { shown: 0, progress: 0, done: false }));
+    (target == null || !canCount() ? { shown: target, progress: 1, done: true }
+      : f != null ? { shown: Math.round(target * f), progress: f, done: false } : { shown: 0, progress: 0, done: false }));
   const el = useRef<Element | null>(null);
   const seen = useRef(false);
   const last = useRef<number | null>(null);
@@ -89,7 +94,7 @@ export function useCountUp(value: number | null | undefined, format: CountFormat
   useEffect(() => {
     if (target == null || !canCount()) return;
     const node = el.current;
-    if (!node) { setVisible(true); return; }
+    if (!node || f != null) { setVisible(true); return; }
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) { setVisible(true); io.disconnect(); }
     }, { threshold: 0.3 });
@@ -101,12 +106,14 @@ export function useCountUp(value: number | null | undefined, format: CountFormat
     if (!canCount()) { last.current = target; setState({ shown: target, progress: 1, done: true }); return; }
     if (!visible) return;
     if (seen.current && last.current === target) return;
-    const from = seen.current ? last.current ?? 0 : 0;
+    const first = !seen.current;
+    const from = seen.current ? last.current ?? 0 : f != null ? Math.round(target * f) : 0;
     seen.current = true;
     stop.current();
+    const base = first && f != null ? f : 0;
     stop.current = animateNumber({
-      from, to: target, format, delay: from === 0 ? nextStagger() : 0,
-      onFrame: (v, p) => setState({ shown: v, progress: p, done: p >= 1 }),
+      from, to: target, format, delay: from === 0 ? nextStagger() : 0, duration: f != null ? opts?.duration ?? 450 : undefined,
+      onFrame: (v, p) => setState({ shown: p >= 1 ? target : v, progress: p >= 1 ? 1 : base + (1 - base) * p, done: p >= 1 }),
     });
     last.current = target;
     return () => stop.current();

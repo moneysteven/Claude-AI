@@ -690,6 +690,15 @@ Decisions 353 to 360. The owner's request (in `SPEC.md`): "Do an alignment pass 
 | 459 | Helm AI chat Part 1 | Enter sends; Shift and Enter adds a new line. The box grows to 6 lines and then scrolls. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
 | 460 | Helm AI chat Part 1 | The progress ring on a chip shows the phone preparing the file (reading, cleaning, scanning). Nothing is uploaded yet; uploading to a private store comes with Part 5. | Steven Scale Solutions default, Friday 1 January 2027 | `CHANGES-2027-01-01-chat-part1-composer.md` |
 
+## Master fix, Checkpoint 1: speed
+
+| # | Decision | Default in use | Who, when | How to change |
+|---|---|---|---|---|
+| 461 | Master fix Checkpoint 1 | Background blur only on the main frame: the tab bar, the top bar, an open sheet and the Helm AI message box, at most three at once. Every other glass piece is a solid 88% fill (#FFFDF8 at 88% by day, #1C201E at 88% at night) with a fine edge line. | Owner, master fix prompt, Friday 1 January 2027 | `scripts/demo-parts/cp1.css` |
+| 462 | Master fix Checkpoint 1 | The Progress ring counts from about two thirds of the value to the exact value in 450 ms, in one loop, and never shows 0. When the phone is busy, or Reduce Motion is on, it shows the exact value at once. | Owner, master fix prompt, Friday 1 January 2027 | `useCountUp(..., { startFraction })` in `app/src/design/bold.tsx`; `v48Progress` in `scripts/demo-parts/v48.js` |
+| 463 | Master fix Checkpoint 1 | The preview carries its road map and its map and PDF libraries packed, and unpacks them in the background (a Web Worker) after the first screen. Until the roads arrive the offline map draws without the smaller roads; it fills in when they do. | Steven Scale Solutions default, Saturday 2 January 2027 | `scripts/demo-cp1-patches.py` |
+| 464 | Master fix Checkpoint 1 | The demo bus routes along real roads (used by the staff route screens) are made in a quiet moment about 4 seconds after the Map opens, not while it opens. Families' maps show no buses, so nothing on screen changes. | Steven Scale Solutions default, Saturday 2 January 2027 | `scripts/demo-cp1-patches.py` |
+
 ## Stage 4, the living Helm character
 
 | # | Decision | Default in use | Who, when | How to change |

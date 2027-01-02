@@ -80,7 +80,7 @@
         <span class="v29-halo" aria-hidden="true"></span><span class="v29-disc" aria-hidden="true"></span>
         ${v29Ring(d.avg, g)}
         <span class="v29-face" aria-hidden="true"></span>
-        <span class="v29-centre"><span class="v29-num"><span class="sr-only">${d.avg}%</span><span aria-hidden="true" data-count="">${enter ? 0 : d.avg}</span><small aria-hidden="true">%</small></span>
+        <span class="v29-centre"><span class="v29-num"><span class="sr-only">${d.avg}%</span><span aria-hidden="true" data-count="">${enter ? Math.round(d.avg * 0.65) : d.avg}</span><small aria-hidden="true">%</small></span>
           <span class="v29-cap">Term average · ${d.subs.length === 1 ? "1 subject" : `${d.subs.length} subjects`}</span>${v29Word(g)}</span>
       </section>
       ${v29Legend()}

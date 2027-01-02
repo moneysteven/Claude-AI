@@ -21,8 +21,10 @@
   function v12Strip(root) {
     if (!root) return;
     if (root.nodeType === 3) { const v = v12Copy(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
-    if (root.nodeType !== 1 || root.closest("input, textarea, script, style")) return;
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    if (root.nodeType !== 1 || root.closest("input, textarea, script, style, noscript")) return;
+    // Master fix Checkpoint 1 (1 January 2027): never the words inside a script, style sheet or typing box
+    // (the page carries 6 MB of map data in script tags, which this used to scan at start-up).
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(n.parentNode && n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     for (let n = w.nextNode(); n; n = w.nextNode()) { const v = v12Copy(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
   }
   try {

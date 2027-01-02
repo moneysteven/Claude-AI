@@ -84,19 +84,25 @@
     // 1 January 2027 (owner: "this says 0"): the value is set during the draw, so read it after; reading it
     // before left the centre number at 0.
     S.v48enter = null;
+    const t0 = performance.now();
     v48Render0();
     const enter = S.v48enter; S.v48enter = null;
     const prog = $("#view .v29-prog");
-    if (prog && enter != null) v48Progress(prog, enter);
+    // Master fix Checkpoint 1: when the phone is busy (the draw took long) the exact value shows straight away.
+    if (prog && enter != null) v48Progress(prog, enter, performance.now() - t0 > 120);
     v48CountUnits($("#view"));
   };
-  function v48Progress(prog, avg) {
+  function v48Progress(prog, avg, busy) {
     prog.classList.add("v48-driven");
     const n = prog.querySelector("[data-count]"), arc = prog.querySelectorAll(".v29-arc, .v29-shine");
     const len = arc.length ? parseFloat(arc[0].getAttribute("stroke-dasharray")) || 0 : 0;
-    v48Animate({ to: avg, format: "percent", onFrame: (v, p) => {
-      if (n) n.textContent = String(v);
-      arc.forEach((c) => { c.style.strokeDashoffset = p === 1 ? "" : String((len * (1 - p)).toFixed(2)); });
+    // Master fix Checkpoint 1: one loop from about two thirds of the value (never 0), the last frame is the exact
+    // value; busy phone or Reduce Motion: the exact value at once.
+    const from = Math.round(avg * 0.65);
+    v48Animate({ from, to: avg, format: "percent", duration: busy ? 0 : 450, onFrame: (v, p) => {
+      if (n) n.textContent = String(p === 1 ? avg : v);
+      const frac = p === 1 ? 1 : (from + (avg - from) * p) / (avg || 1);
+      arc.forEach((c) => { c.style.strokeDashoffset = p === 1 ? "" : String((len * (1 - frac)).toFixed(2)); });
     } });
     prog.querySelectorAll(".v29-row").forEach((row, i) => {
       const pct = row.querySelector(".v29-pct"), bar = row.querySelector(".v29-track-bar i"), tn = pct && pct.firstChild;

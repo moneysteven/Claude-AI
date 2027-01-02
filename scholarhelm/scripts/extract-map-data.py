@@ -30,10 +30,14 @@ PAD = 0.01  # degrees (about 1 km) around each parish, so roads at a border are 
 
 
 def block(html: str, name: str):
-    m = re.search(r'<script[^>]*id="%s"[^>]*>(.*?)</script>' % name, html, re.S)
+    m = re.search(r'<script([^>]*)id="%s"([^>]*)>(.*?)</script>' % name, html, re.S)
     if not m:
         sys.exit('No <script id="%s"> block found' % name)
-    return json.loads(m.group(1))
+    body = m.group(3)
+    if 'data-packed="gzip-base64"' in m.group(1) + m.group(2):  # packed since master fix Checkpoint 1
+        import base64, gzip
+        body = gzip.decompress(base64.b64decode(body)).decode('utf-8')
+    return json.loads(body)
 
 
 def rings(g):

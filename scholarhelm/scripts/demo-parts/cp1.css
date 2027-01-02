@@ -1,0 +1,21 @@
+/* Master fix Checkpoint 1 (1 January 2027): background blur only on the main frame of the screen, at most three
+   at once: the tab bar, the top bar, an open sheet and the Helm AI message box. Everything else that was still frosted
+   glass is now a solid 88% fill with a fine edge line, which looks the same at a glance and costs far less to draw.
+   The sign-in screen keeps its one glass card (the owner's sign-in design): with the top bar that is two. */
+:root { --cp1-solid: rgba(255, 253, 248, 0.88); --cp1-hair: rgba(60, 60, 67, 0.14); }
+:root[data-theme="dark"] { --cp1-solid: rgba(28, 32, 30, 0.88); --cp1-hair: rgba(235, 235, 245, 0.12); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cp1-solid: rgba(28, 32, 30, 0.88); --cp1-hair: rgba(235, 235, 245, 0.12); } }
+html body :is(.v26-glass, #navbar .kid-switch, #navbar .v13-kidpick, .v27-pill, #v37-fab, .bz .v28-pill, .bz .v28-ctl,
+  .v48-col, .v48-glass, .v48-stylemenu, .bz.v33 .map.bz-map .scalebar, .map .mc, .map .m18-north, .z-ghost, .z-back,
+  #navbar .nav-school, #navbar .nav-right .gear, #navbar #role-btn, .v43-pn, .bz-follow, .pk-btn, .seg, .bz .map-ctrl .zoom,
+  .zone-hint, .banner, #v37-sheet .v51-act,
+  .bz.v33 .v48-info[open] .v33-credit, .sso-box, .bio-box, .panel-bar, .appnav, .ios-alert) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background-color: var(--cp1-solid) !important;
+  outline: 1px solid var(--cp1-hair); outline-offset: -1px;
+}
+/* Dimmed backgrounds and tiny labels lose the blur only (their own colour stays). */
+html body :is(.pk-dim, .bz.v33 .v33-pin b), body::before { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Cards and tiles keep their own warm surface colour (they have had no live blur since decision 364); only a blur
+   left on one outside the page body is switched off. */
+html body :is(.card, .tile, .pd-tile, .adm-stat, .stat, .kid-card, .role-card) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
