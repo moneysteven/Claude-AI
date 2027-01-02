@@ -163,3 +163,13 @@ database checks passed; 556 browser tests passed and 2 failed.
 |---|---|---|
 | Parent back button on every inner screen | A real app problem. Home said "Too many requests". The limit of 120 changes a minute per person was counting screen reads too: the read functions save their own read count, so the database saw each read as a change. Opening about 20 screens quickly used up a parent's changes | New migration `20270102000100_reads_not_counted_as_changes.sql`: a call to a function that counts its own reads (limit 600 a minute) is no longer also counted as a change. Changes are still limited to 120 a minute, and unknown functions and table writes still count. New database test 55 |
 | Parent opens the app offline (`offline.spec.ts`) | Same as the fifth run's offline test: it went offline before Home's day card had saved its copy | Waits for Home to finish loading first, and checks that no part of Home fails offline |
+
+### Seventh run (commit b794f60b, 14:28 UTC)
+
+"Database, API and browser tests" passed in full, including both fixes above. "Every screen at six sizes" had 58
+passed and 2 failed, both the same one screen at one size: the admin's School knowledge page at phone size, Day.
+The offline helper (service worker) was started by a separate small script, `registerSW.js`. On a slow load it
+could run before the app had set up its Trusted Types security policy, and the browser then blocked it. The helper
+is now registered from `src/main.tsx` straight after that policy is set up (`injectRegister: false` in
+`vite.config.ts`), so the order is always right. Checked in a real browser: the helper registers and there are no
+security errors; unit tests 482 passed.

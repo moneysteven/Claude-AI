@@ -158,7 +158,9 @@ export default defineConfig(({ mode }) => {
       securityHeaders(env.VITE_SUPABASE_URL ?? '', Boolean(env.VITE_TURNSTILE_SITE_KEY?.trim())),
       VitePWA({
         registerType: 'autoUpdate',
-        injectRegister: 'script-defer',
+        // Registered from src/main.tsx right after the Trusted Types policy exists (a separate
+        // registerSW.js could run first on a slow load and be blocked by the security policy).
+        injectRegister: false,
         includeAssets: ['icons/icon.svg'],
         manifest: {
           name: 'ScholarHelm JA',

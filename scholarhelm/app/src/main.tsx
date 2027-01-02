@@ -1,6 +1,12 @@
 // Trusted Types first, before anything can use an HTML or script sink.
 import { installTrustedTypes } from './lib/trustedTypes';
 installTrustedTypes();
+// The offline helper (service worker), registered only now that the policy above exists.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  const register = () => void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
+}
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
