@@ -114,3 +114,10 @@ since replaced:
 | Reduce Motion: nothing moving (2 tests) | Checkpoint 3's Reduce Motion uses a 150 ms fade | The test allows only opacity fades of 150 ms or less, then checks that nothing at all is moving 200 ms later |
 | Preview gradebook letters 1.6 px high (2 tests) | GitHub's machine has different fonts, and the letter's line box was centred rather than its capitals | Each grade letter's box is now trimmed to its capitals, so it is centred in any font. Measured with four fonts: within 0.12 px (before: up to 0.85 px off on this machine, 1.6 px on GitHub) |
 | Preview uniform list "Ready: 1 of" | A real bug: a closing sheet kept the name `#panel-body` for the 420 ms it slides away, so a tick made then updated the closing sheet, and the new sheet still said "0 of 9" | The closing sheet's body loses the name. A new test ticks straight after opening and proves it (it fails without the fix) |
+
+### Second run (commit 9ea94a10, 05:25 UTC)
+
+The pages-at-six-sizes check passed. The database check stopped before the browser tests started: one Helm
+test asked for an absence note "tomorrow" and expected the fixed date 2 January 2027. It passed at 22:35 on
+1 January, Jamaica time, and failed once the run was past midnight in Jamaica (tomorrow was then 3 January).
+Helm was right; the test now works out tomorrow in Jamaica when it runs. Nothing in the app changed.

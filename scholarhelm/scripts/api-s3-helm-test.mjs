@@ -126,6 +126,9 @@ try {
 
   // ---------------- Part 3: actions ----------------
   const notesBefore = sql(`select count(*) from public.absence_notes where created_at >= '${started}'`);
+  // "Tomorrow" in Jamaica when the note is asked for (Helm uses Jamaica's date), not a fixed day: the test
+  // used to expect 2 January 2027 and failed once the run passed midnight in Jamaica.
+  const tomorrowJa = sql(`select ((now() at time zone 'America/Jamaica')::date + 1)::text`);
   const card = await ask(parent, 'parent', 'Send an absence note for Kemar tomorrow, he has a fever');
   check(card.status === 200 && card.json?.action?.tool === 'absence_note' && card.json.agent === true && card.json.action.fields?.[0]?.value === 'He has a fever.',
     's3 › part 3: an absence note comes back as a confirm card (Agent)', show(card));
@@ -139,7 +142,7 @@ try {
   check(directAct.status === 401 || directAct.status === 403, 's3 › part 3: nobody writes an action directly', show(directAct));
   const done = await decide(parent, 'parent', { confirm: card.json?.action?.id, fields: { reason: 'He has a fever.' } });
   check(done.status === 200 && /^Absence note sent to Democampbell \(form teacher\) · \d{1,2}:\d{2} (am|pm)$/.test(done.json?.answer ?? ''), 's3 › part 3: Confirm sends it and gives the receipt', show(done));
-  check(sql(`select reason || '|' || from_date from public.absence_notes where created_at >= '${started}' order by created_at desc limit 1`) === 'He has a fever.|2027-01-02',
+  check(sql(`select reason || '|' || from_date from public.absence_notes where created_at >= '${started}' order by created_at desc limit 1`) === `He has a fever.|${tomorrowJa}`,
     's3 › part 3: the note is in the school\'s records, as the parent wrote it');
   const twice = await decide(parent, 'parent', { confirm: card.json?.action?.id, fields: { reason: 'He has a fever.' } });
   check(twice.status === 409, 's3 › part 3: a second Confirm does nothing', show(twice));
