@@ -102,6 +102,10 @@ test.describe('journeys', () => {
       // Stage 1 Checkpoint 1: on a day with no school Home has no register to take; the Register tab, then 7A.
       await tabTo(page, { name: /^Register$/, role: /^(a|link)$/ });
       await page.keyboard.press('Enter');
+      // Wait for the class list to load before tabbing (a keyboard user waits for it too): on a busy machine the
+      // list can still be loading while Tab goes round the whole page.
+      await expect(page.locator('[data-shell] #page-title')).toHaveText(/^Register/);
+      await expect(page.getByRole('link', { name: /^7A\b/ })).toBeVisible({ timeout: 15_000 });
       await tabTo(page, { name: /^7A\b/, role: /^(a|link)$/ });
     } else {
       await tabTo(page, { name: /^((take|change) the register|register taken)/i, role: /^(a|link)$/ });

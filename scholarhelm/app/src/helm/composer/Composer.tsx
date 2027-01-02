@@ -12,7 +12,7 @@
 //   the same place holds Send.
 // - Send turns into Stop while Helm AI is answering.
 // - On an empty chat, suggestion chips for the role and the time of day sit above the bar.
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, AudioLines, Camera, FileText, FileUp, Images, Mic, Plus, ScanLine, Square, X } from 'lucide-react';
 import { t, type StringKey } from '../../lib/i18n';
 import { tap } from '../../lib/haptics';
@@ -86,14 +86,21 @@ export function Composer({ value, onValue, role, busy, disabled, active, chips, 
 
   useEffect(() => { if (!error) return; const h = window.setTimeout(() => setError(null), 8000); return () => window.clearTimeout(h); }, [error]);
 
-  // The menu closes on a tap outside it or Escape.
-  useEffect(() => {
+  // The menu closes on a tap outside it or Escape. Escape closes only the menu: the browser's own "close" request
+  // for the Helm AI window it sits in (the dialog's cancel event) is refused while the menu is open. A layout
+  // effect, so the guard is in place the moment the menu shows: a plain effect waits for the next paint, and an
+  // Escape pressed before then would close the whole window.
+  useLayoutEffect(() => {
     if (!menu) return;
     const down = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node) && !plus.current?.contains(e.target as Node)) setMenu(false); };
-    const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMenu(false); plus.current?.focus(); } };
+    const close = () => { setMenu(false); plus.current?.focus(); };
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    const dialog = plus.current?.closest('dialog') ?? null;
+    const cancel = (e: Event) => { e.preventDefault(); close(); };
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('keydown', key, true);
-    return () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('keydown', key, true); };
+    dialog?.addEventListener('cancel', cancel);
+    return () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('keydown', key, true); dialog?.removeEventListener('cancel', cancel); };
   }, [menu]);
 
   function patch(id: number, p: Partial<Attachment>) {
