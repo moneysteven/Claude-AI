@@ -208,7 +208,13 @@ for (const role of INNER) {
     await page.goto('/today');
     await expect(title(page)).toBeVisible();
     if (role.who === 'parent') { // Checkpoint 3: on the parent's Home the alerts open from the family sheet
-      await page.locator('[data-child-pill]').click();
+      // GitHub once waited here for 5 minutes with no pill (2 January 2027, 04:40 in Jamaica) and kept no
+      // picture: if the pill is missing, say what the screen shows instead.
+      const pill = page.locator('[data-child-pill]');
+      await pill.waitFor({ timeout: 30_000 }).catch(async () => {
+        throw new Error(`No child pill on /today. The screen shows: ${(await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600)}`);
+      });
+      await pill.click();
       await page.locator('[data-sheet-row="alerts"]').click();
     } else await page.locator('.sh-topbar a[href="/notifications"]').click();
     await expect(back(page)).toBeVisible();

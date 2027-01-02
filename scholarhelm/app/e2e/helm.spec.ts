@@ -97,7 +97,10 @@ test('helm › draft before send: "Use this draft" fills the message box; nothin
   await signedIn(page, PARENT);
   const before = sql(`select count(*) from public.messages`);
   await button(page).click();
-  await sheet(page).getByRole('button', { name: 'Draft a message to the teacher' }).click();
+  // The chips change with the time of day in Jamaica (this one is not offered in the morning), so the test asks
+  // the same question in the box; what it checks is the draft, not the chip.
+  await page.getByLabel('Your question').fill('Draft a message to the teacher');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
   const draft = page.locator('[data-helm-draft="message"]');
   await expect(draft).toBeVisible({ timeout: 20_000 });
   await expect(draft).toContainText('Nothing is saved or sent until you tap Save or Send yourself.');
@@ -120,7 +123,10 @@ test('helm › "@Helm" typed in a message box opens the sheet, and the draft goe
   await body.pressSequentially('Good morning, @Helm');
   await expect(sheet(page)).toBeVisible();
   await expect(body).toHaveValue('Good morning, ');
-  await sheet(page).getByRole('button', { name: 'Draft a message to the teacher' }).click();
+  // The chips change with the time of day in Jamaica (this one is not offered in the morning), so the test asks
+  // the same question in the box; what it checks is the draft, not the chip.
+  await page.getByLabel('Your question').fill('Draft a message to the teacher');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
   const draft = page.locator('[data-helm-draft="message"]');
   await expect(draft).toBeVisible({ timeout: 20_000 });
   await draft.getByRole('button', { name: 'Use this draft' }).click();

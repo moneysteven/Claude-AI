@@ -31,9 +31,12 @@ export function FitText({ forms, className = '', ...rest }: { forms: string[]; c
       setI(pick);
     };
     fit();
-    const row = node.parentElement?.parentElement;
-    const ro = typeof ResizeObserver === 'undefined' || !row ? null : new ResizeObserver(fit);
-    if (ro && row) ro.observe(row);
+    // The row, and the pill itself: a button that arrives in the row later (Helm AI's) narrows the pill without
+    // changing the row's width.
+    const pill = node.parentElement;
+    const row = pill?.parentElement;
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    if (ro) for (const e of [row, pill]) if (e) ro.observe(e);
     if (document.fonts?.ready) void document.fonts.ready.then(fit);
     return () => ro?.disconnect();
   }, [key]);

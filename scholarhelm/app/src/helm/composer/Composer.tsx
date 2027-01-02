@@ -69,8 +69,9 @@ export function Composer({ value, onValue, role, busy, disabled, active, chips, 
   };
   const student = role === 'student';
 
-  // The box grows with the words, up to 6 lines, then scrolls.
-  useEffect(() => {
+  // The box grows with the words, up to 6 lines, then scrolls. A layout effect, so the new height is set before
+  // the screen is drawn (no one-frame jump, and the height is right as soon as the words are in).
+  useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     el.style.height = 'auto';

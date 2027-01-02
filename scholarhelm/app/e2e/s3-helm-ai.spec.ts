@@ -151,6 +151,15 @@ test('s3 › part 2: the admin adds a document in School knowledge, and Helm AI 
   await expect(a.getByRole('link', { name: 'Open Canteen menu (TEST)' })).toBeVisible();
 });
 
+function jamaicaTomorrow(): string {
+  const p = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Jamaica', ...o });
+  const today = p({ year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const get = (t: string) => Number(today.find((x) => x.type === t)!.value);
+  const d = new Date(Date.UTC(get('year'), get('month') - 1, get('day') + 1, 12));
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }).format(d);
+  return `${f({ weekday: 'long' })} ${f({ day: 'numeric' })} ${f({ month: 'long' })} ${f({ year: 'numeric' })}`;
+}
+
 test('s3 › part 3: absence note: confirm card, nothing saved until Confirm, then the receipt; Agent label; Cancel saves nothing', async ({ page }) => {
   await signedIn(page, PARENT);
   await openHelm(page);
@@ -159,7 +168,8 @@ test('s3 › part 3: absence note: confirm card, nothing saved until Confirm, th
   await expect(card).toBeVisible();
   await expect(card).toHaveClass(/sh-glass/);
   await expect(card.getByRole('heading', { name: 'Absence note for Kemar' })).toBeVisible();
-  await expect(card).toContainText('Saturday 2 January 2027');
+  // Tomorrow in Jamaica (Helm uses Jamaica's date), written "Sunday 3 January 2027"; not a fixed day.
+  await expect(card).toContainText(jamaicaTomorrow());
   await expect(card).toContainText('To: Democampbell (form teacher)');
   await expect(card.getByLabel('Reason')).toHaveValue('He has a fever.');
   await expect(page.locator('dialog[open] [data-helm-label]')).toHaveText('Agent');

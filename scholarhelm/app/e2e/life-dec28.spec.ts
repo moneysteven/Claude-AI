@@ -62,7 +62,10 @@ test('a primary parent sees their primary school and the school building, never 
   // ("Demo Primary School" or "Demo Primary"); the full name is what is read out.
   await expect(pill.locator('[data-school-name]')).toHaveText(/^Demo Primary( School)?$/);
   await expect(pill.locator('.sr-only')).toHaveText('School: Demo Primary School');
-  await expect(pill.locator('svg[data-school-glyph]')).toHaveCount(1);
+  // Decision 469 (master fix Checkpoint 2): the Home pill's mark is the plain cap glyph, no tile, still no
+  // letter and no shield; the school building stays on the cards inside screens.
+  await expect(pill.locator('svg[data-cap-glyph]')).toHaveCount(1);
+  await expect(pill.locator('[data-crest], svg text')).toHaveCount(0);
   await ctx.close();
 });
 

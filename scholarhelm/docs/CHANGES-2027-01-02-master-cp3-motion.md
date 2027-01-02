@@ -128,3 +128,18 @@ The pages-at-six-sizes check passed again. One of the 2,863 database checks fail
 written to the audit log" searched the whole log for any "abcde", and random ids in the log can contain those letters by
 chance. It now searches for the code itself (ABCDE-23456, with or without the dash) in the note and in the old
 and new data. It still fails if the code is ever written there. Nothing in the app changed.
+
+### Fourth run (commit ec539cb2, 08:20 UTC): the browser tests at last
+
+All 2,863 database checks passed, then 530 browser tests passed and 6 failed. Every one of the 11 earlier
+failures is fixed except the Home school name, which still showed cut off (row 1 below). This run was at about
+4 a.m. Jamaica time on a Saturday, which brought out three tests tied to the time or the date:
+
+| Failed test | Cause | Fix |
+|---|---|---|
+| Home header: "Demo High School" cut off | The school pill chose its name only when the header row changed width; Helm AI's button arrives in the row a moment later and narrows the pill without changing the row | The pill also watches its own width, so it picks the shorter name again (app fix) |
+| Helm message box grows to 6 lines | The box grew in a step run after the screen was drawn, so right after typing it showed the old height for a moment | It now grows before the screen is drawn: no one-frame jump (app fix) |
+| Home pill shows the school building | Decision 469 changed that mark to the plain cap | The test checks the cap, and still that there is no letter or shield |
+| Helm absence note "Saturday 2 January 2027" | That date was written into the test for "tomorrow" | The test works out tomorrow in Jamaica when it runs |
+| Helm draft before send | The chip "Draft a message to the teacher" is offered only in the afternoon and evening | The test types the same question; it still checks the draft and that nothing is sent |
+| Back button, parent | Waited 5 minutes for Kemar's pill on Home, and GitHub kept no picture | Cause not found yet. The test now stops after 30 seconds and writes down what the screen shows, so the next run tells us why |
