@@ -227,7 +227,9 @@ test('preview: Use my location outside Jamaica, or refused, says so and leaves t
   await expect(why).toHaveAttribute('data-why', 'refused');
   await expect(why).toContainText('Location is turned off for ScholarHelm. You can still drag the map to the gate.');
   await expect(coords(page)).toHaveText(before);
-  // Dragging still works, and clears the note.
+  // Dragging still works, and clears the note. (The test's own clicks can scroll the sheet, so the map is
+  // brought into view first, as a person would see it.)
+  await page.locator('#v39-map').scrollIntoViewIfNeeded();
   const box = (await page.locator('#v39-map').boundingBox())!;
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);

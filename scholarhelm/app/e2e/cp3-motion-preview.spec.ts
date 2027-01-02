@@ -107,7 +107,10 @@ test('Light and Dark open as a circle from the control tapped', async ({ browser
   const x = b.x + b.width / 2, y = b.y + b.height / 2;
   await anims(page);
   await page.mouse.click(x, y);
-  await page.waitForTimeout(700);
+  // The circle is really on screen: 150 ms after the tap it is still growing (no instant stand-in transition).
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === '::view-transition-new(root)' && a.playState === 'running').length)).toBe(1);
+  await page.waitForTimeout(550);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
   const circle = (await anims(page)).find((a) => a.includes('clipPath'))!;
   expect(circle).toBeTruthy();

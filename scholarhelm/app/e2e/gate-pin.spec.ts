@@ -220,6 +220,8 @@ test('admin: Use my location outside Jamaica, or with location refused, says so 
   await expect(why).toHaveAttribute('data-why', 'refused');
   await expect(why).toContainText('Location is turned off for ScholarHelm. You can still drag the map to the gate.');
   await expect(coords(page)).toHaveText('18.012700 north, 76.796900 west');
+  // The test's own clicks can scroll the page, so the map is brought into view first, as a person would see it.
+  await page.locator('.sh-gp-canvas').scrollIntoViewIfNeeded();
   const box = (await page.locator('.sh-gp-canvas').boundingBox())!;
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);

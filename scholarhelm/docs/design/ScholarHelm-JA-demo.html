@@ -20601,7 +20601,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   if (document.startViewTransition) {
     const vt0 = document.startViewTransition.bind(document);
     document.startViewTransition = function (cb) {
-      if (zOK() && zRecent()) {
+      if (zOK() && zRecent() && document.documentElement.dataset.nav !== "theme") { // master fix Checkpoint 3
         const fn = typeof cb === "function" ? cb : cb && cb.update;
         try { if (fn) fn(); } catch (err) { console.error(err); }
         const done = Promise.resolve();

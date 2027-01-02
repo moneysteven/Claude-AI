@@ -21,6 +21,9 @@ rep("cp3 v24 curves", '  function v24Curve(e) {\n',
     '  const CP3_CURVES = new Set(["ease-out", "linear", "cubic-bezier(0.4, 0, 0.2, 1)", "cubic-bezier(0.32, 0.72, 0, 1)", "cubic-bezier(0.25, 1, 0.5, 1)", "cubic-bezier(0.22, 1, 0.36, 1)"]);\n  function v24Curve(e) {\n    if (CP3_CURVES.has(String(e || "").trim())) return String(e).trim(); // master fix Checkpoint 3\n')
 rep("cp3 v24 clip", 'const clipOK = this.id === "view" || (this.classList && this.classList.contains("z-freeze"));',
     'const clipOK = this.id === "view" || this === document.documentElement || (this.classList && this.classList.contains("z-freeze"));')
+# v20 replaces a View Transition with an instant one after any tap, so the Appearance change never animated;
+# the Appearance change (data-nav="theme") now gets the real one.
+rep("cp3 v20 theme", 'if (zOK() && zRecent()) {', 'if (zOK() && zRecent() && document.documentElement.dataset.nav !== "theme") { // master fix Checkpoint 3')
 rep("cp3 JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _cp3_js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
 rep("cp3 CSS", "\n</style>\n\n<header", "\n" + _cp3_css + "</style>\n\n<header")
 log.append("cp3: master fix Checkpoint 3, motion (press 0.97, 260 ms glide, 200 ms screens, 320 ms sheets, Escape, theme circle, pull to refresh, hold to confirm)")
