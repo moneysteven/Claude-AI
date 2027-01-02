@@ -65,7 +65,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.waitForTimeout(500);
       if (SHOTS) await page.screenshot({ path: `${dir}/preview-sheet-${role}-${mode}.png` });
       if (role === 'parent') {
-        await sheet.getByRole('button', { name: 'Draft a message to the teacher' }).click();
+        // 1 January 2027 (Helm AI chat Part 1, layer V55): suggestion chips show on an empty chat only, so the
+        // second question is typed into the message box.
+        await sheet.getByLabel('Your question').fill('Draft a message to the teacher');
+        await sheet.getByRole('button', { name: 'Ask', exact: true }).click();
         await expect(sheet.locator('[data-helm-draft="message"]')).toBeVisible({ timeout: 5000 });
         await expect(sheet.locator('[data-helm-draft="message"]')).toContainText('Nothing is saved or sent until you tap Save or Send yourself.');
         if (SHOTS) { await sheet.locator('[data-helm-draft]').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${dir}/preview-draft-${mode}.png` }); }
