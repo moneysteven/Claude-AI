@@ -71,6 +71,16 @@ function fadeFrom(colour: string, ms: number): void {
  * Saves and applies a new Appearance. `from` is the centre of the control that was tapped, so the new look opens
  * as a circle from there.
  */
+/** The colour the page shows now (for the fade): the body's, else the page's, else the page token. */
+function oldColour(): string {
+  const clear = (c: string) => !c || c === 'transparent' || /^rgba\(0, 0, 0, 0\)$/.test(c);
+  const body = getComputedStyle(document.body).backgroundColor;
+  if (!clear(body)) return body;
+  const root = getComputedStyle(document.documentElement);
+  if (!clear(root.backgroundColor)) return root.backgroundColor;
+  return root.getPropertyValue('--color-page').trim() || 'transparent';
+}
+
 export function setAppearance(a: Appearance, from?: { x: number; y: number }): void {
   try {
     localStorage.setItem(KEY, a);
@@ -83,7 +93,7 @@ export function setAppearance(a: Appearance, from?: { x: number; y: number }): v
   if (wasNight === willBeNight) { applyAppearance(a); return; }
   const doc = document as DocWithVT;
   if (prefersReducedMotion() || !doc.startViewTransition) {
-    const colour = getComputedStyle(document.body).backgroundColor || (wasNight ? '#0e100f' : '#faf8f3');
+    const colour = oldColour();
     applyAppearance(a);
     fadeFrom(colour, prefersReducedMotion() ? 150 : 220);
     return;

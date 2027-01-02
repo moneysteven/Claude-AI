@@ -6,6 +6,8 @@
 .sh-helm-avatar { width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; gap: 0; overflow: hidden; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
 :is([data-helm-slot="map"], [data-helm-slot="home"], [data-helm-slot="page"]) .sh-helm-avatar { width: 48px; height: 48px; }
 [data-helm-slot="page"] .sh-helm-avatar { width: 44px; height: 44px; }
+/* Master fix Checkpoint 2 (decision 467): on the family Home every header control is 44 px on one line. */
+[data-helm-slot="home"] .sh-helm-avatar { width: 44px; height: 44px; }
 .sh-helm-avatar .hc { flex: none; pointer-events: none; }
 
 /* The quick actions: a small glass menu under Helm. */

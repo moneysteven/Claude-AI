@@ -70,6 +70,15 @@
         if (cap.style.getPropertyValue("--cp2-dx") !== dx) cap.style.setProperty("--cp2-dx", dx);
         if (cap.style.getPropertyValue("--cp2-dy") !== dy) cap.style.setProperty("--cp2-dy", dy);
       }
+      // Grade letters ("B+") sit on their capitals whatever font the phone has: the letter goes in its own
+      // box, which is trimmed to the capitals (cp2.css), so the grid centres the capitals, not the line box.
+      for (const el of document.querySelectorAll(".grade")) {
+        if (el.firstElementChild || !el.textContent.trim()) continue;
+        const gl = document.createElement("span");
+        gl.className = "cp2-gl";
+        gl.textContent = el.textContent.trim();
+        el.replaceChildren(gl);
+      }
       for (const el of document.querySelectorAll("#navbar .v36-badge, #view .v27-headrow .v27-crest")) {
         if (el.classList.contains("cp2-cap") && el.querySelector(":scope > svg[data-cp2-cap]")) continue;
         el.classList.add("cp2-cap");

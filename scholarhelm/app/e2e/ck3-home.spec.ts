@@ -81,10 +81,11 @@ test('Present: green pill with the register time, "Safe in class", the lesson no
   // The orb sits where 10:15 falls between 8:00 and 12:45 (135 of 285 minutes).
   expect(Number(await page.locator('[data-orb]').getAttribute('data-orb'))).toBeCloseTo(135 / 285, 2);
   expect(Number(await page.locator('[data-arc-fill]').getAttribute('data-arc-fill'))).toBeCloseTo(135 / 285, 2);
-  // The header pills: the child's school and "Kemar · Gr N".
+  // The header pills: the child's school and the child's first name (master fix Checkpoint 2, decision 467,
+  // replaced "Kemar · Gr N"); the full name is still read out.
   await expect(page.locator('[data-home-school]')).toContainText('Demo High School');
-  await expect(page.locator('[data-child-pill] .truncate')).toHaveText(/^Kemar · Gr \d+$/);
-  await expect(page.locator('[data-child-pill]')).toHaveAccessibleName(/^Kemar Demofamily, Kemar · Gr \d+\s*\. Switch child, settings and more$/);
+  await expect(page.locator('[data-child-pill] .truncate')).toHaveText('Kemar');
+  await expect(page.locator('[data-child-pill]')).toHaveAccessibleName(/^Kemar Demofamily, Kemar\s*\. Switch child, settings and more$/);
   // The note card. Owner, 28 December 2026: no bus line on Home until real GPS trackers are connected
   // (Kemar rides Bus 1, but the strip stays hidden).
   await expect(page.locator('[data-note-card]')).toBeVisible();

@@ -8488,6 +8488,10 @@ html body .row > .grade, html body .row .grade { flex: none; }
      the name: the room you see is 8 px each side and 8 px to the name. */
   html body #view .v27-headrow > .v27-kid { padding-left: 11.75px; padding-right: 8px; gap: 11.75px; font-size: 14px; }
 }
+
+/* Grade letters: the letter's own box is trimmed to the capitals, so the tile centres the capitals in any font
+   (cp2.js puts the letter in .cp2-gl). */
+html body .grade > .cp2-gl { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
 /* ======== Master fix Checkpoint 3 (owner's "MASTER FIX PROMPT", Saturday 2 January 2027): motion ========
    The same timings as the real app (app/src/styles.css, "Master fix Checkpoint 3"). Transform and opacity only,
    apart from the Appearance circle the owner asked for (a clip-path circle inside a View Transition).
@@ -14335,7 +14339,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     document.body.appendChild(el); requestAnimationFrame(() => { el.classList.add("show"); document.body.classList.add("sheet-open"); });
     sheetSwipe(el);
   }
-  function closePanel() { try { stopTimer(); } catch (_) { /* no game */ } const el = $("#panel"); document.body.classList.remove("sheet-open"); if (el) { el.style.transform = ""; el.classList.remove("show"); el.id = ""; setTimeout(() => el.remove(), 420); } }
+  function closePanel() { try { stopTimer(); } catch (_) { /* no game */ } const el = $("#panel"); document.body.classList.remove("sheet-open"); if (el) { el.style.transform = ""; el.classList.remove("show"); el.id = ""; const ob = el.querySelector("#panel-body"); if (ob) ob.id = ""; setTimeout(() => el.remove(), 420); } }
   // Pull the sheet down by its top bar to close it, like on iPhone.
   function sheetSwipe(el) {
     const bar = el.querySelector(".panel-bar"); let y0 = null, dy = 0;
@@ -30517,6 +30521,15 @@ var V53E = (() => {
         const dx = `${v.dx}px`, dy = `${v.dy}px`;
         if (cap.style.getPropertyValue("--cp2-dx") !== dx) cap.style.setProperty("--cp2-dx", dx);
         if (cap.style.getPropertyValue("--cp2-dy") !== dy) cap.style.setProperty("--cp2-dy", dy);
+      }
+      // Grade letters ("B+") sit on their capitals whatever font the phone has: the letter goes in its own
+      // box, which is trimmed to the capitals (cp2.css), so the grid centres the capitals, not the line box.
+      for (const el of document.querySelectorAll(".grade")) {
+        if (el.firstElementChild || !el.textContent.trim()) continue;
+        const gl = document.createElement("span");
+        gl.className = "cp2-gl";
+        gl.textContent = el.textContent.trim();
+        el.replaceChildren(gl);
       }
       for (const el of document.querySelectorAll("#navbar .v36-badge, #view .v27-headrow .v27-crest")) {
         if (el.classList.contains("cp2-cap") && el.querySelector(":scope > svg[data-cp2-cap]")) continue;

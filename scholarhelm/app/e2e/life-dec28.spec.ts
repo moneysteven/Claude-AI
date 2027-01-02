@@ -58,7 +58,10 @@ test('a primary parent sees their primary school and the school building, never 
   await page.goto('/today');
   await ready(page, '/today');
   const pill = page.locator('[data-home-school]');
-  await expect(pill.locator('[data-school-name]')).toHaveText('Demo Primary School');
+  // Master fix Checkpoint 2 (decision 468): the pill shows the longest form of the name that fits the phone
+  // ("Demo Primary School" or "Demo Primary"); the full name is what is read out.
+  await expect(pill.locator('[data-school-name]')).toHaveText(/^Demo Primary( School)?$/);
+  await expect(pill.locator('.sr-only')).toHaveText('School: Demo Primary School');
   await expect(pill.locator('svg[data-school-glyph]')).toHaveCount(1);
   await ctx.close();
 });

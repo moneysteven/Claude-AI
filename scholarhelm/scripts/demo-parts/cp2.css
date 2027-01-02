@@ -56,3 +56,7 @@ html body .row > .grade, html body .row .grade { flex: none; }
      the name: the room you see is 8 px each side and 8 px to the name. */
   html body #view .v27-headrow > .v27-kid { padding-left: 11.75px; padding-right: 8px; gap: 11.75px; font-size: 14px; }
 }
+
+/* Grade letters: the letter's own box is trimmed to the capitals, so the tile centres the capitals in any font
+   (cp2.js puts the letter in .cp2-gl). */
+html body .grade > .cp2-gl { display: block; line-height: 1; text-box: trim-both cap alphabetic; }

@@ -24,6 +24,10 @@ rep("cp3 v24 clip", 'const clipOK = this.id === "view" || (this.classList && thi
 # v20 replaces a View Transition with an instant one after any tap, so the Appearance change never animated;
 # the Appearance change (data-nav="theme") now gets the real one.
 rep("cp3 v20 theme", 'if (zOK() && zRecent()) {', 'if (zOK() && zRecent() && document.documentElement.dataset.nav !== "theme") { // master fix Checkpoint 3')
+# A closing sheet kept the name #panel-body for the 420 ms it slides away, so a tick in the next sheet during that
+# time updated the closing one (the new sheet's "Ready: 0 of 9" never moved). The closing sheet's body loses the name.
+rep("cp3 closing body", 'el.classList.remove("show"); el.id = ""; setTimeout(() => el.remove(), 420);',
+    'el.classList.remove("show"); el.id = ""; const ob = el.querySelector("#panel-body"); if (ob) ob.id = ""; setTimeout(() => el.remove(), 420);')
 rep("cp3 JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _cp3_js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
 rep("cp3 CSS", "\n</style>\n\n<header", "\n" + _cp3_css + "</style>\n\n<header")
 log.append("cp3: master fix Checkpoint 3, motion (press 0.97, 260 ms glide, 200 ms screens, 320 ms sheets, Escape, theme circle, pull to refresh, hold to confirm)")

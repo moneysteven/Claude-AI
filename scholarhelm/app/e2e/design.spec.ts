@@ -113,10 +113,15 @@ test.describe('design', () => {
     const glassOff = lines.filter(({ line }) => /^html\[data-contrast="high"\] \.sh-glass \{.*backdrop-filter: none;/.test(line)).map(({ at }) => at);
     const surface = lines.filter(({ line }) => /^\s*--surface-blur: (saturate\(180%\) blur\(24px\)|blur\(8px\)|none);$/.test(line)
       || /^\s*(?:\S.*\{\s*)?-webkit-backdrop-filter: var\(--surface-blur\); backdrop-filter: var\(--surface-blur\);(?:\s*\}?)?$/.test(line)).map(({ at }) => at);
+    // Master fix Checkpoint 3 (owner, Saturday 2 January 2027; decision 476): a sheet rises over "a dimming and soft
+    // blur scrim". That is one rule, dialog::backdrop at 6 px; lines that only switch a blur off are fine.
+    const scrim = lines.filter(({ line }) => /^dialog::backdrop \{ -webkit-backdrop-filter: blur\(6px\); backdrop-filter: blur\(6px\); \}$/.test(line)).map(({ at }) => at);
+    const off = lines.filter(({ line }) => /backdrop-filter/.test(line) && !/blur\(/.test(line) && /\{ -webkit-backdrop-filter: none; backdrop-filter: none; \}$/.test(line)).map(({ at }) => at);
+    expect(scrim.length, 'the one sheet scrim rule').toBe(1);
     expect(surface.length, 'the surface blur token and the rules that use it').toBeGreaterThanOrEqual(3);
     expect(bar.length, 'the one frosted-bar rule').toBe(1);
     expect(glass.length, 'the one Liquid Glass rule').toBe(1);
-    expect(found.filter((f) => ![...bar, ...glass, ...glassOff, ...surface].includes(f)), 'blur in the source').toEqual([]);
+    expect(found.filter((f) => ![...bar, ...glass, ...glassOff, ...surface, ...scrim, ...off].includes(f)), 'blur in the source').toEqual([]);
     await signIn(page, 'parent');
     await homeReady(page);
     const blurred = await page.evaluate(() => [...document.querySelectorAll('*')]

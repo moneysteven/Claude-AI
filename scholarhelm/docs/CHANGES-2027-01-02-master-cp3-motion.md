@@ -95,3 +95,22 @@ what it did before: dragging still moves the pin and clears the note.
 - The Parent Home extras the prompt lists for every checkpoint (rays turning once every 120 s, the arc lighting
   tick by tick, the Helm character in the header and the rest) are not in this checkpoint; they come with the
   checkpoints that change those parts.
+
+## After GitHub's long browser checks (Saturday 2 January 2027, 05:00 UTC)
+
+GitHub ran the full browser suite on commit e8e67c49: 534 passed and 11 failed. These were the first full runs of
+the real app since Checkpoint 1, because the earlier runs were cancelled when newer commits replaced them, so some
+of the 11 came from Checkpoints 2 and 3. All are fixed in code, or in tests that checked a design the owner has
+since replaced:
+
+| Failed test | Cause | Fix |
+|---|---|---|
+| Family Home header controls are 44 px (alignment) | The Helm button in the family Home header was still 48 px | The Helm button there is 44 px, like the other header controls (decision 467) |
+| Colour comes only from tokens | The skeleton colours, the hold ring and the fallback fade colour were written as raw colours | The skeleton colours are token lines; the ring uses the button's own colour; the fade reads the page token |
+| Blur only in the allowed places | The sheet's blurred dim (decision 476) was not on the list of allowed blurs | Added to the list as exactly one rule (`dialog::backdrop`, 6 px); lines that only switch blur off are also allowed |
+| Home pill "Kemar · Gr N" | Checkpoint 2 shows the first name only (decision 467) | The test now expects the first name; the full name is still read out |
+| Home school pill "Demo Primary School" | Checkpoint 2 shows the longest form of the name that fits (decision 468) | The test accepts "Demo Primary School" or "Demo Primary", and checks that the full name is read out |
+| Motion: only two curves | Checkpoint 3 uses the owner's named curves (decision 477) and a linear shimmer | The test allows exactly those curves; an animation with no curve still fails |
+| Reduce Motion: nothing moving (2 tests) | Checkpoint 3's Reduce Motion uses a 150 ms fade | The test allows only opacity fades of 150 ms or less, then checks that nothing at all is moving 200 ms later |
+| Preview gradebook letters 1.6 px high (2 tests) | GitHub's machine has different fonts, and the letter's line box was centred rather than its capitals | Each grade letter's box is now trimmed to its capitals, so it is centred in any font. Measured with four fonts: within 0.12 px (before: up to 0.85 px off on this machine, 1.6 px on GitHub) |
+| Preview uniform list "Ready: 1 of" | A real bug: a closing sheet kept the name `#panel-body` for the 420 ms it slides away, so a tick made then updated the closing sheet, and the new sheet still said "0 of 9" | The closing sheet's body loses the name. A new test ticks straight after opening and proves it (it fails without the fix) |

@@ -20,6 +20,7 @@
 
 .sh-helm-page-slot { position: absolute; z-index: 20; top: calc(var(--sh-safe-top) + 4px); right: max(16px, var(--sh-safe-right)); }
 [data-helm-slot="page"] .sh-helm-pill { width: 44px; height: 44px; }
+[data-helm-slot="home"] .sh-helm-pill { width: 44px; height: 44px; } /* decision 467 */
 
 .sh-helm-toast {
   position: fixed; z-index: 60; left: 50%; translate: -50% 0; top: calc(var(--sh-safe-top) + 64px);

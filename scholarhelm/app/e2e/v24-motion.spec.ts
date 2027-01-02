@@ -2,12 +2,13 @@
 // MICRO-INTERACTIONS. Make motion feel smooth and expensive, never busy."
 // Checks, in a real browser, with the fake demo accounts only:
 // - every animation that runs uses only transform and opacity (clip-path only
-//   for the V20 open-from-card movement) and only the two curves;
+//   for the V20 open-from-card movement) and only the owner's named curves (master fix Checkpoint 3, decision 477);
 // - list parts arrive in order, then the delays are gone;
 // - numbers count up once and end on the right number;
 // - a sheet slides up from the bottom and a swipe down closes it;
 // - Reduce Motion (the phone's, and Settings > Reduce Motion, turned on and
-//   off while the app is open) shows the final state with nothing moving;
+//   off while the app is open) shows the final state; the only thing allowed is the owner's crisp 150 ms
+//   opacity fade (master fix Checkpoint 3), and after it nothing is moving;
 // - nothing moves while the app is in the background.
 import { expect, test, type Page } from '@playwright/test';
 import { getThrough, signInWithEmail } from './helpers';
@@ -16,6 +17,8 @@ import { getThrough, signInWithEmail } from './helpers';
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const SPRING = 'cubic-bezier(0.34, 1.36, 0.64, 1)';
 const MOVING = new Set(['transform', 'opacity', 'translate', 'scale', 'rotate']);
+// Master fix Checkpoint 3 (owner, Saturday 2 January 2027, decision 477): the owner named these curves too.
+const NAMED = new Set([EASE, SPRING, 'ease-out', 'cubic-bezier(0.32, 0.72, 0, 1)', 'cubic-bezier(0.25, 1, 0.5, 1)', 'cubic-bezier(0.4, 0, 0.2, 1)']);
 
 /** Records every animation the page starts: its kind, properties, curves and target. */
 const RECORD = `(() => {
@@ -53,13 +56,19 @@ function judge(anims: Record<string, number>): string[] {
       bad.add(`animates ${p}: ${kind} ${name} on ${target}`);
     }
     const curves = eas.split(';').filter((e) => e && e !== 'linear');
-    for (const e of curves) if (e !== EASE && e !== SPRING) bad.add(`curve ${e}: ${kind} ${name} on ${target}`);
-    if (!curves.length && ps.length) bad.add(`no curve: ${kind} ${name} on ${target}`);
+    for (const e of curves) if (!NAMED.has(e)) bad.add(`curve ${e}: ${kind} ${name} on ${target}`);
+    // linear is allowed where the owner asked for it (the 1.2 s shimmer sweep, the hold ring); no curve at all is not.
+    if (!eas.split(';').filter(Boolean).length && ps.length) bad.add(`no curve: ${kind} ${name} on ${target}`);
   }
   return [...bad];
 }
 
 const recorded = (page: Page) => page.evaluate(() => (window as unknown as { __anims: Record<string, number> }).__anims);
+/** With Reduce Motion: anything still running is only the owner's crisp opacity fade of at most 150 ms. */
+const onlyCrispFades = (page: Page) => page.evaluate(() => document.getAnimations()
+  .filter((a) => a.playState === 'running')
+  .filter((a) => { const ef = a.effect as KeyframeEffect | null; const d = Number(ef?.getComputedTiming().duration); const props = new Set((ef?.getKeyframes() ?? []).flatMap((k) => Object.keys(k).filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p)))); return d > 150 || [...props].some((p) => p !== 'opacity'); })
+  .map((a) => `${a.constructor.name} ${(a as CSSAnimation).animationName ?? ''}`));
 const running = (page: Page) => page.evaluate(() => document.getAnimations()
   .filter((a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1)
   .map((a) => `${a.constructor.name} ${(a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? ''}`));
@@ -192,7 +201,9 @@ test.describe('Stage 3: motion', () => {
     await page.waitForTimeout(100);
     expect(await running(page)).toEqual([]);
     await page.locator('.sh-tabbar a').nth(0).click();
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(60);
+    expect(await onlyCrispFades(page)).toEqual([]); // the new screen may fade in (150 ms), nothing else
+    await page.waitForTimeout(200);
     expect(await running(page)).toEqual([]);
     const opacities = await page.evaluate(() => [...document.querySelectorAll('#main .sh-page, #main .sh-page > *')].map((e) => getComputedStyle(e).opacity));
     expect(opacities.every((o) => o === '1')).toBe(true);
@@ -211,7 +222,9 @@ test.describe('Stage 3: motion', () => {
     await page.waitForTimeout(100);
     expect(await running(page)).toEqual([]);
     await page.locator('.sh-tabbar a').nth(0).click();
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(60);
+    expect(await onlyCrispFades(page)).toEqual([]); // the new screen may fade in (150 ms), nothing else
+    await page.waitForTimeout(200);
     expect(await running(page)).toEqual([]);
     const num = page.locator('[data-hero] .sh-hero-num span[aria-hidden="true"]').first();
     if (await num.count()) expect(await num.textContent()).toBe(await num.getAttribute('data-count'));

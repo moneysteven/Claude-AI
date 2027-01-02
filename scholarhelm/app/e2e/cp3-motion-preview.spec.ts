@@ -219,3 +219,22 @@ test('a field with a problem shakes in 280 ms', async ({ browser }) => {
   expect(ok).toBe('v46-shake 0.28s');
   await ctx.close();
 });
+
+test('a tick in a sheet opened while the last one slides away updates the new sheet', async ({ browser }) => {
+  // GitHub caught this: the closing sheet kept the name #panel-body for its 420 ms, so a tick made then
+  // updated the closing sheet and the new sheet's "Ready" count stayed at 0.
+  const { ctx, page, errors } = await open(browser, 'parent');
+  await page.getByRole('button', { name: /Switch child, settings and more/ }).first().click();
+  await expect(page.locator('[data-sheet-row="supplies"]')).toBeVisible();
+  const r = await page.evaluate(() => {
+    (document.querySelector('[data-sheet-row="supplies"]') as HTMLElement).click();
+    const bodies = document.querySelectorAll('#panel-body').length;
+    const box = document.querySelector('#panel [data-supply-item] input') as HTMLInputElement;
+    box.click(); // straight away, while the Your family sheet is still sliding away
+    return { bodies, ready: document.querySelector('#panel [data-stat-pill="supply-ready"]')?.textContent ?? '' };
+  });
+  expect(r.bodies).toBe(1);
+  expect(r.ready).toContain('1 of');
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
