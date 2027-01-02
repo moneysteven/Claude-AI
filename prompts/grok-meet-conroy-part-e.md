@@ -153,8 +153,10 @@ My developer merges the finished code and tells me "ready for Part 2". I wait fo
 4. Rules > Overview > Create rule > Redirect Rule: Wildcard pattern, Request URL `https://www.*`, Target URL
    `https://${1}`, 301, Preserve query string on.
 5. SSL/TLS > Edge Certificates > HSTS: on, Max Age 12 months, subdomains on, **preload off**.
-- How I know it worked: `https://www.meetconroy.si/sign-in` lands on `https://meetconroy.si/sign-in`, and the health
-  page still shows ok. Wait for me to say done.
+6. One rate-limiting rule against request floods. My developer gives me its exact settings in chat; walk me through
+   the screen with those settings only. If the screen cannot do exactly what they say, stop and tell my developer.
+- How I know it worked: `https://www.meetconroy.si/sign-in` lands on `https://meetconroy.si/sign-in`, the health
+  page still shows ok, and the rate-limiting rule shows as active. Wait for me to say done.
 
 ## Part 6: background jobs
 
@@ -187,7 +189,10 @@ with `OPS_SUMMARY_TOKEN` from its own secret setting [check with the bot's setti
 - How I know it worked: it reports `database: ok`, `database_armed: true` and `jobs_secret_set: true`, and a few
   minutes after Part 6 its `cron` part shows a `last_run_at` time, with no `cron_refusal` alert. The alert
   `emails_drain_off` is expected until Part 13: do not run Part 13's line yet. If this check fails, do Part 7 again,
-  then try again. Wait for me to say done.
+  then try again.
+- Then give the bot the full instructions my developer pastes for me in chat (how often to check, what each alert
+  means, when to message me). The token stays in the bot's secret setting: never in the instructions or this chat.
+  Its answer now also has a `security` part. Wait for me to say done.
 
 ## Part 9: sign-up emails and the sign-up check
 
@@ -307,6 +312,12 @@ In the Whop **sandbox** dashboard, Developer > Webhooks [check on screen], two w
   on the privacy policy's list of service providers.
 - Checkout stays off (`crm_checkout`, `team`, `enterprise_checkout`, `whop_live`), and so does the seller marketplace
   (`marketplace_live`), until I say go and my developer confirms. Every other switch stays as it is.
+
+## Alerts to turn on at each provider
+
+My developer gives me a list in chat of the usage or spending alerts to turn on at each service (so a stolen key
+shows up quickly), and the Cloudflare attack alert. Walk me through each one. Nothing is bought and no plan is
+changed; if a screen asks me to pay or upgrade, stop and tell me.
 
 ## When we finish
 
